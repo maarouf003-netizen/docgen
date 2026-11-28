@@ -30,6 +30,21 @@ public static class ObservabilitySetup
 
     public const string ServiceNameConfigurationKey = "Observability:ServiceName";
 
+    /// <summary>مفتاح بروتوكول التصدير (`grpc` أو `http/protobuf`).</summary>
+    public const string ProtocolConfigurationKey = "Observability:OtlpProtocol";
+
+    /// <summary>مفتاح ترويسات مصادقة الجامع (`key=value,key2=value2`).</summary>
+    public const string HeadersConfigurationKey = "Observability:OtlpHeaders";
+
+    /// <summary>متغيّرا البيئة القياسيان البديلان لبروتوكول/ترويسات `OTLP`.</summary>
+    public const string OtlpProtocolEnvironmentVariable = "OTEL_EXPORTER_OTLP_PROTOCOL";
+
+    public const string OtlpHeadersEnvironmentVariable = "OTEL_EXPORTER_OTLP_HEADERS";
+
+    public const string DefaultOtlpProtocol = "grpc";
+
+    public const string HttpProtobufOtlpProtocol = "http/protobuf";
+
     public const string DefaultServiceName = "docgen-api";
 
     /// <summary>سمة المورد القياسية (اسمها كما في متطلبات `P5-01`).</summary>
@@ -50,12 +65,20 @@ public static class ObservabilitySetup
             ?? ReadNonEmpty(configuration[OtlpEndpointEnvironmentVariable]);
         var serviceName = ReadNonEmpty(configuration[ServiceNameConfigurationKey]) ?? DefaultServiceName;
         var deploymentEnvironment = ReadNonEmpty(environment.EnvironmentName) ?? "Unknown";
+        var protocol = ParseProtocol(
+            ReadNonEmpty(configuration[ProtocolConfigurationKey])
+            ?? ReadNonEmpty(configuration[OtlpProtocolEnvironmentVariable]));
+        var headers = ParseHeaders(
+            ReadNonEmpty(configuration[HeadersConfigurationKey])
+            ?? ReadNonEmpty(configuration[OtlpHeadersEnvironmentVariable]));
 
         return new ObservabilitySettings(
             endpoint,
             serviceName,
             ReadServiceVersion(),
-            deploymentEnvironment);
+            deploymentEnvironment,
+            protocol,
+            headers);
     }
 
     /// <summary>
@@ -78,8 +101,12 @@ public static class ObservabilitySetup
         services.Configure<OtlpExporterOptions>(options =>
         {
             options.Endpoint = endpoint;
-            // gRPC هو الافتراضي القياسي لـOTLP (منفذ 4317)؛ تُوثَّق نقطة النهاية كاملة.
-            options.Protocol = OtlpExportProtocol.Grpc;
+            options.Protocol = settings.OtlpProtocol == HttpProtobufOtlpProtocol
+                ? OtlpExportProtocol.HttpProtobuf
+                : OtlpExportProtocol.Grpc;
+            // OTLP spec: ترويسات المصادقة نص `key=value` مفصولة بفواصل؛ لا أسرار في السجلات.
+            if (settings.OtlpHeaders is { Count: > 0 })
+                options.Headers = string.Join(",", settings.OtlpHeaders.Select(pair => $"{pair.Key}={pair.Value}"));
         });
 
         services.AddOpenTelemetry()
@@ -107,6 +134,51 @@ public static class ObservabilitySetup
                 .AddOtlpExporter());
 
         return services;
+    }
+
+    private static string ParseProtocol(string? protocol)
+    {
+        if (protocol is null)
+            return DefaultOtlpProtocol;
+
+        var normalized = protocol.Trim().ToLowerInvariant();
+        if (normalized is DefaultOtlpProtocol or HttpProtobufOtlpProtocol)
+            return normalized;
+
+        throw new InvalidOperationException(
+            $"{ProtocolConfigurationKey} (or {OtlpProtocolEnvironmentVariable}) must be "
+            + $"'{DefaultOtlpProtocol}' or '{HttpProtobufOtlpProtocol}'. Actual value: '{protocol}'.");
+    }
+
+    private static IReadOnlyDictionary<string, string>? ParseHeaders(string? headers)
+    {
+        if (headers is null)
+            return null;
+
+        var parsed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pair in headers.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var separator = pair.IndexOf('=');
+            if (separator <= 0 || separator == pair.Length - 1)
+            {
+                throw new InvalidOperationException(
+                    $"{HeadersConfigurationKey} (or {OtlpHeadersEnvironmentVariable}) must be a "
+                    + "comma-separated list of key=value pairs. Value is redacted from this message.");
+            }
+
+            var key = pair[..separator].Trim();
+            var value = pair[(separator + 1)..].Trim();
+            if (key.Length == 0 || value.Length == 0)
+            {
+                throw new InvalidOperationException(
+                    $"{HeadersConfigurationKey} (or {OtlpHeadersEnvironmentVariable}) contains an empty "
+                    + "key or value. Values are redacted from this message.");
+            }
+
+            parsed[key] = value;
+        }
+
+        return parsed.Count == 0 ? null : parsed;
     }
 
     private static Uri ParseEndpoint(string endpoint)

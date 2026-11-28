@@ -95,6 +95,82 @@ public class ObservabilitySetupTests
     }
 
     [Fact]
+    public void Configured_WithHttpProtobufAndCollectorHeaders_ConfiguresExporter()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+
+        ObservabilitySetup.AddDocGeneratorObservability(
+            services,
+            Configuration(
+                (ObservabilitySetup.EndpointConfigurationKey, "http://127.0.0.1:4318"),
+                (ObservabilitySetup.ProtocolConfigurationKey, "HTTP/Protobuf"),
+                (ObservabilitySetup.HeadersConfigurationKey, "Authorization=Bearer test-token,X-Tenant=docgen")),
+            Environment());
+
+        using var provider = services.BuildServiceProvider();
+        var exporter = provider.GetRequiredService<IOptions<OtlpExporterOptions>>().Value;
+
+        Assert.Equal(OtlpExportProtocol.HttpProtobuf, exporter.Protocol);
+        Assert.Equal("Authorization=Bearer test-token,X-Tenant=docgen", exporter.Headers);
+    }
+
+    [Fact]
+    public void Settings_ParseProtocolAndHeadersFromEnvironmentFallback()
+    {
+        var configuration = Configuration(
+            (ObservabilitySetup.EndpointConfigurationKey, "http://collector:4318"),
+            (ObservabilitySetup.OtlpProtocolEnvironmentVariable, " http/protobuf "),
+            (ObservabilitySetup.OtlpHeadersEnvironmentVariable, "x-api-key=abc"));
+
+        var settings = ObservabilitySetup.ReadSettings(configuration, Environment());
+
+        Assert.Equal(ObservabilitySetup.HttpProtobufOtlpProtocol, settings.OtlpProtocol);
+        Assert.Equal("abc", settings.OtlpHeaders!["x-api-key"]);
+    }
+
+    [Theory]
+    [InlineData("http/json")]
+    [InlineData("protobuf")]
+    public void Add_InvalidProtocol_FailsFastWithKeyName(string protocol)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            ObservabilitySetup.AddDocGeneratorObservability(
+                services,
+                Configuration(
+                    (ObservabilitySetup.EndpointConfigurationKey, "http://collector:4317"),
+                    (ObservabilitySetup.ProtocolConfigurationKey, protocol)),
+                Environment()));
+
+        Assert.Contains(ObservabilitySetup.ProtocolConfigurationKey, exception.Message, StringComparison.Ordinal);
+        Assert.Contains(ObservabilitySetup.OtlpProtocolEnvironmentVariable, exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Authorization")]
+    [InlineData("Authorization=")]
+    [InlineData("=secret")]
+    public void Add_InvalidHeaders_FailsFastWithoutLeakingValues(string headers)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            ObservabilitySetup.AddDocGeneratorObservability(
+                services,
+                Configuration(
+                    (ObservabilitySetup.EndpointConfigurationKey, "http://collector:4317"),
+                    (ObservabilitySetup.HeadersConfigurationKey, headers)),
+                Environment()));
+
+        Assert.Contains(ObservabilitySetup.HeadersConfigurationKey, exception.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Settings_PreferApplicationKey_AndTrimValues()
     {
         var configuration = Configuration(

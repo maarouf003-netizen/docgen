@@ -1,6 +1,7 @@
 import axios, { CanceledError, type AxiosRequestConfig } from 'axios';
 import { newIdempotencyKey } from '../utils/idempotency';
 import { reportClientError } from '../utils/errorReporting';
+import { createTraceparent, TRACEPARENT_HEADER } from './traceContext';
 import { ContractError } from './contractError';
 
 const CSRF_COOKIE = 'docgen_csrf';
@@ -314,6 +315,10 @@ api.interceptors.request.use((config) => {
   // اختيار المستدعي الصريح).
   if (config.responseType === 'blob' && config.timeout === api.defaults.timeout) {
     config.timeout = BLOB_TIMEOUT_MS;
+  }
+  // P5-01b: سياق تتبّع W3C لكل طلب (لا نطغى على قيمة صريحة يمررها المستدعي).
+  if (!config.headers[TRACEPARENT_HEADER]) {
+    config.headers[TRACEPARENT_HEADER] = createTraceparent();
   }
   const method = (config.method ?? 'get').toLowerCase();
   if (method !== 'get' && method !== 'head' && method !== 'options') {
