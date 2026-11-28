@@ -316,8 +316,9 @@ api.interceptors.request.use((config) => {
   if (config.responseType === 'blob' && config.timeout === api.defaults.timeout) {
     config.timeout = BLOB_TIMEOUT_MS;
   }
-  // P5-01b: سياق تتبّع W3C لكل طلب (لا نطغى على قيمة صريحة يمررها المستدعي).
-  if (!config.headers[TRACEPARENT_HEADER]) {
+  // P5-01b: سياق تتبّع W3C لكل طلب (لا نطغى على قيمة صريحة يمررها المستدعي، بأي حالة أحرف).
+  const headerNames = Object.keys(config.headers as unknown as Record<string, unknown>);
+  if (!headerNames.some((name) => name.toLowerCase() === TRACEPARENT_HEADER)) {
     config.headers[TRACEPARENT_HEADER] = createTraceparent();
   }
   const method = (config.method ?? 'get').toLowerCase();

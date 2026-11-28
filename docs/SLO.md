@@ -129,7 +129,7 @@
 | `db.client.connection.count` / `db.client.connection.max` / `db.client.connection.npgsql.timeouts` | ✅ مُسجَّل الآن: `AddMeter("Npgsql")` (`P5-02b`) | `SLO-5` قابل للقياس | يبقى تفعيل لوحة/staging عند النشر |
 | تأخّر `Outbox` بالدقائق | `P5-03` يفحصه ويعيد **حالة صحية** فقط (`/healthz/outbox`)، لا عدّادًا عدديًا | يُقاس كـ**نسبة نجاح فحص** لا كدقائق | `SLO-4` يعرّف على `probe_success`؛ الدقائق العددية اختيارية عبر `postgres_exporter` |
 | عدد إعادات `Outbox` / الرسائل الفاشلة | لا عدّاد تطبيقي؛ الحالة تظهر في جسم `/healthz/outbox` فقط | لوحة «retries» اختيارية | استعلام `postgres_exporter` موثّق في الدليل؛ ليست جزءًا من `SLO` |
-| تتبّع من المتصفح | الواجهة لا تحمل `traceparent` بعد (`P5-01` §10) | لا يؤثر على `SLO` الخادم | `P6`/تغيير لاحق |
+| تتبّع من المتصفح | الواجهة تحمل `traceparent` الآن (`P5-01b`)؛ الربط بنيوي | لا يؤثر على `SLO` الخادم | يبقى تصدير فعلي إلى جامع |
 | فحوص `/readyz` و`/healthz/outbox` | تتطلب `blackbox_exporter` (غير منشور) | `SLO-4` وفحص جهوزية `SLO-1` يحتاجان نشر `blackbox` | دليل التشغيل §5 |
 
 ## 3. تعريفات `SLI` و`SLO`

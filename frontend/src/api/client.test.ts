@@ -262,6 +262,19 @@ describe('api traceparent interceptor (P5-01b)', () => {
 
     expect(readHeader(captured, 'traceparent')).toBe(explicit);
   });
+
+  it('لا يطغى على TraceParent بأحرف مختلطة (الحالة غير حساسة)', async () => {
+    let captured: Record<string, unknown> = {};
+    api.defaults.adapter = async (config) => {
+      captured = config.headers as unknown as Record<string, unknown>;
+      return { data: {}, status: 200, statusText: 'OK', headers: {}, config };
+    };
+
+    const explicit = '00-33333333333333333333333333333333-4444444444444444-01';
+    await api.get('/documents', { headers: { TraceParent: explicit } });
+
+    expect(readHeader(captured, 'TraceParent')).toBe(explicit);
+  });
 });
 
 describe('api idempotency interceptor (P0-04)', () => {

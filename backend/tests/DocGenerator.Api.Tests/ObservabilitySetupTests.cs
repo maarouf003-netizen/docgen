@@ -95,6 +95,36 @@ public class ObservabilitySetupTests
     }
 
     [Fact]
+    public void ResolveSignalEndpoints_UsesPerSignalPathsForHttpProtobuf()
+    {
+        var http = new ObservabilitySettings(
+            "http://collector:4318", "docgen-api", "1.0.0", "Production",
+            ObservabilitySetup.HttpProtobufOtlpProtocol);
+        var (trace, metrics) = ObservabilitySetup.ResolveSignalEndpoints(http);
+
+        Assert.Equal("http://collector:4318/v1/traces", trace.ToString());
+        Assert.Equal("http://collector:4318/v1/metrics", metrics.ToString());
+
+        var grpc = http with { OtlpProtocol = ObservabilitySetup.DefaultOtlpProtocol };
+        var (grpcTrace, grpcMetrics) = ObservabilitySetup.ResolveSignalEndpoints(grpc);
+        Assert.Equal("http://collector:4318/", grpcTrace.ToString());
+        Assert.Equal("http://collector:4318/", grpcMetrics.ToString());
+    }
+
+    [Fact]
+    public void Settings_EmptyApplicationProtocol_FallsBackToEnvironment()
+    {
+        var configuration = Configuration(
+            (ObservabilitySetup.EndpointConfigurationKey, "http://collector:4318"),
+            (ObservabilitySetup.ProtocolConfigurationKey, ""),
+            (ObservabilitySetup.OtlpProtocolEnvironmentVariable, "http/protobuf"));
+
+        var settings = ObservabilitySetup.ReadSettings(configuration, Environment());
+
+        Assert.Equal(ObservabilitySetup.HttpProtobufOtlpProtocol, settings.OtlpProtocol);
+    }
+
+    [Fact]
     public void Configured_WithHttpProtobufAndCollectorHeaders_ConfiguresExporter()
     {
         var services = new ServiceCollection();

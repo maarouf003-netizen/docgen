@@ -97,17 +97,25 @@ public static class ObservabilitySetup
             return services;
 
         var endpoint = ParseEndpoint(settings.OtlpEndpoint!);
+        var (traceEndpoint, metricsEndpoint) = ResolveSignalEndpoints(settings);
+        var protocol = settings.OtlpProtocol == HttpProtobufOtlpProtocol
+            ? OtlpExportProtocol.HttpProtobuf
+            : OtlpExportProtocol.Grpc;
+        var headers = settings.OtlpHeaders is { Count: > 0 }
+            ? string.Join(",", settings.OtlpHeaders.Select(pair => $"{pair.Key}={pair.Value}"))
+            : null;
 
-        services.Configure<OtlpExporterOptions>(options =>
+        void Apply(OtlpExporterOptions options, Uri signalEndpoint)
         {
-            options.Endpoint = endpoint;
-            options.Protocol = settings.OtlpProtocol == HttpProtobufOtlpProtocol
-                ? OtlpExportProtocol.HttpProtobuf
-                : OtlpExportProtocol.Grpc;
+            options.Endpoint = signalEndpoint;
+            options.Protocol = protocol;
             // OTLP spec: ترويسات المصادقة نص `key=value` مفصولة بفواصل؛ لا أسرار في السجلات.
-            if (settings.OtlpHeaders is { Count: > 0 })
-                options.Headers = string.Join(",", settings.OtlpHeaders.Select(pair => $"{pair.Key}={pair.Value}"));
-        });
+            if (headers is not null)
+                options.Headers = headers;
+        }
+
+        // يبقى الإعداد العام للتوافق/الاختبارات؛ المُصدِّرات نفسها تُضبط لكل إشارة أدناه.
+        services.Configure<OtlpExporterOptions>(options => Apply(options, endpoint));
 
         services.AddOpenTelemetry()
             .ConfigureResource(resource => resource
@@ -125,15 +133,38 @@ public static class ObservabilitySetup
                 // المُعقَّم (placeholders) ولا تُصدر قيم المعاملات افتراضيًا (الخاصية
                 // الداخلية في 1.21 غير قابلة للضبط من الخارج، وقيمتها الافتراضية false).
                 .AddEntityFrameworkCoreInstrumentation()
-                .AddOtlpExporter())
+                .AddOtlpExporter(options => Apply(options, traceEndpoint)))
             .WithMetrics(metrics => metrics
                 .AddMeter(MetricMeters)
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation()
-                .AddOtlpExporter());
+                .AddOtlpExporter(options => Apply(options, metricsEndpoint)));
 
         return services;
+    }
+
+    /// <summary>
+    /// نقاط نهاية OTLP لكل إشارة: `grpc` يستخدم العنوان كما هو، و`http/protobuf`
+    /// يلحق `/v1/traces` و`/v1/metrics` بالعنوان الأساسي (وإلا أُرسلت الإشارتان
+    /// إلى `POST /` أو إلى مسار التتبّع نفسه).
+    /// </summary>
+    public static (Uri Trace, Uri Metrics) ResolveSignalEndpoints(ObservabilitySettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var baseUri = ParseEndpoint(settings.OtlpEndpoint!);
+        if (settings.OtlpProtocol != HttpProtobufOtlpProtocol)
+            return (baseUri, baseUri);
+
+        return (AppendPath(baseUri, "v1/traces"), AppendPath(baseUri, "v1/metrics"));
+    }
+
+    private static Uri AppendPath(Uri baseUri, string path)
+    {
+        var baseText = baseUri.AbsoluteUri;
+        if (!baseText.EndsWith('/'))
+            baseText += "/";
+        return new Uri(new Uri(baseText), path);
     }
 
     private static string ParseProtocol(string? protocol)
