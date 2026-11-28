@@ -74,19 +74,12 @@ export interface ReminderDto {
   documentLabel?: string | null;
 }
 
-export interface MonthlyStatDto {
-  year: number;
-  month: number;
-  count: number;
-}
+export type MonthlyStatDto = components['schemas']['MonthlyStatDto'];
 
 export type StatsPeriod = 'yearly' | 'quarterly' | 'monthly';
 
 /** مبلغ مجمّع بعملة محددة (ليرة سورية / دولار أمريكي / يورو)، بقيمة غير صفرية. */
-export interface CurrencyAmountDto {
-  currency: string;
-  amount: number;
-}
+export type CurrencyAmountDto = components['schemas']['CurrencyAmountDto'];
 
 /**
  * توزيع حالة على نوعَي العقد (مصرفي/عادي) مع مبالغ كل نوع مجمّعة حسب العملة الفعلية،
@@ -168,13 +161,7 @@ export interface ManagerLawyerStatDto {
   points: ManagerPeriodPointDto[];
 }
 
-export interface BranchSummaryDto {
-  branchId: number;
-  branchName: string;
-  totalDocuments: number;
-  totalDrafts: number;
-  totalAmount: number;
-}
+export type BranchSummaryDto = components['schemas']['BranchSummaryDto'];
 
 export interface LawyerListItem {
   id: number;
