@@ -7,13 +7,14 @@
 - `filter-options` صار `useQuery` بمفتاح `['review-letters','filter-options']` ومفعّل
   للمدير/المشرف فقط.
 - القائمة صارت `useQuery` بمفتاح `['review-letters','list',page,q,branch]`،
-  `enabled: !branchRequired` (لا طلب قبل اختيار الفرع)، `placeholderData: keepPreviousData`،
-  و`signal` للإلغاء.
+  `enabled: !branchRequired` (لا طلب قبل اختيار الفرع)، و`placeholderData` **مشروط**
+  يُبقي الصفوف عند تغيير الصفحة فقط (لا البحث/الفرع)، و`signal` للإلغاء.
 - `CreateReviewLetterModal.onCreated` صار `invalidateQueries(['review-letters','list'])`
   + `setPage(1)` بدل `refreshKey`.
-- مسار الخطأ لا يعرض «لا توجد كتب مطالعة» عند فشل الجلب (شرط `error ? null`).
-- الاختبارات: 7 حالات (كانت 6) مع `renderWithQueryClient`، وانتظار خيار الفرع قبل اختياره،
-  واختبار خطأ جديد.
+- مسار الخطأ لا يعرض «لا توجد كتب مطالعة»؛ وعند فشل **إعادة** الجلب تبقى آخر الصفوف
+  الناجحة مع تنبيه «تعذّر تحديث القائمة:»، وأزرار الصفحات تُعطَّل أثناء `isFetching`.
+- الاختبارات: **12 حالة** مع `renderWithQueryClient`، وانتظار خيار الفرع، وخطأ جلب،
+  وخطأ إعادة جلب، وتغيير صفحة/فرع، وإبطال إنشاء.
 
 ## 2. الاختبارات والطفرات
 
@@ -47,7 +48,7 @@
 **متابعة معلنة:** إبطال مفتاح القائمة بعد `mark-replies-seen` في `ReviewDetail` (شارة
 «رد جديد» قد تتأخر حتى `staleTime` 30s).
 
-## 4. المتبقي
+## 5. المتبقي
 
 - بقية الصفحات اليدوية (`UsersManagement`/`ForumPage`/`BranchLawyers`…).
 - توحيد مؤشرات `isFetching`/الخطأ على مستوى الصفحات.

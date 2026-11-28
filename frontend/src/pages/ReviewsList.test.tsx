@@ -285,7 +285,7 @@ describe('ReviewsList', () => {
         });
       }
       return Promise.resolve({
-        data: { items: [linkedLetter()], page: 1, perPage: 20, totalCount: 40 },
+        data: { items: [linkedLetter()], page: 1, perPage: 20, totalCount: 60 },
       });
     });
     renderList();
@@ -297,7 +297,7 @@ describe('ReviewsList', () => {
     expect(screen.getByRole('button', { name: 'الصفحة التالية' })).toBeDisabled();
     expect(screen.getByRole('status')).toHaveTextContent('جارِ تحديث القائمة');
     resolveSecond?.({
-      data: { items: [{ ...generalLetter(), letterNumber: 'PAGE-2' }], page: 2, perPage: 20, totalCount: 40 },
+      data: { items: [{ ...generalLetter(), letterNumber: 'PAGE-2' }], page: 2, perPage: 20, totalCount: 60 },
     });
     expect(await screen.findByText('PAGE-2')).toBeInTheDocument();
   });
