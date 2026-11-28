@@ -27,7 +27,13 @@
 
 ## 4. المراجعة المستقلة
 
-… (تُملأ بعد تقرير المراجع المستقل).
+**`BLOCK` أولي:** تأكيد `CreatedAt(local) < local` يعتمد على إزاحة توقيت المضيف ويسقط
+على عدّاء UTC. أُصلح إلى `Assert.Equal(local.ToUniversalTime(), …)`، وأُضيف مسار UTC،
+وتوحيد `ReviewedAtUtc` عبر نفس `ToUtc`، ورفض `WithVersion` السالب مبكرًا. بعد الإصلاح:
+`PublicEntityBuilderTests` **5/5**.
+**متبقٍ معلن:** `GroupId/CreatedById` الافتراضيان (نمط `DocumentBuilder` المقبول) واختبار
+«عدم الحجب» في سياق بلا مجموعة/مستخدم؛ و`name` غير المستخدم في `SeedConflictEntryAsync`
+(سابق).
 
 ## 4. المتبقي
 

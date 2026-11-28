@@ -77,12 +77,7 @@ public sealed class PublicEntityBuilder
 
     public PublicEntityBuilder CreatedAt(DateTime value)
     {
-        _entity.CreatedAt = value.Kind switch
-        {
-            DateTimeKind.Utc => value,
-            DateTimeKind.Local => value.ToUniversalTime(),
-            _ => DateTime.SpecifyKind(value, DateTimeKind.Utc),
-        };
+        _entity.CreatedAt = ToUtc(value);
         return this;
     }
 
@@ -95,16 +90,26 @@ public sealed class PublicEntityBuilder
     public PublicEntityBuilder NeedsReview(bool needsReview = true, DateTime? reviewedAtUtc = null, int? reviewedById = null)
     {
         _entity.NeedsReview = needsReview;
-        _entity.ReviewedAtUtc = reviewedAtUtc;
+        _entity.ReviewedAtUtc = reviewedAtUtc is { } reviewed ? ToUtc(reviewed) : null;
         _entity.ReviewedById = reviewedById;
         return this;
     }
 
     public PublicEntityBuilder WithVersion(long version)
     {
+        if (version < 0)
+            throw new ArgumentOutOfRangeException(nameof(version), "Version لا يكون سالبًا (CK_PublicEntities_VersionNonNegative).");
         _entity.Version = version;
         return this;
     }
 
     public PublicEntity Build() => _entity;
+
+    /// <summary>يوحّد الطابع إلى UTC كما يفعل `UtcDateTimeConverter` (Local→UTC، Unspecified تُثبَّت UTC).</summary>
+    private static DateTime ToUtc(DateTime value) => value.Kind switch
+    {
+        DateTimeKind.Utc => value,
+        DateTimeKind.Local => value.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(value, DateTimeKind.Utc),
+    };
 }

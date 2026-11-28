@@ -70,11 +70,39 @@ public class PublicEntityBuilderTests
     public void CreatedAt_ConvertsLocalAndSpecifiesUnspecifiedAsUtc()
     {
         var local = new DateTime(2026, 8, 1, 12, 0, 0, DateTimeKind.Local);
+        var utc = new DateTime(2026, 8, 1, 9, 0, 0, DateTimeKind.Utc);
         var unspecified = new DateTime(2026, 8, 1, 9, 0, 0, DateTimeKind.Unspecified);
 
-        Assert.Equal(DateTimeKind.Utc, PublicEntityBuilder.Create().CreatedAt(local).Build().CreatedAt.Kind);
-        Assert.True(PublicEntityBuilder.Create().CreatedAt(local).Build().CreatedAt < local);
+        var fromLocal = PublicEntityBuilder.Create().CreatedAt(local).Build().CreatedAt;
+        Assert.Equal(DateTimeKind.Utc, fromLocal.Kind);
+        // لا تعتمد على إزاحة توقيت المضيف: القيمة المتوقعة هي نفس تحويل .NET نفسه.
+        Assert.Equal(local.ToUniversalTime(), fromLocal);
+        Assert.Equal(utc, PublicEntityBuilder.Create().CreatedAt(utc).Build().CreatedAt);
         Assert.Equal(DateTimeKind.Utc, PublicEntityBuilder.Create().CreatedAt(unspecified).Build().CreatedAt.Kind);
         Assert.Equal(unspecified.Ticks, PublicEntityBuilder.Create().CreatedAt(unspecified).Build().CreatedAt.Ticks);
+    }
+
+    [Fact]
+    public void NeedsReview_NormalizesReviewedAtToUtc()
+    {
+        var local = new DateTime(2026, 8, 1, 12, 0, 0, DateTimeKind.Local);
+        var unspecified = new DateTime(2026, 8, 1, 9, 0, 0, DateTimeKind.Unspecified);
+
+        var reviewed = PublicEntityBuilder.Create()
+            .NeedsReview(reviewedAtUtc: local, reviewedById: 3)
+            .Build();
+        Assert.Equal(local.ToUniversalTime(), reviewed.ReviewedAtUtc);
+
+        var unspecifiedReviewed = PublicEntityBuilder.Create()
+            .NeedsReview(reviewedAtUtc: unspecified)
+            .Build();
+        Assert.Equal(DateTimeKind.Utc, unspecifiedReviewed.ReviewedAtUtc!.Value.Kind);
+        Assert.Equal(unspecified.Ticks, unspecifiedReviewed.ReviewedAtUtc.Value.Ticks);
+    }
+
+    [Fact]
+    public void WithVersion_RejectsNegativeValues()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => PublicEntityBuilder.Create().WithVersion(-1));
     }
 }
