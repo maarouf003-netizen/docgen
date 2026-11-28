@@ -310,8 +310,12 @@
 - **الحالة (2026-11-28):** **`P1-03a` منفّذ** — `DocGenerator.TestSupport.Builders.DocumentBuilder`
   بافتراضيات حتمية (تاريخ إدخال ثابت 2020-01-15 لا يلوّث فترات 2026) ودوال `With…` صريحة،
   مع اختبارات وحدة، ومُرحَّل في بذور `StatisticsTests` (بما فيها اختبارات حدود توقيت دمشق).
-  **متبقٍ:** `UserBuilder`/`PublicEntityBuilder` وترحيل بقية الأصناف، وقياس زمن `Application`.
   التفاصيل: `docs/audit/343-p1-03a-test-builders-20261128.md`.
+  **`P1-03b` (2026-11-28):** `UserBuilder` حتمي (تاريخا الإنشاء/التحديث **2020-01-01 UTC**
+  بدل `DateTime.UtcNow` لمستخدمي الاختبار — أثر حتمي مقصود لا يمسّ أي استعلام/اختبار)
+  مع اختباراته، ودُمج في `ApiFactory.CreateUserAsync` (يحفظ التطبيع/الهاش/الفرع/التعطيل).
+  التفاصيل: `docs/audit/346-p1-03b-user-builder-20261128.md`.
+  **متبقٍ:** `PublicEntityBuilder` وترحيل بقية الأصناف، وقياس زمن `Application`.
 - **العمل:** `DocumentBuilder`، `UserBuilder`، `PublicEntityBuilder`؛ `IClassFixture`/`CollectionFixture`؛ إعادة استخدام قاعدة اختبار واحدة مع `Respawn` بدل `EnsureCreated` لكل اختبار.
 - **DoD:** زمن `Application` < 5 دقائق للوحدات، والاختبارات التكاملية منفصلة.
 
