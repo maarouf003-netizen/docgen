@@ -7,6 +7,7 @@ using DocGenerator.Api.Tests.TestServices;
 using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
 using DocGenerator.Infrastructure.Persistence;
+using DocGenerator.TestSupport.Builders;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -338,15 +339,14 @@ public class ApiFactory : WebApplicationFactory<Program>
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<DocGeneratorDbContext>();
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
-        var user = new User
-        {
-            Username = ArabicNameNormalizer.Normalize(username),
-            FullName = username,
-            Role = role,
-            BranchId = branchId,
-            IsActive = isActive,
-            PasswordHash = hasher.Hash(password),
-        };
+        var user = UserBuilder.Create()
+            .WithUsername(ArabicNameNormalizer.Normalize(username))
+            .WithFullName(username)
+            .WithRole(role)
+            .WithBranch(branchId)
+            .Active(isActive)
+            .WithPasswordHash(hasher.Hash(password))
+            .Build();
         db.Users.Add(user);
         await db.SaveChangesAsync();
         return user;
