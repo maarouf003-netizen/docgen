@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ReviewsList from './ReviewsList';
 import type { ReviewLetterListItemDto } from '../types';
+import { renderWithQueryClient } from '../test/queryClient';
 
 const useAuthMock = vi.hoisted(() => vi.fn());
 
@@ -60,7 +61,7 @@ const generalLetter = (): ReviewLetterListItemDto => ({
 });
 
 function renderList() {
-  return render(
+  return renderWithQueryClient(
     <MemoryRouter>
       <ReviewsList />
     </MemoryRouter>,
@@ -156,6 +157,7 @@ describe('ReviewsList', () => {
     renderList();
 
     const select = await screen.findByLabelText('فلتر فرع الإدارة');
+    await screen.findByRole('option', { name: 'دمشق' });
     await user.selectOptions(select, 'دمشق');
 
     await waitFor(() => {
@@ -178,5 +180,14 @@ describe('ReviewsList', () => {
 
     expect(await screen.findByText('رد جديد')).toBeInTheDocument();
     expect(screen.getByText('بانتظار رد')).toBeInTheDocument();
+  });
+
+  it('يعرض خطأ الجلب ولا يدّعي عدم وجود كتب', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'lawyer', id: 3 }, hasFullAccess: false, isHead: false });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('network down'));
+    renderList();
+
+    expect(await screen.findByText('حدث خطأ غير متوقع')).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد كتب مطالعة بعد')).not.toBeInTheDocument();
   });
 });

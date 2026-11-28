@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { isHeadOrSubHeadRole } from '../auth/roles';
@@ -14,78 +15,56 @@ const PER_PAGE = 20;
 export default function ReviewsList() {
   const { user, hasFullAccess } = useAuth();
   const isHeadOrSubHead = isHeadOrSubHeadRole(user?.role);
-  const [items, setItems] = useState<ReviewLetterListItemDto[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
+  const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
 
   const canSeeAdministrativeBranch = hasFullAccess;
   const [administrativeBranch, setAdministrativeBranch] = useState('');
-  const [administrativeBranches, setAdministrativeBranches] = useState<string[]>([]);
 
   const isLawyer = user?.role === 'lawyer';
+  const branchRequired = canSeeAdministrativeBranch && !administrativeBranch.trim();
 
-  // جلب خيارات فلتر الفرع — مرة واحدة فقط للمدير/المشرف.
-  useEffect(() => {
-    if (!canSeeAdministrativeBranch) return;
-    const controller = new AbortController();
-    api
-      .get<{ administrativeBranches: string[] }>('/review-letters/filter-options', {
-        signal: controller.signal,
-      })
-      .then((r) => r.data)
-      .then((data) => {
-        setAdministrativeBranches(
-          Array.isArray(data.administrativeBranches) ? data.administrativeBranches : [],
-        );
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [canSeeAdministrativeBranch]);
+  // خيارات فلتر الفرع — طلب واحد مخزَّن للمدير/المشرف فقط (P6-01f).
+  const filterOptionsQuery = useQuery({
+    queryKey: ['review-letters', 'filter-options'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<{ administrativeBranches: string[] }>(
+        '/review-letters/filter-options',
+        { signal },
+      );
+      return Array.isArray(data.administrativeBranches) ? data.administrativeBranches : [];
+    },
+    enabled: canSeeAdministrativeBranch,
+  });
 
-  // جلب القائمة — لا يُستدعى قبل اختيار الفرع للمدير/المشرف.
-  useEffect(() => {
-    const controller = new AbortController();
+  // القائمة لا تُطلب قبل اختيار الفرع للمدير/المشرف، و`keepPreviousData` يبقي
+  // الصفوف السابقة أثناء تغيير الصفحة/البحث بدل وميض «لا توجد بيانات».
+  const listQuery = useQuery({
+    queryKey: ['review-letters', 'list', page, q.trim(), administrativeBranch.trim()],
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams();
+      if (q.trim()) params.set('q', q.trim());
+      if (administrativeBranch.trim())
+        params.set('administrativeBranch', administrativeBranch.trim());
+      params.set('page', String(page));
+      params.set('perPage', String(PER_PAGE));
+      const { data } = await api.get<PagedResult<ReviewLetterListItemDto>>(
+        `/review-letters?${params.toString()}`,
+        { signal },
+      );
+      return data;
+    },
+    enabled: !branchRequired,
+    placeholderData: keepPreviousData,
+  });
 
-    if (canSeeAdministrativeBranch && !administrativeBranch.trim()) {
-      setItems([]);
-      setTotalCount(0);
-      setLoading(false);
-      setError('');
-      return () => controller.abort();
-    }
-
-    setLoading(true);
-    setError('');
-    const params = new URLSearchParams();
-    if (q.trim()) params.set('q', q.trim());
-    if (administrativeBranch.trim())
-      params.set('administrativeBranch', administrativeBranch.trim());
-    params.set('page', String(page));
-    params.set('perPage', String(PER_PAGE));
-    api
-      .get<PagedResult<ReviewLetterListItemDto>>(`/review-letters?${params.toString()}`, {
-        signal: controller.signal,
-      })
-      .then((r) => r.data)
-      .then((data) => {
-        setItems(data.items);
-        setTotalCount(data.totalCount);
-      })
-      .catch((err) => {
-        if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
-        setError(getApiErrorMessage(err));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [page, q, refreshKey, administrativeBranch, canSeeAdministrativeBranch]);
-
+  const items = listQuery.data?.items ?? [];
+  const totalCount = listQuery.data?.totalCount ?? 0;
+  const loading = listQuery.isPending;
+  const error = listQuery.isError ? getApiErrorMessage(listQuery.error) : '';
+  const administrativeBranches = filterOptionsQuery.data ?? [];
   const totalPages = Math.max(1, Math.ceil(totalCount / PER_PAGE));
 
   return (
@@ -153,7 +132,7 @@ export default function ReviewsList() {
 
       {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
 
-      {canSeeAdministrativeBranch && !administrativeBranch.trim() ? (
+      {branchRequired ? (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 text-center">
           <p className="text-gray-500 text-sm">
             اختر فرع الإدارة لعرض كتب المطالعات…
@@ -161,7 +140,7 @@ export default function ReviewsList() {
         </div>
       ) : loading ? (
         <div className="text-gray-500 text-sm">جارِ التحميل…</div>
-      ) : items.length === 0 ? (
+      ) : error ? null : items.length === 0 ? (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 text-center">
           <p className="text-gray-500 text-sm">
             {q.trim() ? 'لا توجد كتب مطالعة مطابقة للبحث' : 'لا توجد كتب مطالعة بعد'}
@@ -248,7 +227,7 @@ export default function ReviewsList() {
           onClose={() => setCreateOpen(false)}
           onCreated={() => {
             setPage(1);
-            setRefreshKey((k) => k + 1);
+            void queryClient.invalidateQueries({ queryKey: ['review-letters', 'list'] });
           }}
         />
       )}
