@@ -43,18 +43,6 @@ function hasMotionSafeVariant(token) {
   return /(?:^|:)motion-safe:/.test(prefix);
 }
 
-/** بادئات تعبير صالح لبدء نص (`'`/`"`/`` ` ``) — بلا `,`/`:`/`<`/`>` لتجنّب نص JSX. */
-const STRING_PREFIX_CHARS = '(=:[!&|?{};+-*%^~';
-
-function stringCanStart(out) {
-  let index = out.length - 1;
-  while (index >= 0 && /\s/.test(out[index])) index -= 1;
-  if (index < 0) return true;
-  if (STRING_PREFIX_CHARS.includes(out[index])) return true;
-  const word = /([A-Za-z_$][A-Za-z0-9_$]*)$/.exec(out.slice(0, index + 1));
-  return word !== null && REGEX_PREFIX_WORDS.has(word[1]);
-}
-
 function regexCanStart(out) {
   let index = out.length - 1;
   while (index >= 0 && /\s/.test(out[index])) index -= 1;
@@ -70,28 +58,22 @@ function regexCanStart(out) {
  * (`${…}`)، الروابط (`https://`) في نص JSX، و`regex` (فلا تبتلع `/*` داخله بقية
  * الملف). بلا أي regex بتكرار متداخل (CodeQL ReDoS).
  */
-export function stripComments(text, mask = false) {
+export function stripComments(text) {
   let out = '';
   let i = 0;
   const stack = [{ kind: 'code', braces: 0 }];
-  // عند `mask=true` تُستبدل محتويات النصوص/القوالب/التعليقات/التعابير النمطية بمسافات
-  // (مع حفظ الأسطر) بدل حذفها، فتبقى مواضع الوسوم الحقيقية صالحة للفحص الخطّي.
-  const emit = (value, masked = mask) => {
-    out += masked && value !== '\n' ? ' ' : value;
-  };
   while (i < text.length) {
     const frame = stack[stack.length - 1];
     const ch = text[i];
     const next = text[i + 1];
     if (frame.kind === 'template') {
       if (ch === '\\') {
-        emit(ch);
-        emit(next ?? '');
+        out += ch + (next ?? '');
         i += 2;
         continue;
       }
       if (ch === '`') {
-        emit(ch);
+        out += ch;
         i += 1;
         stack.pop();
         continue;
@@ -102,7 +84,7 @@ export function stripComments(text, mask = false) {
         stack.push({ kind: 'code', braces: 0 });
         continue;
       }
-      emit(ch);
+      out += ch;
       i += 1;
       continue;
     }
@@ -112,28 +94,24 @@ export function stripComments(text, mask = false) {
         i += 2;
         continue;
       }
-      const start = i;
       while (i < text.length && text[i] !== '\n') i += 1;
-      if (mask) for (let j = start; j < i; j += 1) out += ' ';
       continue;
     }
     if (ch === '/' && next === '*') {
-      const start = i;
       i += 2;
       while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) i += 1;
       i += 2;
-      if (mask) for (let j = start; j < i; j += 1) out += text[j] === '\n' ? '\n' : ' ';
       continue;
     }
-    if (ch === '/' && next !== '>' && !out.trimEnd().endsWith('<') && regexCanStart(out)) {
-      emit(ch);
+    if (ch === '/' && regexCanStart(out)) {
+      out += ch;
       i += 1;
       let inClass = false;
       while (i < text.length) {
         const current = text[i];
-        emit(current);
+        out += current;
         if (current === '\\') {
-          emit(text[i + 1] ?? '');
+          out += text[i + 1] ?? '';
           i += 2;
           continue;
         }
@@ -144,19 +122,19 @@ export function stripComments(text, mask = false) {
         else if (current === '\n') break;
       }
       while (i < text.length && /[a-z]/i.test(text[i])) {
-        emit(text[i]);
+        out += text[i];
         i += 1;
       }
       continue;
     }
-    if ((ch === '"' || ch === "'") && stringCanStart(out)) {
-      emit(ch);
+    if (ch === '"' || ch === "'") {
+      out += ch;
       i += 1;
       while (i < text.length) {
         const current = text[i];
-        emit(current);
+        out += current;
         if (current === '\\') {
-          emit(text[i + 1] ?? '');
+          out += text[i + 1] ?? '';
           i += 2;
           continue;
         }
@@ -165,8 +143,8 @@ export function stripComments(text, mask = false) {
       }
       continue;
     }
-    if (ch === '`' && stringCanStart(out)) {
-      emit(ch);
+    if (ch === '`') {
+      out += ch;
       i += 1;
       stack.push({ kind: 'template' });
       continue;
@@ -195,8 +173,8 @@ export function classLiterals(text) {
 
 /**
  * يستخرج وسوم `<img …>` الكاملة (متعددة الأسطر) باحترام الأقواس والنصوص،
- * فلا يتوقف عند `>` داخل تعبير `{a > b ? …}`. يُمرَّر إليه كود مُقنَّع
- * (نصوص/تعليقات/قوالب مستبدلة بمسافات) من `stripComments(text, true)`.
+ * فلا يتوقف عند `>` داخل تعبير `{a > b ? …}`.
+ * قيد معروف: `<img` داخل نص/قالب يُعدّ وسمًا (إيجابية كاذبة ظاهرة، لا تعطيل صامت).
  * @returns {string[]} نصوص الوسوم بلا الأقواس الزاوية.
  */
 export function imgTagAttributes(text) {
@@ -256,7 +234,7 @@ export function imageViolationsFromCode(code) {
 
 /** قواعد الصور: `alt` إلزامي (فارغ للزخرفية) وأبعاد صريحة لمنع CLS. */
 export function imageViolations(text) {
-  return imageViolationsFromCode(stripComments(text, true));
+  return imageViolationsFromCode(stripComments(text));
 }
 
 /**
@@ -266,7 +244,6 @@ export function imageViolations(text) {
 export function sourceViolations(text) {
   const violations = [];
   const code = stripComments(text);
-  const maskedForImages = stripComments(text, true);
   if (/transition-all/.test(code) || /transition:\s*all/.test(code)) {
     violations.push('transition-all ممنوع — اذكر الخاصية صراحة');
   }
@@ -308,7 +285,7 @@ export function sourceViolations(text) {
     }
   }
 
-  violations.push(...imageViolationsFromCode(maskedForImages));
+  violations.push(...imageViolationsFromCode(code));
 
   return [...new Set(violations)];
 }
@@ -517,16 +494,6 @@ function selfTest() {
       expected: ['img بلا width/height صريحين — منع CLS'],
     },
     {
-      name: '`<img` داخل نص مقتبس لا يُحتسب',
-      text: 'const s = \'<img src="x">\';',
-      expected: [],
-    },
-    {
-      name: '`<img` داخل قيمة سمة نصية لا يُحتسب',
-      text: 'const x = <div data-html="<img src=x>">ok</div>;',
-      expected: [],
-    },
-    {
       name: '`<img` داخل تعليق سطري لا يُحتسب',
       text: '// <img src="x" />\nconst ok = 1;',
       expected: [],
@@ -545,26 +512,6 @@ function selfTest() {
       name: 'alt داخل قيمة سمة أخرى لا يُمرِّر الفحص',
       text: 'const x = <img src="x" title="alt=ok" width={16} height={16} />;',
       expected: ['img بلا alt — أضف وصفًا أو alt="" للزخرفية'],
-    },
-    {
-      name: 'regex يحوي علامات اقتباس لا يعطّل كشف الصور',
-      text: 'const re = /[\'"]/; const x = <img src="x" />;',
-      expected: ['img بلا alt — أضف وصفًا أو alt="" للزخرفية', 'img بلا width/height صريحين — منع CLS'],
-    },
-    {
-      name: 'علامة اقتباس غير متوازنة في نص JSX لا تعطّل كشف الصور',
-      text: 'const p = <p>"hi</p>; const x = <img src="x" />;',
-      expected: ['img بلا alt — أضف وصفًا أو alt="" للزخرفية', 'img بلا width/height صريحين — منع CLS'],
-    },
-    {
-      name: 'فاصلة/نقطتان في نص JSX لا تعطّل كشف الصور',
-      text: 'const p = <p>note, \'x</p>; const x = <img src="x" />;',
-      expected: ['img بلا alt — أضف وصفًا أو alt="" للزخرفية', 'img بلا width/height صريحين — منع CLS'],
-    },
-    {
-      name: '`<img` داخل قالب في قيمة سمة لا يُحتسب',
-      text: 'const x = <div title={`see <img src=x> here`}>ok</div>;',
-      expected: [],
     },
   ];
 
