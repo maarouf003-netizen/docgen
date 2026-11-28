@@ -16,6 +16,9 @@ public partial class StatisticsRepository
     public async Task<List<MonthlyStatDto>> GetAvailablePeriodsAsync(int? branchId, int? userId, CancellationToken ct = default,
         int? ownerSectionId = null, bool fullAccess = true)
     {
+        // قراءة عمودين فقط (تاريخ قيد محلول/تاريخ إدخال) ثم تجميع محلي: قياس W8b
+        // أثبت أن تقسيمها إلى استعلامين (GROUP BY للمسجلين + احتياط) يضاعف المسح
+        // ويبطئ، فبقيت قراءة ضيقة واحدة بدل تجميع SQL غير مربح.
         var dates = await InOwnerScope(_db.Documents.AsNoTracking(), ownerSectionId, fullAccess)
             .Where(d => branchId == null || d.BranchId == branchId)
             .Where(d => userId == null || d.CreatedById == userId)

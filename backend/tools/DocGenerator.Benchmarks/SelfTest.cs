@@ -19,6 +19,14 @@ public static class SelfTest
 
         CheckThrows(failures, "عيّنة فارغة", () => MeasurementRunner.Percentile([], 50));
 
+        // W8b: صفحة المؤشر العميقة لا تتجاوز آخر صفحة متاحة (كانت 999 تُسقط 10k).
+        Check(failures, "صفحة مؤشر 10k", DeterministicSeeder.ResolveCursorPage(999, 10_000, 20), 499);
+        Check(failures, "صفحة مؤشر 50k", DeterministicSeeder.ResolveCursorPage(999, 50_000, 20), 999);
+        Check(failures, "صفحة مؤشر 10,001", DeterministicSeeder.ResolveCursorPage(999, 10_001, 20), 500);
+        Check(failures, "صفحة مؤشر صفرية", DeterministicSeeder.ResolveCursorPage(999, 0, 20), 1);
+        Check(failures, "صفحة مؤشر سالبة", DeterministicSeeder.ResolveCursorPage(-5, 10_000, 20), 1);
+        CheckThrows(failures, "حجم صفحة صفري", () => DeterministicSeeder.ResolveCursorPage(999, 10_000, 0));
+
         if (failures.Count == 0)
         {
             Console.WriteLine("self-test: ok (percentiles + guards)");
