@@ -19,8 +19,8 @@
 
 ## 3. نقد ذاتي (المراجعة النقدية الأولى)
 
-- `BranchSummaryDto` و`CurrencyAmountDto` قد لا يكونان مستهلكين مباشرين الآن؛ الإحالة
-  تمنع الانحراف مستقبلًا لكنها لا تُثبت استهلاكًا حاليًا.
+- `BranchSummaryDto` بلا مستهلك حالي (كان ميتًا قبل الإحالة أيضًا)؛ `CurrencyAmountDto`
+  مستهلك فعليًا. الإحالة تمنع الانحراف مستقبلًا لكنها لا تُثبت استهلاك `BranchSummaryDto`.
 - الاعتماد على `generated.ts` يعني أن أي إعادة توليد تُغيّر النوع تحت `tsc` (وهذا مقصود،
   والحارس يفشل عند الانحراف).
 - `ManagerStatsDto.executedAgainstAmounts?`/`depositExecutedAmounts?` اختياريتان في النوع
@@ -35,8 +35,8 @@
 - **متابعة:** حسم `BranchSummaryDto` الميت (استخدام أو حذف)، وإحالة `ManagerStatsDto`
   وتصحيح إلزامية حقلي المبالغ، وتحديث تعليق «أخرى» (نُفّذ هنا).
 
-## 4. المتبقي
+## 5. المتبقي
 
-- `BranchSummaryDto`/`CurrencyAmountDto` قد لا يكونان مستهلكين مباشرين الآن؛ الإحالة
-  تُزيل التعريف المكرر وتضمن التطابق المستقبلي.
+- `BranchSummaryDto` بلا مستهلك حالي (alias ميت) — يُحسم بحذف أو بربط `/api/branches/summary`
+  بواجهة فعلية؛ `CurrencyAmountDto` **مستهلك** (8 مواضع + `CurrencyAmountList`).
 - `DocumentResponse` الكبير ما زال يدويًا (قرار nullability، `P6-06`).
