@@ -171,9 +171,32 @@ export function classLiterals(text) {
   return text.match(CLASS_LITERAL) ?? [];
 }
 
+/** هل الموضع داخل نص/قالب/قيمة سمة مقتبسة؟ (تقدير خطّي بنفس بادئات التعبير). */
+export function isInsideQuoted(text, position) {
+  let quote = null;
+  let i = 0;
+  while (i < position) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === '\\') {
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i += 1;
+      continue;
+    }
+    if ((ch === '"' || ch === "'" || ch === '`') && regexCanStart(text.slice(0, i))) {
+      quote = ch;
+    }
+    i += 1;
+  }
+  return quote !== null;
+}
+
 /**
  * يستخرج وسوم `<img …>` الكاملة (متعددة الأسطر) باحترام الأقواس والنصوص،
- * فلا يتوقف عند `>` داخل تعبير `{a > b ? …}`.
+ * فلا يتوقف عند `>` داخل تعبير `{a > b ? …}`، ويتخطى `<img` داخل نص/قالب.
  * @returns {string[]} نصوص الوسوم بلا الأقواس الزاوية.
  */
 export function imgTagAttributes(text) {
@@ -184,6 +207,10 @@ export function imgTagAttributes(text) {
     if (start < 0) break;
     const after = text[start + 4];
     if (after !== undefined && after !== '>' && after !== '/' && !/\s/.test(after)) {
+      index = start + 4;
+      continue;
+    }
+    if (isInsideQuoted(text, start)) {
       index = start + 4;
       continue;
     }
@@ -217,18 +244,23 @@ export function imgTagAttributes(text) {
   return tags;
 }
 
-/** قواعد الصور: `alt` إلزامي (فارغ للزخرفية) وأبعاد صريحة لمنع CLS. */
-export function imageViolations(text) {
+/** قواعد الصور على كود مُجرَّد من التعليقات سلفًا (بلا تجريد مزدوج). */
+export function imageViolationsFromCode(code) {
   const violations = [];
-  for (const attributes of imgTagAttributes(stripComments(text))) {
-    if (!/\balt\s*=/.test(attributes)) {
+  for (const attributes of imgTagAttributes(code)) {
+    if (!/(?:^|\s)alt\s*=/.test(attributes)) {
       violations.push('img بلا alt — أضف وصفًا أو alt="" للزخرفية');
     }
-    if (!/\bwidth\s*=/.test(attributes) || !/\bheight\s*=/.test(attributes)) {
+    if (!/(?:^|\s)width\s*=/.test(attributes) || !/(?:^|\s)height\s*=/.test(attributes)) {
       violations.push('img بلا width/height صريحين — منع CLS');
     }
   }
   return violations;
+}
+
+/** قواعد الصور: `alt` إلزامي (فارغ للزخرفية) وأبعاد صريحة لمنع CLS. */
+export function imageViolations(text) {
+  return imageViolationsFromCode(stripComments(text));
 }
 
 /**
@@ -279,7 +311,7 @@ export function sourceViolations(text) {
     }
   }
 
-  violations.push(...imageViolations(code));
+  violations.push(...imageViolationsFromCode(code));
 
   return [...new Set(violations)];
 }
@@ -476,6 +508,46 @@ function selfTest() {
       name: 'img بلا alt وبلا أبعاد يجمع الانتهاكين',
       text: 'const x = <img src="x" />;',
       expected: ['img بلا alt — أضف وصفًا أو alt="" للزخرفية', 'img بلا width/height صريحين — منع CLS'],
+    },
+    {
+      name: 'img بعرض بلا ارتفاع مرفوض',
+      text: 'const x = <img src="x" alt="وصف" width={16} />;',
+      expected: ['img بلا width/height صريحين — منع CLS'],
+    },
+    {
+      name: 'img بارتفاع بلا عرض مرفوض',
+      text: 'const x = <img src="x" alt="وصف" height={16} />;',
+      expected: ['img بلا width/height صريحين — منع CLS'],
+    },
+    {
+      name: '`<img` داخل نص مقتبس لا يُحتسب',
+      text: 'const s = \'<img src="x">\';',
+      expected: [],
+    },
+    {
+      name: '`<img` داخل قيمة سمة نصية لا يُحتسب',
+      text: 'const x = <div data-html="<img src=x>">ok</div>;',
+      expected: [],
+    },
+    {
+      name: '`<img` داخل تعليق سطري لا يُحتسب',
+      text: '// <img src="x" />\nconst ok = 1;',
+      expected: [],
+    },
+    {
+      name: '`<img` داخل تعليق JSX لا يُحتسب',
+      text: 'const x = <div>{/* <img src="x" /> */}</div>;',
+      expected: [],
+    },
+    {
+      name: 'data-alt لا يُمرِّر فحص alt',
+      text: 'const x = <img src="x" data-alt="وصف" width={16} height={16} />;',
+      expected: ['img بلا alt — أضف وصفًا أو alt="" للزخرفية'],
+    },
+    {
+      name: 'alt داخل قيمة سمة أخرى لا يُمرِّر الفحص',
+      text: 'const x = <img src="x" title="alt=ok" width={16} height={16} />;',
+      expected: ['img بلا alt — أضف وصفًا أو alt="" للزخرفية'],
     },
   ];
 
