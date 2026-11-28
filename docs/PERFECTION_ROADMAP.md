@@ -1665,6 +1665,10 @@
     (`queryKey=['strike-off-reminders', page]`، `signal`، `placeholderData`) و`useMutation`
     للإلغاء مع `invalidateQueries` بدل `refetch` اليدوي؛ الاختبارات السبعة خضراء عبر
     `renderWithQueryClient`. التفاصيل: `docs/audit/341-p6-01d-strike-reminders-query-20261128.md`.
+  - **`P6-01e` (2026-11-28):** `ArchivedDocumentsList` (المحذوفة/المشطوبة/المنفذة/المحالة)
+    انتقلت إلى `useQuery` بمفتاح `('archived-documents', endpoint, q, page)` و`signal` و
+    `keepPreviousData`، وإعادة الاستعادة/التجديد عبر `useMutation` + `invalidateQueries`.
+    الاختبارات (54 في 5 ملفات) خضراء. التفاصيل: `docs/audit/345-p6-01e-archived-list-query-20261128.md`.
   - **متبقٍ:** ترحيل بقية `useEffect` اليدوي إلى `TanStack Query` (صفحة بشريحة كل
     تغيير)، وتوحيد حالات التحميل/الخطأ لكل صفحة، و`LCP/INP`.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان

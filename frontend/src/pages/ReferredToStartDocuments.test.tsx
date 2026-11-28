@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import { renderWithQueryClient } from '../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import ReferredToStartDocuments from './ReferredToStartDocuments';
@@ -58,7 +59,7 @@ describe('ReferredToStartDocuments', () => {
   it('يعرض الملفات المحالة في جدول على المكتبي مع تاريخ الإحالة واسم المنفذ عليه بلا زر إعادة', async () => {
     mockPage([madeReferred({ id: 7 })]);
 
-    render(<ReferredToStartDocuments />);
+    renderWithQueryClient(<ReferredToStartDocuments />);
 
     const table = await screen.findByRole('table');
     expect(within(table).getByText('تاريخ الإحالة')).toBeInTheDocument();
@@ -74,7 +75,7 @@ describe('ReferredToStartDocuments', () => {
     isMobileMock.mockReturnValue(true);
     mockPage([madeReferred({ id: 7 })]);
 
-    render(<ReferredToStartDocuments />);
+    renderWithQueryClient(<ReferredToStartDocuments />);
 
     expect(await screen.findByText('أحمد خالد الخطيب')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -87,7 +88,7 @@ describe('ReferredToStartDocuments', () => {
     isMobileMock.mockReturnValue(true);
     mockPage([madePartialReferred({ id: 8 })]);
 
-    render(<ReferredToStartDocuments />);
+    renderWithQueryClient(<ReferredToStartDocuments />);
 
     expect(await screen.findByText('أحمد خالد الخطيب')).toBeInTheDocument();
     expect(screen.getByText('محال الى البداية')).toBeInTheDocument();
@@ -98,7 +99,7 @@ describe('ReferredToStartDocuments', () => {
   it('يعرض «—» في تاريخ الإحالة عند غياب القيمة', async () => {
     mockPage([madeReferred({ startReferralDate: undefined })]);
 
-    render(<ReferredToStartDocuments />);
+    renderWithQueryClient(<ReferredToStartDocuments />);
 
     const table = await screen.findByRole('table');
     const cells = within(table).getAllByRole('cell');
@@ -108,7 +109,7 @@ describe('ReferredToStartDocuments', () => {
   it('يربط اسم الملف بصفحة الملف', async () => {
     mockPage([madeReferred({ id: 7 })]);
 
-    render(<ReferredToStartDocuments />);
+    renderWithQueryClient(<ReferredToStartDocuments />);
 
     await screen.findByRole('table');
     expect(screen.getByRole('link', { name: 'أحمد خالد الخطيب' })).toHaveAttribute('href', '/documents/7');
@@ -118,7 +119,7 @@ describe('ReferredToStartDocuments', () => {
     const user = userEvent.setup();
     mockPage([]);
 
-    render(<ReferredToStartDocuments />);
+    renderWithQueryClient(<ReferredToStartDocuments />);
     await screen.findByText('لا توجد ملفات محالة الى البداية');
 
     await user.type(screen.getByPlaceholderText(/بحث في الملفات المحالة الى البداية/), 'مقترض');
@@ -132,7 +133,7 @@ describe('ReferredToStartDocuments', () => {
   it('يعرض «لا توجد ملفات محالة الى البداية» عند قائمة فارغة', async () => {
     mockPage([]);
 
-    render(<ReferredToStartDocuments />);
+    renderWithQueryClient(<ReferredToStartDocuments />);
 
     expect(await screen.findByText('لا توجد ملفات محالة الى البداية')).toBeInTheDocument();
   });
