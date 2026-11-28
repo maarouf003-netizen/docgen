@@ -190,4 +190,63 @@ describe('ReviewsList', () => {
     expect(await screen.findByText('حدث خطأ غير متوقع')).toBeInTheDocument();
     expect(screen.queryByText('لا توجد كتب مطالعة بعد')).not.toBeInTheDocument();
   });
+
+  it('لا يطلب خيارات الفرع لغير المدير/المشرف', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'lawyer', id: 3 }, hasFullAccess: false, isHead: false });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { items: [linkedLetter()], page: 1, perPage: 20, totalCount: 1 },
+    });
+    renderList();
+
+    await screen.findByText(/مطالعة بملف/);
+    const filterCalls = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
+      ([url]) => typeof url === 'string' && url.startsWith('/review-letters/filter-options'),
+    );
+    expect(filterCalls).toHaveLength(0);
+  });
+
+  it('يبقي صفوف الصفحة السابقة أثناء جلب الصفحة التالية', async () => {
+    const { userEvent } = await import('@testing-library/user-event');
+    const user = userEvent.setup();
+    useAuthMock.mockReturnValue({ user: { role: 'lawyer', id: 3 }, hasFullAccess: false, isHead: false });
+    let resolveSecond: ((value: unknown) => void) | undefined;
+    const getMock = api.get as unknown as ReturnType<typeof vi.fn>;
+    getMock.mockImplementation((url: string) => {
+      if (url.includes('page=2')) {
+        return new Promise((resolve) => {
+          resolveSecond = resolve;
+        });
+      }
+      return Promise.resolve({
+        data: { items: [linkedLetter()], page: 1, perPage: 20, totalCount: 40 },
+      });
+    });
+    renderList();
+
+    expect(await screen.findByText(/مطالعة بملف/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'الصفحة التالية' }));
+
+    expect(screen.getByText(/مطالعة بملف/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('جارِ تحديث القائمة');
+    resolveSecond?.({
+      data: { items: [{ ...generalLetter(), letterNumber: 'PAGE-2' }], page: 2, perPage: 20, totalCount: 40 },
+    });
+    expect(await screen.findByText('PAGE-2')).toBeInTheDocument();
+  });
+
+  it('يحتفظ بآخر صفوف ناجحة عند فشل إعادة الجلب ويعرض تنبيهًا', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'lawyer', id: 3 }, hasFullAccess: false, isHead: false });
+    const getMock = api.get as unknown as ReturnType<typeof vi.fn>;
+    getMock.mockResolvedValue({
+      data: { items: [linkedLetter()], page: 1, perPage: 20, totalCount: 1 },
+    });
+    const { queryClient } = renderList();
+
+    expect(await screen.findByText(/مطالعة بملف/)).toBeInTheDocument();
+    getMock.mockRejectedValue(new Error('network down'));
+    await queryClient.refetchQueries({ queryKey: ['review-letters', 'list'] });
+
+    expect(screen.getByText(/مطالعة بملف/)).toBeInTheDocument();
+    expect(await screen.findByText(/تعذّر تحديث القائمة:/)).toBeInTheDocument();
+  });
 });

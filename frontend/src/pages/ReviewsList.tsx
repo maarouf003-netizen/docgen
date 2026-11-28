@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { isHeadOrSubHeadRole } from '../auth/roles';
@@ -57,13 +57,27 @@ export default function ReviewsList() {
       return data;
     },
     enabled: !branchRequired,
-    placeholderData: keepPreviousData,
+    // إبقاء الصفوف عند تغيير الصفحة فقط؛ عند تغيير البحث/الفرع نُظهر تحميلًا
+    // بدل صفوف تنتمي إلى فلتر سابق (مخاطرة تضليل مثبتة في المراجعة).
+    placeholderData: (previousData, previousQuery) => {
+      const previousKey = previousQuery?.queryKey;
+      if (!previousKey) return undefined;
+      const [, , previousPage, previousQueryText, previousBranch] = previousKey;
+      if (previousQueryText !== q.trim() || previousBranch !== administrativeBranch.trim()) {
+        return undefined;
+      }
+      // نفس الفلتر وصفحة مختلفة ⇒ احتفظ بالصفوف حتى يصل الجديد.
+      return previousPage === page ? undefined : previousData;
+    },
   });
 
   const items = listQuery.data?.items ?? [];
   const totalCount = listQuery.data?.totalCount ?? 0;
   const loading = listQuery.isPending;
+  const fetching = listQuery.isFetching;
+  // خطأ إعادة الجلب لا يُخفي آخر صفوف ناجحة؛ وخطأ الجلب الأول وحده يعني «لا بيانات».
   const error = listQuery.isError ? getApiErrorMessage(listQuery.error) : '';
+  const hasRows = items.length > 0;
   const administrativeBranches = filterOptionsQuery.data ?? [];
   const totalPages = Math.max(1, Math.ceil(totalCount / PER_PAGE));
 
@@ -130,7 +144,16 @@ export default function ReviewsList() {
         />
       </div>
 
-      {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
+      {error && (
+        <p className="text-red-600 text-sm mb-4" role="alert">
+          {hasRows ? `تعذّر تحديث القائمة: ${error}` : error}
+        </p>
+      )}
+      {fetching && !loading && hasRows && (
+        <p className="text-gray-500 text-xs mb-3" role="status">
+          جارِ تحديث القائمة…
+        </p>
+      )}
 
       {branchRequired ? (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 text-center">
@@ -140,12 +163,14 @@ export default function ReviewsList() {
         </div>
       ) : loading ? (
         <div className="text-gray-500 text-sm">جارِ التحميل…</div>
-      ) : error ? null : items.length === 0 ? (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 text-center">
-          <p className="text-gray-500 text-sm">
-            {q.trim() ? 'لا توجد كتب مطالعة مطابقة للبحث' : 'لا توجد كتب مطالعة بعد'}
-          </p>
-        </div>
+      ) : !hasRows ? (
+        error ? null : (
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 text-center">
+            <p className="text-gray-500 text-sm">
+              {q.trim() ? 'لا توجد كتب مطالعة مطابقة للبحث' : 'لا توجد كتب مطالعة بعد'}
+            </p>
+          </div>
+        )
       ) : (
         <ul className="space-y-3">
           {items.map((item) => (
@@ -202,7 +227,7 @@ export default function ReviewsList() {
         <div className="flex items-center justify-center gap-4 mt-6">
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1 || loading}
+            disabled={page <= 1 || fetching}
             className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40 min-h-11"
             aria-label="الصفحة السابقة"
           >
@@ -213,7 +238,7 @@ export default function ReviewsList() {
           </span>
           <button
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages || loading}
+            disabled={page >= totalPages || fetching}
             className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40 min-h-11"
             aria-label="الصفحة التالية"
           >
