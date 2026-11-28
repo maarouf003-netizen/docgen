@@ -82,7 +82,7 @@
 
 **P0-02 (2026-11-14):** سُحقت الهجرات إلى Baseline واحد. القائمة التراكمية في `RUN_GUIDE.md` §9؛ كل هجرة جديدة تُضاف إليها فور إنشائها، وتُشطب فقط بعد `dotnet ef database update` ناجح في النشر.
 
-- **الحالة الحالية:** `20261114101737_InitialPostgresBaseline` مطبّق على القاعدة التجريبية، ومعه الهجرات السبع حتى `20261126111327_AddDataProtectionKeys` — `__EFMigrationsHistory` = **8 صفوف**، **52** جدولًا، 4 مشغّلات، وقيدا `CK_HeadAlerts_Kind_NotEmpty` و`CK_Documents_FileNumberRequiresCircuit`. الهجرة التاسعة `W1_DepositExecutedBackfill` معلّقة.
+- **الحالة الحالية:** `20261114101737_InitialPostgresBaseline` مطبّق على القاعدة التجريبية، ومعه الهجرات الثماني حتى `20261127105840_W1_DepositExecutedBackfill` — `__EFMigrationsHistory` = **9 صفوف**، **52** جدولًا، 4 مشغّلات، وقيدا `CK_HeadAlerts_Kind_NotEmpty` و`CK_Documents_FileNumberRequiresCircuit`. الهجرة العاشرة `W8b_DocumentsCreatedAtIdIndex` معلّقة (وبعد تطبيقها = **10 صفوف**).
 - **معلّقة (P0-04):** `20261114140029_AddIdempotencyResponseMetadata` — لم تُطبَّق على أي بيئة بعد؛ طبّقها قبل نشر نسخة `P0-04`.
 - **معلّقة (P0-06):** `20261114160957_P0_06_OptimisticConcurrency` — 12 عمود `Version` (`bigint NOT NULL DEFAULT 0`؛ إضافي غير كاسر)؛ لم تُطبَّق على أي بيئة بعد؛ طبّقها قبل نشر نسخة `P0-06`.
 - **معلّقة (P0-07):** `20261114175636_P0_07_SafeConstraints` — `CHECK ([Version] >= 0)` على 16 جدولًا + فهرس `(BranchId, SectionId)`؛ آمنة على البيانات القائمة؛ طبّقها قبل نشر نسخة `P0-07`.

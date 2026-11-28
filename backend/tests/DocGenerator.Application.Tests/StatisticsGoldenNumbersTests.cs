@@ -10,9 +10,10 @@ namespace DocGenerator.Application.Tests;
 
 /// <summary>
 /// `W8b` — أرقام ذهبية للإحصاءات: مجموعة بيانات حتمية تغطي الحالات الحدّية
-/// (مسودة بلا تاريخ قيد، حدود توقيت دمشق، عملات متعددة، مناب، منفذ عليه، عرض وايداع،
-/// مشطوب، طرف بلا عائلة) وتثبّت كل حقول `DashboardStatsDto`/`MonthlyStatDto`/
-/// `BranchSummaryDto`/`ManagerStatsDto` قبل تجميع `SQL` وبعده — لا تغيير أرقام.
+/// (مسودة بمبلغ بلا تاريخ قيد، حدود توقيت دمشق، عملات متعددة، مناب، منفذ عليه، عرض
+/// وايداع، مشطوب، طرفان بلا عائلة) وتثبّت كل حقول `DashboardStatsDto`/`MonthlyStatDto`/
+/// `BranchSummaryDto`/`ManagerStatsDto`. الأرقام مشتقة يدويًا من البذرة وتُقارَن
+/// كسجلات كاملة؛ لا مقارنة «قبل/بعد» داخل الاختبار.
 /// </summary>
 public class StatisticsGoldenNumbersTests : PostgresDbTest
 {
@@ -81,6 +82,7 @@ public class StatisticsGoldenNumbersTests : PostgresDbTest
                 .WithBranch(DamBranchId).WithCreatedBy(1)
                 .Draft()
                 .Borrower("أحمد", "العلي")
+                .Amount(250, "ليرة سورية")
                 .CreatedAt(july31Late)
                 .Build(),
             // 4) تريث مصرفي باليورو، مقيد 1 آب.
@@ -105,7 +107,7 @@ public class StatisticsGoldenNumbersTests : PostgresDbTest
                 .WithBranch(AlpBranchId).WithCreatedBy(2)
                 .WithSide(GeneralEntitySideCatalog.Executed)
                 .WithExecutedStatus(ExecutedStatusCatalog.None)
-                .Borrower(string.Empty)
+                .Borrower("نبيل")
                 .CreatedAt(july15)
                 .FileReceiptDate(august2)
                 .Build()
@@ -116,7 +118,7 @@ public class StatisticsGoldenNumbersTests : PostgresDbTest
                 .WithBranch(AlpBranchId).WithCreatedBy(2)
                 .WithSide(GeneralEntitySideCatalog.Deposit)
                 .WithExecutedStatus(ExecutedStatusCatalog.Executed)
-                .Borrower(string.Empty)
+                .Borrower("سامي")
                 .CreatedAt(july15)
                 .FileReceiptDate(august3)
                 .Build()
@@ -161,7 +163,7 @@ public class StatisticsGoldenNumbersTests : PostgresDbTest
             TotalExecuted: 3,
             TotalDeferred: 1,
             TotalActive: 3,
-            TotalBorrowers: 5,
+            TotalBorrowers: 7,
             TotalAmount: 1050m,
             TotalCollectedAmount: 450m), all);
 
@@ -169,7 +171,7 @@ public class StatisticsGoldenNumbersTests : PostgresDbTest
         Assert.Equal(new DashboardStatsDto(5, 1, 2, 1, 1, 4, 650m, 50m), dam);
 
         var alp = await _stats.GetDashboardStatsAsync(AlpBranchId);
-        Assert.Equal(new DashboardStatsDto(3, 0, 1, 0, 2, 1, 400m, 400m), alp);
+        Assert.Equal(new DashboardStatsDto(3, 0, 1, 0, 2, 3, 400m, 400m), alp);
     }
 
     [PostgresFact]
@@ -233,11 +235,17 @@ public class StatisticsGoldenNumbersTests : PostgresDbTest
         Assert.Equal(0, s.ActiveSplit.OrdinaryCount);
         Assert.Equal(1, s.DraftsSplit.BankingCount);
         Assert.Equal(0, s.DraftsSplit.OrdinaryCount);
-        Assert.Empty(s.DraftsSplit.BankingAmounts);
+        Assert.Equal(new[] { new CurrencyAmountDto("ليرة سورية", 250m) }, s.DraftsSplit.BankingAmounts);
         Assert.Equal(1, s.DeferredSplit.BankingCount);
         Assert.Equal(0, s.DeferredSplit.OrdinaryCount);
         Assert.Equal(new[] { new CurrencyAmountDto("يورو", 300m) }, s.DeferredSplit.BankingAmounts);
-        Assert.Equal(new[] { new CurrencyAmountDto("يورو", 300m) }, s.TotalAmounts);
+        Assert.Equal(
+            new[]
+            {
+                new CurrencyAmountDto("ليرة سورية", 250m),
+                new CurrencyAmountDto("يورو", 300m),
+            },
+            s.TotalAmounts);
     }
 }
 

@@ -83,6 +83,18 @@ public sealed class PostgresBaselineTests
                 .SingleAsync();
             Assert.Equal(1, createdAtIdIndex);
 
+            // W8b/F4: الفهرس المركّب صالح وجاهز، لا أثر INVALID من CREATE INDEX CONCURRENTLY.
+            var createdAtIdIndexValid = await db.Database
+                .SqlQueryRaw<long>(
+                    """
+                    SELECT COUNT(*)::bigint AS "Value"
+                    FROM pg_index
+                    WHERE indexrelid = '"IX_Documents_CreatedAt_Id"'::regclass
+                      AND indisvalid AND indisready
+                    """)
+                .SingleAsync();
+            Assert.Equal(1, createdAtIdIndexValid);
+
             // P0-06: عمود Version على الكيانات الاثني عشر القابلة للتحرير.
             var versionColumns = await db.Database
                 .SqlQueryRaw<long>(
