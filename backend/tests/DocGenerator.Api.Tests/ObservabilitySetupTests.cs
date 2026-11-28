@@ -109,6 +109,11 @@ public class ObservabilitySetupTests
         var (grpcTrace, grpcMetrics) = ObservabilitySetup.ResolveSignalEndpoints(grpc);
         Assert.Equal("http://collector:4318/", grpcTrace.ToString());
         Assert.Equal("http://collector:4318/", grpcMetrics.ToString());
+
+        var fullTracePath = http with { OtlpEndpoint = "http://collector:4318/v1/traces" };
+        var (fullTrace, fullMetrics) = ObservabilitySetup.ResolveSignalEndpoints(fullTracePath);
+        Assert.Equal("http://collector:4318/v1/traces", fullTrace.ToString());
+        Assert.Equal("http://collector:4318/v1/metrics", fullMetrics.ToString());
     }
 
     [Fact]

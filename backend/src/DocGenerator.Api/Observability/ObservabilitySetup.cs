@@ -161,9 +161,18 @@ public static class ObservabilitySetup
 
     private static Uri AppendPath(Uri baseUri, string path)
     {
-        var baseText = baseUri.AbsoluteUri;
-        if (!baseText.EndsWith('/'))
-            baseText += "/";
+        // لا نُكرِّر مسار الإشارة إن مرّره المالك كاملًا (‎…/v1/traces أو ‎…/v1/metrics).
+        var basePath = baseUri.AbsolutePath.TrimEnd('/');
+        var signalSuffix = basePath.EndsWith("/v1/traces", StringComparison.OrdinalIgnoreCase)
+            ? "/v1/traces"
+            : basePath.EndsWith("/v1/metrics", StringComparison.OrdinalIgnoreCase)
+                ? "/v1/metrics"
+                : null;
+        if (signalSuffix is not null)
+            basePath = basePath[..^signalSuffix.Length];
+        if (basePath.Length == 0 || basePath == "/")
+            basePath = string.Empty;
+        var baseText = $"{baseUri.GetLeftPart(UriPartial.Authority)}{basePath}/";
         return new Uri(new Uri(baseText), path);
     }
 
