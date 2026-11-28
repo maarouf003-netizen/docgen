@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { applicantName, displayFileNumber } from '../utils/documentDisplay';
 import type { DocumentListItemDto, PagedResult } from '../types';
@@ -55,53 +55,63 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
   const [page, setPage] = useState(1);
   const [message, setMessage] = useState('');
   const [confirmId, setConfirmId] = useState<number | null>(null);
-  const [restoringId, setRestoringId] = useState<number | null>(null);
   const [renewalDoc, setRenewalDoc] = useState<DocumentListItemDto | null>(null);
-  const [actionError, setActionError] = useState('');
+  const queryClient = useQueryClient();
 
   const beginRestore = (d: DocumentListItemDto) => {
-    setActionError('');
+    // طفرة واحدة في الوقت نفسه: لا نفتح تأكيدًا جديدًا أثناء POST جارٍ.
+    if (restoreMutation.isPending) return;
     setConfirmId(d.id);
   };
 
   const beginRenew = (d: DocumentListItemDto) => {
-    setActionError('');
+    if (restoreMutation.isPending) return;
     setRenewalDoc(d);
   };
 
-  const listQuery = useCancellableRequest<PagedResult<DocumentListItemDto>>(
-    (signal) => {
+  const listQuery = useQuery({
+    queryKey: ['archived-documents', config.fetchEndpoint, query, page],
+    queryFn: async ({ signal }) => {
       const params = new URLSearchParams();
       if (query) params.set('q', query);
       params.set('page', String(page));
       params.set('perPage', '20');
-      return api.get(`${config.fetchEndpoint}?${params.toString()}`, { signal }).then((r) => r.data);
+      const response = await api.get<PagedResult<DocumentListItemDto>>(
+        `${config.fetchEndpoint}?${params.toString()}`,
+        { signal },
+      );
+      return response.data;
     },
-    [query, page],
-  );
+    placeholderData: keepPreviousData,
+  });
 
   const data = listQuery.data;
   const loading = listQuery.isLoading;
+  const listError = listQuery.error ? getApiErrorMessage(listQuery.error) : '';
 
-  const handleRestore = async (d: DocumentListItemDto) => {
-    if (!config.canRestore || !config.restoreEndpoint) return;
-    setRestoringId(d.id);
-    setActionError('');
-    try {
+  const restoreMutation = useMutation({
+    mutationFn: async (d: DocumentListItemDto) => {
+      if (!config.restoreEndpoint) throw new Error('restore endpoint is not configured');
       await api.post(config.restoreEndpoint(d.id));
+      return d;
+    },
+    onSuccess: async (d) => {
       setMessage(config.successMessage?.(config.displayName(d) || String(d.id)) ?? '');
-      setConfirmId(null);
-      listQuery.refetch();
-    } catch (err) {
-      setActionError(getApiErrorMessage(err));
-    } finally {
-      setRestoringId(null);
-    }
-  };
+      // لا تغلق تأكيد صف آخر إن كان المستخدم انتقل إليه.
+      setConfirmId((current) => (current === d.id ? null : current));
+      await queryClient.invalidateQueries({
+        queryKey: ['archived-documents', config.fetchEndpoint],
+      });
+    },
+  });
+
+  const actionError = restoreMutation.error ? getApiErrorMessage(restoreMutation.error) : '';
 
   const handleRenewed = (d: DocumentListItemDto) => {
     setMessage(config.successMessage?.(config.displayName(d) || String(d.id)) ?? '');
-    listQuery.refetch();
+    void queryClient.invalidateQueries({
+      queryKey: ['archived-documents', config.fetchEndpoint],
+    });
   };
 
   const restoreButton = (d: DocumentListItemDto) =>
@@ -117,16 +127,18 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
       <div className="flex gap-2 flex-wrap">
         <button
           type="button"
-          onClick={() => handleRestore(d)}
-          disabled={restoringId === d.id}
-          className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-3 py-1.5 text-sm font-medium min-h-11"
+          onClick={() => restoreMutation.mutate(d)}
+          disabled={restoreMutation.isPending}
+          className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-3 py-1.5 text-sm font-medium min-h-11"
         >
-          {restoringId === d.id ? config.restoringLabel : config.confirmRestoreLabel}
+          {restoreMutation.isPending && restoreMutation.variables?.id === d.id
+            ? config.restoringLabel
+            : config.confirmRestoreLabel}
         </button>
         <button
           type="button"
           onClick={() => setConfirmId(null)}
-          disabled={restoringId === d.id}
+          disabled={restoreMutation.isPending}
           className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-700 min-h-11"
         >
           إلغاء
@@ -189,10 +201,13 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
         />
       </div>
 
-      {(listQuery.error || actionError) && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm mb-4">{listQuery.error || actionError}</div>}
+      {(listError || actionError) && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm mb-4">{listError || actionError}</div>}
       {message && <div className="text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2 mb-4">{message}</div>}
 
       {loading && <div className="text-gray-500">جارِ البحث...</div>}
+      {listQuery.isFetching && !loading && (
+        <div role="status" className="text-xs text-gray-500 mb-2">جارِ تحديث القائمة...</div>
+      )}
 
       {data && (
         <>

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import { renderWithQueryClient } from '../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import DeletedDocuments from './DeletedDocuments';
 import type { DocumentResponse } from '../types';
@@ -42,7 +43,7 @@ describe('DeletedDocuments', () => {
   it('يعرض الملفات المحذوفة في جدول على المكتبي مع تاريخ الحذف', async () => {
     mockPage([makeDeletedDocument({ id: 7 })]);
 
-    render(<DeletedDocuments />);
+    renderWithQueryClient(<DeletedDocuments />);
 
     const table = await screen.findByRole('table');
     expect(within(table).getByText('تاريخ الحذف')).toBeInTheDocument();
@@ -61,7 +62,7 @@ describe('DeletedDocuments', () => {
       }),
     ]);
 
-    render(<DeletedDocuments />);
+    renderWithQueryClient(<DeletedDocuments />);
 
     const table = await screen.findByRole('table');
     expect(within(table).getByText('المصرف العقاري')).toBeInTheDocument();
@@ -71,7 +72,7 @@ describe('DeletedDocuments', () => {
     isMobileMock.mockReturnValue(true);
     mockPage([makeDeletedDocument({ id: 7 })]);
 
-    render(<DeletedDocuments />);
+    renderWithQueryClient(<DeletedDocuments />);
 
     expect(await screen.findByText('أحمد خالد الخطيب')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -83,7 +84,7 @@ describe('DeletedDocuments', () => {
     const user = userEvent.setup();
     mockPage([]);
 
-    render(<DeletedDocuments />);
+    renderWithQueryClient(<DeletedDocuments />);
     await screen.findByText('لا توجد ملفات محذوفة');
 
     await user.type(screen.getByPlaceholderText(/بحث بالاسم الثنائي/), 'أحمد');
@@ -98,7 +99,7 @@ describe('DeletedDocuments', () => {
     mockPage([makeDeletedDocument({ id: 7 })]);
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
 
-    render(<DeletedDocuments />);
+    renderWithQueryClient(<DeletedDocuments />);
     const table = await screen.findByRole('table');
 
     await user.click(within(table).getByRole('button', { name: 'استعادة' }));
@@ -116,7 +117,7 @@ describe('DeletedDocuments', () => {
     const user = userEvent.setup();
     mockPage([makeDeletedDocument({ id: 7 })]);
 
-    render(<DeletedDocuments />);
+    renderWithQueryClient(<DeletedDocuments />);
     const table = await screen.findByRole('table');
 
     await user.click(within(table).getByRole('button', { name: 'استعادة' }));
@@ -134,7 +135,7 @@ describe('DeletedDocuments', () => {
       response: { status: 500 },
     });
 
-    render(<DeletedDocuments />);
+    renderWithQueryClient(<DeletedDocuments />);
     const table = await screen.findByRole('table');
 
     await user.click(within(table).getByRole('button', { name: 'استعادة' }));
@@ -146,7 +147,7 @@ describe('DeletedDocuments', () => {
   it('يعرض «لا توجد ملفات محذوفة» عند قائمة فارغة', async () => {
     mockPage([]);
 
-    render(<DeletedDocuments />);
+    renderWithQueryClient(<DeletedDocuments />);
 
     expect(await screen.findByText('لا توجد ملفات محذوفة')).toBeInTheDocument();
   });
@@ -154,7 +155,7 @@ describe('DeletedDocuments', () => {
   it('يعرض «—» في تاريخ الحذف عند غياب القيمة', async () => {
     mockPage([makeDeletedDocument({ deletedAt: undefined })]);
 
-    render(<DeletedDocuments />);
+    renderWithQueryClient(<DeletedDocuments />);
 
     const table = await screen.findByRole('table');
     const cells = within(table).getAllByRole('cell');
@@ -165,7 +166,7 @@ describe('DeletedDocuments', () => {
     useAuthMock.mockReturnValue({ user: { role: 'head' } });
     mockPage([makeDeletedDocument({ id: 7 })]);
 
-    render(<DeletedDocuments />);
+    renderWithQueryClient(<DeletedDocuments />);
 
     const table = await screen.findByRole('table');
     expect(within(table).getByText('أحمد خالد الخطيب')).toBeInTheDocument();

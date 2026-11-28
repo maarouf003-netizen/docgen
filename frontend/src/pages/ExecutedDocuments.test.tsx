@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import { renderWithQueryClient } from '../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import ExecutedDocuments from './ExecutedDocuments';
@@ -42,7 +43,7 @@ describe('ExecutedDocuments', () => {
   it('يعرض الملفات المنفذة في جدول على المكتبي مع تاريخ التنفيذ واسم المنفذ عليه بلا زر إعادة', async () => {
     mockPage([makeExecutedDocument({ id: 7 })]);
 
-    render(<ExecutedDocuments />);
+    renderWithQueryClient(<ExecutedDocuments />);
 
     const table = await screen.findByRole('table');
     expect(within(table).getByText('تاريخ التنفيذ')).toBeInTheDocument();
@@ -57,7 +58,7 @@ describe('ExecutedDocuments', () => {
     isMobileMock.mockReturnValue(true);
     mockPage([makeExecutedDocument({ id: 7 })]);
 
-    render(<ExecutedDocuments />);
+    renderWithQueryClient(<ExecutedDocuments />);
 
     expect(await screen.findByText('محمود علي حسن')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -74,7 +75,7 @@ describe('ExecutedDocuments', () => {
       }),
     ]);
 
-    render(<ExecutedDocuments />);
+    renderWithQueryClient(<ExecutedDocuments />);
 
     const table = await screen.findByRole('table');
     const cells = within(table).getAllByRole('cell');
@@ -92,7 +93,7 @@ describe('ExecutedDocuments', () => {
       }),
     ]);
 
-    render(<ExecutedDocuments />);
+    renderWithQueryClient(<ExecutedDocuments />);
 
     const table = await screen.findByRole('table');
     const cells = within(table).getAllByRole('cell');
@@ -111,7 +112,7 @@ describe('ExecutedDocuments', () => {
       }),
     ]);
 
-    render(<ExecutedDocuments />);
+    renderWithQueryClient(<ExecutedDocuments />);
 
     const table = await screen.findByRole('table');
     const cells = within(table).getAllByRole('cell');
@@ -131,7 +132,7 @@ describe('ExecutedDocuments', () => {
       }),
     ]);
 
-    render(<ExecutedDocuments />);
+    renderWithQueryClient(<ExecutedDocuments />);
 
     const table = await screen.findByRole('table');
     const cells = within(table).getAllByRole('cell');
@@ -141,7 +142,7 @@ describe('ExecutedDocuments', () => {
   it('يعرض «—» في تاريخ التنفيذ عند غياب القيمة', async () => {
     mockPage([makeExecutedDocument({ executedExecutionDate: undefined })]);
 
-    render(<ExecutedDocuments />);
+    renderWithQueryClient(<ExecutedDocuments />);
 
     const table = await screen.findByRole('table');
     const cells = within(table).getAllByRole('cell');
@@ -151,7 +152,7 @@ describe('ExecutedDocuments', () => {
   it('يربط اسم الملف بصفحة الملف', async () => {
     mockPage([makeExecutedDocument({ id: 7 })]);
 
-    render(<ExecutedDocuments />);
+    renderWithQueryClient(<ExecutedDocuments />);
 
     await screen.findByRole('table');
     expect(screen.getByRole('link', { name: 'محمود علي حسن' })).toHaveAttribute('href', '/documents/7');
@@ -161,7 +162,7 @@ describe('ExecutedDocuments', () => {
     const user = userEvent.setup();
     mockPage([]);
 
-    render(<ExecutedDocuments />);
+    renderWithQueryClient(<ExecutedDocuments />);
     await screen.findByText('لا توجد ملفات منفذة');
 
     await user.type(screen.getByPlaceholderText(/بحث في الملفات المنفذة/), 'محمود');
@@ -175,7 +176,7 @@ describe('ExecutedDocuments', () => {
   it('يعرض «لا توجد ملفات منفذة» عند قائمة فارغة', async () => {
     mockPage([]);
 
-    render(<ExecutedDocuments />);
+    renderWithQueryClient(<ExecutedDocuments />);
 
     expect(await screen.findByText('لا توجد ملفات منفذة')).toBeInTheDocument();
   });

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import { renderWithQueryClient } from '../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import StruckOffDocuments from './StruckOffDocuments';
@@ -47,7 +48,7 @@ describe('StruckOffDocuments', () => {
   it('يعرض الملفات المشطوبة في جدول على المكتبي مع تاريخ الشطب واسم المنفذ عليه', async () => {
     mockPage([makeStruckOffDocument({ id: 7 })]);
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
 
     const table = await screen.findByRole('table');
     expect(within(table).getByText('تاريخ الشطب')).toBeInTheDocument();
@@ -62,7 +63,7 @@ describe('StruckOffDocuments', () => {
     isMobileMock.mockReturnValue(true);
     mockPage([makeStruckOffDocument({ id: 7 })]);
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
 
     expect(await screen.findByText('محمود علي حسن')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -75,7 +76,7 @@ describe('StruckOffDocuments', () => {
   it('يعرض اسم الجهة العامة المنفذ عليها عند غياب الشخص الطبيعي', async () => {
     mockPage([makeStruckOffDocument({ executedNaturalPersons: [], executedPublicEntities: [{ entityName: 'المصرف العقاري' }] })]);
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
 
     const table = await screen.findByRole('table');
     expect(within(table).getByText('المصرف العقاري')).toBeInTheDocument();
@@ -84,7 +85,7 @@ describe('StruckOffDocuments', () => {
   it('يعرض اسم طالب التنفيذ كبديل عند غياب المنفذ عليهم', async () => {
     mockPage([makeStruckOffDocument({ executedNaturalPersons: [], executedPublicEntities: [] })]);
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
 
     await screen.findByRole('table');
     expect(screen.getByRole('link', { name: 'المدعي' })).toHaveAttribute('href', '/documents/1');
@@ -93,7 +94,7 @@ describe('StruckOffDocuments', () => {
   it('يعرض اسم أول «طالب تنفيذ» (الاسم الثلاثي) في عمود طالب التنفيذ', async () => {
     mockPage([makeStruckOffDocument({ executionApplicants: [{ id: 1, name: 'سليم', father: 'حسن', family: 'علي' }] })]);
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
 
     const table = await screen.findByRole('table');
     expect(within(table).getByText('سليم حسن علي')).toBeInTheDocument();
@@ -103,7 +104,7 @@ describe('StruckOffDocuments', () => {
     const user = userEvent.setup();
     mockPage([]);
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
     await screen.findByText('لا توجد ملفات مشطوبة');
 
     await user.type(screen.getByPlaceholderText(/بحث في الملفات المشطوبة/), 'محمود');
@@ -116,7 +117,7 @@ describe('StruckOffDocuments', () => {
   it('يفتح نافذة مستقلة للإعادة تعرض اسم الملف ورقمه وحقول التجديد', async () => {
     mockPage([makeStruckOffDocument({ id: 7 })]);
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
     const table = await screen.findByRole('table');
 
     await userEvent.setup().click(within(table).getByRole('button', { name: 'إعادة الملف' }));
@@ -132,7 +133,7 @@ describe('StruckOffDocuments', () => {
     mockPage([makeStruckOffDocument({ id: 7 })]);
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
     const table = await screen.findByRole('table');
 
     await user.click(within(table).getByRole('button', { name: 'إعادة الملف' }));
@@ -152,7 +153,7 @@ describe('StruckOffDocuments', () => {
     const user = userEvent.setup();
     mockPage([makeStruckOffDocument({ id: 7 })]);
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
     const table = await screen.findByRole('table');
 
     await user.click(within(table).getByRole('button', { name: 'إعادة الملف' }));
@@ -168,7 +169,7 @@ describe('StruckOffDocuments', () => {
     mockPage([makeStruckOffDocument({ id: 7 })]);
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
     const table = await screen.findByRole('table');
 
     await user.click(within(table).getByRole('button', { name: 'إعادة الملف' }));
@@ -198,7 +199,7 @@ describe('StruckOffDocuments', () => {
     mockPage([makeStruckOffDocument({ id: 7 })]);
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
     expect(await screen.findByText('محمود علي حسن')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'إعادة الملف' }));
@@ -216,7 +217,7 @@ describe('StruckOffDocuments', () => {
     const user = userEvent.setup();
     mockPage([makeStruckOffDocument({ id: 7 })]);
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
     const table = await screen.findByRole('table');
 
     await user.click(within(table).getByRole('button', { name: 'إعادة الملف' }));
@@ -236,7 +237,7 @@ describe('StruckOffDocuments', () => {
       response: { status: 500 },
     });
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
     const table = await screen.findByRole('table');
 
     await user.click(within(table).getByRole('button', { name: 'إعادة الملف' }));
@@ -250,7 +251,7 @@ describe('StruckOffDocuments', () => {
   it('يعرض «لا توجد ملفات مشطوبة» عند قائمة فارغة', async () => {
     mockPage([]);
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
 
     expect(await screen.findByText('لا توجد ملفات مشطوبة')).toBeInTheDocument();
   });
@@ -258,7 +259,7 @@ describe('StruckOffDocuments', () => {
   it('يعرض «—» في تاريخ الشطب عند غياب القيمة', async () => {
     mockPage([makeStruckOffDocument({ struckOffDate: undefined })]);
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
 
     const table = await screen.findByRole('table');
     const cells = within(table).getAllByRole('cell');
@@ -269,7 +270,7 @@ describe('StruckOffDocuments', () => {
     useAuthMock.mockReturnValue({ user: { role: 'head' } });
     mockPage([makeStruckOffDocument({ id: 7 })]);
 
-    render(<StruckOffDocuments />);
+    renderWithQueryClient(<StruckOffDocuments />);
 
     const table = await screen.findByRole('table');
     expect(within(table).getByText('محمود علي حسن')).toBeInTheDocument();

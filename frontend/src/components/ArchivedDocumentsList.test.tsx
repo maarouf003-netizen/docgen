@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render as rtlRender, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import ArchivedDocumentsList, { type ArchivedDocumentsListConfig } from './ArchivedDocumentsList';
 import type { DocumentResponse } from '../types';
 import { makeDocument } from '../test/factories';
+import { createTestQueryClient } from '../test/queryClient';
 
 vi.mock('react-router-dom', () => ({
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
@@ -30,6 +32,18 @@ vi.mock('../hooks/useMediaQuery', () => ({
 }));
 
 import { api } from '../api/client';
+
+/** يلفّ أي رسم بمزوّد استعلامات معزول، ويُبقي `rerender` داخل المزوّد نفسه. */
+function render(ui: ReactElement) {
+  const queryClient = createTestQueryClient();
+  const result = rtlRender(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+  return {
+    ...result,
+    queryClient,
+    rerender: (next: ReactElement) =>
+      result.rerender(<QueryClientProvider client={queryClient}>{next}</QueryClientProvider>),
+  };
+}
 
 function baseConfig(overrides: Partial<ArchivedDocumentsListConfig> = {}): ArchivedDocumentsListConfig {
   return {
@@ -256,5 +270,55 @@ describe('ArchivedDocumentsList', () => {
 
     await user.click(within(table).getByRole('button', { name: 'تأكيد' }));
     expect(api.post).toHaveBeenCalledWith('/documents/3/restore');
+  });
+
+  it('لا يرسل استعادة مزدوجة أثناء طلب جارٍ ويعيد الجلب بعد النجاح', async () => {
+    const user = userEvent.setup();
+    mockPage([makeDocument({ id: 7, borrowerName: 'أحمد' })]);
+    const get = api.get as unknown as ReturnType<typeof vi.fn>;
+    const post = api.post as unknown as ReturnType<typeof vi.fn>;
+    const releaseRef: { current: ((value: unknown) => void) | null } = { current: null };
+    post.mockImplementation(() => new Promise((resolve) => { releaseRef.current = resolve; }));
+
+    render(<ArchivedDocumentsList config={baseConfig()} />);
+    await user.click(await screen.findByRole('button', { name: 'استعادة' }));
+    await user.click(screen.getByRole('button', { name: 'تأكيد' }));
+
+    expect(post).toHaveBeenCalledTimes(1);
+    const busy = screen.getByRole('button', { name: 'جارِ...' });
+    expect(busy).toBeDisabled();
+    await user.click(busy);
+    expect(post).toHaveBeenCalledTimes(1);
+
+    const callsBefore = get.mock.calls.length;
+    releaseRef.current?.({});
+    expect(await screen.findByText(/تم/)).toBeInTheDocument();
+    // invalidate ⇒ طلب قائمة جديد (وليس مجرد ادعاء).
+    await waitFor(() => expect(get.mock.calls.length).toBeGreaterThan(callsBefore));
+  });
+
+  it('يبقي صفوف الصفحة السابقة أثناء جلب الصفحة التالية (keepPreviousData)', async () => {
+    const user = userEvent.setup();
+    const get = api.get as unknown as ReturnType<typeof vi.fn>;
+    const releaseRef: { current: ((value: unknown) => void) | null } = { current: null };
+    const pending = new Promise((resolve) => { releaseRef.current = resolve; });
+    get.mockImplementation((url: string) => {
+      if (String(url).includes('page=2')) return pending;
+      return Promise.resolve({
+        data: { page: 1, perPage: 20, totalCount: 2, totalPages: 2, items: [makeDocument({ id: 7, borrowerName: 'أحمد' })] },
+      });
+    });
+
+    render(<ArchivedDocumentsList config={baseConfig()} />);
+    expect(await screen.findByText('أحمد')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'التالي' }));
+    expect(screen.getByText('أحمد')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('جارِ تحديث القائمة');
+
+    releaseRef.current?.({
+      data: { page: 2, perPage: 20, totalCount: 2, totalPages: 2, items: [makeDocument({ id: 8, borrowerName: 'سامر' })] },
+    });
+    expect(await screen.findByText('سامر')).toBeInTheDocument();
   });
 });
