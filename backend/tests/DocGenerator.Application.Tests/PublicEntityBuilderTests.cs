@@ -77,7 +77,9 @@ public class PublicEntityBuilderTests
         Assert.Equal(DateTimeKind.Utc, fromLocal.Kind);
         // لا تعتمد على إزاحة توقيت المضيف: القيمة المتوقعة هي نفس تحويل .NET نفسه.
         Assert.Equal(local.ToUniversalTime(), fromLocal);
-        Assert.Equal(utc, PublicEntityBuilder.Create().CreatedAt(utc).Build().CreatedAt);
+        var fromUtc = PublicEntityBuilder.Create().CreatedAt(utc).Build().CreatedAt;
+        Assert.Equal(utc, fromUtc);
+        Assert.Equal(DateTimeKind.Utc, fromUtc.Kind);
         Assert.Equal(DateTimeKind.Utc, PublicEntityBuilder.Create().CreatedAt(unspecified).Build().CreatedAt.Kind);
         Assert.Equal(unspecified.Ticks, PublicEntityBuilder.Create().CreatedAt(unspecified).Build().CreatedAt.Ticks);
     }
@@ -92,6 +94,7 @@ public class PublicEntityBuilderTests
             .NeedsReview(reviewedAtUtc: local, reviewedById: 3)
             .Build();
         Assert.Equal(local.ToUniversalTime(), reviewed.ReviewedAtUtc);
+        Assert.Equal(DateTimeKind.Utc, reviewed.ReviewedAtUtc!.Value.Kind);
 
         var unspecifiedReviewed = PublicEntityBuilder.Create()
             .NeedsReview(reviewedAtUtc: unspecified)

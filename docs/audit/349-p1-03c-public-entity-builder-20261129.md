@@ -1,6 +1,6 @@
 # `P1-03c` — `PublicEntityBuilder` الحتمي — 2026-11-29
 
-> **لقطة مؤرخة** — **الأساس:** `3b38ea06`. **الالتزام:** `02323b9b`.
+> **لقطة مؤرخة** — **الأساس:** `3b38ea06`. **الالتزامان:** `02323b9b` + إصلاح `b9459bba`.
 
 ## 1. التغيير
 
@@ -8,16 +8,20 @@
   (تاريخ إنشاء ثابت `2020-01-01 UTC`، `GroupId=1`، `Governorate=دمشق`،
   `BranchName=الجهة الأم`، `CitationFormula=AddToJob`، `Status=Final`، `CreatedById=1`،
   `IsActive=true`، `NeedsReview=false`) مع `With…` صريحة و`CreatedAt` يوحّد `Local/Unspecified`.
-- `PublicEntityBuilderTests.cs`: 3 حالات (الافتراضيات، التعديلات، تحويل التاريخ).
+- `PublicEntityBuilderTests.cs`: 5 حالات (الافتراضيات، التعديلات، تحويل التاريخ، توحيد
+  `ReviewedAtUtc`، ورفض `Version` السالب).
 - ترحيل 4 بذور `new PublicEntity` في `PublicEntityServiceTests` إلى الباني؛ لم تتغير
   قيم `GroupId/Governorate/BranchName/Status/CreatedById`.
 
 ## 2. الاختبارات والطفرات
 
-- `PublicEntityBuilderTests` + `PublicEntityServiceTests`: **231/231** على Postgres.
+- `PublicEntityBuilderTests` + `PublicEntityServiceTests`: **233/233** على Postgres
+  (بعد إضافة حالتَي `ReviewedAtUtc` و`WithVersion`).
 - `M1` (`CreatedAt = DateTime.UtcNow`): **قُتلت** (`Defaults_AreDeterministic` فشل).
 - `M2` (`WithGovernorate` يتجاهل الوسيط): **قُتلت** (`WithMethods_ApplyExplicitValues` فشل).
-- `M3` (حذف توحيد `CreatedAt`): مغطّى بالحالة الثالثة (تحليل ثابت).
+- `M3` (إلغاء تحويل `Local`): **قُتلت** (حالتا `CreatedAt`/`ReviewedAt` فشلتا).
+- `M4` (عتبة `WithVersion`): **قُتلت**.
+- `M5` (`Utc => AddTicks(1)`): **قُتلت** (مسار UTC).
 
 ## 3. نقد ذاتي (المراجعة النقدية الأولى)
 
@@ -35,7 +39,12 @@
 «عدم الحجب» في سياق بلا مجموعة/مستخدم؛ و`name` غير المستخدم في `SeedConflictEntryAsync`
 (سابق).
 
-## 4. المتبقي
+**الجولة الثانية:** `APPROVE WITH FOLLOW-UP` — الإصلاحات مؤكدة بطفرات مقتولة (تحويل
+`Local`، `ReviewedAtUtc`، عتبة `Version`، ومسار UTC)، وبقي تعزيز تأكيد `Kind` في
+مساري `Utc`/`ReviewedAt` (نُفّذ)؛ `GroupId/CreatedById` الافتراضيان واختبار «عدم الحجب»
+يبقيان متابعة معلنة.
+
+## 5. المتبقي
 
 - 43 موضع `new PublicEntity` في أصناف أخرى؛ تُرحَّل على شرائح مع الحفاظ على أي
   `Group` navigation/حقول لا يغطيها الباني بعد.
