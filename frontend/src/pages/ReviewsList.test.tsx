@@ -22,6 +22,13 @@ vi.mock('../api/client', async (importOriginal) => {
   };
 });
 
+// مودال الإنشاء يُستبدل بزر يستدعي `onCreated` لاختبار الإبطال وإرجاع الصفحة.
+vi.mock('../components/review/CreateReviewLetterModal', () => ({
+  default: ({ onCreated }: { onCreated: () => void }) => (
+    <button onClick={onCreated}>اختبار إنشاء مطالعة</button>
+  ),
+}));
+
 import { api } from '../api/client';
 
 const listCalls = () =>
@@ -58,6 +65,20 @@ const generalLetter = (): ReviewLetterListItemDto => ({
   documentId: null,
   fileContext: null,
   isAnswered: true,
+});
+
+const aleppoLetter = (): ReviewLetterListItemDto => ({
+  ...linkedLetter(),
+  id: 3,
+  letterNumber: 'ALP-2026-1',
+  administrativeBranchName: 'حلب',
+  fileContext: {
+    executedName: 'خطاب حلب',
+    fileNumber: '9/2026',
+    fileType: 'تنفيذي',
+    fileYear: '2026',
+    court: 'دائرة تنفيذ حلب',
+  },
 });
 
 function renderList() {
@@ -170,6 +191,52 @@ describe('ReviewsList', () => {
     expect(branchParas[0]).toHaveTextContent('دمشق');
   });
 
+  it('لا يعرض صفوف الفرع السابق عند تبديل فلتر الفرع', async () => {
+    const { userEvent } = await import('@testing-library/user-event');
+    const user = userEvent.setup();
+    useAuthMock.mockReturnValue({ user: { role: 'manager', id: 9 }, hasFullAccess: true, isHead: false });
+    let resolveAleppo: ((value: unknown) => void) | undefined;
+    const getMock = api.get as unknown as ReturnType<typeof vi.fn>;
+    getMock.mockImplementation((url: string) => {
+      if (url.includes('filter-options')) {
+        return Promise.resolve({ data: { administrativeBranches: ['دمشق', 'حلب'] } });
+      }
+      if (url.includes(`administrativeBranch=${encodeURIComponent('حلب')}`)) {
+        return new Promise((resolve) => {
+          resolveAleppo = resolve;
+        });
+      }
+      return Promise.resolve({
+        data: {
+          items: [{ ...linkedLetter(), administrativeBranchName: 'دمشق' }],
+          page: 1,
+          perPage: 20,
+          totalCount: 1,
+        },
+      });
+    });
+    renderList();
+
+    const select = await screen.findByLabelText('فلتر فرع الإدارة');
+    await screen.findByRole('option', { name: 'دمشق' });
+    await user.selectOptions(select, 'دمشق');
+    expect(await screen.findByText(/مطالعة بملف/)).toBeInTheDocument();
+
+    await user.selectOptions(select, 'حلب');
+    expect(screen.queryByText(/مطالعة بملف/)).not.toBeInTheDocument();
+    expect(screen.getByText('جارِ التحميل…')).toBeInTheDocument();
+
+    resolveAleppo?.({
+      data: {
+        items: [{ ...aleppoLetter(), administrativeBranchName: 'حلب' }],
+        page: 1,
+        perPage: 20,
+        totalCount: 1,
+      },
+    });
+    expect(await screen.findByText(/خطاب حلب/)).toBeInTheDocument();
+  });
+
   it('يعرض شارة «رد جديد» للمحامي على الكتب فيها ردّ لم يُطَّلع', async () => {
     useAuthMock.mockReturnValue({ user: { role: 'lawyer', id: 3 }, hasFullAccess: false, isHead: false });
     const withUnseen = { ...linkedLetter(), hasUnseenReply: true };
@@ -227,11 +294,42 @@ describe('ReviewsList', () => {
     await user.click(screen.getByRole('button', { name: 'الصفحة التالية' }));
 
     expect(screen.getByText(/مطالعة بملف/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'الصفحة التالية' })).toBeDisabled();
     expect(screen.getByRole('status')).toHaveTextContent('جارِ تحديث القائمة');
     resolveSecond?.({
       data: { items: [{ ...generalLetter(), letterNumber: 'PAGE-2' }], page: 2, perPage: 20, totalCount: 40 },
     });
     expect(await screen.findByText('PAGE-2')).toBeInTheDocument();
+  });
+
+  it('بعد الإنشاء يعيد الصفحة إلى 1 ويبطل قائمة المطالعات', async () => {
+    const { userEvent } = await import('@testing-library/user-event');
+    const user = userEvent.setup();
+    useAuthMock.mockReturnValue({ user: { role: 'lawyer', id: 3 }, hasFullAccess: false, isHead: false });
+    const getMock = api.get as unknown as ReturnType<typeof vi.fn>;
+    getMock.mockImplementation((url: string) => {
+      const page = url.includes('page=2') ? 2 : 1;
+      return Promise.resolve({
+        data: {
+          items: [{ ...linkedLetter(), id: page, letterNumber: `PAGE-${page}` }],
+          page,
+          perPage: 20,
+          totalCount: 40,
+        },
+      });
+    });
+    const { queryClient } = renderList();
+
+    await screen.findByText('PAGE-1');
+    await user.click(screen.getByRole('button', { name: 'الصفحة التالية' }));
+    await screen.findByText('PAGE-2');
+
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    await user.click(screen.getByRole('button', { name: '+ تسطير مطالعة' }));
+    await user.click(screen.getByRole('button', { name: 'اختبار إنشاء مطالعة' }));
+
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['review-letters', 'list'] });
+    expect(await screen.findByText('PAGE-1')).toBeInTheDocument();
   });
 
   it('يحتفظ بآخر صفوف ناجحة عند فشل إعادة الجلب ويعرض تنبيهًا', async () => {
@@ -246,7 +344,8 @@ describe('ReviewsList', () => {
     getMock.mockRejectedValue(new Error('network down'));
     await queryClient.refetchQueries({ queryKey: ['review-letters', 'list'] });
 
-    expect(screen.getByText(/مطالعة بملف/)).toBeInTheDocument();
+    // ننتظر ظهور تنبيه إعادة الجلب أولًا، ثم نؤكد أن آخر الصفوف الناجحة لم تختفِ.
     expect(await screen.findByText(/تعذّر تحديث القائمة:/)).toBeInTheDocument();
+    expect(screen.getByText(/مطالعة بملف/)).toBeInTheDocument();
   });
 });

@@ -39,8 +39,8 @@ export default function ReviewsList() {
     enabled: canSeeAdministrativeBranch,
   });
 
-  // القائمة لا تُطلب قبل اختيار الفرع للمدير/المشرف، و`keepPreviousData` يبقي
-  // الصفوف السابقة أثناء تغيير الصفحة/البحث بدل وميض «لا توجد بيانات».
+  // القائمة لا تُطلب قبل اختيار الفرع للمدير/المشرف، و`placeholderData` المشروط
+  // يبقي الصفوف عند تغيير الصفحة فقط (لا عند تغيير البحث/الفرع) بدل وميض «لا توجد بيانات».
   const listQuery = useQuery({
     queryKey: ['review-letters', 'list', page, q.trim(), administrativeBranch.trim()],
     queryFn: async ({ signal }) => {
@@ -62,12 +62,11 @@ export default function ReviewsList() {
     placeholderData: (previousData, previousQuery) => {
       const previousKey = previousQuery?.queryKey;
       if (!previousKey) return undefined;
-      const [, , previousPage, previousQueryText, previousBranch] = previousKey;
+      const [, , , previousQueryText, previousBranch] = previousKey;
       if (previousQueryText !== q.trim() || previousBranch !== administrativeBranch.trim()) {
         return undefined;
       }
-      // نفس الفلتر وصفحة مختلفة ⇒ احتفظ بالصفوف حتى يصل الجديد.
-      return previousPage === page ? undefined : previousData;
+      return previousData;
     },
   });
 
