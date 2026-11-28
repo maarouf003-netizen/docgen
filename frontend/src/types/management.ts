@@ -78,7 +78,7 @@ export type MonthlyStatDto = components['schemas']['MonthlyStatDto'];
 
 export type StatsPeriod = 'yearly' | 'quarterly' | 'monthly';
 
-/** مبلغ مجمّع بعملة محددة (ليرة سورية / دولار أمريكي / يورو)، بقيمة غير صفرية. */
+/** مبلغ مجمّع بعملة محددة (ليرة سورية / دولار أمريكي / يورو / «أخرى»)، بقيمة غير صفرية. */
 export type CurrencyAmountDto = components['schemas']['CurrencyAmountDto'];
 
 /**

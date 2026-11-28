@@ -14,8 +14,8 @@
 
 - `npm run generate:api` ثم `git diff --exit-code -- src/api/generated.ts`: لا انحراف.
 - `tsc -b` نظيف، `oxlint` نظيف، `StatsPage`/`Dashboard` **30/30**.
-- `M1` (إحالة `MonthlyStatDto` إلى `BranchSummaryDto`): **قُتلت** (`tsc` فشل بـ6 أخطاء
-  في `dashboardFormat`).
+- `M1` (إحالة `MonthlyStatDto` إلى `BranchSummaryDto`): **قُتلت** (`tsc` فشل بـ**36 خطأ
+  في 6 ملفات**، منها 26 في `dashboardFormat`)، ثم استُعيد الملف وبصمته مطابقة.
 
 ## 3. نقد ذاتي (المراجعة النقدية الأولى)
 
@@ -23,10 +23,17 @@
   تمنع الانحراف مستقبلًا لكنها لا تُثبت استهلاكًا حاليًا.
 - الاعتماد على `generated.ts` يعني أن أي إعادة توليد تُغيّر النوع تحت `tsc` (وهذا مقصود،
   والحارس يفشل عند الانحراف).
+- `ManagerStatsDto.executedAgainstAmounts?`/`depositExecutedAmounts?` اختياريتان في النوع
+  اليدوي بينما العقد يفرضهما؛ انحراف قائم خارج نطاق هذه الشريحة.
 
 ## 4. المراجعة المستقلة
 
-… (تُملأ بعد تقرير المراجع المستقل).
+`APPROVE WITH FOLLOW-UP` (جلسة مستقلة، نسخة أرشيفية، مطابقة هاش):
+- الحقول/الأنواع/الإلزامية الثلاثة مطابقة للعقد (كود الخلفية + لقطة `OpenAPI` + المولَّد).
+- `tsc -b` و`vite build` و`oxlint` خضراء، و`StatsPage`/`Dashboard`/`dashboardFormat` **45/45**.
+- `npm run generate:api` لا يُنتج فرقًا (blob مطابق).
+- **متابعة:** حسم `BranchSummaryDto` الميت (استخدام أو حذف)، وإحالة `ManagerStatsDto`
+  وتصحيح إلزامية حقلي المبالغ، وتحديث تعليق «أخرى» (نُفّذ هنا).
 
 ## 4. المتبقي
 
