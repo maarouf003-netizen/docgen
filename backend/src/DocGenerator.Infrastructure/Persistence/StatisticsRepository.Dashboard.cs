@@ -18,11 +18,10 @@ public partial class StatisticsRepository
             .Where(d => branchId == null || d.BranchId == branchId)
             .Where(d => d.ExecutedStatus != ExecutedStatusCatalog.StruckOff && d.ExecStatus != ExecutionStatusCatalog.StateStruckOff);
 
-        // كل ملف له حالة واحدة محددة تُحسب مباشرة بشرطها الخاص:
-        //   تحت رفع  = مسودة بلا حالة تنفيذ
-        //   متداول   = مقيد بلا حالة تنفيذ، أو "منفذ جبريا" بحالة "منفذ جزئيا"
-        //   منفذ     = "منفذ بالتسوية"، أو "منفذ جبريا" غير "منفذ جزئيا"، أو "منفذ إنابة" (المناب)
-        //   تريث     = "تريث"
+        // كل العدادات والمبالغ تُجمَّع في SQL (W8b): لا تُحمَّل صفوف المستندات إلى
+        // الذاكرة للجمع، فتاريخ اللوحة غير محدود بعدد الملفات. الدلالات مطابقة حرفيًا
+        // للنسخة السابقة: المصرفي من Amount* والعادي من Inclusion*، والمسودة والمناب
+        // مستثنيان من المبالغ، والمحصّل يستثني المناب فقط.
         var totals = await q
             .GroupBy(_ => 1)
             .Select(g => new
@@ -41,24 +40,19 @@ public partial class StatisticsRepository
                 Active = g.Count(d => (string.IsNullOrEmpty(d.ExecStatus) && !d.IsDraft)
                     || (d.ExecStatus == ExecutionStatusCatalog.ExecutedForcibly
                         && d.ExecSubStatus == ExecutionStatusCatalog.SubPartiallyExecuted)),
+                TotalAmount = g.Sum(d => d.IsDraft || d.SourceDelegationId != null
+                    ? 0m
+                    : d.ContractTypeSelector != null && d.ContractTypeSelector.Trim() == ContractTypeCatalog.Ordinary
+                        ? d.InclusionAmountNumeric
+                        : d.AmountNumeric),
+                TotalCollectedAmount = g.Sum(d => d.SourceDelegationId != null
+                    ? 0m
+                    : d.CollectedAmount ?? 0m),
             })
             .FirstOrDefaultAsync(ct);
 
-        // جمع المبالغ عميل-side بالنوع decimal بدل Sum(double) الذي يفقد الدقة؛
-        // يعمل على SQLite وPostgreSQL معًا دون أي تعديل عند الترحيل.
-        // الملف المصرفي يضع مبلغه في AmountNumeric والعادي في InclusionAmountNumeric.
-        // ب6: الملفات المنابة مستثناة من مبالغ اللوحة — مبالغها نسخ للمنيب ولا تُحسب مرتين.
-        var amounts = await q
-            .Select(d => new { d.IsDraft, d.ContractTypeSelector, d.AmountNumeric, d.InclusionAmountNumeric, d.CollectedAmount, d.SourceDelegationId })
-            .ToListAsync(ct);
-
-        // مبلغ الملف يُقرأ من مجموعة واحدة حسب نوع السند: المصرفي من Amount*،
-        // والعادي من InclusionAmount* — كما في AccumulateContract، لا جمعًا للمجموعتين.
-        var totalAmount = amounts.Where(d => !d.IsDraft && d.SourceDelegationId == null)
-            .Sum(d => ContractTypeCatalog.IsBanking(d.ContractTypeSelector) ? d.AmountNumeric : d.InclusionAmountNumeric);
-        // ب6: محصّلات المناب نسخةٌ للمنيب — تُستثنى من إجمالي المحصّل كما مبالغ الأساس.
-        var totalCollectedAmount = amounts.Where(d => d.SourceDelegationId == null).Sum(d => d.CollectedAmount) ?? 0;
-
+        // عدّ المقترضين المتميزين في SQL بنفس دلالة الدمج السابقة: الاسم غير الفارغ،
+        // والعائلة الفارغة/الغائبة تُعامل "" فلا ينهار كل الصفوف في تجميع NULL واحد.
         var borrowers = await q
             .Where(d => d.BorrowerName != null && d.BorrowerName != string.Empty)
             .Select(d => (d.BorrowerName ?? string.Empty) + "-" + (d.BorrowerFamily ?? string.Empty))
@@ -72,8 +66,8 @@ public partial class StatisticsRepository
             TotalDeferred: totals?.Deferred ?? 0,
             TotalActive: totals?.Active ?? 0,
             TotalBorrowers: borrowers,
-            TotalAmount: totalAmount,
-            TotalCollectedAmount: totalCollectedAmount);
+            TotalAmount: totals?.TotalAmount ?? 0m,
+            TotalCollectedAmount: totals?.TotalCollectedAmount ?? 0m);
     }
 
     public async Task<List<MonthlyStatDto>> GetMonthlyStatsAsync(int? branchId, CancellationToken ct = default,
@@ -81,6 +75,8 @@ public partial class StatisticsRepository
     {
         // شهر الملف هو تاريخ قيده؛ وإن لم يُقيد بعد (تحت رفع) فيُحسب بشهر إدخاله.
         // الملفات المشطوبة مستثناة لتوافق الشهري مع القوائم والتصدير.
+        // قراءة عمودين فقط ثم تجميع محلي — قياس W8b أثبت أن تجميع SQL هنا يبطئ
+        // (استعلامان ومسح احتياطي إضافي)، بخلاف اللوحة والفروع حيث الأثر كبير.
         var dates = await InOwnerScope(_db.Documents.AsNoTracking(), ownerSectionId, fullAccess)
             .Where(d => branchId == null || d.BranchId == branchId)
             .Where(d => d.ExecutedStatus != ExecutedStatusCatalog.StruckOff && d.ExecStatus != ExecutionStatusCatalog.StateStruckOff)
@@ -96,25 +92,25 @@ public partial class StatisticsRepository
 
     public async Task<List<BranchSummaryDto>> GetBranchesSummaryAsync(CancellationToken ct = default)
     {
-        var rows = await _db.Documents.AsNoTracking()
+        // تجميع الفروع في SQL (W8b): العدد والمسودات والمبلغ لكل فرع تُحسب في القاعدة
+        // بدل تحميل كل صفوف المستندات إلى الذاكرة. المبلغ يقرأ مجموعة واحدة حسب نوع
+        // السند (مصرفي = Amount*، عادي = Inclusion*) ويستثني المسودة والمناب — كما كان.
+        var grouped = await _db.Documents.AsNoTracking()
             .Where(d => d.BranchId != null)
             .Where(d => d.ExecutedStatus != ExecutedStatusCatalog.StruckOff && d.ExecStatus != ExecutionStatusCatalog.StateStruckOff)
-            .Select(d => new { d.BranchId, d.IsDraft, d.ContractTypeSelector, d.AmountNumeric, d.InclusionAmountNumeric, d.SourceDelegationId })
-            .ToListAsync(ct);
-
-        var grouped = rows
-            .Where(d => d.BranchId != null)
             .GroupBy(d => d.BranchId!.Value)
             .Select(g => new
             {
                 BranchId = g.Key,
                 Total = g.Count(),
                 Drafts = g.Count(d => d.IsDraft),
-                // ب6: المبالغ الحقيقية للمنيب فقط؛ المناب عدد بلا مبالغ (لا تُحسب نسخه مرتين).
-                Amount = g.Where(d => !d.IsDraft && d.SourceDelegationId == null)
-                    .Sum(d => ContractTypeCatalog.IsBanking(d.ContractTypeSelector) ? d.AmountNumeric : d.InclusionAmountNumeric),
+                Amount = g.Sum(d => d.IsDraft || d.SourceDelegationId != null
+                    ? 0m
+                    : d.ContractTypeSelector != null && d.ContractTypeSelector.Trim() == ContractTypeCatalog.Ordinary
+                        ? d.InclusionAmountNumeric
+                        : d.AmountNumeric),
             })
-            .ToList();
+            .ToListAsync(ct);
 
         var branches = await _db.Branches.AsNoTracking()
             .Select(b => new { b.Id, b.Name })

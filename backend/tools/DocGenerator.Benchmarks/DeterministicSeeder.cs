@@ -107,12 +107,28 @@ public static class DeterministicSeeder
 
         // مؤشر حدود الصفحة 999 من **نفس استعلام القائمة الرئيسية** (بالفلاتر الافتراضية)
         // لا من فهرس البذر: القائمة تخفي المنفذ/المشطوب/المحال، فحدود الإزاحة تختلف.
+        // عند 10,000 مستند لا توجد صفحة 999 (500 صفحة فقط)، فنعود إلى آخر صفحة متاحة
+        // بدل `cursorPage[^1]` على قائمة فارغة (كان يُسقط الأداة بعد اكتمال البذر).
         var cursorRepository = new DocumentRepository(db);
-        var (_, cursorPage, _) = await cursorRepository.SearchListAsync(
+        var (visibleTotal, cursorPage, _) = await cursorRepository.SearchListAsync(
             query: null, status: null, applicant: null, court: null, lawyer: null,
             branch: null, administrativeBranch: null, executedEntity: null,
             publicEntityBranch: null, visibleBranchId: null, visibleUserId: null,
             page: 999, perPage: 20, ct: ct);
+        if (cursorPage.Count == 0)
+        {
+            var targetPage = ResolveCursorPage(requestedPage: 999, visibleTotal, perPage: 20);
+            (_, cursorPage, _) = await cursorRepository.SearchListAsync(
+                query: null, status: null, applicant: null, court: null, lawyer: null,
+                branch: null, administrativeBranch: null, executedEntity: null,
+                publicEntityBranch: null, visibleBranchId: null, visibleUserId: null,
+                page: targetPage, perPage: 20, ct: ct);
+        }
+        if (cursorPage.Count == 0)
+        {
+            throw new InvalidOperationException(
+                "تعذّر اشتقاق مؤشر الصفحة العميقة: القائمة الافتراضية المرئية فارغة بعد البذر.");
+        }
         var cursorRow = cursorPage[^1];
 
         progress?.Report("البذر: تنبيهات الرؤساء…");
@@ -720,6 +736,21 @@ public static class DeterministicSeeder
             await db.SaveChangesAsync(ct);
             db.ChangeTracker.Clear();
         }
+    }
+
+    /// <summary>
+    /// صفحة المؤشر العميقة الفعلية: آخر صفحة **قبل الأخيرة** إن تجاوز المطلوب عدد الصفحات
+    /// (مثال: 10,000 مستند بلا فلاتر = 500 صفحة، وطلب الصفحة 999 يعود فارغًا)،
+    /// كي يبقى بعد المؤشر صفوف يقيسها استعلام `keyset` بدل نتيجة فارغة.
+    /// دالة نقية مُختبَرة في `--self-test` كي لا يتكرر سقوط الأداة بعد اكتمال البذر.
+    /// </summary>
+    internal static int ResolveCursorPage(int requestedPage, int visibleTotal, int perPage)
+    {
+        if (perPage <= 0)
+            throw new ArgumentOutOfRangeException(nameof(perPage), "حجم الصفحة يجب أن يكون موجبًا.");
+        var lastPage = Math.Max(1, (visibleTotal + perPage - 1) / perPage);
+        var deepestWithRowsAfter = Math.Max(1, lastPage - 1);
+        return Math.Min(Math.Max(1, requestedPage), deepestWithRowsAfter);
     }
 }
 

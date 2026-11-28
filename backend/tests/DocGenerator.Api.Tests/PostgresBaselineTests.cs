@@ -36,7 +36,7 @@ public sealed class PostgresBaselineTests
             var migrations = await db.Database
                 .SqlQueryRaw<string>("SELECT \"MigrationId\" AS \"Value\" FROM \"__EFMigrationsHistory\"")
                 .ToListAsync();
-            Assert.Equal(9, migrations.Count);
+            Assert.Equal(10, migrations.Count);
             Assert.Contains(migrations, m => m.Contains("InitialPostgresBaseline", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("AddIdempotencyResponseMetadata", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("P0_06_OptimisticConcurrency", StringComparison.Ordinal));
@@ -46,6 +46,7 @@ public sealed class PostgresBaselineTests
             Assert.Contains(migrations, m => m.Contains("P3_02_PortalSearchIndex", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("AddDataProtectionKeys", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("W1_DepositExecutedBackfill", StringComparison.Ordinal));
+            Assert.Contains(migrations, m => m.Contains("W8b_DocumentsCreatedAtIdIndex", StringComparison.Ordinal));
 
             // P6-01b: جدول مفاتيح Data Protection موجود بعد الهجرة.
             var dataProtectionTables = await db.Database
@@ -70,6 +71,29 @@ public sealed class PostgresBaselineTests
                     """)
                 .SingleAsync();
             Assert.Equal(1, trigramIndex);
+
+            // W8b: الفهرس المركّب (CreatedAt, Id) موجود بعد الهجرة (تخدمه حدود keyset).
+            var createdAtIdIndex = await db.Database
+                .SqlQueryRaw<long>(
+                    """
+                    SELECT COUNT(*)::bigint AS "Value"
+                    FROM pg_indexes
+                    WHERE indexname = 'IX_Documents_CreatedAt_Id'
+                    """)
+                .SingleAsync();
+            Assert.Equal(1, createdAtIdIndex);
+
+            // W8b/F4: الفهرس المركّب صالح وجاهز، لا أثر INVALID من CREATE INDEX CONCURRENTLY.
+            var createdAtIdIndexValid = await db.Database
+                .SqlQueryRaw<long>(
+                    """
+                    SELECT COUNT(*)::bigint AS "Value"
+                    FROM pg_index
+                    WHERE indexrelid = '"IX_Documents_CreatedAt_Id"'::regclass
+                      AND indisvalid AND indisready
+                    """)
+                .SingleAsync();
+            Assert.Equal(1, createdAtIdIndexValid);
 
             // P0-06: عمود Version على الكيانات الاثني عشر القابلة للتحرير.
             var versionColumns = await db.Database

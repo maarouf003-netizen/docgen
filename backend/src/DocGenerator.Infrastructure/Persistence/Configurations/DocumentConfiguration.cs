@@ -186,6 +186,10 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(d => d.FilePath).HasMaxLength(500);
 
         builder.HasIndex(d => d.CreatedAt);
+        // W8b: فهرس مركّب يخدم ترتيب القوائم `CreatedAt DESC, Id DESC` وحدود المؤشر
+        // (keyset) بلا فرز؛ فهرس `CreatedAt` المفرد يبقى (expand-only). الهجرة تنشئه
+        // بـ`CREATE INDEX CONCURRENTLY` لتفادي قفل الكتابة على الجدول الحيّ.
+        builder.HasIndex(d => new { d.CreatedAt, d.Id });
         builder.HasIndex(d => d.BranchId);
         builder.HasIndex(d => d.CreatedById);
 

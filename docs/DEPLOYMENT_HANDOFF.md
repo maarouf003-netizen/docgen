@@ -42,9 +42,11 @@ dotnet ef database update --context DocGeneratorPostgresDbContext `
   --startup-project backend/src/DocGenerator.Api
 ```
 
-- المتوقع: **9 هجرات** في `__EFMigrationsHistory`.
-- الهجرة الأخيرة المعلّقة سابقًا: `20261127105840_W1_DepositExecutedBackfill` (بيانات فقط:
-  «سبق تنفيذ الإيداع»؛ متكررة وآمنة).
+- المتوقع: **10 هجرات** في `__EFMigrationsHistory`.
+- آخر هجرة: `20261128201441_W8b_DocumentsCreatedAtIdIndex` (فهرس مركّب بـ`CONCURRENTLY`؛
+  إضافي وآمن). الهجرة السابقة لها: `20261127105840_W1_DepositExecutedBackfill` (بيانات فقط).
+- **لا تُطبّق سكربت `--idempotent` لهذه الهجرة** (يلفّها في `DO` و`CONCURRENTLY` غير صالح
+  داخلها)؛ استخدم `dotnet ef database update` أعلاه.
 - **لا تُشغّل** `--context DocGeneratorDbContext` (لا هجرات له).
 - إن كان `Database:AutoMigrate=false` (الإنتاج) فالتطبيق **يرفض الإقلاع** إن بقيت هجرة ناقصة — هذا مقصود.
 
@@ -108,7 +110,7 @@ dropdb docgen_restore_check
 
 ## 9. قائمة قبول `W3b` (يوقّعها المهندس)
 
-- [ ] `__EFMigrationsHistory` = 9، و`AutoMigrate=false` يُقلع بنجاح.
+- [ ] `__EFMigrationsHistory` = 10، و`AutoMigrate=false` يُقلع بنجاح.
 - [ ] `/readyz` = 200 و`/healthz/outbox` سليم.
 - [ ] `DataProtectionKeys` تبقى بعد إعادة التشغيل.
 - [ ] دخان وظيفي (ملف/قائمة/إحصاءات/بوابة/تنبيه).

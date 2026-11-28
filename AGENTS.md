@@ -82,7 +82,7 @@
 
 **P0-02 (2026-11-14):** سُحقت الهجرات إلى Baseline واحد. القائمة التراكمية في `RUN_GUIDE.md` §9؛ كل هجرة جديدة تُضاف إليها فور إنشائها، وتُشطب فقط بعد `dotnet ef database update` ناجح في النشر.
 
-- **الحالة الحالية:** `20261114101737_InitialPostgresBaseline` مطبّق على القاعدة التجريبية، ومعه الهجرات السبع حتى `20261126111327_AddDataProtectionKeys` — `__EFMigrationsHistory` = **8 صفوف**، **52** جدولًا، 4 مشغّلات، وقيدا `CK_HeadAlerts_Kind_NotEmpty` و`CK_Documents_FileNumberRequiresCircuit`. الهجرة التاسعة `W1_DepositExecutedBackfill` معلّقة.
+- **الحالة الحالية:** `20261114101737_InitialPostgresBaseline` مطبّق على القاعدة التجريبية، ومعه الهجرات الثماني حتى `20261127105840_W1_DepositExecutedBackfill` — `__EFMigrationsHistory` = **9 صفوف**، **52** جدولًا، 4 مشغّلات، وقيدا `CK_HeadAlerts_Kind_NotEmpty` و`CK_Documents_FileNumberRequiresCircuit`. الهجرة العاشرة `W8b_DocumentsCreatedAtIdIndex` معلّقة (وبعد تطبيقها = **10 صفوف**).
 - **معلّقة (P0-04):** `20261114140029_AddIdempotencyResponseMetadata` — لم تُطبَّق على أي بيئة بعد؛ طبّقها قبل نشر نسخة `P0-04`.
 - **معلّقة (P0-06):** `20261114160957_P0_06_OptimisticConcurrency` — 12 عمود `Version` (`bigint NOT NULL DEFAULT 0`؛ إضافي غير كاسر)؛ لم تُطبَّق على أي بيئة بعد؛ طبّقها قبل نشر نسخة `P0-06`.
 - **معلّقة (P0-07):** `20261114175636_P0_07_SafeConstraints` — `CHECK ([Version] >= 0)` على 16 جدولًا + فهرس `(BranchId, SectionId)`؛ آمنة على البيانات القائمة؛ طبّقها قبل نشر نسخة `P0-07`.
@@ -92,6 +92,11 @@
 - **معلّقة (W1/B1):** `20261127105840_W1_DepositExecutedBackfill` — هجرة بيانات فقط تضبط
   «سبق تنفيذ الإيداع» للصفوف الحالية بحالة منفذ (إصلاح فقدان مبلغ من إحصاءات المدير)؛
   متكررة وآمنة؛ طبّقها قبل نشر النسخة.
+- **معلّقة (W8b):** `20261128201441_W8b_DocumentsCreatedAtIdIndex` — فهرس مركّب
+  `("CreatedAt", "Id")` يُنشأ بـ`CREATE INDEX CONCURRENTLY` خارج معاملة الهجرة
+  (expand-only) لخدمة ترتيب القوائم/المؤشر؛ طبّقه قبل نشر نسخة `W8b`. لا تُطبّق سكربت
+  `--idempotent` لهذه الهجرة (يلفّها في `DO` و`CONCURRENTLY` غير صالح داخلها)؛
+  المسار المعتمد `dotnet ef database update --context DocGeneratorPostgresDbContext`.
 - **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 واقرأ القائمة التراكمية، ثم طبّق كل سطر غير مشطوب.
 - **عند إنشاء هجرة جديدة:** أضِف سطرها إلى القائمة **في نفس التغيير**.
 - **⚠️生产工艺:** `Database:AutoMigrate=false` في الإنتاج ⇒ التطبيق **يرفض الإقلاع** إن كانت الهجرات غير مطبّقة. **طبّق قبل نشر النسخة، وإلا انقطاع إقلاع مقصود.**

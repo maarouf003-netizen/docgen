@@ -394,8 +394,9 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 - أثناء نافذة نشر خاضعة للتحكم (من مجلد `backend\`):
   1. نسخة احتياطية + استعادة مجرَّبة.
   2. `dotnet ef database update --context DocGeneratorPostgresDbContext`.
-  3. تحقق: `__EFMigrationsHistory` = **9 صفوف** (Baseline + ثماني هجرات لاحقة حتى
-     `W1_DepositExecutedBackfill`)، و52 جدولًا في `public`، والمشغّلات الأربعة موجودة.
+  3. تحقق: `__EFMigrationsHistory` = **10 صفوف** (Baseline + تسع هجرات لاحقة حتى
+     `W8b_DocumentsCreatedAtIdIndex`)، و52 جدولًا في `public`، والمشغّلات الأربعة موجودة،
+     والفهرس `IX_Documents_CreatedAt_Id` موجود.
   4. **ثم** شغّل النسخة الجديدة (`Database:AutoMigrate=false` يرفض الإقلاع إن كان
      المخطط ناقصًا).
 - **تحقق آلي من تاريخ الهجرات (`P7-02b`):** بعد تطبيق الهجرات على القاعدة المستهدفة، شغّل:
@@ -620,6 +621,18 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   (`WHERE ... = FALSE`)، ولا تُرجع الصفوف التي أُرجعت سابقًا (تحتاج سجل الوقوعات).
   التطبيق: `dotnet ef database update --context DocGeneratorPostgresDbContext`.
   المرجع: `docs/audit/331-w1-money-state-concurrency-20261127.md`.
+- [ ] **2026-11-28 — `W8b_DocumentsCreatedAtIdIndex` (`W8b`)** — فهرس مركّب
+  `IX_Documents_CreatedAt_Id` على `("CreatedAt", "Id")` يخدم ترتيب قوائم المستندات
+  وحدود المؤشر (`keyset`) بلا فرز، ويبقى فهرس `CreatedAt` المفرد (expand-only:
+  لا حذف/تعديل). يُنشأ بـ`CREATE INDEX CONCURRENTLY` خارج معاملة الهجرة لتفادي
+  حجب الكتابة على جدول حيّ. **إلزامي قبل نشر نسخة `W8b`**:
+  `dotnet ef database update --context DocGeneratorPostgresDbContext`.
+  > **ملاحظة سكربت `--idempotent`:** مولّد `EF` يلفّ هذه الهجرة في `DO $EF$ … $EF$;`،
+  > و`CONCURRENTLY` غير صالح داخل كتلة `DO`. لا تُطبّق الملف الـidempotent لهذه الهجرة؛
+  > المسار المعتمد هو `dotnet ef database update` (مُتحقَّق محليًا: الفهرس موجود
+  > و`__EFMigrationsHistory` = 10). سكربت DDL غير الـidempotent (`dotnet ef migrations script`)
+  > صحيح ويضع `CONCURRENTLY` خارج أي معاملة.
+  > المرجع: `docs/audit/347-w8b-performance-index-20261128.md`.
 - [ ] **أي هجرة جديدة بعد Baseline** — تُضاف هنا فور إنشائها، وتُطبَّق قبل نشر النسخة،
   ثم تُشطب بعد `dotnet ef database update --context DocGeneratorPostgresDbContext`.
 
