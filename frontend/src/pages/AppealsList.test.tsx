@@ -1,8 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AppealsList from './AppealsList';
 import { makeDocument } from '../test/factories';
+import { renderWithQueryClient } from '../test/queryClient';
 import { stubMobile } from '../test/stubMobile';
 import type { AppealDto } from '../types';
 
@@ -56,6 +57,7 @@ function setup(role: 'lawyer' | 'head' | 'manager', userId = 7) {
 beforeEach(() => {
   stubMobile(false);
   vi.clearAllMocks();
+  errorMessageMock.mockReturnValue('خطأ في الخادم');
   apiMock.get.mockResolvedValue({ data: { items: [], totalCount: 0, totalPages: 1 } });
 });
 
@@ -72,7 +74,7 @@ describe('AppealsList', () => {
         totalPages: 1,
       },
     });
-    render(<AppealsList />);
+    renderWithQueryClient(<AppealsList />);
 
     expect(await screen.findByRole('table')).toBeInTheDocument();
     for (const header of ['الأساس والنوع', 'المستأنف', 'المستأنف عليهم', 'الحسم', 'نتيجة الاستئناف', 'المحامي المختص']) {
@@ -99,7 +101,7 @@ describe('AppealsList', () => {
     apiMock.get.mockResolvedValueOnce({
       data: { items: [makeAppeal({ assignedLawyerId: 7 })], totalCount: 1, totalPages: 1 },
     });
-    render(<AppealsList />);
+    renderWithQueryClient(<AppealsList />);
 
     await screen.findByRole('table');
     expect(screen.queryByRole('columnheader', { name: 'المحامي المختص' })).not.toBeInTheDocument();
@@ -112,7 +114,7 @@ describe('AppealsList', () => {
   it('يرسل معاملات البحث والحالة في الطلب', async () => {
     setup('lawyer');
     const user = userEvent.setup();
-    render(<AppealsList />);
+    renderWithQueryClient(<AppealsList />);
 
     // الفلتر الابتدائي منظور: أول طلب يحمل status=pending دون تدخل المستخدم.
     await vi.waitFor(() => {
@@ -141,7 +143,7 @@ describe('AppealsList', () => {
     });
     apiMock.post.mockResolvedValueOnce({ data: { ...makeAppeal(), assignedLawyerId: 3, assignedLawyerName: 'محامي فرع' } });
     const user = userEvent.setup();
-    render(<AppealsList />);
+    renderWithQueryClient(<AppealsList />);
 
     await screen.findByRole('table');
     await user.click(screen.getByRole('button', { name: 'إسناد لمحامٍ' }));
@@ -171,7 +173,7 @@ describe('AppealsList', () => {
         totalPages: 1,
       },
     });
-    render(<AppealsList />);
+    renderWithQueryClient(<AppealsList />);
 
     await screen.findByRole('table');
     // زر تدوير واحد فقط لصاحب الحاجة (أحمر).
@@ -193,7 +195,7 @@ describe('AppealsList', () => {
         totalPages: 1,
       },
     });
-    render(<AppealsList />);
+    renderWithQueryClient(<AppealsList />);
 
     await screen.findByRole('table');
     expect(screen.getByRole('button', { name: /فتح سجل الأرقام/ })).toBeInTheDocument();
@@ -212,7 +214,7 @@ describe('AppealsList', () => {
         totalPages: 1,
       },
     });
-    render(<AppealsList />);
+    renderWithQueryClient(<AppealsList />);
 
     const link = await screen.findByRole('button', { name: /فتح سجل الأرقام/ });
     expect(link).toBeInTheDocument();
@@ -228,7 +230,7 @@ describe('AppealsList', () => {
         totalPages: 1,
       },
     });
-    render(<AppealsList />);
+    renderWithQueryClient(<AppealsList />);
 
     await screen.findByRole('table');
     expect(screen.getByRole('button', { name: 'تعديل القيد' })).toBeInTheDocument();
@@ -239,7 +241,7 @@ describe('AppealsList', () => {
     apiMock.get.mockResolvedValueOnce({
       data: { items: [makeAppeal({ status: 'decided', assignedLawyerId: 7 })], totalCount: 1, totalPages: 1 },
     });
-    render(<AppealsList />);
+    renderWithQueryClient(<AppealsList />);
 
     await screen.findByRole('table');
     expect(screen.queryByRole('button', { name: 'نقل المحامي' })).not.toBeInTheDocument();
@@ -258,9 +260,109 @@ describe('AppealsList', () => {
         totalPages: 1,
       },
     });
-    render(<AppealsList />);
+    renderWithQueryClient(<AppealsList />);
 
     await screen.findByRole('table');
     expect(screen.getAllByText('بيانات أطراف تالفة')).toHaveLength(1);
+  });
+});
+
+describe('AppealsList — عقد P6-01g/12 (TanStack Query)', () => {
+  it('يحمل مفتاح الاستعلام كل الفلاتر والصفحة', async () => {
+    setup('manager');
+    apiMock.get.mockResolvedValueOnce({
+      data: { items: [makeAppeal({ id: 1 })], totalCount: 1, totalPages: 1 },
+    });
+    const { queryClient } = renderWithQueryClient(<AppealsList />);
+
+    await screen.findByRole('table');
+    expect(queryClient.getQueryData(['appeals', 'list', '', 'pending', 1])).toBeTruthy();
+  });
+
+  it('يبقي الصفوف السابقة أثناء جلب فلتر جديد ثم يفرّغ عند نتيجة فارغة', async () => {
+    setup('manager');
+    const user = userEvent.setup();
+    apiMock.get.mockResolvedValueOnce({
+      data: { items: [makeAppeal({ id: 1 })], totalCount: 1, totalPages: 1 },
+    });
+    renderWithQueryClient(<AppealsList />);
+    await screen.findByRole('table');
+
+    let resolveNext: (value: unknown) => void = () => {};
+    apiMock.get.mockImplementationOnce(
+      () => new Promise((resolve) => { resolveNext = resolve; }),
+    );
+    await user.selectOptions(screen.getByLabelText(/فلتر الحالة/), '');
+
+    // أثناء تعليق الطلب: الجدول السابق قائم ولا ادعاء فراغ كاذب.
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد استئنافات مطابقة.')).not.toBeInTheDocument();
+
+    await act(async () => {
+      resolveNext({ data: { items: [], totalCount: 0, totalPages: 1 } });
+    });
+    expect(await screen.findByText('لا توجد استئنافات مطابقة.')).toBeInTheDocument();
+  });
+
+  it('لا يعرض «لا توجد استئنافات» عند فشل التحميل الأول ويعرض الخطأ وإعادة المحاولة', async () => {
+    setup('manager');
+    errorMessageMock.mockReturnValue('تعذر الاتصال بالخادم');
+    apiMock.get.mockRejectedValueOnce(new Error('boom'));
+    renderWithQueryClient(<AppealsList />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('تعذر الاتصال بالخادم');
+    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد استئنافات مطابقة.')).not.toBeInTheDocument();
+  });
+
+  it('يُبقي آخر الصفوف الناجحة عند فشل إعادة الجلب ويعرض تنبيهًا غير حاجب', async () => {
+    setup('manager');
+    apiMock.get.mockResolvedValueOnce({
+      data: { items: [makeAppeal({ id: 1 })], totalCount: 1, totalPages: 1 },
+    });
+    const { queryClient } = renderWithQueryClient(<AppealsList />);
+    await screen.findByRole('table');
+
+    apiMock.get.mockRejectedValueOnce(new Error('down'));
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['appeals', 'list'] });
+    });
+
+    expect(await screen.findByText(/تُعرض آخر نتائج ناجحة/)).toBeInTheDocument();
+    // تنبيه واحد غير حاجب فقط — لا شريط حجب مكرر فوق بيانات صحيحة.
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد استئنافات مطابقة.')).not.toBeInTheDocument();
+  });
+
+  it('يعطّل زرّي الترقيم أثناء الجلب فلا يُطلب صفحة ثالثة بنقر مزدوج', async () => {
+    setup('manager');
+    const user = userEvent.setup();
+    apiMock.get.mockResolvedValueOnce({
+      data: { items: [makeAppeal({ id: 1 })], totalCount: 60, totalPages: 3 },
+    });
+    renderWithQueryClient(<AppealsList />);
+    await screen.findByRole('table');
+
+    let resolvePage2: (value: unknown) => void = () => {};
+    apiMock.get.mockImplementationOnce(
+      () => new Promise((resolve) => { resolvePage2 = resolve; }),
+    );
+    await user.click(screen.getByRole('button', { name: 'التالي' }));
+    // الصفحة 2 ليست الأخيرة (3)، فالتعطيل هنا سببه الجلب وحده.
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'التالي' })).toBeDisabled(),
+    );
+    await user.click(screen.getByRole('button', { name: 'التالي' }));
+
+    expect(
+      apiMock.get.mock.calls.filter(([, config]) => config?.params?.page === 3),
+    ).toHaveLength(0);
+
+    await act(async () => {
+      resolvePage2({ data: { items: [makeAppeal({ id: 2 })], totalCount: 60, totalPages: 3 } });
+    });
+    expect(await screen.findByText(/صفحة 2 من 3/)).toBeInTheDocument();
   });
 });
