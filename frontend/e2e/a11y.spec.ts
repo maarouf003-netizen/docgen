@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { apiLogin, E2E_USERS } from './support/app.ts';
 import { analyzeBlocking } from './support/a11y.ts';
+import { createDocument, deleteDocument, readCsrf } from './support/documents.ts';
 
 /**
  * `P6-04` — تدقيق `axe` آلي على الشاشات الحرجة.
@@ -120,5 +121,59 @@ test.describe('accessibility (axe)', () => {
     // الشارة تثبت الفرع المصرَّح به (لا حالة «لا تملك صلاحية»/تحميل).
     await expect(page.getByText(/سنة التدوير:/)).toBeVisible();
     await analyzeBlocking(page, '/documents/rotate');
+  });
+
+  // P6-03e: نموذج الإدخال وتفاصيل الملف (سطح المكتب) — أكبر شاشتين لم تُدقّقا بعد.
+  test('document create form has no critical/serious violations', async ({ page }) => {
+    await apiLogin(page, E2E_USERS.lawyer);
+    await page.goto('/documents/new');
+    await expect(page.getByRole('heading', { name: 'إدخال ملف جديد' })).toBeVisible();
+    await analyzeBlocking(page, '/documents/new');
+  });
+
+  test('document detail has no critical/serious violations', async ({ page }) => {
+    await apiLogin(page, E2E_USERS.lawyer);
+    const { id, csrf } = await createDocument(page);
+
+    try {
+      await page.goto(`/documents/${id}`);
+      await expect(page.getByText('المعلومات', { exact: true })).toBeVisible();
+      await analyzeBlocking(page, `/documents/${id}`);
+    } finally {
+      await deleteDocument(page, id, csrf);
+    }
+  });
+
+  test('portal file detail has no critical/serious violations', async ({ page }) => {
+    await apiLogin(page, E2E_USERS.portal);
+    const scopeResponse = await page.request.get('/api/portal/my-scope');
+    expect(scopeResponse.status(), await scopeResponse.text()).toBe(200);
+    const scope = (await scopeResponse.json()) as { entries?: Array<{ id: number }> };
+    const entryId = scope.entries?.[0]?.id;
+    expect(entryId, 'portal scope entry from seed.sql').toBeTruthy();
+
+    await apiLogin(page, E2E_USERS.lawyer);
+    const { id } = await createDocument(page, {
+      applicantPublicEntities: [
+        {
+          id: null,
+          name: 'جهة بوابة E2E',
+          branch: 'الفرع الرئيسي',
+          governorate: 'دمشق',
+          registryId: entryId,
+        },
+      ],
+    });
+
+    try {
+      await apiLogin(page, E2E_USERS.portal);
+      await page.goto(`/portal/files/${id}`);
+      await expect(page.getByRole('link', { name: /رجوع إلى الملفات التنفيذية/ })).toBeVisible();
+      await analyzeBlocking(page, `/portal/files/${id}`);
+    } finally {
+      await apiLogin(page, E2E_USERS.lawyer);
+      const freshCsrf = await readCsrf(page);
+      await deleteDocument(page, id, freshCsrf);
+    }
   });
 });

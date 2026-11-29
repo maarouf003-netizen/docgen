@@ -1,34 +1,12 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { apiLogin, E2E_USERS, expectNoHorizontalOverflow } from './support/app.ts';
 import { analyzeBlocking } from './support/a11y.ts';
+import { createDocument, deleteDocument, readCsrf } from './support/documents.ts';
 
 /**
- * `P6-04a` — `axe` + تجاوز أفقي على جوال (375px) لشاشات تفاصيل الملف الأربعة.
- *
- * يُنشئ ملفًا عبر الـAPI (اختبار فقط، قاعدة E2E مؤقتة) ثم **يحذفه في `finally`**
- * حتى لا يعتمد ترتيب الاختبارات على صف مشترك (اختبارات «القائمة الفارغة»).
+ * `P6-04a`/`P6-03e` — `axe` + تجاوز أفقي على جوال (375px) لشاشات الملف:
+ * تفاصيل الملف (التبويبات الأربعة)، نموذج الإدخال، وتفاصيل ملف البوابة.
  */
-async function createDocument(page: Page): Promise<{ id: number; csrf: string }> {
-  const cookies = await page.context().cookies();
-  const csrf = cookies.find((cookie) => cookie.name === 'docgen_csrf')?.value;
-  expect(csrf, 'CSRF cookie after API login').toBeTruthy();
-
-  const response = await page.request.post('/api/documents', {
-    headers: { 'X-CSRF-Token': csrf! },
-    data: {
-      documentType: 'بيان دعوى',
-      borrowerName: 'منفذ عليه اختبار الوصول',
-      applicant: 'طالب تنفيذ اختبار الوصول',
-      court: 'دمشق',
-      contractType: 'تعهد',
-      amountNumeric: 100,
-      branchName: 'فرع دمشق — اختبار E2E',
-    },
-  });
-  expect(response.status(), await response.text()).toBe(201);
-  return { id: (await response.json()).id as number, csrf: csrf! };
-}
-
 test.describe('accessibility (mobile detail)', () => {
   test('document detail tabs at 375px have no critical/serious violations', async ({ page }) => {
     await apiLogin(page, E2E_USERS.lawyer);
@@ -46,11 +24,60 @@ test.describe('accessibility (mobile detail)', () => {
         await analyzeBlocking(page, `/documents/${id} (${label}, 375px)`);
       }
     } finally {
-      // حذف منطقي: القائمة الافتراضية تستثني المحذوف فلا تتلوث اختبارات الفراغ.
-      const deleted = await page.request.delete(`/api/documents/${id}`, {
-        headers: { 'X-CSRF-Token': csrf },
-      });
-      expect(deleted.status(), 'cleanup soft-delete').toBe(204);
+      await deleteDocument(page, id, csrf);
+    }
+  });
+
+  test('document create form at 375px has no critical/serious violations', async ({ page }) => {
+    await apiLogin(page, E2E_USERS.lawyer);
+    await page.goto('/documents/new');
+    await expect(page.getByRole('heading', { name: 'إدخال ملف جديد' })).toBeVisible();
+    await expectNoHorizontalOverflow(page, '/documents/new');
+    await analyzeBlocking(page, '/documents/new (375px)');
+  });
+
+  test('portal file detail at 375px has no critical/serious violations', async ({ page }) => {
+    // 1) المندوب يقرأ نطاقه (قيد جهة E2E المبذور) — لا يُخمَّن المعرّف.
+    await apiLogin(page, E2E_USERS.portal);
+    const scopeResponse = await page.request.get('/api/portal/my-scope');
+    expect(scopeResponse.status(), await scopeResponse.text()).toBe(200);
+    const scope = (await scopeResponse.json()) as { entries?: Array<{ id: number }> };
+    const entryId = scope.entries?.[0]?.id;
+    expect(entryId, 'portal scope entry from seed.sql').toBeTruthy();
+
+    // 2) المحامي ينشئ ملفًا مرتبطًا بالقيد عبر `applicantPublicEntities.registryId`.
+    await apiLogin(page, E2E_USERS.lawyer);
+    const { id } = await createDocument(page, {
+      applicantPublicEntities: [
+        {
+          id: null,
+          name: 'جهة بوابة E2E',
+          branch: 'الفرع الرئيسي',
+          governorate: 'دمشق',
+          registryId: entryId,
+        },
+      ],
+    });
+
+    try {
+      // 3) المندوب يرى الملف داخل نطاقه.
+      await apiLogin(page, E2E_USERS.portal);
+      await page.goto(`/portal/files/${id}`);
+      await expect(page.getByRole('link', { name: /رجوع إلى الملفات التنفيذية/ })).toBeVisible();
+
+      for (const label of ['المعلومات', 'السند والأموال', 'الإنابات والوقوعات', 'الحالة']) {
+        const tab = page.getByRole('tab', { name: label });
+        await expect(tab).toBeVisible();
+        if (label !== 'المعلومات') await tab.click();
+        await expect(tab).toHaveAttribute('aria-selected', 'true');
+        await expectNoHorizontalOverflow(page, `/portal/files/${id}#${label}`);
+        await analyzeBlocking(page, `/portal/files/${id} (${label}, 375px)`);
+      }
+    } finally {
+      // 4) الحذف يتطلب جلسة المحامي (البوابة قراءة فقط).
+      await apiLogin(page, E2E_USERS.lawyer);
+      const freshCsrf = await readCsrf(page);
+      await deleteDocument(page, id, freshCsrf);
     }
   });
 });

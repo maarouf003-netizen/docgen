@@ -81,7 +81,7 @@ FROM "Branches" b
 WHERE b."Code" = 'E2E-DAM'
   AND NOT EXISTS (SELECT 1 FROM "Users" WHERE "Username" = 'e2e.lawyer');
 
--- مندوب جهة عامة بلا ربط بوابة (صفحات القراءة تعرض نطاقًا فارغًا بلا أخطاء).
+-- مندوب جهة عامة — يُربط أدناه بهوية E2E بعد إنشائها (P6-03e).
 INSERT INTO "Users"
     ("Username", "Email", "PasswordHash", "FullName", "Role", "BranchId", "SectionId", "CreatedById",
      "IsActive", "TokenVersion", "FailedLoginCount", "LockoutEndUtc", "CreatedAt", "UpdatedAt",
@@ -93,6 +93,32 @@ SELECT
     TRUE, 0, 0, NULL,
     TIMESTAMPTZ '2026-01-01T00:00:00Z', TIMESTAMPTZ '2026-01-01T00:00:00Z', NULL, NULL, NULL, 0
 WHERE NOT EXISTS (SELECT 1 FROM "Users" WHERE "Username" = 'e2e.portal');
+
+-- -----------------------------------------------------------------------------
+-- P6-03e: جهة بوابة E2E (هوية أم + قيد نهائي) وربط مندوبها.
+-- القيد نهائي، بلا NeedsReview ومفعّل، كي يظهر في نطاق `/api/portal/my-scope`
+-- وتُدقَّق شاشة تفاصيل ملف البوابة على `axe` و375px.
+-- -----------------------------------------------------------------------------
+INSERT INTO "PublicEntityGroups" ("CanonicalName", "CanonicalNameNorm", "EntityType", "IsActive", "CreatedAt")
+SELECT 'جهة بوابة اختبار E2E', 'جهة بوابة اختبار e2e', 'ministry', TRUE, TIMESTAMPTZ '2026-01-01T00:00:00Z'
+WHERE NOT EXISTS (SELECT 1 FROM "PublicEntityGroups" WHERE "CanonicalName" = 'جهة بوابة اختبار E2E');
+
+INSERT INTO "PublicEntities"
+    ("GroupId", "Governorate", "BranchName", "IsParentEntity", "CitationFormula", "Status",
+     "CreatedById", "CreatedAt", "NeedsReview", "IsActive")
+SELECT g."Id", 'دمشق', 'الفرع الرئيسي', FALSE, 'add-to-job', 'final',
+       (SELECT u."Id" FROM "Users" u WHERE u."Username" = 'e2e.manager'),
+       TIMESTAMPTZ '2026-01-01T00:00:00Z', FALSE, TRUE
+FROM "PublicEntityGroups" g
+WHERE g."CanonicalName" = 'جهة بوابة اختبار E2E'
+  AND NOT EXISTS (
+      SELECT 1 FROM "PublicEntities" e
+      WHERE e."GroupId" = g."Id" AND e."Governorate" = 'دمشق' AND e."BranchName" = 'الفرع الرئيسي');
+
+UPDATE "Users"
+SET "PortalGroupId" = (SELECT g."Id" FROM "PublicEntityGroups" g WHERE g."CanonicalName" = 'جهة بوابة اختبار E2E')
+WHERE "Username" = 'e2e.portal'
+  AND "PortalGroupId" IS NULL;
 
 -- تحقق ختامي: يفشل البذر إن لم تكتمل الحسابات الأربعة (fail-closed بدل اختبارات غامضة).
 DO $$
