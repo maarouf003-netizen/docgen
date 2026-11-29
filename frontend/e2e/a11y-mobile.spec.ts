@@ -36,6 +36,21 @@ test.describe('accessibility (mobile detail)', () => {
     await analyzeBlocking(page, '/documents/new (375px)');
   });
 
+  // P6-03f: شاشات إدارة على 375px — بلا تجاوز أفقي ولا انتهاكات حاجبة.
+  for (const screen of [
+    { path: '/users/manage', heading: 'إدارة المستخدمين' },
+    { path: '/entities/review-management', heading: 'مراجعة سجل الجهات العامة' },
+    { path: '/delegates', heading: 'مندوبو الجهات' },
+  ]) {
+    test(`${screen.path} at 375px has no critical/serious violations`, async ({ page }) => {
+      await apiLogin(page, E2E_USERS.manager);
+      await page.goto(screen.path);
+      await expect(page.getByRole('heading', { name: screen.heading })).toBeVisible();
+      await expectNoHorizontalOverflow(page, screen.path);
+      await analyzeBlocking(page, `${screen.path} (375px)`);
+    });
+  }
+
   test('portal file detail at 375px has no critical/serious violations', async ({ page }) => {
     // جلسة المحامي في سياق الاختبار (إنشاء/حذف)؛ البوابة في سياق جوال منفصل
     // (تبديل الجلسات في سياق واحد يُرفض 403 من حارس أصل الطلب).
