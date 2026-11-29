@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import EntityDelegates from './EntityDelegates';
+import { renderWithQueryClient } from '../test/queryClient';
 import type { DelegateDto } from '../types';
 
 vi.mock('../api/client', () => ({
@@ -27,6 +28,10 @@ function delegate(overrides: Partial<DelegateDto> = {}): DelegateDto {
   };
 }
 
+function renderPage() {
+  return renderWithQueryClient(<EntityDelegates />);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
@@ -48,7 +53,7 @@ beforeEach(() => {
 
 describe('EntityDelegates', () => {
   it('يعرض المندوبين مع نطاقهم وحالتهم', async () => {
-    render(<EntityDelegates />);
+    renderPage();
 
     expect(await screen.findByText('مندوب الوزارة')).toBeInTheDocument();
     expect(screen.getByText(/النطاق: وزارة التعليم/)).toBeInTheDocument();
@@ -57,7 +62,7 @@ describe('EntityDelegates', () => {
 
   it('يرفض إنشاء مندوب دون تحديد النطاق قبل الإرسال', async () => {
     const user = userEvent.setup();
-    render(<EntityDelegates />);
+    renderPage();
 
     await user.click(await screen.findByRole('button', { name: '+ إضافة مندوب' }));
     await user.type(screen.getByLabelText('اسم الدخول'), 'new.delegate');
@@ -74,7 +79,7 @@ describe('EntityDelegates', () => {
 
   it('ينشئ مندوبًا مربوطًا بهوية أم', async () => {
     const user = userEvent.setup();
-    render(<EntityDelegates />);
+    renderPage();
 
     await user.click(await screen.findByRole('button', { name: '+ إضافة مندوب' }));
     await user.type(screen.getByLabelText('اسم الدخول'), 'new.delegate');
@@ -97,7 +102,7 @@ describe('EntityDelegates', () => {
   it('يفتح نافذة التعديل بنطاق الحساب الحالي ويرسل إعادة الربط', async () => {
     (api.put as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
     const user = userEvent.setup();
-    render(<EntityDelegates />);
+    renderPage();
 
     await user.click(await screen.findByRole('button', { name: 'تعديل' }));
     const dialog = screen.getByRole('dialog', { name: /تعديل مندوب/ });
@@ -133,7 +138,7 @@ describe('EntityDelegates', () => {
     });
     (api.put as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
     const user = userEvent.setup();
-    render(<EntityDelegates />);
+    renderPage();
 
     expect(await screen.findByText(/النطاق: فرع المزة/)).toBeInTheDocument();
 
@@ -147,6 +152,96 @@ describe('EntityDelegates', () => {
         portalEntryId: 77,
       }));
     });
+  });
+
+  it('فشل الجلب الأول يعرض الخطأ ولا يدّعي «لا يوجد مندوبون»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('network'));
+    renderPage();
+
+    expect(await screen.findByText('خطأ من الخادم')).toBeInTheDocument();
+    expect(screen.queryByText('لا يوجد مندوبون بعد')).not.toBeInTheDocument();
+  });
+
+  it('فشل إعادة الجلب لا يخفي آخر قائمة ناجحة', async () => {
+    let calls = 0;
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/entity-portal/delegates') {
+        calls += 1;
+        if (calls === 1) return Promise.resolve({ data: [delegate()] });
+        return Promise.reject(new Error('network'));
+      }
+      return Promise.resolve({ data: { items: [] } });
+    });
+    const { queryClient } = renderPage();
+
+    expect(await screen.findByText('مندوب الوزارة')).toBeInTheDocument();
+    await queryClient.refetchQueries({ queryKey: ['entity-delegates'] });
+
+    expect(await screen.findByText('خطأ من الخادم')).toBeInTheDocument();
+    expect(screen.getByText('مندوب الوزارة')).toBeInTheDocument();
+  });
+
+  it('إنشاء مندوب يبطل القائمة ويعيد جلبها', async () => {
+    (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByText('مندوب الوزارة');
+    const callsBefore = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls
+      .filter(([url]) => url === '/entity-portal/delegates').length;
+
+    await user.click(screen.getByRole('button', { name: '+ إضافة مندوب' }));
+    await user.type(screen.getByLabelText('اسم الدخول'), 'new.delegate');
+    await user.type(screen.getByLabelText('الاسم الكامل'), 'مندوب جديد');
+    await user.type(screen.getByLabelText('كلمة المرور'), 'TestPass1234');
+    await user.selectOptions(screen.getByLabelText('الهوية الأم'), '5');
+    await user.click(screen.getByRole('button', { name: 'إنشاء المندوب' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    await waitFor(() => {
+      const callsAfter = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls
+        .filter(([url]) => url === '/entity-portal/delegates').length;
+      expect(callsAfter).toBe(callsBefore + 1);
+    });
+  });
+
+  it('تعديل مندوب يبطل القائمة ويعيد جلبها', async () => {
+    (api.put as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('مندوب الوزارة');
+
+    const callsBefore = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls
+      .filter(([url]) => url === '/entity-portal/delegates').length;
+
+    await user.click(screen.getByRole('button', { name: 'تعديل' }));
+    await user.click(screen.getByRole('button', { name: 'حفظ التعديل' }));
+
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    await waitFor(() => {
+      const callsAfter = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls
+        .filter(([url]) => url === '/entity-portal/delegates').length;
+      expect(callsAfter).toBe(callsBefore + 1);
+    });
+  });
+
+  it('نجاح بقائمة فارغة ثم فشل إعادة الجلب لا يعرض «لا يوجد مندوبون»', async () => {
+    let calls = 0;
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/entity-portal/delegates') {
+        calls += 1;
+        if (calls === 1) return Promise.resolve({ data: [] });
+        return Promise.reject(new Error('network'));
+      }
+      return Promise.resolve({ data: { items: [] } });
+    });
+    const { queryClient } = renderPage();
+
+    expect(await screen.findByText('لا يوجد مندوبون بعد')).toBeInTheDocument();
+    await queryClient.refetchQueries({ queryKey: ['entity-delegates'] });
+
+    expect(await screen.findByText('خطأ من الخادم')).toBeInTheDocument();
+    expect(screen.queryByText('لا يوجد مندوبون بعد')).not.toBeInTheDocument();
   });
 });
 

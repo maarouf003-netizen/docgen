@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import PortalStats from './PortalStats';
+import { renderWithQueryClient } from '../test/queryClient';
 
 vi.mock('../api/client', () => ({
   api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -55,6 +56,14 @@ function mockScope(scopeType: string, entries: unknown[]) {
   };
 }
 
+function renderPage() {
+  return renderWithQueryClient(
+    <MemoryRouter>
+      <PortalStats />
+    </MemoryRouter>,
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -71,7 +80,7 @@ describe('PortalStats', () => {
       if (url === '/portal/stats') return Promise.resolve({ data: statsPayload });
       return Promise.reject(new Error(`unexpected GET ${url}`));
     });
-    render(<MemoryRouter><PortalStats /></MemoryRouter>);
+    renderPage();
 
     const section = await screen.findByRole('region', { name: 'إحصاءات نطاق جهتك' });
     expect(screen.getByText('الإجمالي').nextElementSibling).toHaveTextContent('5');
@@ -104,7 +113,7 @@ describe('PortalStats', () => {
       return Promise.reject(new Error(`unexpected GET ${url}`));
     });
     const user = userEvent.setup();
-    render(<MemoryRouter><PortalStats /></MemoryRouter>);
+    renderPage();
 
     const select = await screen.findByLabelText('اختيار الفرع لعرض إحصائياته') as HTMLSelectElement;
     await user.selectOptions(select, '11');
@@ -126,7 +135,7 @@ describe('PortalStats', () => {
       if (url === '/portal/stats') return Promise.resolve({ data: statsPayload });
       return Promise.reject(new Error(`unexpected GET ${url}`));
     });
-    render(<MemoryRouter><PortalStats /></MemoryRouter>);
+    renderPage();
 
     await screen.findByRole('region', { name: 'إحصاءات نطاق جهتك' });
     expect(screen.queryByLabelText('اختيار الفرع لعرض إحصائياته')).not.toBeInTheDocument();
@@ -147,10 +156,35 @@ describe('PortalStats', () => {
       if (url === '/portal/stats') return Promise.resolve({ data: { ...statsPayload, perEntry } });
       return Promise.reject(new Error(`unexpected GET ${url}`));
     });
-    render(<MemoryRouter><PortalStats /></MemoryRouter>);
+    renderPage();
 
     const list = await screen.findByRole('list', { name: /الفروع/ });
     expect(within(list).getAllByRole('listitem')).toHaveLength(6);
     expect(screen.getByText(/فروع أخرى غير معروضة \(2\)/)).toBeInTheDocument();
+  });
+
+  it('فشل جلب الإحصائيات يعرض الخطأ ولا يدّعي «لا توجد إحصائيات»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/portal/my-scope') return Promise.resolve({ data: mockScope('entry', []) });
+      if (url === '/portal/stats') return Promise.reject(new Error('network'));
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderPage();
+
+    expect(await screen.findByText('خطأ من الخادم')).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد إحصائيات في هذا النطاق بعد')).not.toBeInTheDocument();
+  });
+
+  it('فشل النطاق مستقل عن الإحصائيات: خطأ النطاق لا يحجب إحصائيات ناجحة', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/portal/my-scope') return Promise.reject(new Error('network'));
+      if (url === '/portal/stats') return Promise.resolve({ data: statsPayload });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderPage();
+
+    expect(await screen.findByText('خطأ من الخادم')).toBeInTheDocument();
+    // الإحصائيات نجحت رغم فشل النطاق (خطآن مستقلان).
+    expect(await screen.findByRole('region', { name: 'إحصاءات نطاق جهتك' })).toBeInTheDocument();
   });
 });

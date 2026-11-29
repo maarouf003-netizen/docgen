@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { formatEntityCoverage } from '../utils/entityRegistry';
 import { MIN_PASSWORD_LENGTH } from '../utils/passwordPolicy';
@@ -14,31 +15,61 @@ const emptyScope: ScopeDraft = { mode: 'group', groupId: '', entryId: '' };
 
 /** شاشة إدارة حسابات مندوبي الجهات وربط نطاقهم — مدير/مشرف/رئيس قسم (د11). */
 export default function EntityDelegates() {
-  const [delegates, setDelegates] = useState<DelegateDto[] | null>(null);
-  const [entries, setEntries] = useState<PublicEntityEntryDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [listError, setListError] = useState('');
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setListError('');
-    try {
+  const queryClient = useQueryClient();
+  // `P6-01g/5` — المندوبون + قيود السجل في استعلام واحد (Promise.all محفوظ)،
+  // والإبطال بعد الكتابة بدل `load()` اليدوي.
+  const screenQuery = useQuery({
+    queryKey: ['entity-delegates'],
+    queryFn: async ({ signal }) => {
       const [delegatesRes, entriesRes] = await Promise.all([
-        api.get<DelegateDto[]>('/entity-portal/delegates'),
-        api.get<{ items: PublicEntityEntryDto[] }>('/entity-registry/search', { params: { status: 'final', perPage: 100 } }),
+        api.get<DelegateDto[]>('/entity-portal/delegates', { signal }),
+        api.get<{ items: PublicEntityEntryDto[] }>('/entity-registry/search', {
+          params: { status: 'final', perPage: 100 },
+          signal,
+        }),
       ]);
-      setDelegates(Array.isArray(delegatesRes.data) ? delegatesRes.data : []);
-      setEntries(entriesRes.data?.items ?? []);
-    } catch (err) {
-      setListError(getApiErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      return {
+        delegates: Array.isArray(delegatesRes.data) ? delegatesRes.data : [],
+        entries: entriesRes.data?.items ?? [],
+      };
+    },
+  });
+  const delegates = screenQuery.data?.delegates ?? null;
+  const entries = screenQuery.data?.entries ?? [];
+  const loading = screenQuery.isPending;
+  // خطأ إعادة الجلب يبقي آخر بيانات ناجحة؛ وخطأ الجلب الأول يمنع «لا يوجد مندوبون».
+  const listError = screenQuery.isError ? getApiErrorMessage(screenQuery.error) : '';
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const invalidateDelegates = () =>
+    queryClient.invalidateQueries({ queryKey: ['entity-delegates'] });
+
+  const createDelegate = useMutation({
+    mutationFn: (payload: {
+      username: string;
+      fullName: string;
+      password: string;
+      portalGroupId: number | null;
+      portalEntryId: number | null;
+    }) => api.post('/entity-portal/delegates', payload),
+    onSuccess: invalidateDelegates,
+  });
+  const updateDelegate = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: {
+        fullName: string;
+        isActive: boolean;
+        newPassword: string | null;
+        portalGroupId: number | null;
+        portalEntryId: number | null;
+        version?: number;
+      };
+    }) => api.put(`/entity-portal/delegates/${id}`, payload),
+    onSuccess: invalidateDelegates,
+  });
 
   const groups = new Map<number, string>();
   for (const e of entries) groups.set(e.groupId, e.canonicalName);
@@ -66,7 +97,7 @@ export default function EntityDelegates() {
 
     setSaving(true); setFormError('');
     try {
-      await api.post('/entity-portal/delegates', {
+      await createDelegate.mutateAsync({
         username: username.trim(),
         fullName: fullName.trim(),
         password,
@@ -74,7 +105,6 @@ export default function EntityDelegates() {
         portalEntryId: scope.mode === 'entry' ? Number(scope.entryId) : null,
       });
       resetForm();
-      await load();
     } catch (err) {
       setFormError(getApiErrorMessage(err));
     } finally {
@@ -114,16 +144,18 @@ export default function EntityDelegates() {
 
     setEditSaving(true); setEditError('');
     try {
-      await api.put(`/entity-portal/delegates/${editing.id}`, {
-        fullName: editName.trim(),
-        isActive: editActive,
-        newPassword: editPassword || null,
-        portalGroupId: editScope.mode === 'group' ? Number(editScope.groupId) : null,
-        portalEntryId: editScope.mode === 'entry' ? Number(editScope.entryId) : null,
-        version: editing.version,
+      await updateDelegate.mutateAsync({
+        id: editing.id,
+        payload: {
+          fullName: editName.trim(),
+          isActive: editActive,
+          newPassword: editPassword || null,
+          portalGroupId: editScope.mode === 'group' ? Number(editScope.groupId) : null,
+          portalEntryId: editScope.mode === 'entry' ? Number(editScope.entryId) : null,
+          version: editing.version,
+        },
       });
       setEditing(null);
-      await load();
     } catch (err) {
       setEditError(getApiErrorMessage(err));
     } finally {
@@ -189,7 +221,7 @@ export default function EntityDelegates() {
 
       <div className="bg-white rounded-xl shadow p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="text-sm text-gray-600">
-          {loading ? 'جارِ التحميل…' : `${delegates?.length ?? 0} مندوبًا`}
+          {loading ? 'جارِ التحميل…' : listError ? '—' : `${delegates?.length ?? 0} مندوبًا`}
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}
@@ -256,7 +288,7 @@ export default function EntityDelegates() {
       )}
 
       <div className="bg-white rounded-xl shadow overflow-hidden divide-y divide-gray-100">
-        {!loading && delegates !== null && delegates.length === 0 && (
+        {!loading && !listError && delegates !== null && delegates.length === 0 && (
           <div className="px-4 py-8 text-center text-gray-400">لا يوجد مندوبون بعد</div>
         )}
         {(delegates ?? []).map((d) => (

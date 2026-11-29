@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createTestQueryClient } from '../test/queryClient';
 import EntityRegistryReview from './EntityRegistryReview';
 import type { PublicEntityEntryDto } from '../types';
 
@@ -41,10 +43,14 @@ function entry(overrides: Partial<PublicEntityEntryDto> = {}): PublicEntityEntry
 }
 
 function renderPage() {
+  // زر السجل يركّب `EntityChangeLog` (TanStack Query) — يلزم مزوّد حتى لو لم
+  // يفتحه كل اختبار، فلا تكون الثغرة كامنة.
   return render(
-    <MemoryRouter>
-      <EntityRegistryReview />
-    </MemoryRouter>,
+    <QueryClientProvider client={createTestQueryClient()}>
+      <MemoryRouter>
+        <EntityRegistryReview />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
