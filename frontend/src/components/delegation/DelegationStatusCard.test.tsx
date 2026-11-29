@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import { DelegationStatusCard } from './DelegationStatusCard';
 import type { DelegationDto, DocumentResponse } from '../../types';
 import { makeHeadAlertSummary } from '../../test/factories';
@@ -26,14 +27,14 @@ describe('DelegationStatusCard', () => {
   });
 
   it('يعرض بطاقة «حالة الإنابة» بشارة «مسترد» الفوشيا للمناب المسترد', async () => {
-    render(<DelegationStatusCard doc={doc('مسترد')} delegationId={9} />);
+    renderWithQueryClient(<DelegationStatusCard doc={doc('مسترد')} delegationId={9} />);
 
     expect(await screen.findByRole('heading', { name: 'حالة الإنابة' })).toBeInTheDocument();
     expect(screen.getByText('مسترد')).toBeInTheDocument();
   });
 
   it('يعرض شارة «تريث» للمناب المتريث', async () => {
-    render(<DelegationStatusCard doc={doc('تريث')} delegationId={9} />);
+    renderWithQueryClient(<DelegationStatusCard doc={doc('تريث')} delegationId={9} />);
 
     expect(await screen.findByRole('heading', { name: 'حالة الإنابة' })).toBeInTheDocument();
     expect(screen.getByText('تريث')).toBeInTheDocument();
@@ -55,7 +56,7 @@ describe('DelegationStatusCard', () => {
         totalPages: 1,
       },
     });
-    render(<DelegationStatusCard doc={doc('تريث')} delegationId={9} />);
+    renderWithQueryClient(<DelegationStatusCard doc={doc('تريث')} delegationId={9} />);
 
     expect(await screen.findByText('حدّث المنيب بيانات السند')).toBeInTheDocument();
   });
@@ -77,7 +78,7 @@ describe('DelegationStatusCard', () => {
       ],
     } as DelegationDto;
 
-    render(
+    renderWithQueryClient(
       <DelegationStatusCard
         doc={doc('منفذ إنابة')}
         delegationId={9}

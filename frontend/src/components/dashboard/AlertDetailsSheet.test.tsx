@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AlertDetailsSheet } from './AlertDetailsSheet';
+import { renderWithQueryClient, withQueryClient } from '../../test/queryClient';
 import { makeHeadAlertDetail } from '../../test/factories';
 
 vi.mock('../../api/client', () => ({
@@ -32,7 +33,7 @@ beforeEach(() => {
  */
 describe('AlertDetailsSheet (D12)', () => {
   it('لا يُركَّب ولا يجلب شيئًا حين لا تنبيه مفتوح', () => {
-    render(<AlertDetailsSheet alertId={null} onClose={vi.fn()} />);
+    renderWithQueryClient(<AlertDetailsSheet alertId={null} onClose={vi.fn()} />);
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();
@@ -41,7 +42,7 @@ describe('AlertDetailsSheet (D12)', () => {
   it('يجلب `GET /alerts/{id}` عند الفتح ويعرض النص الكامل', async () => {
     mockDetail();
 
-    render(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
+    renderWithQueryClient(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
 
     expect(api.get).toHaveBeenCalledTimes(1);
     expect(api.get).toHaveBeenCalledWith('/alerts/7', expect.any(Object));
@@ -52,7 +53,7 @@ describe('AlertDetailsSheet (D12)', () => {
     mockDetail();
     const onClose = vi.fn();
 
-    render(<AlertDetailsSheet alertId={7} onClose={onClose} />);
+    renderWithQueryClient(<AlertDetailsSheet alertId={7} onClose={onClose} />);
     await screen.findByText(MESSAGE);
 
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -65,7 +66,7 @@ describe('AlertDetailsSheet (D12)', () => {
     const onClose = vi.fn();
     const user = userEvent.setup();
 
-    render(<AlertDetailsSheet alertId={7} onClose={onClose} />);
+    renderWithQueryClient(<AlertDetailsSheet alertId={7} onClose={onClose} />);
     const close = screen.getByRole('button', { name: 'إغلاق' });
 
     expect(close).toHaveClass('min-h-11');
@@ -79,7 +80,7 @@ describe('AlertDetailsSheet (D12)', () => {
   it('role=dialog وaria-modal وaria-labelledby يشير إلى عنوان موجود', async () => {
     mockDetail();
 
-    render(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
+    renderWithQueryClient(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
     await screen.findByText(MESSAGE);
 
     const dialog = screen.getByRole('dialog');
@@ -95,7 +96,7 @@ describe('AlertDetailsSheet (D12)', () => {
   it('الحاوية الداخلية تقفل التمرير (overscroll-contain) ولا تمرير أفقي في الحوار', async () => {
     mockDetail();
 
-    render(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
+    renderWithQueryClient(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
     await screen.findByText(MESSAGE);
 
     const dialog = screen.getByRole('dialog');
@@ -119,7 +120,7 @@ describe('AlertDetailsSheet (D12)', () => {
     const longMessage = 'ا'.repeat(12_000);
     mockDetail(7, longMessage);
 
-    render(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
+    renderWithQueryClient(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
 
     const paragraph = await screen.findByText(longMessage);
     expect(paragraph.textContent).toHaveLength(12_000);
@@ -133,7 +134,7 @@ describe('AlertDetailsSheet (D12)', () => {
     );
     const user = userEvent.setup();
 
-    render(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
+    renderWithQueryClient(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('تعذّر جلب النص');
     const retry = screen.getByRole('button', { name: 'إعادة المحاولة' });
@@ -156,13 +157,13 @@ describe('AlertDetailsSheet (D12)', () => {
     trigger.focus();
 
     mockDetail();
-    const { rerender } = render(<AlertDetailsSheet alertId={null} onClose={vi.fn()} />);
-    rerender(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
+    const { rerender, queryClient } = renderWithQueryClient(<AlertDetailsSheet alertId={null} onClose={vi.fn()} />);
+    rerender(withQueryClient(queryClient, <AlertDetailsSheet alertId={7} onClose={vi.fn()} />));
 
     await screen.findByText(MESSAGE);
     expect(screen.getByRole('button', { name: 'إغلاق' })).toHaveFocus();
 
-    rerender(<AlertDetailsSheet alertId={null} onClose={vi.fn()} />);
+    rerender(withQueryClient(queryClient, <AlertDetailsSheet alertId={null} onClose={vi.fn()} />));
     expect(trigger).toHaveFocus();
 
     trigger.remove();
@@ -171,7 +172,7 @@ describe('AlertDetailsSheet (D12)', () => {
   it('يحصر Tab داخل الحوار: من الأخير إلى الأول وبالعكس', async () => {
     (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('تعذّر الجلب'));
 
-    render(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
+    renderWithQueryClient(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
 
     const close = screen.getByRole('button', { name: 'إغلاق' });
     const retry = await screen.findByRole('button', { name: 'إعادة المحاولة' });
@@ -187,12 +188,12 @@ describe('AlertDetailsSheet (D12)', () => {
 
   it('يقفل تمرير الصفحة الخلفية أثناء الفتح ويعيد الحالة عند الإغلاق', async () => {
     mockDetail();
-    const { rerender } = render(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
+    const { rerender, queryClient } = renderWithQueryClient(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
 
     await screen.findByText(MESSAGE);
     expect(document.body.style.overflow).toBe('hidden');
 
-    rerender(<AlertDetailsSheet alertId={null} onClose={vi.fn()} />);
+    rerender(withQueryClient(queryClient, <AlertDetailsSheet alertId={null} onClose={vi.fn()} />));
     expect(document.body.style.overflow).toBe('');
   });
 
@@ -200,7 +201,7 @@ describe('AlertDetailsSheet (D12)', () => {
     mockDetail();
     const onClose = vi.fn();
 
-    render(<AlertDetailsSheet alertId={7} onClose={onClose} />);
+    renderWithQueryClient(<AlertDetailsSheet alertId={7} onClose={onClose} />);
     await screen.findByText(MESSAGE);
 
     const dialog = screen.getByRole('dialog');
@@ -215,7 +216,7 @@ describe('AlertDetailsSheet (D12)', () => {
     mockDetail();
     const onClose = vi.fn();
 
-    const { unmount } = render(<AlertDetailsSheet alertId={7} onClose={onClose} />);
+    const { unmount } = renderWithQueryClient(<AlertDetailsSheet alertId={7} onClose={onClose} />);
     await screen.findByText(MESSAGE);
 
     unmount();
@@ -235,10 +236,10 @@ describe('AlertDetailsSheet (D12)', () => {
       }),
     );
 
-    const { rerender } = render(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
+    const { rerender, queryClient } = renderWithQueryClient(<AlertDetailsSheet alertId={7} onClose={vi.fn()} />);
     expect(await screen.findByText('نص التنبيه الأول')).toBeInTheDocument();
 
-    rerender(<AlertDetailsSheet alertId={8} onClose={vi.fn()} />);
+    rerender(withQueryClient(queryClient, <AlertDetailsSheet alertId={8} onClose={vi.fn()} />));
     expect(await screen.findByText('نص التنبيه الثاني')).toBeInTheDocument();
     expect(screen.queryByText('نص التنبيه الأول')).not.toBeInTheDocument();
   });
