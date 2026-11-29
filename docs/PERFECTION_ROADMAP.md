@@ -1790,8 +1790,18 @@
     مع `keepPreviousData` ومرآة آخر صفحة ناجحة. الأفعال عبر `useMutation` وإبطال
     دقيق، وأُزيل `useCancellableRequest` بعد آخر مستهلك. **2129/2129** (198 ملفًا).
     التفاصيل: `docs/audit/415-p6-01g18-action-modals-pages-20261129.md` والملاحق `416`–`418`.
-  - **متبقٍ:** أداء `LCP/INP/CLS` وحارس إبطال الحفظ وحارس منع عودة الخطّاف المهجور،
-    وإغلاق `P6-01g` رسميًا في دفعة 18.
+  - **`P6-01g/19` (2026-11-29):** ميزانية أداء على بناء الإنتاج
+    (`npm run perf`: LCP=804ms · CLS=0 · INP<16ms مقابل 2500ms/0.1/200ms)،
+    و`content-visibility` للقوائم >50 صفًا (بلا تغيير DOM/a11y)، وحارس سلوكي
+    لإبطال `['documents','detail']` بعد `POST`/`PUT` ناجح، وحارس
+    `cancellable-guard` يمنع عودة `useCancellableRequest` (بقائمة استثناءات فارغة)
+    ويعمل في `CI/guards`. **2134/2134** (200 ملف). التفاصيل:
+    `docs/audit/419-p6-01g19-perf-guards-20261129.md` والملاحق `420`–`422`.
+  - **إغلاق `P6-01g` (2026-11-29):** **مكتمل.** كل أسطح البيانات (صفحات، بطاقات،
+    نوافذ أفعال، شارات، تغذية keyset) على `TanStack Query` بمفاتيح تحمل الهوية،
+    ولا مستهلك لـ`useCancellableRequest` (الخطّاف واختباره محذوفان)، والبوابات
+    والميزانيات خضراء. ما يبقى خارج البند: بند `P6-06e` (nullability) وموجات
+    `REVIEW_DEBT` — معلّقة بقرار المالك/`staging`.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
     `265`/`266`).
 - **العمل:** TanStack Query بدل `useEffect` اليدوي؛ axios instance موحّد؛ error boundaries؛ retry/backoff للقراءات.
