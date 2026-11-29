@@ -66,10 +66,15 @@ export function useBadgeCount(endpoint: string, options: UseBadgeCountOptions): 
       if (shape === 'count') {
         const { data } = await api.get<{ count: number }>(endpoint, { signal });
         const count = data?.count;
-        return typeof count === 'number' && count >= 0 ? count : null;
+        // الرمي لا إرجاع `null`: قيمة `null` تُخزَّن فتمحو آخر عدّاد ناجح وتُظهر
+        // صفرًا كاذبًا. الرمي يُبقي البيانات السابقة في المخزَّن (نفس سلوك الخطّاف
+        // القديم: «الشارة تبقى على آخر قيمة معروفة»).
+        if (typeof count !== 'number' || count < 0) throw new Error('badge-count: شكل استجابة غير صالح');
+        return count;
       }
       const { data } = await api.get<unknown[]>(endpoint, { signal });
-      return Array.isArray(data) ? data.length : null;
+      if (!Array.isArray(data)) throw new Error('badge-count: شكل استجابة غير صالح');
+      return data.length;
     },
     // الاستطلاع مسؤوليتنا أعلاه (مع مراعاة الخفاء) لا `focusManager`، فحتى
     // العدادات التي تُستطلع في الخلفية تحافظ على سلوكها القديم.
@@ -87,5 +92,7 @@ export function useBadgeCount(endpoint: string, options: UseBadgeCountOptions): 
     return () => window.removeEventListener(eventName, handler);
   }, [active, eventName, refetch]);
 
-  return typeof query.data === 'number' ? query.data : 0;
+  // التعطيل الصريح يعيد الصفر حتى لو بقي مخزَّن من تفعيل سابق؛ أما الخفاء مع
+  // `pauseWhenHidden` فلا يصفّر (الشارة تُجمَّد على آخر قيمة ثم تُستأنف).
+  return enabled && typeof query.data === 'number' ? query.data : 0;
 }

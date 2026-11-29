@@ -299,6 +299,9 @@ describe('useAlertsFeed', () => {
     act(() => result.current.reload());
     await waitFor(() => expect(result.current.error).toBe('تعذّر الجلب'));
     expect(result.current.items).toHaveLength(2);
+    // فشل إعادة التحميل يُنهي حالة التحميل؛ وإلا بقيت «جارٍ التحميل…» أبدًا.
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.isLoadingMore).toBe(false);
 
     get.mockResolvedValueOnce(pageBody([row(9)], 1));
     act(() => result.current.loadMore());
@@ -506,6 +509,29 @@ describe('useAlertsFeed', () => {
     expect(get).toHaveBeenCalledTimes(2);
     expect(queryClient.getQueryData(['alerts', 'feed', 'received', 'active'])).toBeTruthy();
     expect(queryClient.getQueryData(['alerts', 'feed', 'sent', 'active'])).toBeTruthy();
+  });
+
+  it('العودة لنطاق مخزَّن بصفحتين تعيد السلسلة كاملة لا الصفحة الأخيرة', async () => {
+    // سلسلة «مستلمة» من صفحتين (2 ممتلئة ثم 3 غير ممتلئة).
+    get.mockResolvedValueOnce(pageBody([row(1), row(2)], 3));
+    const { result, rerender } = renderFeedHook(
+      ({ url }: { url: string }) => useAlertsFeed(url, { enabled: true }),
+      { initialProps: { url: '/alerts?archived=active' } },
+    );
+    await waitFor(() => expect(result.current.items).toHaveLength(2));
+    get.mockResolvedValueOnce(pageBody([row(3)], 3));
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.items.map((a) => a.id)).toEqual([1, 2, 3]));
+
+    // نطاق آخر ثم عودة: المخزَّن يحمل صفحتين، والبناء يجب أن يمرّ عليهما معًا.
+    get.mockResolvedValueOnce(pageBody([row(9)], 1));
+    rerender({ url: '/alerts/sent?archived=active' });
+    await waitFor(() => expect(result.current.items.map((a) => a.id)).toEqual([9]));
+
+    rerender({ url: '/alerts?archived=active' });
+    await waitFor(() => expect(result.current.items.map((a) => a.id)).toEqual([1, 2, 3]));
+    expect(result.current.totalCount).toBe(3);
+    expect(get).toHaveBeenCalledTimes(3);
   });
 
   it('لا يعرض عناصر النطاق السابق أثناء جلب النطاق الجديد', async () => {

@@ -105,6 +105,56 @@ describe('useBadgeCount', () => {
     unmount();
   });
 
+  it('يعيد الصفر عند التعطيل بعد تفعيل سابق (لا قيمة مصدر سابق)', async () => {
+    apiGet.mockResolvedValue({ data: { count: 5 } });
+    const { rerender, unmount, queryClient } = renderProbe('/review-letters/pending-count', {
+      enabled: true,
+      intervalMs: 60_000,
+      shape: 'count',
+    });
+    await waitFor(() => expect(latest).toBe(5));
+
+    const Wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    rerender(
+      <Wrapper>
+        <Probe
+          endpoint="/review-letters/pending-count"
+          options={{ enabled: false, intervalMs: 60_000, shape: 'count' }}
+        />
+      </Wrapper>,
+    );
+    // المخزَّن قد يبقى، لكن العقد المعروض `0` عند التعطيل.
+    expect(latest).toBe(0);
+    unmount();
+  });
+
+  it('الاستجابة غير الصالحة لا تمحو آخر عدّاد ناجح', async () => {
+    let calls = 0;
+    apiGet.mockImplementation(() => {
+      calls += 1;
+      return calls === 1
+        ? Promise.resolve({ data: { count: 4 } })
+        : Promise.resolve({ data: { count: -1 } });
+    });
+    const { unmount } = renderProbe('/review-letters/pending-count', {
+      enabled: true,
+      intervalMs: 60_000,
+      eventName: 'test:bad-refresh',
+      shape: 'count',
+    });
+    await waitFor(() => expect(latest).toBe(4));
+
+    await act(async () => {
+      window.dispatchEvent(new Event('test:bad-refresh'));
+    });
+    await waitFor(() => expect(apiGet).toHaveBeenCalledTimes(2));
+    // آخر قيمة ناجحة تبقى معروضة، لا صفر ولا `null` مخزَّن.
+    expect(latest).toBe(4);
+    unmount();
+  });
+
   it('يزيل مستمع الحدث عند الفك فلا يجلب بعده', async () => {
     apiGet.mockResolvedValue({ data: { count: 1 } });
     const { unmount } = renderProbe('/review-letters/pending-count', {

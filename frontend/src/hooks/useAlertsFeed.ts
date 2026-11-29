@@ -131,6 +131,53 @@ function appendUniqueRows(
   return unique.length === 0 ? existing : [...existing, ...unique];
 }
 
+/**
+ * يطبّق صفحة واحدة على التراكم: الأولى تستبدل، والتالية تُلحق بلا تكرار.
+ * دلالات `hasMore`/`stuck`/`scopeDrift` هنا هي نفسها المعتمدة في السابق حرفيًا.
+ */
+function applyPage(prev: FeedState, page: LoadedPage): FeedState {
+  const sameScope = prev.url === page.url;
+  const baseItems = sameScope ? prev.items : EMPTY_ITEMS;
+  const isFirstPage = page.cursor === null;
+  const items = isFirstPage
+    ? page.result.items
+    : appendUniqueRows(baseItems, page.result.items);
+  const pageWasFull = page.result.items.length === page.result.perPage;
+  const stuck = !isFirstPage && page.result.items.length > 0 && items === baseItems;
+  const hasMore = pageWasFull && !stuck;
+  const scopeDrift =
+    !isFirstPage && !stuck && !pageWasFull && items.length > page.result.totalCount;
+  if (
+    sameScope &&
+    prev.items === items &&
+    prev.totalCount === page.result.totalCount &&
+    prev.hasMore === hasMore &&
+    prev.stuck === stuck &&
+    prev.scopeDrift === scopeDrift
+  ) {
+    return prev;
+  }
+  return {
+    url: page.url,
+    items,
+    totalCount: page.result.totalCount,
+    hasMore,
+    stuck,
+    scopeDrift,
+  };
+}
+
+/**
+ * يعيد بناء التراكم من **كل** الصفحات المخزَّنة لنطاق — لا من الصفحة الأخيرة وحدها.
+ * ضروري عند العودة إلى نطاق مخزَّن فيه أكثر من صفحة: الاعتماد على الصفحة الأخيرة
+ * كان يعرض ذيل السلسلة فقط ويُخفي الصفوف الأحدث بلا إشارة.
+ */
+function buildFeedFromPages(url: string, pages: LoadedPage[]): FeedState {
+  let state: FeedState = { ...EMPTY_FEED, url };
+  for (const page of pages) state = applyPage(state, page);
+  return state;
+}
+
 /** هل تضيف الصفحة صفًا جديدًا فوق الصفحات السابقة؟ (حارس التقدّم في المؤشر.) */
 function pageContributes(lastPage: LoadedPage, allPages: LoadedPage[]): boolean {
   if (lastPage.result.items.length === 0) return false;
@@ -239,54 +286,21 @@ export function useAlertsFeed(url: string, { enabled }: { enabled: boolean }): A
   // وصول الاستجابة فقط، فلا تفرغ القائمة أثناء إعادة التحميل.
   useEffect(() => {
     if (!lastPage) return;
-    setFeedState((prev) => {
-      const sameScope = prev.url === lastPage.url;
-      const baseItems = sameScope ? prev.items : EMPTY_ITEMS;
-      const isFirstPage = lastPage.cursor === null;
-      const items = isFirstPage
-        ? lastPage.result.items
-        : appendUniqueRows(baseItems, lastPage.result.items);
-      // صفحة ممتلئة ⇔ قد يوجد ما بعدها؛ وصفحة مؤشر بلا صف جديد ⇔ المؤشر لا
-      // يتقدّم (لا فائدة من طلب آخر) ⇒ تُعلن الحالة بدل زر صامت.
-      const pageWasFull = lastPage.result.items.length === lastPage.result.perPage;
-      const stuck =
-        !isFirstPage && lastPage.result.items.length > 0 && items === baseItems;
-      // **البوابة الوحيدة: امتلاء الصفحة.** `totalCount` عدّ القائمة كلها (فوق
-      // المؤشر وتحته) بينما `items` تراكم تحت المؤشر؛ ومقارنتهما تنهار في الحالتين:
-      // (1) تقلّص القائمة (أرشفة/تعاقب/حذف بين الجلبين) يجعل المحمّل يسبق الإجمالي
-      //     فتنقطع السلسلة وصفوف صالحة لا تُجلب أبدًا — وأسوأ صورها أن يتساوى
-      //     العددان (صفوف خرجت مقابل صفوف لم تُجلب) فيبدو «اكتمالًا» كاذبًا؛
-      // (2) نموّها (صف أُدرج فوق المؤشر) يجعل الإجمالي أكبر دائمًا فيُطلب ما لا يوجد.
-      // فتُقبل الكلفة المحدودة: طلب واحد زائد في نهاية قائمة عددها مضاعف لحجم
-      // الصفحة، بدل صف مخفي بلا إشارة. النهاية تُكتشف بامتلاء الصفحة لا بالعدّ.
-      const hasMore = pageWasFull && !stuck;
-      // نهاية السلسلة والمحمّل **يتجاوز** الإجمالي = صفوف غادرت الفلتر أو غيّرت
-      // موضعها، وقد تكون صفوف تحت المؤشر لم تُجلب ⇒ إشارة إعادة تحميل (ليست خطأً).
-      // أما الإجمالي الأكبر (نموّ) فلا إشارة: الصفوف الجديدة فوق المؤشر ليست
-      // مفقودة، والسلسلة اكتملت لما كان تحت المؤشر.
-      const scopeDrift = !isFirstPage && !stuck && !pageWasFull
-        && items.length > lastPage.result.totalCount;
-      if (
-        sameScope &&
-        prev.items === items &&
-        prev.totalCount === lastPage.result.totalCount &&
-        prev.hasMore === hasMore &&
-        prev.stuck === stuck &&
-        prev.scopeDrift === scopeDrift
-      ) {
-        return prev;
-      }
-      return {
-        url: lastPage.url,
-        items,
-        totalCount: lastPage.result.totalCount,
-        hasMore,
-        stuck,
-        scopeDrift,
-      };
-    });
+    setFeedState((prev) =>
+      prev.url === lastPage.url
+        ? applyPage(prev, lastPage)
+        : // نطاق جديد/عودة لنطاق مخزَّن: يُعاد البناء من كل صفحاته، وإلا عُرضت
+          // الصفحة الأخيرة وحدها عند العودة إلى سلسلة من صفحتين أو أكثر.
+          buildFeedFromPages(lastPage.url, pages ?? [lastPage]),
+    );
     if (lastPage.cursor === null) setReloading(false);
-  }, [lastPage]);
+  }, [lastPage, pages]);
+
+  // فشل إعادة التحميل (أو تعطيل النطاق) يُنهي حالة `isLoading` الصريحة؛ وإلا
+  // بقيت «جارٍ تحميل التنبيهات…» أبدًا لقائمة فارغة رغم ظهور الخطأ وزر الإعادة.
+  useEffect(() => {
+    if (!enabled || query.isError) setReloading(false);
+  }, [enabled, query.isError]);
 
   const items = feed.items;
   const totalCount = feed.totalCount;
@@ -314,8 +328,10 @@ export function useAlertsFeed(url: string, { enabled }: { enabled: boolean }): A
     // (وإلا وميض «لا توجد تنبيهات» عند إعادة التحميل أمام المستخدم).
     setCursorError(null);
     setReloading(true);
-    // إسقاط الصفحات المخزَّنة قبل إعادة الجلب: `refetch` على استعلام لانهائي
-    // يعيد جلب كل الصفحات القديمة، والمطلوب بداية سلسلة جديدة من الأولى فقط.
+    // إلغاء أي طلب صفحة جارٍ أولًا (وإلا وصلت استجابة مؤشر قديم بعد بدء
+    // السلسلة الجديدة)، ثم إسقاط الصفحات المخزَّنة: `refetch` على استعلام
+    // لانهائي يعيد جلب كل الصفحات القديمة، والمطلوب بداية سلسلة من الأولى فقط.
+    void queryClient.cancelQueries({ queryKey, exact: true });
     void queryClient.resetQueries({ queryKey, exact: true });
   }, [queryClient, queryKey, setCursorError]);
 
