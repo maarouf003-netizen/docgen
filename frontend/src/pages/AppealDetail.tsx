@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { isHeadOrSubHeadRole } from '../auth/roles';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
 import { sanitizeRichText } from '../utils/richText';
 import { appealStatusBadge } from '../utils/appealStatus';
 import AppealDetailsBody from '../components/appeal/AppealDetailsBody';
@@ -23,25 +23,29 @@ import type { AppealDto, DocumentResponse } from '../types';
 export default function AppealDetail() {
   const { id } = useParams();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
 
-  // resetOnDepsChange: استعلاما الهوية المفردة — تُصفَّر بيانات السابق
-  // عند تبديل الاستئناف فلا يُعرض كيان قديم تحت عنوان جديد أثناء التحميل.
-  const appealQuery = useCancellableRequest<AppealDto | null>(
-    (signal) =>
-      api
-        .get<AppealDto>(`/appeals/${id}`, { signal })
-        .then((r) => r.data ?? null),
-    [id],
-    { enabled: Boolean(id), resetOnDepsChange: true },
-  );
-  const docQuery = useCancellableRequest<DocumentResponse | null>(
-    (signal) =>
-      api
-        .get<DocumentResponse>(`/documents/${appealQuery.data?.documentId}`, { signal })
-        .then((r) => r.data ?? null),
-    [appealQuery.data?.documentId],
-    { enabled: Boolean(appealQuery.data?.documentId), resetOnDepsChange: true },
-  );
+  // `P6-01g/12` — استعلاما الهوية المفردة عبر `TanStack Query`: مفتاح الاستئناف
+  // يحمل `id` والمفتاح أعلاه، ومفتاح الملف الأساسي مشترك (`['documents','detail',id]`)
+  // فالتنقل إلى صفحة الملف لا يكرر جلبه. تغيير الهوية يبدأ مفتاحًا جديدًا بلا بيانات،
+  // فلا يُعرض كيان سابق تحت عنوان جديد.
+  const appealQuery = useQuery({
+    queryKey: ['appeals', 'detail', id],
+    enabled: Boolean(id),
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<AppealDto>(`/appeals/${id}`, { signal });
+      return data ?? null;
+    },
+  });
+  const documentId = appealQuery.data?.documentId;
+  const docQuery = useQuery({
+    queryKey: ['documents', 'detail', documentId],
+    enabled: Boolean(documentId),
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<DocumentResponse>(`/documents/${documentId}`, { signal });
+      return data ?? null;
+    },
+  });
 
   const [actionsOpen, setActionsOpen] = useState(false);
   const [registrationOpen, setRegistrationOpen] = useState(false);
@@ -58,25 +62,57 @@ export default function AppealDetail() {
   const isHead = user?.role === 'head';
   const isForwarded = appeal?.forwardState === 'ForwardedToHead';
   const isUnassigned = appeal != null && appeal.assignedLawyerId == null;
-  const [forwardBusy, setForwardBusy] = useState(false);
-  const [forwardError, setForwardError] = useState('');
 
-  const runForwardAction = async (path: 'forward' | 'recall-forward' | 'return-forward') => {
-    if (!appeal || forwardBusy) return;
-    setForwardBusy(true);
-    setForwardError('');
-    try {
-      await api.post(`/appeals/${appeal.id}/${path}`, path === 'forward' ? { version: appeal.version ?? null } : {});
-      await appealQuery.refetch();
-    } catch (err) {
-      setForwardError(getApiErrorMessage(err));
-    } finally {
-      setForwardBusy(false);
-    }
+  // أفعال الإحالة عبر `useMutation`: إبطال مفاتيح الاستئناف بعد النجاح يحدّث الشارة
+  // والقائمة معًا (بلا `refetch` يدوي)، و`isPending` يعطّل الأزرار أثناء الطلب.
+  const forwardMutation = useMutation({
+    mutationFn: async (path: 'forward' | 'recall-forward' | 'return-forward') => {
+      if (!appeal) return;
+      await api.post(
+        `/appeals/${appeal.id}/${path}`,
+        path === 'forward' ? { version: appeal.version ?? null } : {},
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['appeals'] });
+    },
+  });
+  const forwardBusy = forwardMutation.isPending;
+  const forwardError = forwardMutation.isError ? getApiErrorMessage(forwardMutation.error) : '';
+  const runForwardAction = (path: 'forward' | 'recall-forward' | 'return-forward') => {
+    if (!appeal || forwardMutation.isPending) return;
+    forwardMutation.mutate(path);
+  };
+  const refreshAppeal = () => {
+    void queryClient.invalidateQueries({ queryKey: ['appeals'] });
   };
 
-  if (appealQuery.error) {
-    return <div role="alert" className="max-w-3xl mx-auto text-red-600">{appealQuery.error}</div>;
+  const appealError = appealQuery.isError ? getApiErrorMessage(appealQuery.error) : '';
+  const docError = docQuery.isError ? getApiErrorMessage(docQuery.error) : '';
+
+  // خطأ التحميل الأول (بلا بيانات) يحجب الصفحة؛ أما فشل إعادة جلب خلفية بعد نجاح
+  // سابق فلا يُسقط آخر نسخة صحيحة — يُنبَّه عنه بشريط غير حاجب أدناه.
+  if (appealError && !appeal) {
+    return (
+      <div role="alert" className="max-w-3xl mx-auto">
+        <p className="text-red-600 mb-4">{appealError} — تعذر تحميل الاستئناف.</p>
+        <div className="flex gap-3 flex-wrap">
+          <button
+            type="button"
+            onClick={() => { void appealQuery.refetch(); }}
+            className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-50 text-red-800 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+          >
+            إعادة المحاولة
+          </button>
+          <Link
+            to="/appeals"
+            className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 inline-flex items-center min-h-11"
+          >
+            عودة للاستئنافات
+          </Link>
+        </div>
+      </div>
+    );
   }
   if (!appeal) return <div className="text-gray-500">جارِ التحميل...</div>;
 
@@ -85,6 +121,21 @@ export default function AppealDetail() {
 
   return (
     <div className="max-w-5xl mx-auto">
+      {appealError && (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex items-center justify-between gap-3 flex-wrap"
+        >
+          <span>{appealError} — تُعرض آخر نسخة ناجحة من الاستئناف.</span>
+          <button
+            type="button"
+            onClick={() => { void appealQuery.refetch(); }}
+            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      )}
       <div className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 rounded-b-xl shadow-sm px-4 py-3 mb-5">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h2 className="text-xl md:text-2xl font-bold text-gray-800 flex items-center gap-2 flex-wrap min-w-0">
@@ -253,8 +304,26 @@ export default function AppealDetail() {
         {/* بطاقة إجراءات وملاحظات الملف الأساس — قراءة فقط */}
         <section aria-label="إجراءات وملاحظات الملف الأساسي" className="bg-white rounded-xl border shadow-sm px-5 py-4">
           <h3 className="text-lg font-bold text-emerald-800 mb-3">إجراءات وملاحظات الملف الأساسي</h3>
+          {docError && (
+            <p
+              role="alert"
+              className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mb-2"
+            >
+              {docError} — {doc ? 'تُعرض آخر نسخة ناجحة.' : 'تعذر تحميل إجراءات الملف الأساس.'}
+            </p>
+          )}
           {!doc ? (
-            <p className="text-gray-500 text-sm">جارِ التحميل...</p>
+            docError ? (
+              <button
+                type="button"
+                onClick={() => { void docQuery.refetch(); }}
+                className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-50 text-amber-900 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+              >
+                إعادة المحاولة
+              </button>
+            ) : (
+              <p className="text-gray-500 text-sm">جارِ التحميل...</p>
+            )
           ) : baseActions.length === 0 ? (
             <p className="text-gray-400 text-sm">لا توجد إجراءات على الملف الأساس.</p>
           ) : (
@@ -289,7 +358,7 @@ export default function AppealDetail() {
         <AppealActionsModal
           appealId={appeal.id}
           onClose={() => setActionsOpen(false)}
-          onChanged={appealQuery.refetch}
+          onChanged={refreshAppeal}
           canWrite={isFollower}
         />
       )}
@@ -297,29 +366,29 @@ export default function AppealDetail() {
         <AppealRegistrationModal
           appeal={appeal}
           onClose={() => setRegistrationOpen(false)}
-          onSaved={() => { setRegistrationOpen(false); appealQuery.refetch(); }}
+          onSaved={() => { setRegistrationOpen(false); refreshAppeal(); }}
         />
       )}
       {rotationOpen && appeal && (
         <AppealRotationModal
           appeal={appeal}
           onClose={() => setRotationOpen(false)}
-          onSaved={() => { setRotationOpen(false); appealQuery.refetch(); }}
-          onCorrected={() => appealQuery.refetch()}
+          onSaved={() => { setRotationOpen(false); refreshAppeal(); }}
+          onCorrected={refreshAppeal}
         />
       )}
       {decideOpen && appeal && (
         <DecideAppealModal
           appeal={appeal}
           onClose={() => setDecideOpen(false)}
-          onSaved={() => { setDecideOpen(false); appealQuery.refetch(); }}
+          onSaved={() => { setDecideOpen(false); refreshAppeal(); }}
         />
       )}
       {strikeOpen && appeal && (
         <StrikeAppealModal
           appeal={appeal}
           onClose={() => setStrikeOpen(false)}
-          onSaved={() => { setStrikeOpen(false); appealQuery.refetch(); }}
+          onSaved={() => { setStrikeOpen(false); refreshAppeal(); }}
         />
       )}
       {assignOpen && appeal && (
@@ -327,7 +396,7 @@ export default function AppealDetail() {
           appeal={appeal}
           mode={assignOpen}
           onClose={() => setAssignOpen(null)}
-          onDone={() => { setAssignOpen(null); appealQuery.refetch(); }}
+          onDone={() => { setAssignOpen(null); refreshAppeal(); }}
         />
       )}
     </div>

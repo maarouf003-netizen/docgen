@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import AppealDetail from './AppealDetail';
+import { createTestQueryClient, renderWithQueryClient } from '../test/queryClient';
 import type { AppealDto } from '../types';
 
 const useAuthMock = vi.hoisted(() => vi.fn());
@@ -38,11 +39,33 @@ function appeal(overrides: Partial<AppealDto> = {}): AppealDto {
   } as AppealDto;
 }
 
-function renderDetail() {
-  return render(
+function renderDetail(queryClient = createTestQueryClient()) {
+  return renderWithQueryClient(
     <MemoryRouter initialEntries={['/appeals/7']}>
       <Routes>
         <Route path="/appeals/:id" element={<AppealDetail />} />
+      </Routes>
+    </MemoryRouter>,
+    queryClient,
+  );
+}
+
+/** مسار يسمح بتبديل `:id` داخل المكوّن نفسه (اختبار الهوية). */
+function DetailNavigator() {
+  const navigate = useNavigate();
+  return (
+    <div>
+      <button type="button" onClick={() => navigate('/appeals/8')}>اذهب للاستئناف 8</button>
+      <AppealDetail />
+    </div>
+  );
+}
+
+function renderNavigator() {
+  return renderWithQueryClient(
+    <MemoryRouter initialEntries={['/appeals/7']}>
+      <Routes>
+        <Route path="/appeals/:id" element={<DetailNavigator />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -175,5 +198,103 @@ describe('AppealDetail — تعديل القيد وسجل الأرقام', () =>
     renderDetail();
     expect(await screen.findByRole('button', { name: 'سجل الأرقام' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'تدوير' })).not.toBeInTheDocument();
+  });
+});
+
+describe('AppealDetail — عقد P6-01g/12 (TanStack Query)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('يحمل مفتاح الاستئناف الهوية ويشارك مفتاح الملف الأساسي', async () => {
+    useAuthMock.mockReturnValue({ user: { id: 5, role: 'head' } });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/appeals/7') return Promise.resolve({ data: appeal({ documentLabel: 'ملف سبعة' }) });
+      return Promise.resolve({ data: { id: 10, executionActions: [] } });
+    });
+    const { queryClient } = renderDetail();
+
+    expect(await screen.findByRole('heading', { name: /ملف سبعة/ })).toBeInTheDocument();
+    expect(queryClient.getQueryData(['appeals', 'detail', '7'])).toBeTruthy();
+    expect(queryClient.getQueryData(['documents', 'detail', 10])).toBeTruthy();
+  });
+
+  it('لا يعيد جلب الملف الأساسي إن كان مخزَّنًا بالمفتاح المشترك', async () => {
+    useAuthMock.mockReturnValue({ user: { id: 5, role: 'head' } });
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(['documents', 'detail', 10], {
+      id: 10,
+      executionActions: [{ id: 1, type: 'note', text: 'ملاحظة مخزَّنة', actionDate: '2026-01-01' }],
+    });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/appeals/7') return Promise.resolve({ data: appeal() });
+      return Promise.reject(new Error(`unexpected ${url}`));
+    });
+    renderDetail(queryClient);
+
+    expect(await screen.findByText('ملاحظة مخزَّنة')).toBeInTheDocument();
+    const getMock = api.get as unknown as ReturnType<typeof vi.fn>;
+    expect(getMock.mock.calls.some(([url]) => url === '/documents/10')).toBe(false);
+  });
+
+  it('يبدّل الهوية بلا عرض استئناف سابق تحت عنوان جديد', async () => {
+    useAuthMock.mockReturnValue({ user: { id: 5, role: 'head' } });
+    const user = userEvent.setup();
+    let resolveSecond: (value: unknown) => void = () => {};
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/appeals/7') return Promise.resolve({ data: appeal({ documentLabel: 'ملف سبعة' }) });
+      if (url === '/appeals/8') return new Promise((resolve) => { resolveSecond = resolve; });
+      return Promise.resolve({ data: { id: 10, executionActions: [] } });
+    });
+    renderNavigator();
+
+    expect(await screen.findByRole('heading', { name: /ملف سبعة/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'اذهب للاستئناف 8' }));
+
+    expect(screen.getByText('جارِ التحميل...')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /ملف سبعة/ })).not.toBeInTheDocument();
+
+    await act(async () => {
+      resolveSecond({ data: appeal({ id: 8, documentId: 12, documentLabel: 'ملف ثمانية' }) });
+    });
+    expect(await screen.findByRole('heading', { name: /ملف ثمانية/ })).toBeInTheDocument();
+  });
+
+  it('يعرض خطأ التحميل الأول مع إعادة المحاولة بدل انتظار أبدي', async () => {
+    useAuthMock.mockReturnValue({ user: { id: 5, role: 'head' } });
+    const user = userEvent.setup();
+    const getMock = api.get as unknown as ReturnType<typeof vi.fn>;
+    getMock.mockRejectedValueOnce(new Error('boom'));
+    renderDetail();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('حدث خطأ غير متوقع');
+    expect(screen.queryByText('جارِ التحميل...')).not.toBeInTheDocument();
+
+    getMock.mockImplementation((url: string) => {
+      if (url === '/appeals/7') return Promise.resolve({ data: appeal({ documentLabel: 'ملف سابع' }) });
+      return Promise.resolve({ data: { id: 10, executionActions: [] } });
+    });
+    await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    expect(await screen.findByRole('heading', { name: /ملف سابع/ })).toBeInTheDocument();
+  });
+
+  it('يُبقي آخر نسخة ناجحة عند فشل إعادة الجلب ويعرض تنبيهًا غير حاجب', async () => {
+    useAuthMock.mockReturnValue({ user: { id: 5, role: 'head' } });
+    const getMock = api.get as unknown as ReturnType<typeof vi.fn>;
+    getMock.mockImplementation((url: string) => {
+      if (url === '/appeals/7') return Promise.resolve({ data: appeal({ documentLabel: 'ملف سبعة' }) });
+      return Promise.resolve({ data: { id: 10, executionActions: [] } });
+    });
+    const { queryClient } = renderDetail();
+    expect(await screen.findByRole('heading', { name: /ملف سبعة/ })).toBeInTheDocument();
+
+    getMock.mockRejectedValueOnce(new Error('down'));
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['appeals'] });
+    });
+
+    expect(await screen.findByText(/تُعرض آخر نسخة ناجحة من الاستئناف/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /ملف سبعة/ })).toBeInTheDocument();
   });
 });
