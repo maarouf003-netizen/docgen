@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import AccountPage from './AccountPage';
+import { renderWithQueryClient } from '../test/queryClient';
 
 vi.mock('react-router-dom', () => ({
   Link: ({ children, to, ...rest }: { children: ReactNode; to: string } & Record<string, unknown>) => (
@@ -58,7 +59,7 @@ beforeEach(() => {
 
 describe('AccountPage', () => {
   it('يعرض الملف الشخصي مع زر تسجيل الخروج ونموذج كلمة المرور', async () => {
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
     expect(await screen.findByRole('heading', { name: 'الحساب الشخصي' })).toBeInTheDocument();
     expect(screen.getByText('أحمد الخطيب')).toBeInTheDocument();
@@ -72,7 +73,7 @@ describe('AccountPage', () => {
   });
 
   it('يعرض الملخص السريع بالأرقام الحقيقية', async () => {
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
     await waitFor(() => expect(summary().getByText('12')).toBeInTheDocument());
     expect(summary().getByText('2')).toBeInTheDocument();
@@ -87,7 +88,7 @@ describe('AccountPage', () => {
   it('يرسل الاقتراح من الحوار ويعرض سجل القراءة', async () => {
     const user = userEvent.setup();
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
     await user.click(screen.getByRole('button', { name: 'إرسال اقتراح لتطوير التطبيق' }));
     expect(screen.getByRole('dialog', { name: 'إرسال اقتراح لتطوير التطبيق' })).toBeInTheDocument();
@@ -103,7 +104,7 @@ describe('AccountPage', () => {
 
   it('يرفض الاقتراح الفارغ ويركّز الحقل', async () => {
     const user = userEvent.setup();
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
     await user.click(screen.getByRole('button', { name: 'إرسال اقتراح لتطوير التطبيق' }));
     await user.click(screen.getByRole('button', { name: 'إرسال الاقتراح' }));
@@ -117,7 +118,7 @@ describe('AccountPage', () => {
       user: { id: 2, username: 'head1', fullName: 'رئيس القسم', role: 'head', branchName: 'دمشق', branchId: 1 },
       logout: vi.fn(),
     });
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
     expect(await screen.findByRole('heading', { name: 'الحساب الشخصي' })).toBeInTheDocument();
     expect(screen.getByText('رئيس قسم — دمشق')).toBeInTheDocument();
@@ -153,7 +154,7 @@ describe('AccountPage', () => {
       user: { id: 2, username: 'head1', fullName: 'رئيس القسم', role: 'head', branchName: 'دمشق', branchId: null },
       logout: vi.fn(),
     });
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
     await waitFor(() => expect(summary().getByText('42')).toBeInTheDocument());
     expect(summary().getByText('غير المقروء في تنبيهاتك')).toBeInTheDocument();
@@ -176,11 +177,11 @@ describe('AccountPage', () => {
       return Promise.resolve({ data: {} });
     });
 
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
-    // الملفات معروفة فتُعرض رغم فشل العدّاد، والخطأ معلن مرة واحدة.
+    // الملفات معروفة فتُعرض رغم فشل العدّاد، والخطأ معلن مرة واحدة كتنبيه غير حاجب.
     await waitFor(() => expect(summary().getByText('42')).toBeInTheDocument());
-    expect(await screen.findByRole('alert')).toHaveTextContent('تعذّر جلب العدّاد');
+    expect(await screen.findByRole('status')).toHaveTextContent('تعذّر جلب العدّاد');
     expect(summary().getByText('غير المقروء في تنبيهاتك')).toBeInTheDocument();
     expect(summary().getByText('—')).toBeInTheDocument();
   });
@@ -190,7 +191,7 @@ describe('AccountPage', () => {
       user: { id: 3, username: 'manager1', fullName: 'مدير النظام', role: 'manager', branchName: 'كل الفروع' },
       logout: vi.fn(),
     });
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
     expect(await screen.findByRole('heading', { name: 'الحساب الشخصي' })).toBeInTheDocument();
     expect(screen.getByText('مدير النظام')).toBeInTheDocument();
@@ -219,5 +220,43 @@ describe('AccountPage', () => {
       ),
     ).toBeInTheDocument();
     expect(urls).not.toContain('/app-suggestions');
+  });
+});
+
+describe('AccountPage — عقد P6-01g/15 (TanStack Query)', () => {
+  it('يحمل كل استعلام مفتاحه المستقل (الملخص/التذكيرات/اقتراحاتي)', async () => {
+    const { queryClient } = renderWithQueryClient(<AccountPage />);
+    expect(await screen.findByText('12')).toBeInTheDocument();
+
+    expect(queryClient.getQueryData(['stats', 'account-overview', '/stats/me'])).toEqual({
+      totalFiles: 12,
+    });
+    expect(queryClient.getQueryData(['personal-reminders'])).toEqual([{ id: 1 }, { id: 2 }]);
+    expect(queryClient.getQueryData(['app-suggestions', 'mine'])).toHaveLength(1);
+  });
+
+  it('فشل إعادة جلب الملخص يُبقي آخر رقم مع تنبيه غير حاجب لا «—»', async () => {
+    let fail = false;
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/stats/me') {
+        return fail
+          ? Promise.reject(new Error('انقطع الاتصال'))
+          : Promise.resolve({ data: { totalFiles: 12 } });
+      }
+      if (url === '/personal-reminders') return Promise.resolve({ data: [] });
+      if (url === '/alerts/unread-count') return Promise.resolve({ data: { count: 0 } });
+      if (url === '/app-suggestions') return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: {} });
+    });
+    const { queryClient } = renderWithQueryClient(<AccountPage />);
+    expect(await screen.findByText('12')).toBeInTheDocument();
+
+    fail = true;
+    await waitFor(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['stats', 'account-overview'] });
+    });
+
+    expect(await screen.findByText(/تُعرض آخر/)).toBeInTheDocument();
+    expect(summary().getByText('12')).toBeInTheDocument();
   });
 });

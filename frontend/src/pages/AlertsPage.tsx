@@ -1,10 +1,10 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { hasFullAccessRole, isHeadOrSubHeadRole } from '../auth/roles';
 import { useAlertsFeed } from '../hooks/useAlertsFeed';
 import { useUnreadAlertCount } from '../hooks/useUnreadAlertCount';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
 import { rovingTabIndex, useTabListKeyboard } from '../hooks/useTabListKeyboard';
 import type { HeadAlertSummaryDto, HeadAlertTargetType, LawyerListItem } from '../types';
 import { AlertList } from '../components/dashboard/AlertList';
@@ -20,6 +20,9 @@ type AlertsTab = 'received' | 'sent';
 
 /** ترتيب تبويبات التنبيهات — مصدر واحد للعرض والتنقّل بلوحة المفاتيح. */
 const ALERT_TAB_IDS: readonly AlertsTab[] = ['received', 'sent'];
+
+/** هوية فراغ ثابتة لقائمة المحامين قبل وصول البيانات. */
+const EMPTY_LAWYERS: LawyerListItem[] = [];
 
 const ARCHIVE_OPTIONS: ReadonlyArray<{ value: ArchiveFilter; label: string }> = [
   { value: 'active', label: 'نشط' },
@@ -96,15 +99,20 @@ export default function AlertsPage() {
   const [formError, setFormError] = useState<AlertFormError>({ field: null, text: '' });
   const [flash, setFlash] = useState('');
 
-  const branchLawyersQuery = useCancellableRequest<LawyerListItem[]>(
-    (signal) =>
-      api
-        .get('/users/lawyers', { signal, params: { mode: 'branch' } })
-        .then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [headScopeEnabled],
-    { enabled: headScopeEnabled },
-  );
-  const branchLawyers = useMemo(() => branchLawyersQuery.data ?? [], [branchLawyersQuery.data]);
+  // `P6-01g/15` — قائمة محامي الفرع (نموذج الإصدار) عبر `TanStack Query` بمفتاح
+  // ثابت يحمل النمط؛ لا تُجلب لغير رئيس الفرع/الشعبة.
+  const branchLawyersQuery = useQuery({
+    queryKey: ['users', 'lawyers', 'branch'],
+    enabled: headScopeEnabled,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<LawyerListItem[]>('/users/lawyers', {
+        signal,
+        params: { mode: 'branch' },
+      });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const branchLawyers = branchLawyersQuery.data ?? EMPTY_LAWYERS;
 
   const markAlertRead = async (alert: HeadAlertSummaryDto) => {
     setMarkingKey(String(alert.id));

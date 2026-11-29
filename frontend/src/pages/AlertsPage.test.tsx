@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
+import { screen, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import AlertsPage from './AlertsPage';
+import { renderWithQueryClient } from '../test/queryClient';
 import { makeHeadAlertSummary } from '../test/factories';
 
 vi.mock('react-router-dom', () => ({
@@ -105,7 +106,7 @@ describe('AlertsPage — المحامي', () => {
       return Promise.resolve({ data: {} });
     });
 
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     expect(await screen.findByText(/تعذّر تحديث عدّاد غير المقروء/)).toBeInTheDocument();
     expect(await screen.findByText('تعميم للفرع بخصوص الدوام')).toBeInTheDocument();
@@ -113,7 +114,7 @@ describe('AlertsPage — المحامي', () => {
 
   it('يعرض تنبيهاته المستلمة بطلب النطاق النشط دون تبويب «مرسلة»', async () => {
     mockApi();
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     expect(await screen.findByText('تعميم للفرع بخصوص الدوام')).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith(
@@ -126,7 +127,7 @@ describe('AlertsPage — المحامي', () => {
   it('لا يجلب النص الكامل قبل فتح التنبيه، ثم يجلبه من `GET /alerts/{id}`', async () => {
     mockApi();
     const user = userEvent.setup();
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     await screen.findByText('تعميم للفرع بخصوص الدوام');
     // القائمة لا تحمل النص الكامل أصلًا، ولا طلب تفاصيل قبل الفتح.
@@ -144,7 +145,7 @@ describe('AlertsPage — المحامي', () => {
     mockApi();
     patch.mockRejectedValueOnce(new Error('تعذّر تعليم التنبيه مقروءًا'));
     const user = userEvent.setup();
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     await screen.findByText('تعميم للفرع بخصوص الدوام');
     await user.click(screen.getByRole('button', { name: 'تمت القراءة' }));
@@ -156,7 +157,7 @@ describe('AlertsPage — المحامي', () => {
   it('تصفية الأرشيف تغيّر النطاق المطلوب (لا تُبقي القائمة النشطة)', async () => {
     mockApi();
     const user = userEvent.setup();
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     await screen.findByText('تعميم للفرع بخصوص الدوام');
     await user.click(screen.getByRole('button', { name: 'المؤرشف' }));
@@ -180,7 +181,7 @@ describe('AlertsPage — رئيس القسم/الشعبة', () => {
   it('يعرض التبويبين ويجلب «مرسلة» بنطاقه المستقل', async () => {
     mockApi();
     const user = userEvent.setup();
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     await screen.findByText('تعميم للفرع بخصوص الدوام');
     await user.click(screen.getByRole('tab', { name: /مرسلة/ }));
@@ -194,7 +195,7 @@ describe('AlertsPage — رئيس القسم/الشعبة', () => {
 
   it('ينقّل التبويبات بلوحة المفاتيح (RTL: يسار = التالي، Home/End، roving tabindex)', async () => {
     mockApi();
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
     const received = await screen.findByRole('tab', { name: /مستلمة/ });
     const sent = screen.getByRole('tab', { name: /مرسلة/ });
     expect(received).toHaveAttribute('tabindex', '0');
@@ -220,7 +221,7 @@ describe('AlertsPage — رئيس القسم/الشعبة', () => {
   it('المستلمون متاحون في «مرسلة» فقط وبالعقد القائم', async () => {
     mockApi();
     const user = userEvent.setup();
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     await screen.findByText('تعميم للفرع بخصوص الدوام');
     // في «مستلمة» لا زر مستلمين (الحالة حالة المستخدم نفسه، لا قائمة مُرسلة).
@@ -240,7 +241,7 @@ describe('AlertsPage — رئيس القسم/الشعبة', () => {
     useAuthMock.mockReturnValue({
       user: { id: 3, username: 'head2', fullName: 'رئيس بلا فرع', role: 'head', branchId: null },
     });
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     expect(screen.getByText(/حسابك غير مرتبط بفرع/)).toBeInTheDocument();
     const alertCalls = get.mock.calls.filter(([url]) => String(url).startsWith('/alerts'));
@@ -270,7 +271,7 @@ describe('AlertsPage — رئيس القسم/الشعبة', () => {
     });
     patch.mockResolvedValue({});
     const user = userEvent.setup();
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     const tab = await screen.findByRole('tab', { name: /مستلمة/ });
     await within(tab).findByText('2', { exact: false });
@@ -295,7 +296,7 @@ describe('AlertsPage — رئيس القسم/الشعبة', () => {
     const post = api.post as unknown as ReturnType<typeof vi.fn>;
     post.mockResolvedValue({ data: { id: 9 } });
     const user = userEvent.setup();
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     await user.click(await screen.findByRole('button', { name: '+ إصدار تنبيه' }));
     await user.type(await screen.findByLabelText('نص التنبيه'), 'اجتماع الفرع يوم الأحد');
@@ -314,7 +315,7 @@ describe('AlertsPage — رئيس القسم/الشعبة', () => {
   it('إصدار بلا نص: خطأ منسوب للحقل وتركيز عليه بلا إرسال', async () => {
     mockApi();
     const user = userEvent.setup();
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     await user.click(await screen.findByRole('button', { name: '+ إصدار تنبيه' }));
     await user.click(screen.getByRole('button', { name: 'إرسال التنبيه' }));
@@ -329,7 +330,7 @@ describe('AlertsPage — رئيس القسم/الشعبة', () => {
 
   it('ربط التبويب بلوحته: `aria-controls` يشير إلى لوحة موجودة باسمها', async () => {
     mockApi();
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     const receivedTab = await screen.findByRole('tab', { name: /مستلمة/ });
     expect(receivedTab).toHaveAttribute('id', 'alerts-tab-received');
@@ -371,7 +372,7 @@ describe('AlertsPage — المدير/المشرف (إشراف قرائي)', () 
 
   it('قراءة فقط: بلا تبويبات ولا إصدار ولا تعليم مقروء ولا طلب عدّاد', async () => {
     mockApi({ received: [oversightAlert()] });
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     expect(await screen.findByText('تعميم عبر الفروع')).toBeInTheDocument();
 
@@ -395,7 +396,7 @@ describe('AlertsPage — المدير/المشرف (إشراف قرائي)', () 
   it('يفتح المستلمين من القائمة الإشرافية (صلاحية إشرافية خلفية)', async () => {
     const user = userEvent.setup();
     mockApi({ received: [oversightAlert()] });
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     await screen.findByText('تعميم عبر الفروع');
     await user.click(screen.getByRole('button', { name: 'المستلمون' }));
@@ -406,7 +407,7 @@ describe('AlertsPage — المدير/المشرف (إشراف قرائي)', () 
   it('يفتح النص الكامل للقراءة فقط (بلا تعليم مقروء)', async () => {
     const user = userEvent.setup();
     mockApi({ received: [oversightAlert()] });
-    render(<AlertsPage />);
+    renderWithQueryClient(<AlertsPage />);
 
     await screen.findByText('تعميم عبر الفروع');
     await user.click(screen.getByRole('button', { name: 'عرض التنبيه' }));
@@ -415,5 +416,40 @@ describe('AlertsPage — المدير/المشرف (إشراف قرائي)', () 
       await screen.findByText('النص الكامل للتعميم الذي لا تحمله القائمة'),
     ).toBeInTheDocument();
     expect(patch).not.toHaveBeenCalled();
+  });
+});
+
+describe('AlertsPage — عقد P6-01g/15 (TanStack Query)', () => {
+  it('قائمة محامي الفرع تُخزَّن بمفتاح ثابت لرئيس الفرع فقط', async () => {
+    useAuthMock.mockReturnValue({
+      user: { id: 2, username: 'head1', fullName: 'رئيس', role: 'head', branchId: 1 },
+    });
+    get.mockImplementation((url: string) => {
+      if (url === '/alerts?archived=active') return Promise.resolve(pageBody([receivedAlert()]));
+      if (url === '/alerts/sent?archived=active') return Promise.resolve(pageBody([]));
+      if (url === '/alerts/unread-count') return Promise.resolve({ data: { count: 0 } });
+      if (url === '/users/lawyers')
+        return Promise.resolve({ data: [{ id: 3, fullName: 'محامي فرع', isActive: true }] });
+      return Promise.resolve({ data: {} });
+    });
+
+    const { queryClient } = renderWithQueryClient(<AlertsPage />);
+    await screen.findByText('تعميم للفرع بخصوص الدوام');
+
+    expect(queryClient.getQueryData(['users', 'lawyers', 'branch'])).toEqual([
+      { id: 3, fullName: 'محامي فرع', isActive: true },
+    ]);
+    const call = get.mock.calls.find(([url]) => url === '/users/lawyers');
+    expect(call?.[1]).toMatchObject({ params: { mode: 'branch' } });
+    expect((call?.[1] as { signal?: unknown })?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('لا يطلب المحامين للمحامي ولا يفتح مفتاحهم', async () => {
+    mockApi();
+    const { queryClient } = renderWithQueryClient(<AlertsPage />);
+    await screen.findByText('تعميم للفرع بخصوص الدوام');
+
+    expect(get.mock.calls.some(([url]) => url === '/users/lawyers')).toBe(false);
+    expect(queryClient.getQueryData(['users', 'lawyers', 'branch'])).toBeUndefined();
   });
 });
