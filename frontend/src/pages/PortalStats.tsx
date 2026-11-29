@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { api } from '../api/client';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
+import { useQuery } from '@tanstack/react-query';
+import { api, getApiErrorMessage } from '../api/client';
 import PortalBranchSelect from '../components/portal/PortalBranchSelect';
 import PortalStatsView from '../components/portal/PortalStatsView';
 import type { PortalScopeDto, PortalStatsDto } from '../types';
@@ -12,22 +12,32 @@ import type { PortalScopeDto, PortalStatsDto } from '../types';
  * - بلا كتلة «أعلى العملات» — بدلها مجموع المبالغ الإجمالي ولكل نوع حسب العملة.
  */
 export default function PortalStats() {
-  const scopeQuery = useCancellableRequest<PortalScopeDto>(
-    (signal) => api.get('/portal/my-scope', { signal }).then((r) => r.data),
-    [],
-  );
+  // `P6-01g/6` — نطاق البوابة والإحصاءات عبر TanStack Query. مفتاح الإحصاءات
+  // يحمل `entryId`، فلا تُعرض أرقام فرع سابق تحت عنوان فرع جديد عند تبديل الفلتر.
+  const scopeQuery = useQuery({
+    queryKey: ['portal', 'my-scope'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PortalScopeDto>('/portal/my-scope', { signal });
+      return data;
+    },
+  });
   const scope = scopeQuery.data;
 
   const [entryId, setEntryId] = useState('');
 
-  const statsQuery = useCancellableRequest<PortalStatsDto>(
-    (signal) => api.get('/portal/stats', {
-      signal,
-      params: entryId ? { entryId: Number(entryId) } : undefined,
-    }).then((r) => r.data),
-    [entryId],
-  );
+  const statsQuery = useQuery({
+    queryKey: ['portal', 'stats', entryId],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PortalStatsDto>('/portal/stats', {
+        signal,
+        params: entryId ? { entryId: Number(entryId) } : undefined,
+      });
+      return data;
+    },
+  });
   const stats = statsQuery.data;
+  const scopeError = scopeQuery.isError ? getApiErrorMessage(scopeQuery.error) : '';
+  const statsError = statsQuery.isError ? getApiErrorMessage(statsQuery.error) : '';
 
   const isGroup = scope?.scopeType === 'group';
   const showBranchSelect = isGroup && (scope?.entries?.length ?? 0) > 1;
@@ -65,15 +75,15 @@ export default function PortalStats() {
         </div>
       )}
 
-      {scopeQuery.isLoading && (
+      {scopeQuery.isPending && (
         <p className="text-gray-500 text-sm motion-safe:animate-pulse">جارِ تحميل النطاق…</p>
       )}
-      {scopeQuery.error && <div role="alert" className="text-red-600 mb-4">{scopeQuery.error}</div>}
+      {scopeError && <div role="alert" className="text-red-600 mb-4">{scopeError}</div>}
 
-      {statsQuery.isLoading && !stats && (
+      {statsQuery.isPending && !stats && (
         <p className="text-gray-500 text-sm motion-safe:animate-pulse">جارِ تحميل الإحصائيات…</p>
       )}
-      {statsQuery.error && <div role="alert" className="text-red-600 mb-4">{statsQuery.error}</div>}
+      {statsError && <div role="alert" className="text-red-600 mb-4">{statsError}</div>}
 
       {stats && (
         <PortalStatsView
@@ -85,7 +95,7 @@ export default function PortalStats() {
         />
       )}
 
-      {!statsQuery.isLoading && !stats && !statsQuery.error && (
+      {!statsQuery.isPending && !stats && !statsError && (
         <p className="text-gray-400 text-sm">لا توجد إحصائيات في هذا النطاق بعد</p>
       )}
 
