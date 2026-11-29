@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import { fireEvent, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import DocumentView from './DocumentView';
+import { renderWithQueryClient } from '../test/queryClient';
 import type { DocumentResponse } from '../types';
 import { makeHeadAlertSummary } from '../test/factories';
 
@@ -146,7 +147,7 @@ const mockDoc: DocumentResponse = {
 };
 
 function renderView() {
-  return render(
+  return renderWithQueryClient(
     <MemoryRouter initialEntries={['/documents/1']}>
       <Routes>
         <Route path="/documents/:id" element={<DocumentView />} />

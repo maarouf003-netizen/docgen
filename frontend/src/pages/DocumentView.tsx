@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';import { api, getApiErrorMessage } from '../api/client';
+import { useParams } from 'react-router-dom';
+import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { normalizeDocumentResponse } from '../utils/apiNormalization';
 import {
@@ -17,7 +18,7 @@ import {
 import { availableDelegationAssets } from '../utils/delegationAssets';
 import { saveLastViewedDocumentId } from '../utils/listSession';
 import { useIsMobile } from '../hooks/useMediaQuery';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { rovingTabIndex, useTabListKeyboard } from '../hooks/useTabListKeyboard';
 import { DelegationsCard } from '../components/delegation/DelegationsCard';
 import { SourceFileInfoCard } from '../components/delegation/SourceFileInfoCard';
@@ -62,45 +63,63 @@ export default function DocumentView() {
     tabId: (tab) => `document-tab-${tab}`,
   });
 
-  // حد الثقة: تُطبَّع استجابة الملف قبل انتشارها للبطاقات.
-  // resetOnDepsChange: استعلامات هوية الملف المفرد — تُصفَّر بيانات السابق
-  // عند تبديل الملف فلا يُعرض ماله (ولا غيره) تحت عنوان الجديد أثناء التحميل.
-  const docQuery = useCancellableRequest<DocumentResponse | null>(
-    (signal) =>
-      api
-        .get<DocumentResponse>(`/documents/${id}`, { signal })
-        .then((r) => normalizeDocumentResponse(r.data)),
-    [id],
-    { enabled: Boolean(id), resetOnDepsChange: true },
-  );
-  const delegationsQuery = useCancellableRequest<DelegationDto[]>(
-    (signal) =>
-      api
-        .get<DelegationDto[]>(`/documents/${id}/delegations`, { signal })
-        .then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [id],
-    { enabled: Boolean(id), resetOnDepsChange: true },
-  );
+  // `P6-01g/16` — استعلامات الملف عبر `TanStack Query`. مفاتيح الهوية تحمل `id`
+  // (فتبدأ بلا بيانات عند تبديل الملف، لا كيان سابق تحت عنوان جديد)، ومفتاح
+  // الملف مشترك مع صفحة المراسلات `['documents','detail',id]` بعد تطبيع الاستجابة
+  // عند حدّ الثقة — شكل واحد في المخزَّن.
+  const queryClient = useQueryClient();
+  const docQuery = useQuery({
+    queryKey: ['documents', 'detail', id],
+    enabled: Boolean(id),
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<DocumentResponse>(`/documents/${id}`, { signal });
+      return normalizeDocumentResponse(data);
+    },
+  });
+  const delegationsQuery = useQuery({
+    queryKey: ['documents', 'detail', id, 'delegations'],
+    enabled: Boolean(id),
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<DelegationDto[]>(`/documents/${id}/delegations`, { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
   // استئنافات الملف: تُغذّي جزء «الاستئنافات» في بطاقة وقوعات الملف.
-  const appealsQuery = useCancellableRequest<AppealDto[]>(
-    (signal) =>
-      api
-        .get<AppealDto[]>(`/documents/${id}/appeals`, { signal })
-        .then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [id],
-    { enabled: Boolean(id), resetOnDepsChange: true },
-  );
+  const appealsQuery = useQuery({
+    queryKey: ['documents', 'detail', id, 'appeals'],
+    enabled: Boolean(id),
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<AppealDto[]>(`/documents/${id}/appeals`, { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
 
   const doc = docQuery.data ?? null;
   const delegations = delegationsQuery.data ?? [];
   const appeals = appealsQuery.data ?? [];
-  // E1: بوابة التحميل الأولى — أول تحميل (بلا بيانات) لا إعادة جلب خلفية ببيانات حاضرة
-  // (isLoading يشتعل عند كل attempt) — حتى لا تُفتح نافذة التسطير والمحجوب مجهول.
-  const delegationsLoading = delegationsQuery.isLoading && delegations.length === 0;
-  const fetchError = docQuery.error;
-  const load = docQuery.refetch;
-  const loadDelegations = delegationsQuery.refetch;
-  const loadAppeals = appealsQuery.refetch;
+  const fetchError = docQuery.isError ? getApiErrorMessage(docQuery.error) : '';
+  const delegationsError = delegationsQuery.isError
+    ? getApiErrorMessage(delegationsQuery.error)
+    : '';
+  const appealsError = appealsQuery.isError ? getApiErrorMessage(appealsQuery.error) : '';
+  // E1: بوابة التحميل الأولى — أول تحميل (بلا بيانات) لا إعادة جلب خلفية ببيانات حاضرة.
+  const delegationsLoading = delegationsQuery.isPending && delegations.length === 0;
+  // إبطال كل مفتاح بذاته (exact) فلا يجلب تحديث الحالة إناباتِ الملف واستئنافاته.
+  const load = () => {
+    void queryClient.invalidateQueries({ queryKey: ['documents', 'detail', id], exact: true });
+  };
+  const loadDelegations = () => {
+    void queryClient.invalidateQueries({
+      queryKey: ['documents', 'detail', id, 'delegations'],
+      exact: true,
+    });
+  };
+  const loadAppeals = () => {
+    void queryClient.invalidateQueries({
+      queryKey: ['documents', 'detail', id, 'appeals'],
+      exact: true,
+    });
+  };
 
   // يُسجَّل الملف كآخر ما فُتح في الجلسة ليُميَّز في القائمة عند العودة — فقط بعد تحميل مضمون
   // للملف فعليًا (doc)، فملف غير مصرّح به (403) لا يُسجَّل ولا يتولّد شريط «مستند N» برابط ميت.
@@ -108,7 +127,20 @@ export default function DocumentView() {
     if (id && doc) saveLastViewedDocumentId(Number(id), user?.id ?? null);
   }, [id, doc, user?.id]);
 
-  if (fetchError) return <div role="alert" className="text-red-600">{fetchError}</div>;
+  if (fetchError && !doc) {
+    return (
+      <div className="max-w-3xl mx-auto" role="alert">
+        <p className="text-red-600 mb-4">{fetchError}</p>
+        <button
+          type="button"
+          onClick={load}
+          className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-50 text-red-800 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+        >
+          إعادة المحاولة
+        </button>
+      </div>
+    );
+  }
   if (!doc) return <div className="text-gray-500">جارِ التحميل...</div>;
 
   const canEdit = user?.role === 'lawyer';
@@ -237,7 +269,7 @@ export default function DocumentView() {
           canRegister={canRegisterDelegation}
           onRegister={() => modals.setRegisterOpen(true)}
         />
-      ) : delegationsQuery.error ? (
+      ) : delegationsError && delegations.length === 0 ? (
         <div
           role="alert"
           className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800 flex items-center justify-between gap-3 flex-wrap"
@@ -265,6 +297,28 @@ export default function DocumentView() {
           />
         )
       )}
+      {delegationsError && delegations.length > 0 ? (
+        <p role="status" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+          {delegationsError} — تُعرض آخر قائمة إنابات ناجحة.
+        </p>
+      ) : null}
+      {appealsError ? (
+        <div
+          role="alert"
+          className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800 flex items-center justify-between gap-3 flex-wrap"
+        >
+          <span>
+            {appealsError} — {appeals.length > 0 ? 'تُعرض آخر استئنافات ناجحة.' : 'تعذر تحميل استئنافات الملف.'}
+          </span>
+          <button
+            type="button"
+            onClick={loadAppeals}
+            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      ) : null}
       <OccurrencesCard
         doc={doc}
         appeals={appeals}
@@ -309,6 +363,21 @@ export default function DocumentView() {
 
   return (
     <div className="max-w-6xl mx-auto">
+      {fetchError ? (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex items-center justify-between gap-3 flex-wrap"
+        >
+          <span>{fetchError} — تُعرض آخر نسخة ناجحة من الملف.</span>
+          <button
+            type="button"
+            onClick={load}
+            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      ) : null}
       <DocumentViewHeader
         doc={doc}
         id={id}

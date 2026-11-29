@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api } from '../api/client';
+import { useQuery } from '@tanstack/react-query';
+import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { normalizeDocumentResponse } from '../utils/apiNormalization';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
 import { fullName, identityFileNumber } from '../components/view/viewFormat';
 import DocumentCorrespondenceCard from '../components/correspondence/DocumentCorrespondenceCard';
 import type { DocumentResponse } from '../types';
@@ -19,17 +19,19 @@ export default function FileCorrespondence() {
   const { user } = useAuth();
   const [accessDenied, setAccessDenied] = useState(false);
 
-  // resetOnDepsChange: استعلام هوية الملف المفرد — تُصفَّر بيانات السابق
-  // عند تبديل الملف فلا يُعرض ماله تحت عنوان الجديد أثناء التحميل.
-  const docQuery = useCancellableRequest<DocumentResponse>(
-    (signal) =>
-      api
-        .get<DocumentResponse>(`/documents/${id}`, { signal })
-        .then((r) => normalizeDocumentResponse(r.data)),
-    [id],
-    { enabled: Boolean(id), resetOnDepsChange: true },
-  );
+  // `P6-01g/16` — هوية الملف في المفتاح (`['documents','detail',id]`)، مشتركة مع
+  // صفحة الملف نفسها بعد ترحيلها، فيُخدَم التنقّل بينهما من المخزَّن. الاستجابة
+  // تُطبَّع عند حدّ الثقة قبل دخولها المخزَّن (شكل واحد تحت المفتاح).
+  const docQuery = useQuery({
+    queryKey: ['documents', 'detail', id],
+    enabled: Boolean(id),
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<DocumentResponse>(`/documents/${id}`, { signal });
+      return normalizeDocumentResponse(data);
+    },
+  });
   const doc = docQuery.data ?? null;
+  const docError = docQuery.isError ? getApiErrorMessage(docQuery.error) : '';
 
   // تبديل الملف على المسار نفسه يعيد استعمال الصفحة: يُصفَّر تنبيه الملف
   // السابق حتى لا يظهر كاذبًا (وعنوان التسطير يُشتق من الملف الجديد حصرًا).
@@ -37,14 +39,16 @@ export default function FileCorrespondence() {
     setAccessDenied(false);
   }, [id]);
 
-  if (docQuery.error) {
+  // فشل التحميل الأول (بلا بيانات) يحجب؛ وفشل إعادة جلب خلفية يُبقي آخر ملف
+  // ناجح تحت الشريط أدناه (لا إسقاط بيانات بسبب فشل شبكة).
+  if (docError && !doc) {
     return (
       <div className="max-w-3xl mx-auto" role="alert">
-        <p className="text-red-600 mb-4">{docQuery.error}</p>
+        <p className="text-red-600 mb-4">{docError}</p>
         <div className="flex gap-3 flex-wrap">
           <button
             type="button"
-            onClick={docQuery.refetch}
+            onClick={() => { void docQuery.refetch(); }}
             className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-50 text-red-800 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
           >
             إعادة المحاولة
@@ -88,6 +92,21 @@ export default function FileCorrespondence() {
           </Link>
         )}
       </div>
+      {docError ? (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex items-center justify-between gap-3 flex-wrap"
+        >
+          <span>{docError} — تُعرض آخر نسخة ناجحة من الملف.</span>
+          <button
+            type="button"
+            onClick={() => { void docQuery.refetch(); }}
+            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      ) : null}
       {/* سياق الملف (هوية + عنوان التسطير) — فلا تُفتح الصفحة عمياءً من رابط مباشر. */}
       <p className="mb-5 text-sm text-gray-500">
         {[documentTitle, identityFileNumber(doc)].filter(Boolean).join(' — ')}

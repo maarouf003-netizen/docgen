@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, Link } from 'react-router-dom';
 import FileCorrespondence from './FileCorrespondence';
+import { renderWithQueryClient } from '../test/queryClient';
 import { makeDocument } from '../test/factories';
 import type { CorrespondenceListItemDto, DocumentResponse } from '../types';
 
@@ -59,7 +60,7 @@ function setEndpoints(doc: DocumentResponse, items: CorrespondenceListItemDto[] 
 }
 
 function renderPage() {
-  return render(
+  return renderWithQueryClient(
     <MemoryRouter initialEntries={['/documents/1/correspondence']}>
       <Routes>
         <Route path="/documents/:id/correspondence" element={<FileCorrespondence />} />
@@ -71,6 +72,57 @@ function renderPage() {
 beforeEach(() => {
   vi.clearAllMocks();
   useAuthMock.mockReturnValue({ user: { role: 'lawyer', id: 7 } });
+});
+
+describe('FileCorrespondence — عقد P6-01g/16 (TanStack Query)', () => {
+  it('يخزّن الملف بمفتاح الهوية المطبّع ويحمل AbortSignal', async () => {
+    setEndpoints(makeDocument({ id: 1 }));
+    const { queryClient } = renderWithQueryClient(
+      <MemoryRouter initialEntries={['/documents/1/correspondence']}>
+        <Routes>
+          <Route path="/documents/:id/correspondence" element={<FileCorrespondence />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'مراسلات الملف' })).toBeInTheDocument();
+    expect(queryClient.getQueryData(['documents', 'detail', '1'])).toBeTruthy();
+    const call = getMock().mock.calls.find(([url]) => url === '/documents/1');
+    expect(call?.[1]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('لا يطلق طلبًا بلا معرّف ملف (enabled guard)', async () => {
+    setEndpoints(makeDocument({ id: 1 }));
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<FileCorrespondence />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'مراسلات الملف' })).not.toBeInTheDocument(),
+    );
+    expect(getMock()).not.toHaveBeenCalled();
+  });
+
+  it('فشل إعادة جلب خلفية يُبقي آخر ملف ناجح مع تنبيه غير حاجب', async () => {
+    setEndpoints(makeDocument({ id: 1 }));
+    const { queryClient } = renderWithQueryClient(
+      <MemoryRouter initialEntries={['/documents/1/correspondence']}>
+        <Routes>
+          <Route path="/documents/:id/correspondence" element={<FileCorrespondence />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('heading', { name: 'مراسلات الملف' })).toBeInTheDocument();
+
+    getMock().mockRejectedValueOnce(new Error('انقطع الاتصال'));
+    await queryClient.refetchQueries({ queryKey: ['documents', 'detail', '1'], exact: true });
+
+    expect(await screen.findByText(/تُعرض آخر نسخة ناجحة من الملف/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'مراسلات الملف' })).toBeInTheDocument();
+  });
 });
 
 describe('FileCorrespondence', () => {
@@ -142,7 +194,7 @@ describe('FileCorrespondence', () => {
       if (url === '/correspondence/document/2') return Promise.resolve({ data: [] });
       return Promise.reject(new Error(`unexpected GET ${url}`));
     });
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={['/documents/1/correspondence']}>
         <Routes>
           <Route path="/documents/:id/correspondence" element={<FileCorrespondence />} />
