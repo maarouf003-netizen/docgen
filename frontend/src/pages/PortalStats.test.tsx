@@ -174,4 +174,17 @@ describe('PortalStats', () => {
     expect(await screen.findByText('خطأ من الخادم')).toBeInTheDocument();
     expect(screen.queryByText('لا توجد إحصائيات في هذا النطاق بعد')).not.toBeInTheDocument();
   });
+
+  it('فشل النطاق مستقل عن الإحصائيات: خطأ النطاق لا يحجب إحصائيات ناجحة', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/portal/my-scope') return Promise.reject(new Error('network'));
+      if (url === '/portal/stats') return Promise.resolve({ data: statsPayload });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderPage();
+
+    expect(await screen.findByText('خطأ من الخادم')).toBeInTheDocument();
+    // الإحصائيات نجحت رغم فشل النطاق (خطآن مستقلان).
+    expect(await screen.findByRole('region', { name: 'إحصاءات نطاق جهتك' })).toBeInTheDocument();
+  });
 });

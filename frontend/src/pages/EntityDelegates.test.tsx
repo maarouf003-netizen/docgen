@@ -204,6 +204,45 @@ describe('EntityDelegates', () => {
       expect(callsAfter).toBe(callsBefore + 1);
     });
   });
+
+  it('تعديل مندوب يبطل القائمة ويعيد جلبها', async () => {
+    (api.put as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('مندوب الوزارة');
+
+    const callsBefore = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls
+      .filter(([url]) => url === '/entity-portal/delegates').length;
+
+    await user.click(screen.getByRole('button', { name: 'تعديل' }));
+    await user.click(screen.getByRole('button', { name: 'حفظ التعديل' }));
+
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    await waitFor(() => {
+      const callsAfter = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls
+        .filter(([url]) => url === '/entity-portal/delegates').length;
+      expect(callsAfter).toBe(callsBefore + 1);
+    });
+  });
+
+  it('نجاح بقائمة فارغة ثم فشل إعادة الجلب لا يعرض «لا يوجد مندوبون»', async () => {
+    let calls = 0;
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/entity-portal/delegates') {
+        calls += 1;
+        if (calls === 1) return Promise.resolve({ data: [] });
+        return Promise.reject(new Error('network'));
+      }
+      return Promise.resolve({ data: { items: [] } });
+    });
+    const { queryClient } = renderPage();
+
+    expect(await screen.findByText('لا يوجد مندوبون بعد')).toBeInTheDocument();
+    await queryClient.refetchQueries({ queryKey: ['entity-delegates'] });
+
+    expect(await screen.findByText('خطأ من الخادم')).toBeInTheDocument();
+    expect(screen.queryByText('لا يوجد مندوبون بعد')).not.toBeInTheDocument();
+  });
 });
 
 function withinDialog(el: HTMLElement) {

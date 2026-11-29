@@ -221,7 +221,7 @@ export default function EntityDelegates() {
 
       <div className="bg-white rounded-xl shadow p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="text-sm text-gray-600">
-          {loading ? 'جارِ التحميل…' : `${delegates?.length ?? 0} مندوبًا`}
+          {loading ? 'جارِ التحميل…' : listError ? '—' : `${delegates?.length ?? 0} مندوبًا`}
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}

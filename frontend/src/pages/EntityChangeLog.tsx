@@ -73,6 +73,7 @@ export default function EntityChangeLog() {
   const rows = useMemo(() => query.data?.items ?? [], [query.data]);
   const total = query.data?.totalCount ?? 0;
   const error = query.isError ? getApiErrorMessage(query.error) : '';
+  const loading = query.isPending;
   const pages = Math.max(1, Math.ceil(total / perPage));
 
   const exportExcel = () => {
@@ -121,8 +122,13 @@ export default function EntityChangeLog() {
         </div>
       </div>
 
-      {error && <div className="text-red-600 mb-4">{error}</div>}
-      {exportError && <div className="text-red-600 mb-4">{exportError}</div>}
+      {loading && (
+        <p aria-live="polite" className="text-gray-500 text-sm mb-4 motion-safe:animate-pulse">
+          جارِ تحميل السجل…
+        </p>
+      )}
+      {error && <div role="alert" className="text-red-600 mb-4">{error}</div>}
+      {exportError && <div role="alert" className="text-red-600 mb-4">{exportError}</div>}
 
       {/* Desktop table */}
       <div className="hidden md:block bg-white rounded-xl shadow overflow-x-auto">
@@ -157,7 +163,7 @@ export default function EntityChangeLog() {
                 </td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">لا توجد سجلات{actorText !== '' ? ' — تحقق من فلتر المستخدم: قد لا يطابق الاسم أو المعرّف أي سجل' : ''}</td></tr>}
+            {!loading && !error && rows.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">لا توجد سجلات{actorText !== '' ? ' — تحقق من فلتر المستخدم: قد لا يطابق الاسم أو المعرّف أي سجل' : ''}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -185,11 +191,11 @@ export default function EntityChangeLog() {
             </div>
           </div>
         ))}
-        {rows.length === 0 && <div className="bg-white rounded-xl shadow p-8 text-center text-gray-400">لا توجد سجلات{actorText !== '' ? ' — تحقق من فلتر المستخدم: قد لا يطابق الاسم أو المعرّف أي سجل' : ''}</div>}
+        {!loading && !error && rows.length === 0 && <div className="bg-white rounded-xl shadow p-8 text-center text-gray-400">لا توجد سجلات{actorText !== '' ? ' — تحقق من فلتر المستخدم: قد لا يطابق الاسم أو المعرّف أي سجل' : ''}</div>}
       </div>
 
       <div className="flex items-center justify-between mt-4 text-sm text-gray-600">
-        <span>إجمالي السجلات: {total}</span>
+        <span>إجمالي السجلات: {loading || error ? '—' : total}</span>
         <div className="flex gap-2">
           <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="border border-gray-300 rounded-lg px-3 py-1.5 disabled:opacity-40 min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500">السابق</button>
           <span className="px-3 py-1.5 tabular-nums">صفحة {page} من {pages}</span>
