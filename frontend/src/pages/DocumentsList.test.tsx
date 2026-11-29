@@ -1661,6 +1661,53 @@ describe('DocumentsList', () => {
     expect(listCalls()).toBe(2);
   });
 
+  it('يُعلن «جارِ البحث…» ويُبقي الصفوف السابقة أثناء جلب فلتر جديد', async () => {
+    mockPage([makeDocument({ id: 1 })]);
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByRole('link', { name: 'أحمد خالد الخطيب' });
+
+    let resolveNext: ((value: unknown) => void) | undefined;
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.resolve({
+          data: {
+            applicants: [],
+            courts: [],
+            lawyers: [],
+            administrativeBranches: [],
+            branches: [],
+            publicEntityBranches: [],
+          },
+        });
+      }
+      if (url.includes('q=')) {
+        return new Promise((resolve) => {
+          resolveNext = resolve;
+        });
+      }
+      return Promise.resolve({
+        data: { page: 1, perPage: 20, totalCount: 1, totalPages: 1, items: [makeDocument({ id: 1 })] },
+      });
+    });
+
+    await user.type(screen.getByRole('searchbox', { name: 'بحث في الملفات التنفيذية' }), 'س');
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        expect.stringContaining('q='),
+        expect.anything(),
+      ),
+    );
+
+    // دلالة «isFetching»: التحميل يُعلن مع بقاء الصفحة السابقة، لا وميض ولا فراغ كاذب.
+    expect(screen.getByText('جارِ البحث…')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'أحمد خالد الخطيب' })).toBeInTheDocument();
+
+    resolveNext?.({
+      data: { page: 1, perPage: 20, totalCount: 0, totalPages: 0, items: [] },
+    });
+  });
+
   it('يُبقي الصفوف القديمة ويعرض تنبيه تحديث عند فشل تحديث خلفي، وتزيله إعادة محاولة ناجحة', async () => {
     const user = userEvent.setup();
     const get = api.get as unknown as ReturnType<typeof vi.fn>;

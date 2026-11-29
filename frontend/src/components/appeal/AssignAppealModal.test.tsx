@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AssignAppealModal from './AssignAppealModal';
 import { api } from '../../api/client';
-import { renderWithQueryClient } from '../../test/queryClient';
+import { createTestQueryClient, renderWithQueryClient } from '../../test/queryClient';
 import type { AppealDto, LawyerListItem } from '../../types';
 
 const useAuthMock = vi.hoisted(() => vi.fn());
@@ -98,6 +98,24 @@ describe('AssignAppealModal', () => {
       expect(post).toHaveBeenCalledWith('/appeals/5/assign', { assignedLawyerId: 3 }),
     );
     expect(onDone).toHaveBeenCalledWith('محامٍ ثالث');
+  });
+
+  it('الإسناد الناجح يُبطل تفاصيل الاستئناف المخزَّنة بالمعرّف النصي (useParams)', async () => {
+    post.mockResolvedValueOnce({ data: { ...appeal, assignedLawyerName: 'محامٍ ثالث' } });
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(['appeals', 'detail', '5'], { id: 5 });
+    const user = userEvent.setup();
+    renderWithQueryClient(
+      <AssignAppealModal appeal={appeal} mode="assign" onClose={vi.fn()} onDone={vi.fn()} />,
+      queryClient,
+    );
+
+    await user.selectOptions(await screen.findByLabelText('المحامي المختص للمتابعة'), '3');
+    await user.click(screen.getByRole('button', { name: 'إسناد' }));
+
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['appeals', 'detail', '5'])?.isInvalidated).toBe(true),
+    );
   });
 
   it('زر الإسناد معطّل ما دام الطلب جاريًا', async () => {

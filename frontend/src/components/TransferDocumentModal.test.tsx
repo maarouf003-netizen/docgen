@@ -55,6 +55,24 @@ describe('TransferDocumentModal', () => {
     expect(await screen.findByText('لا يوجد محامون مفعّلون آخرون في فرعك للنقل إليهم')).toBeInTheDocument();
   });
 
+  it('فشل جلب المحامين يُعلن خطأً ولا يدّعي «لا يوجد محامون»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 500 },
+    });
+    renderWithQueryClient(
+      <TransferDocumentModal documentId={5} currentOwnerId={1} onClose={vi.fn()} />,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'تعذر الاتصال بالخادم. تحقق من الاتصال وأعد المحاولة',
+    );
+    expect(
+      screen.queryByText('لا يوجد محامون مفعّلون آخرون في فرعك للنقل إليهم'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+  });
+
   it('ينقل الملف إلى المحامي المختار', async () => {
     const onClose = vi.fn();
     const onTransferred = vi.fn();

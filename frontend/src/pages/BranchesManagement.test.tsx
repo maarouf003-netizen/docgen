@@ -364,6 +364,8 @@ describe('BranchesManagement', () => {
 
     expect(await screen.findByText(/تعذر الاتصال بالخادم/)).toBeInTheDocument();
     expect(screen.queryByText('لا توجد فروع')).not.toBeInTheDocument();
+    // لا قائمة اختيار فارغة تُقرأ «لا فروع» عند الفشل.
+    expect(screen.queryByLabelText('الفرع الأب')).not.toBeInTheDocument();
   });
 
   it('فشل جلب الشعب يعرض الخطأ دون «لا توجد شعب» كاذبة', async () => {

@@ -80,7 +80,8 @@ export default function TransferDocumentModal({
         <div className="px-5 py-4">
           {loading && <p className="text-gray-500">جارِ تحميل المحامين...</p>}
 
-          {!loading && eligible.length === 0 && (
+          {/* «لا يوجد محامون» لا تُقال عند فشل الجلب: الفشل حالة قراءة لا دليل فراغ. */}
+          {!loading && !fetchError && eligible.length === 0 && (
             <p className="text-gray-500">لا يوجد محامون مفعّلون آخرون في فرعك للنقل إليهم</p>
           )}
 

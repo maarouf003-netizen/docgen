@@ -22,6 +22,10 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
             والاختيار منها مستحيل. والملصق نفسه لا يُعرض بلا حقل مرتبط (a11y). */}
         {m.loading ? (
           <p className="text-sm text-gray-500" role="status">جارِ تحميل الفروع…</p>
+        ) : m.fetchError ? (
+          <p className="text-sm text-red-700" role="alert">
+            تعذّر تحميل الفروع — لا تُعرض قائمة فارغة. أعِد المحاولة من إشعار الصفحة أعلى.
+          </p>
         ) : (
           <>
             <label htmlFor="sub-branch" className="block text-xs font-medium text-gray-600 mb-1">الفرع الأب</label>
