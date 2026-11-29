@@ -4,7 +4,7 @@ import type { AppealReminderDto, ReminderDto } from '../types';
 
 /**
  * مخزن قائمة التذكيرات المعروضة — عقد حدّي واحد يفصل منطق الإلغاء المشترك عن
- * مصدر البيانات: `useCancellableRequest` أو مخزَّن `TanStack Query` (كلٌّ يمرّر
+ * مصدر البيانات: نتيجة جلب (أو مخزَّن `TanStack Query`)، وكلٌّ يمرّر
  * دالة حذف موضعي تحدّث ما يراه المستخدم فورًا بعد نجاح الحذف الخادمي).
  */
 export interface ReminderListStore<T> {

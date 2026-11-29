@@ -82,7 +82,7 @@ export default function PortalFiles() {
     placeholderData: keepPreviousData,
   });
   const list = listQuery.data;
-  // `isFetching` يعادل سلوك `useCancellableRequest.isLoading` السابق: أزرار الترقيم
+  // `isFetching` يعادل سلوك `isLoading` في الخطّاف السابق: أزرار الترقيم
   // معطّلة والفراغ مخفي طوال الطلب، مع بقاء الصفوف السابقة معروضة.
   const loading = listQuery.isFetching;
   const error = listQuery.isError ? getApiErrorMessage(listQuery.error) : '';

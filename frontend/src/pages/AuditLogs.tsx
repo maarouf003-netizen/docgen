@@ -59,7 +59,7 @@ export default function AuditLogs() {
 
   /**
    * `P6-01b` (الشريحة الثانية): استعلام مخزَّن بمفتاح `(page, userName, actionType)`.
-   * `keepPreviousData` يبقي صفحة/نتيجة سابقة أثناء الجلب (سلوك `useCancellableRequest`
+   * `keepPreviousData` يبقي صفحة/نتيجة سابقة أثناء الجلب (سلوك الخطّاف السابق
    * الافتراضي نفسه: لا وميض)، والرجوع إلى مفتاح مخزَّن خلال `staleTime` لا يُكرر الطلب.
    * `signal` يُلغي الطلب المتقادم عند تبديل الصفحة/الفلتر بسرعة.
    */
