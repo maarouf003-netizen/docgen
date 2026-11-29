@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 
 export interface UseBadgeCountOptions {
@@ -17,66 +18,74 @@ export interface UseBadgeCountOptions {
   pauseWhenHidden?: boolean;
 }
 
+/** مفتاح مستقل لكل مصدر وشكل — لا يتشارك عدّادان قيمة أحدهما. */
+export function badgeCountQueryKey(endpoint: string, shape: 'count' | 'list') {
+  return ['badge-count', endpoint, shape] as const;
+}
+
 /**
  * عدّاد شارة لوحات التحكم: جلب عند التركيب + استطلاع دوري + تحديث حدثي
  * اختياري، مع الاحتفاظ بآخر قيمة معروفة عند فشل التحديث (لا كسر للوحة أبدًا).
+ *
+ * `P6-01g/17`: مبني على `useQuery` بدل المؤقت اليدوي، مع الحفاظ الحرفي على:
+ * - قيمة `0` عند التعطيل أو تبديل المصدر (لا قيمة مصدر سابق ولو لحظة).
+ * - إيقاع `intervalMs` نفسه، والاستطلاع مستمر بخفاء التبويب إلا مع
+ *   `pauseWhenHidden` (فيُجمَّد ولا يُصفَّر، ويُستأنف فور الظهور).
+ * - بقاء آخر قيمة ناجحة عند فشل التحديث (مخزَّن الاستعلام لا يُمحى بالفشل).
+ * - الاستجابة غير الصالحة (`count` سالب أو جسم ليس مصفوفة) لا تُعرض.
  */
 export function useBadgeCount(endpoint: string, options: UseBadgeCountOptions): number {
   const { enabled, intervalMs = 60_000, eventName, shape, pauseWhenHidden = false } = options;
-  const [count, setCount] = useState(0);
-
-  useEffect(() => {
-    if (!enabled) {
-      setCount(0);
-      return undefined;
-    }
-    // مصدر جديد = عدّاد جديد: لا تُعرض قيمة المصدر السابق (ولو لحظة) ولا تبقى
-    // للأبد عند فشل المصدر الجديد — إعادة الاشتراك لا تحدث إلا بتغيّر أحد
-    // الاعتماديات البدائية، فالتصفير هنا آمن ولا يومض مع كل استطلاع.
-    setCount(0);
-    let cancelled = false;
-    const isHidden = () =>
+  const [hidden, setHidden] = useState(
+    () =>
       pauseWhenHidden &&
       typeof document !== 'undefined' &&
-      document.visibilityState === 'hidden';
-    const fetchCount = () => {
-      // الخفاء يجمّد الاستطلاع (لا يصفّر الشارة) — يُستأنف فور الظهور أدناه.
-      if (isHidden()) return;
-      if (shape === 'count') {
-        api
-          .get<{ count: number }>(endpoint)
-          .then((r) => {
-            const n = r.data?.count;
-            if (!cancelled && typeof n === 'number' && n >= 0) setCount(n);
-          })
-          .catch(() => {
-            /* الشارة تبقى على آخر قيمة معروفة عند فشل التحديث */
-          });
-      } else {
-        api
-          .get<unknown[]>(endpoint)
-          .then((r) => {
-            if (!cancelled && Array.isArray(r.data)) setCount(r.data.length);
-          })
-          .catch(() => {
-            /* الشارة تبقى على آخر قيمة معروفة عند فشل التحديث */
-          });
-      }
-    };
-    void fetchCount();
-    const timer = window.setInterval(fetchCount, intervalMs);
-    if (eventName) window.addEventListener(eventName, fetchCount);
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') fetchCount();
-    };
-    if (pauseWhenHidden) document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-      if (eventName) window.removeEventListener(eventName, fetchCount);
-      if (pauseWhenHidden) document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [endpoint, enabled, intervalMs, eventName, shape, pauseWhenHidden]);
+      document.visibilityState === 'hidden',
+  );
 
-  return count;
+  useEffect(() => {
+    if (!pauseWhenHidden) {
+      setHidden(false);
+      return undefined;
+    }
+    const sync = () => setHidden(document.visibilityState === 'hidden');
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, [pauseWhenHidden]);
+
+  // الخفاء يجمّد الاستطلاع (لا يصفّر الشارة)؛ عودة الظهور تُفعّل الاستعلام
+  // فيجلب فورًا ثم يستأنف الإيقاع — نفس سلوك المستمع اليدوي السابق.
+  const active = enabled && !hidden;
+
+  const query = useQuery({
+    queryKey: badgeCountQueryKey(endpoint, shape),
+    enabled: active,
+    staleTime: 0,
+    queryFn: async ({ signal }) => {
+      if (shape === 'count') {
+        const { data } = await api.get<{ count: number }>(endpoint, { signal });
+        const count = data?.count;
+        return typeof count === 'number' && count >= 0 ? count : null;
+      }
+      const { data } = await api.get<unknown[]>(endpoint, { signal });
+      return Array.isArray(data) ? data.length : null;
+    },
+    // الاستطلاع مسؤوليتنا أعلاه (مع مراعاة الخفاء) لا `focusManager`، فحتى
+    // العدادات التي تُستطلع في الخلفية تحافظ على سلوكها القديم.
+    refetchInterval: intervalMs,
+    refetchIntervalInBackground: true,
+  });
+
+  const { refetch } = query;
+  useEffect(() => {
+    if (!eventName || !active) return undefined;
+    const handler = () => {
+      void refetch();
+    };
+    window.addEventListener(eventName, handler);
+    return () => window.removeEventListener(eventName, handler);
+  }, [active, eventName, refetch]);
+
+  return typeof query.data === 'number' ? query.data : 0;
 }

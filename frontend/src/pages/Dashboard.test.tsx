@@ -250,11 +250,11 @@ describe('Dashboard للمحامي', () => {
 
     // صف الأيقونات الست بروابط الصفحات.
     const quickNav = screen.getByRole('navigation', { name: 'أقسام لوحة المحامي' });
-    expect(within(quickNav).getByRole('link', { name: 'الإحصائيات' })).toHaveAttribute('href', '/stats');
-    expect(within(quickNav).getByRole('link', { name: 'المطالعات' })).toHaveAttribute('href', '/reviews');
-    expect(within(quickNav).getByRole('link', { name: 'المراسلات' })).toHaveAttribute('href', '/correspondence');
-    expect(within(quickNav).getByRole('link', { name: 'التقويم' })).toHaveAttribute('href', '/calendar');
-    expect(within(quickNav).getByRole('link', { name: 'الحساب الشخصي' })).toHaveAttribute('href', '/account');
+    expect(await within(quickNav).findByRole('link', { name: 'الإحصائيات' })).toHaveAttribute('href', '/stats');
+    expect(await within(quickNav).findByRole('link', { name: 'المطالعات' })).toHaveAttribute('href', '/reviews');
+    expect(await within(quickNav).findByRole('link', { name: 'المراسلات' })).toHaveAttribute('href', '/correspondence');
+    expect(await within(quickNav).findByRole('link', { name: 'التقويم' })).toHaveAttribute('href', '/calendar');
+    expect(await within(quickNav).findByRole('link', { name: 'الحساب الشخصي' })).toHaveAttribute('href', '/account');
     // بعد نجاح الجلب والصفر المؤكد تُحجب بطاقة «ملفات معلقة» (fail-open فقط أثناء التحميل/الخطأ).
     await waitFor(() => {
       expect(within(quickNav).queryByRole('link', { name: 'ملفات معلقة' })).not.toBeInTheDocument();
@@ -356,7 +356,7 @@ describe('Dashboard للمحامي', () => {
 
     const quickNav = await screen.findByRole('navigation', { name: 'أقسام لوحة المحامي' });
     expect(
-      within(quickNav).getByRole('link', { name: 'ملفات معلقة — 2 ملفات بانتظار تحديث بياناتها' }),
+      await within(quickNav).findByRole('link', { name: 'ملفات معلقة — 2 ملفات بانتظار تحديث بياناتها' }),
     ).toHaveAttribute('href', '/pending-registrations');
     expect(api.get).toHaveBeenCalledWith('/documents/my-pending-registrations', expect.any(Object));
   });
@@ -394,7 +394,7 @@ describe('Dashboard للمحامي', () => {
     renderWithQueryClient(<Dashboard />);
 
     await waitFor(() => expect(screen.queryByText('لا توجد تذكيرات هذا الأسبوع')).not.toBeInTheDocument());
-    const referral = screen.getByRole('link', { name: 'تذكيرات شخصية هذا الأسبوع (2) — عرض في التقويم ←' });
+    const referral = await screen.findByRole('link', { name: 'تذكيرات شخصية هذا الأسبوع (2) — عرض في التقويم ←' });
     expect(referral).toHaveAttribute('href', '/calendar');
   });
 
@@ -573,21 +573,21 @@ describe('Dashboard لرئيس القسم', () => {
     const quickNav = screen.getByRole('navigation', { name: 'أقسام لوحة رئيس القسم' });
     expect(within(quickNav).getAllByRole('link')).toHaveLength(11);
     expect(
-      within(quickNav).getByRole('link', { name: 'إدارة دوائر التنفيذ' }),
+      await within(quickNav).findByRole('link', { name: 'إدارة دوائر التنفيذ' }),
     ).toHaveAttribute('href', '/execution-circuits');
-    expect(within(quickNav).getByRole('link', { name: 'المطالعات — 2 كتب مطالعة بانتظار الرد' })).toHaveAttribute(
+    expect(await within(quickNav).findByRole('link', { name: 'المطالعات — 2 كتب مطالعة بانتظار الرد' })).toHaveAttribute(
       'href',
       '/reviews',
     );
-    expect(within(quickNav).getByRole('link', { name: 'المراسلات — مراسلة واحدة غير مقروءة' })).toHaveAttribute(
+    expect(await within(quickNav).findByRole('link', { name: 'المراسلات — مراسلة واحدة غير مقروءة' })).toHaveAttribute(
       'href',
       '/correspondence',
     );
     expect(
-      within(quickNav).getByRole('link', { name: 'طلبات الإنابة — 2 طلبات إنابة معلّقة' }),
+      await within(quickNav).findByRole('link', { name: 'طلبات الإنابة — 2 طلبات إنابة معلّقة' }),
     ).toHaveAttribute('href', '/delegations/requests');
     expect(
-      within(quickNav).getByRole('link', { name: 'مراجعة سجل الجهات — جهة واحدة بانتظار المراجعة' }),
+      await within(quickNav).findByRole('link', { name: 'مراجعة سجل الجهات — جهة واحدة بانتظار المراجعة' }),
     ).toHaveAttribute('href', '/entities/review');
 
     // لا إحصائيات ولا قسم سجل في اللوحة إطلاقًا.
@@ -596,11 +596,11 @@ describe('Dashboard لرئيس القسم', () => {
     expect(screen.queryByText('إحصائيات محامي الفرع')).not.toBeInTheDocument();
     expect(screen.queryByText('مراجعة سجل الجهات العامة')).not.toBeInTheDocument();
 
-    expect(api.get).toHaveBeenCalledWith('/review-letters/pending-count');
-    expect(api.get).toHaveBeenCalledWith('/correspondence/unseen-count');
+    expect(api.get).toHaveBeenCalledWith('/review-letters/pending-count', expect.any(Object));
+    expect(api.get).toHaveBeenCalledWith('/correspondence/unseen-count', expect.any(Object));
     // الشارات الثقيلة سابقًا صارت عدّادات خفيفة — القوائم الكاملة لا تُطلب إطلاقًا.
-    expect(api.get).toHaveBeenCalledWith('/delegations/pending-count');
-    expect(api.get).toHaveBeenCalledWith('/entity-registry/pending-review-count');
+    expect(api.get).toHaveBeenCalledWith('/delegations/pending-count', expect.any(Object));
+    expect(api.get).toHaveBeenCalledWith('/entity-registry/pending-review-count', expect.any(Object));
     expect(api.get).not.toHaveBeenCalledWith('/delegations/pending', expect.any(Object));
     expect(api.get).not.toHaveBeenCalledWith('/entity-registry/pending-review', expect.any(Object));
     // لا قائمة تنبيهات ولا قائمة صادر في اللوحة: الصفحة `/alerts` هي السطح الوحيد.
@@ -609,7 +609,7 @@ describe('Dashboard لرئيس القسم', () => {
     expect(api.get).not.toHaveBeenCalledWith('/users/lawyers', expect.any(Object));
     // لكن البطاقة تعرض الشارة من العدّاد الخفيف بنطاقها.
     expect(
-      within(quickNav).getByRole('link', { name: /التنبيهات/ }),
+      await within(quickNav).findByRole('link', { name: /التنبيهات/ }),
     ).toHaveAttribute('href', '/alerts');
     expect(api.get).not.toHaveBeenCalledWith('/stats/manager', expect.any(Object));
     expect(api.get).not.toHaveBeenCalledWith('/stats/periods', expect.any(Object));
@@ -647,7 +647,7 @@ describe('Dashboard لرئيس القسم', () => {
       // الشارة من العدّاد الخفيف (5) لا من طول أي صفحة، وبالنطاق الشخصي `user`:
       // «غير المقروء لي» — لا `received` التجميعي الذي أبقى رقمًا بعد قراءة الكل.
       expect(
-        within(quickNav).getByRole('link', { name: 'التنبيهات — 5 تنبيهات غير مقروءة' }),
+        await within(quickNav).findByRole('link', { name: 'التنبيهات — 5 تنبيهات غير مقروءة' }),
       ).toHaveAttribute('href', '/alerts');
       expect(api.get).toHaveBeenCalledWith(
         '/alerts/unread-count',
@@ -672,7 +672,7 @@ describe('Dashboard لرئيس القسم', () => {
 
     const quickNav = await screen.findByRole('navigation', { name: 'أقسام لوحة رئيس القسم' });
     expect(
-      within(quickNav).getByRole('link', { name: 'إدارة دوائر التنفيذ — 2 ملفات محالة' }),
+      await within(quickNav).findByRole('link', { name: 'إدارة دوائر التنفيذ — 2 ملفات محالة' }),
     ).toHaveAttribute('href', '/execution-circuits');
     expect(api.get).toHaveBeenCalledWith('/execution-circuits/mine', expect.any(Object));
   });
@@ -745,38 +745,38 @@ describe('Dashboard للمدير/المشرف', () => {
     const quickNav = screen.getByRole('navigation', { name: 'أقسام لوحة المدير' });
     expect(within(quickNav).getAllByRole('link')).toHaveLength(11);
     // وصول إشرافي للتنبيهات (§18:3044) — بلا شارة عدّاد.
-    expect(within(quickNav).getByRole('link', { name: 'التنبيهات' })).toHaveAttribute(
+    expect(await within(quickNav).findByRole('link', { name: 'التنبيهات' })).toHaveAttribute(
       'href',
       '/alerts',
     );
-    expect(within(quickNav).getByRole('link', { name: 'الإحصائيات' })).toHaveAttribute('href', '/stats');
-    expect(within(quickNav).getByRole('link', { name: 'كتب المطالعات' })).toHaveAttribute('href', '/reviews');
-    expect(within(quickNav).getByRole('link', { name: 'المراسلات' })).toHaveAttribute('href', '/correspondence');
-    expect(within(quickNav).getByRole('link', { name: 'اقتراحات التطوير' })).toHaveAttribute(
+    expect(await within(quickNav).findByRole('link', { name: 'الإحصائيات' })).toHaveAttribute('href', '/stats');
+    expect(await within(quickNav).findByRole('link', { name: 'كتب المطالعات' })).toHaveAttribute('href', '/reviews');
+    expect(await within(quickNav).findByRole('link', { name: 'المراسلات' })).toHaveAttribute('href', '/correspondence');
+    expect(await within(quickNav).findByRole('link', { name: 'اقتراحات التطوير' })).toHaveAttribute(
       'href',
       '/suggestions',
     );
-    expect(within(quickNav).getByRole('link', { name: 'مراجعة سجل الجهات العامة' })).toHaveAttribute(
+    expect(await within(quickNav).findByRole('link', { name: 'مراجعة سجل الجهات العامة' })).toHaveAttribute(
       'href',
       '/entities/review-management',
     );
-    expect(within(quickNav).getByRole('link', { name: 'مندوبو الجهات' })).toHaveAttribute(
+    expect(await within(quickNav).findByRole('link', { name: 'مندوبو الجهات' })).toHaveAttribute(
       'href',
       '/delegates',
     );
-    expect(within(quickNav).getByRole('link', { name: 'إدارة المستخدمين' })).toHaveAttribute(
+    expect(await within(quickNav).findByRole('link', { name: 'إدارة المستخدمين' })).toHaveAttribute(
       'href',
       '/users/manage',
     );
-    expect(within(quickNav).getByRole('link', { name: 'إدارة الفروع' })).toHaveAttribute(
+    expect(await within(quickNav).findByRole('link', { name: 'إدارة الفروع' })).toHaveAttribute(
       'href',
       '/branches/manage',
     );
-    expect(within(quickNav).getByRole('link', { name: 'سجل التدقيق' })).toHaveAttribute(
+    expect(await within(quickNav).findByRole('link', { name: 'سجل التدقيق' })).toHaveAttribute(
       'href',
       '/audit-logs',
     );
-    expect(within(quickNav).getByRole('link', { name: 'الحساب الشخصي' })).toHaveAttribute(
+    expect(await within(quickNav).findByRole('link', { name: 'الحساب الشخصي' })).toHaveAttribute(
       'href',
       '/account',
     );
@@ -809,7 +809,7 @@ describe('Dashboard للمدير/المشرف', () => {
     expect(
       await within(quickNav).findByRole('link', { name: 'اقتراحات التطوير — 3 اقتراحات غير مقروءة' }),
     ).toHaveAttribute('href', '/suggestions');
-    expect(api.get).toHaveBeenCalledWith('/app-suggestions/unread-count');
+    expect(api.get).toHaveBeenCalledWith('/app-suggestions/unread-count', expect.any(Object));
   });
 
   it('يعرض للمشرف 12 بطاقة مع «محامو الفرع» و«الحساب الشخصي»', async () => {
@@ -824,19 +824,19 @@ describe('Dashboard للمدير/المشرف', () => {
 
     const quickNav = screen.getByRole('navigation', { name: 'أقسام لوحة مشرف النظام' });
     expect(within(quickNav).getAllByRole('link')).toHaveLength(12);
-    expect(within(quickNav).getByRole('link', { name: 'التنبيهات' })).toHaveAttribute(
+    expect(await within(quickNav).findByRole('link', { name: 'التنبيهات' })).toHaveAttribute(
       'href',
       '/alerts',
     );
-    expect(within(quickNav).getByRole('link', { name: 'محامو الفرع' })).toHaveAttribute(
+    expect(await within(quickNav).findByRole('link', { name: 'محامو الفرع' })).toHaveAttribute(
       'href',
       '/branch-lawyers',
     );
-    expect(within(quickNav).getByRole('link', { name: 'الحساب الشخصي' })).toHaveAttribute(
+    expect(await within(quickNav).findByRole('link', { name: 'الحساب الشخصي' })).toHaveAttribute(
       'href',
       '/account',
     );
-    expect(within(quickNav).getByRole('link', { name: 'الإحصائيات' })).toHaveAttribute('href', '/stats');
+    expect(await within(quickNav).findByRole('link', { name: 'الإحصائيات' })).toHaveAttribute('href', '/stats');
     expect(api.get).not.toHaveBeenCalledWith('/stats/manager', expect.any(Object));
   });
 

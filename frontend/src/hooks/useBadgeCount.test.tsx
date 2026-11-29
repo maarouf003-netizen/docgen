@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, act, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { api } from '../api/client';
-import { useBadgeCount, type UseBadgeCountOptions } from './useBadgeCount';
+import { badgeCountQueryKey, useBadgeCount, type UseBadgeCountOptions } from './useBadgeCount';
+import { createTestQueryClient } from '../test/queryClient';
 
 vi.mock('../api/client', () => ({
   api: { get: vi.fn() },
@@ -24,6 +26,20 @@ function Probe({
   return null;
 }
 
+function renderProbe(
+  endpoint: string,
+  options: UseBadgeCountOptions,
+  queryClient = createTestQueryClient(),
+) {
+  const Wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  return {
+    queryClient,
+    ...render(<Probe endpoint={endpoint} options={options} />, { wrapper: Wrapper }),
+  };
+}
+
 describe('useBadgeCount', () => {
   beforeEach(() => {
     latest = 0;
@@ -36,9 +52,11 @@ describe('useBadgeCount', () => {
     apiGet.mockImplementation(() =>
       ++calls === 2 ? Promise.reject(new Error('boom')) : Promise.resolve({ data: { count: 4 } }),
     );
-    const { unmount } = render(
-      <Probe endpoint="/review-letters/pending-count" options={{ enabled: true, intervalMs: 30, shape: 'count' }} />,
-    );
+    const { unmount } = renderProbe('/review-letters/pending-count', {
+      enabled: true,
+      intervalMs: 30,
+      shape: 'count',
+    });
     await waitFor(() => expect(latest).toBe(4));
     // الاستطلاع الثاني يفشل — العدّاد يبقى على آخر قيمة معروفة.
     await waitFor(() => expect(apiGet.mock.calls.length).toBeGreaterThanOrEqual(2));
@@ -48,12 +66,12 @@ describe('useBadgeCount', () => {
 
   it('يحتسب طول القائمة ويعيد الجلب عند الحدث المخصص', async () => {
     apiGet.mockResolvedValue({ data: [{ id: 1 }, { id: 2 }, { id: 3 }] });
-    const { unmount } = render(
-      <Probe
-        endpoint="/delegations/pending"
-        options={{ enabled: true, intervalMs: 60_000, eventName: 'test:refresh', shape: 'list' }}
-      />,
-    );
+    const { unmount } = renderProbe('/delegations/pending', {
+      enabled: true,
+      intervalMs: 60_000,
+      eventName: 'test:refresh',
+      shape: 'list',
+    });
     await waitFor(() => expect(latest).toBe(3));
 
     await act(async () => {
@@ -64,19 +82,22 @@ describe('useBadgeCount', () => {
   });
 
   it('لا يجلب شيئًا عند التعطيل ويبقى صفرًا', () => {
-    const { unmount } = render(
-      <Probe endpoint="/review-letters/pending-count" options={{ enabled: false, shape: 'count' }} />,
-    );
+    const { unmount, queryClient } = renderProbe('/review-letters/pending-count', {
+      enabled: false,
+      shape: 'count',
+    });
     expect(apiGet).not.toHaveBeenCalled();
     expect(latest).toBe(0);
+    expect(queryClient.getQueryData(badgeCountQueryKey('/review-letters/pending-count', 'count'))).toBeUndefined();
     unmount();
   });
 
   it('يتجاهل الاستجابات غير الصالحة بلا كسر', async () => {
     apiGet.mockResolvedValueOnce({ data: { count: -1 } });
-    const { unmount } = render(
-      <Probe endpoint="/review-letters/pending-count" options={{ enabled: true, shape: 'count' }} />,
-    );
+    const { unmount } = renderProbe('/review-letters/pending-count', {
+      enabled: true,
+      shape: 'count',
+    });
     await act(async () => {
       await Promise.resolve();
     });
@@ -86,12 +107,12 @@ describe('useBadgeCount', () => {
 
   it('يزيل مستمع الحدث عند الفك فلا يجلب بعده', async () => {
     apiGet.mockResolvedValue({ data: { count: 1 } });
-    const { unmount } = render(
-      <Probe
-        endpoint="/review-letters/pending-count"
-        options={{ enabled: true, intervalMs: 60_000, eventName: 'test:gone', shape: 'count' }}
-      />,
-    );
+    const { unmount } = renderProbe('/review-letters/pending-count', {
+      enabled: true,
+      intervalMs: 60_000,
+      eventName: 'test:gone',
+      shape: 'count',
+    });
     await waitFor(() => expect(latest).toBe(1));
     expect(apiGet).toHaveBeenCalledTimes(1);
 
@@ -108,31 +129,52 @@ describe('useBadgeCount', () => {
       // المصدر الجديد معلّق — نتحقق أن القديم لا يبقى ظاهرًا أثناء الانتظار.
       return new Promise(() => {});
     });
-    const { rerender, unmount } = render(
-      <Probe endpoint="/a" options={{ enabled: true, intervalMs: 60_000, shape: 'count' }} />,
-    );
+    const { rerender, unmount, queryClient } = renderProbe('/a', {
+      enabled: true,
+      intervalMs: 60_000,
+      shape: 'count',
+    });
     await waitFor(() => expect(latest).toBe(5));
 
+    const Wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
     rerender(
-      <Probe endpoint="/b" options={{ enabled: true, intervalMs: 60_000, shape: 'count' }} />,
+      <Wrapper>
+        <Probe endpoint="/b" options={{ enabled: true, intervalMs: 60_000, shape: 'count' }} />
+      </Wrapper>,
     );
     await waitFor(() => expect(latest).toBe(0));
     unmount();
   });
 
-  it('يوقف الفاصل الزمني عند الفك (بلا اعتماد على التوقيت)', async () => {    // بلا `waitFor` عمدًا: مؤقتاتها الداخلية تلوث عدّ `clearInterval`.
-    const clearSpy = vi.spyOn(globalThis, 'clearInterval');
+  it('يوقف الاستطلاع عند الفك (بلا اعتماد على الاستجابة)', async () => {
     apiGet.mockResolvedValue({ data: { count: 1 } });
-    const { unmount } = render(
-      <Probe endpoint="/x" options={{ enabled: true, intervalMs: 60_000, shape: 'count' }} />,
-    );
-    await act(async () => {});
-    expect(latest).toBe(1);
+    const { unmount } = renderProbe('/x', {
+      enabled: true,
+      intervalMs: 20,
+      shape: 'count',
+    });
+    await waitFor(() => expect(latest).toBe(1));
 
-    const callsBefore = clearSpy.mock.calls.length;
     unmount();
-    expect(clearSpy.mock.calls.length).toBe(callsBefore + 1);
-    clearSpy.mockRestore();
+    const callsAfterUnmount = apiGet.mock.calls.length;
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 80));
+    });
+    expect(apiGet.mock.calls.length).toBe(callsAfterUnmount);
+  });
+
+  it('يخزّن تحت مفتاح يحمل المصدر والشكل', async () => {
+    apiGet.mockResolvedValue({ data: { count: 7 } });
+    const { unmount, queryClient } = renderProbe('/forum/unread-count', {
+      enabled: true,
+      intervalMs: 60_000,
+      shape: 'count',
+    });
+    await waitFor(() => expect(latest).toBe(7));
+    expect(queryClient.getQueryData(badgeCountQueryKey('/forum/unread-count', 'count'))).toBe(7);
+    unmount();
   });
 
   describe('pauseWhenHidden', () => {
@@ -148,12 +190,12 @@ describe('useBadgeCount', () => {
     it('يجمد الاستطلاع بخفاء التبويب ويستأنف فور الظهور', async () => {
       apiGet.mockResolvedValue({ data: { count: 2 } });
       setVisibility('hidden');
-      const { unmount } = render(
-        <Probe
-          endpoint="/forum/unread-count"
-          options={{ enabled: true, intervalMs: 60_000, shape: 'count', pauseWhenHidden: true }}
-        />,
-      );
+      const { unmount } = renderProbe('/forum/unread-count', {
+        enabled: true,
+        intervalMs: 60_000,
+        shape: 'count',
+        pauseWhenHidden: true,
+      });
       await act(async () => {});
       expect(apiGet).not.toHaveBeenCalled();
 
@@ -168,9 +210,10 @@ describe('useBadgeCount', () => {
     it('بلا المعامل يبقى السلوك القائم (يجلب حتى بخفاء التبويب)', async () => {
       apiGet.mockResolvedValue({ data: { count: 3 } });
       setVisibility('hidden');
-      const { unmount } = render(
-        <Probe endpoint="/forum/unread-count" options={{ enabled: true, shape: 'count' }} />,
-      );
+      const { unmount } = renderProbe('/forum/unread-count', {
+        enabled: true,
+        shape: 'count',
+      });
       await waitFor(() => expect(latest).toBe(3));
       unmount();
     });

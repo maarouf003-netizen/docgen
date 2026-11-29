@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import Layout from './Layout';
+import { renderWithQueryClient } from '../test/queryClient';
 
 vi.mock('react-router-dom', () => ({
   NavLink: ({
@@ -80,7 +81,7 @@ beforeEach(() => {
 describe('Layout', () => {
   it('يعرض الشريط الجانبي على الشاشة المكتبية دون زر القائمة', () => {
     stubMatchMedia(false);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     expect(screen.getByRole('navigation', { name: 'القائمة الرئيسية' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'التنقل السفلي' })).not.toBeInTheDocument();
@@ -89,7 +90,7 @@ describe('Layout', () => {
 
   it('يعرض شعار الإدارة والهوية وبطاقة الحساب للمحامي دون خروج/كلمة مرور في التذييل', () => {
     stubMatchMedia(false);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     expect(
       screen.getByAltText('شعار إدارة قضايا الدولة — الجمهورية العربية السورية'),
@@ -114,7 +115,7 @@ describe('Layout', () => {
         hasFullAccess: true,
       });
       stubMatchMedia(false);
-      const { unmount } = render(<Layout />);
+      const { unmount } = renderWithQueryClient(<Layout />);
 
       expect(screen.getByRole('link', { name: /أحمد الخطيب/ })).toHaveAttribute('href', '/account');
       expect(screen.queryByRole('button', { name: 'تسجيل الخروج' })).not.toBeInTheDocument();
@@ -130,7 +131,7 @@ describe('Layout', () => {
       isHead: true,
     });
     stubMatchMedia(false);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     expect(screen.getByRole('link', { name: /أحمد الخطيب/ })).toHaveAttribute('href', '/account');
     expect(screen.getByText('رئيس قسم — دمشق')).toBeInTheDocument();
@@ -140,7 +141,7 @@ describe('Layout', () => {
 
   it('يعرض للمحامي 4 بنود فقط: اللوحة والملفات والمنتدى والمكتبة (بلا مطالعات/مراسلات)', () => {
     stubMatchMedia(false);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
     expect(within(sidebar).getByRole('link', { name: 'لوحة التحكم' })).toHaveAttribute('href', '/');
@@ -157,7 +158,7 @@ describe('Layout', () => {
 
   it('يعرض بنود المحامي الأربعة في الشريط السفلي بلا زر «المزيد» على الجوال', () => {
     stubMatchMedia(true);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     const bottomNav = screen.getByRole('navigation', { name: 'التنقل السفلي' });
     expect(within(bottomNav).getAllByRole('link')).toHaveLength(3);
@@ -168,7 +169,7 @@ describe('Layout', () => {
   it('يفتح تنبيه «قيد البناء» عند نقر المكتبة ويغلقه زر الإغلاق', async () => {
     const user = userEvent.setup();
     stubMatchMedia(false);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
     await user.click(within(sidebar).getByRole('button', { name: /المكتبة/ }));
@@ -180,7 +181,7 @@ describe('Layout', () => {
 
   it('يعرض زر القائمة والتنقل السفلي على شاشة الموبايل', () => {
     stubMatchMedia(true);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     expect(screen.queryByRole('navigation', { name: 'القائمة الرئيسية' })).not.toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'التنقل السفلي' })).toBeInTheDocument();
@@ -191,7 +192,7 @@ describe('Layout', () => {
   it('يفتح الدرج عند النقر على زر القائمة ويغلقه عند النقر على رابط', async () => {
     const user = userEvent.setup();
     stubMatchMedia(true);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     await user.click(screen.getByRole('button', { name: 'فتح القائمة' }));
     const dialog = screen.getByRole('dialog', { name: 'قائمة التنقل' });
@@ -208,7 +209,7 @@ describe('Layout', () => {
       isHead: true,
     });
     stubMatchMedia(false);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
     expect(within(sidebar).getByRole('link', { name: 'لوحة التحكم' })).toHaveAttribute('href', '/');
@@ -231,7 +232,7 @@ describe('Layout', () => {
       isHead: true,
     });
     stubMatchMedia(true);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     const bottomNav = screen.getByRole('navigation', { name: 'التنقل السفلي' });
     expect(within(bottomNav).getAllByRole('link')).toHaveLength(3);
@@ -246,7 +247,7 @@ describe('Layout', () => {
       hasFullAccess: true,
     });
     stubMatchMedia(false);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
     expect(within(sidebar).getByRole('link', { name: 'لوحة التحكم' })).toHaveAttribute('href', '/');
@@ -269,7 +270,7 @@ describe('Layout', () => {
       hasFullAccess: true,
     });
     stubMatchMedia(false);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
     expect(within(sidebar).getByRole('link', { name: 'لوحة التحكم' })).toHaveAttribute('href', '/');
@@ -290,7 +291,7 @@ describe('Layout', () => {
         isHead: role === 'head',
       });
       stubMatchMedia(false);
-      const { unmount } = render(<Layout />);
+      const { unmount } = renderWithQueryClient(<Layout />);
       const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
       expect(within(sidebar).queryByRole('link', { name: 'نشاط المستخدمين' })).not.toBeInTheDocument();
       unmount();
@@ -305,7 +306,7 @@ describe('Layout', () => {
     ] as const) {
       useAuthMock.mockReturnValue({ ...baseUser(), user: { ...baseUser().user, role }, ...flags });
       stubMatchMedia(true);
-      const { unmount } = render(<Layout />);
+      const { unmount } = renderWithQueryClient(<Layout />);
       expect(screen.queryByRole('link', { name: 'الملفات المحذوفة' })).not.toBeInTheDocument();
       unmount();
     }
@@ -317,14 +318,14 @@ describe('Layout', () => {
       user: { ...baseUser().user, role: 'manager' },
     });
     stubMatchMedia(true);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     expect(screen.queryByRole('link', { name: 'الملفات المحذوفة' })).not.toBeInTheDocument();
   });
 
   it('يخفي روابط الصلاحيات الخاصة عن المحامي', () => {
     stubMatchMedia(true);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     expect(screen.queryByRole('link', { name: 'نشاط المستخدمين' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'سجل التدقيق' })).not.toBeInTheDocument();
@@ -341,7 +342,7 @@ describe('Layout', () => {
         hasFullAccess: role === 'admin' || role === 'manager',
       });
       stubMatchMedia(false);
-      const { unmount } = render(<Layout />);
+      const { unmount } = renderWithQueryClient(<Layout />);
       const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
       expect(within(sidebar).queryByRole('link', { name: 'محامو الفرع' })).not.toBeInTheDocument();
       unmount();
@@ -351,7 +352,7 @@ describe('Layout', () => {
   it('يُخفي بند «المراسلات» عن المحامي ورئيس القسم (تُفتح من بطاقة اللوحة) ويُبقيه للمندوب', async () => {
     // محامي (مكتبي): لا بند مراسلات في القائمة الرئيسية.
     stubMatchMedia(false);
-    const { unmount } = render(<Layout />);
+    const { unmount } = renderWithQueryClient(<Layout />);
     expect(screen.queryByRole('link', { name: 'المراسلات' })).not.toBeInTheDocument();
     unmount();
 
@@ -362,7 +363,7 @@ describe('Layout', () => {
       isHead: true,
     });
     stubMatchMedia(false);
-    const second = render(<Layout />);
+    const second = renderWithQueryClient(<Layout />);
     const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
     expect(within(sidebar).queryByRole('link', { name: 'المراسلات' })).not.toBeInTheDocument();
     second.unmount();
@@ -373,7 +374,7 @@ describe('Layout', () => {
       user: { ...baseUser().user, role: 'entitymanager' },
     });
     stubMatchMedia(true);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
     const portalNav = screen.getByRole('navigation', { name: 'التنقل السفلي' });
     expect(within(portalNav).getByRole('link', { name: 'المراسلات' })).toHaveAttribute(
       'href',
@@ -390,7 +391,7 @@ describe('Layout', () => {
     ] as const) {
       useAuthMock.mockReturnValue({ ...baseUser(), user: { ...baseUser().user, role }, ...flags });
       stubMatchMedia(false);
-      const { unmount } = render(<Layout />);
+      const { unmount } = renderWithQueryClient(<Layout />);
       const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
       expect(within(sidebar).queryByRole('link', { name: 'طلبات الإنابة' })).not.toBeInTheDocument();
       unmount();
@@ -405,7 +406,7 @@ describe('Layout', () => {
         isHead: role === 'head',
       });
       stubMatchMedia(false);
-      const { unmount } = render(<Layout />);
+      const { unmount } = renderWithQueryClient(<Layout />);
       const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
       expect(within(sidebar).queryByRole('link', { name: 'إدارة المستخدمين' })).not.toBeInTheDocument();
       unmount();
@@ -420,7 +421,7 @@ describe('Layout', () => {
         isHead: role === 'head',
       });
       stubMatchMedia(false);
-      const { unmount } = render(<Layout />);
+      const { unmount } = renderWithQueryClient(<Layout />);
       const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
       expect(
         within(sidebar).queryByRole('link', { name: 'اقتراحات التطوير' }),
@@ -437,7 +438,7 @@ describe('Layout', () => {
         hasFullAccess: true,
       });
       stubMatchMedia(false);
-      const { unmount } = render(<Layout />);
+      const { unmount } = renderWithQueryClient(<Layout />);
       const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
       expect(within(sidebar).queryByRole('link', { name: 'إدارة الفروع' })).not.toBeInTheDocument();
       unmount();
@@ -451,7 +452,7 @@ describe('Layout', () => {
         user: { ...baseUser().user, role },
       });
       stubMatchMedia(true);
-      const { unmount } = render(<Layout />);
+      const { unmount } = renderWithQueryClient(<Layout />);
       const bottomNav = screen.getByRole('navigation', { name: 'التنقل السفلي' });
       expect(within(bottomNav).getAllByRole('link')).toHaveLength(3);
       expect(within(bottomNav).getAllByRole('button')).toHaveLength(1);
@@ -463,7 +464,7 @@ describe('Layout', () => {
   it('يبقي الشريط الجانبي على الموبايل داخل الدرج عند فتحه', async () => {
     const user = userEvent.setup();
     stubMatchMedia(true);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     await user.click(screen.getByRole('button', { name: 'فتح القائمة' }));
     const dialog = screen.getByRole('dialog', { name: 'قائمة التنقل' });
@@ -476,7 +477,7 @@ describe('Layout', () => {
       user: { ...baseUser().user, role: 'entitymanager', fullName: 'مندوب الوزارة' },
     });
     stubMatchMedia(false);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
     expect(within(sidebar).getByRole('link', { name: 'الإحصائيات' })).toHaveAttribute('href', '/portal/stats');
@@ -492,7 +493,7 @@ describe('Layout', () => {
       user: { ...baseUser().user, role: 'entitymanager', fullName: 'مندوب الوزارة' },
     });
     stubMatchMedia(false);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     expect(screen.getByText('مندوب جهة — دمشق')).toBeInTheDocument();
   });
@@ -507,20 +508,20 @@ describe('Layout', () => {
     });
 
     stubMatchMedia(false);
-    const { unmount } = render(<Layout />);
+    const { unmount } = renderWithQueryClient(<Layout />);
     expect(hrefs()).not.toContain('/reviews');
     expect(hrefs()).not.toContain('/correspondence');
     unmount();
 
     stubMatchMedia(true);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
     expect(hrefs()).not.toContain('/reviews');
     expect(hrefs()).not.toContain('/correspondence');
   });
 
   it('يُبقي جرس المراسلات للمحامي في شريط الجوال العلوي', () => {
     stubMatchMedia(true);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     // الشريط السفلي للمحامي رابطان فقط (/ + /documents) — رابط /correspondence الوحيد هو جرس الشريط العلوي.
     const bells = screen
@@ -533,7 +534,7 @@ describe('Layout', () => {
     it('زر فتح القائمة أيقوني باسم مقروء ونوع button وحالة توسّع مرتبطة بالدرج', async () => {
       const user = userEvent.setup();
       stubMatchMedia(true);
-      render(<Layout />);
+      renderWithQueryClient(<Layout />);
 
       const trigger = screen.getByRole('button', { name: 'فتح القائمة' });
       expect(trigger).toHaveAttribute('type', 'button');
@@ -553,7 +554,7 @@ describe('Layout', () => {
 
     it('روابط التنقل السفلية أهداف لمس ≥44px وتحتفظ بحلقة تركيز مرئية', () => {
       stubMatchMedia(true);
-      render(<Layout />);
+      renderWithQueryClient(<Layout />);
 
       const bottomNav = screen.getByRole('navigation', { name: 'التنقل السفلي' });
       for (const link of within(bottomNav).getAllByRole('link')) {
@@ -568,7 +569,7 @@ describe('Layout', () => {
         user: { ...baseUser().user, role: 'unknown-role' },
       });
       stubMatchMedia(false);
-      render(<Layout />);
+      renderWithQueryClient(<Layout />);
 
       expect(screen.getByRole('button', { name: 'تسجيل الخروج' })).toHaveAttribute(
         'type',

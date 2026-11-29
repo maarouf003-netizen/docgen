@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { screen, within, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { api } from '../api/client';
 import Layout from './Layout';
+import { renderWithQueryClient } from '../test/queryClient';
 
 vi.mock('react-router-dom', () => ({
   NavLink: ({
@@ -88,7 +89,7 @@ describe('شارة المنتدى في التنقل', () => {
     apiGet.mockResolvedValue({ data: { count: 5 } });
     useAuthMock.mockReturnValue(authFor('lawyer'));
     stubMatchMedia(false);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
     const link = within(sidebar).getByRole('link', { name: /المنتدى/ });
@@ -102,7 +103,7 @@ describe('شارة المنتدى في التنقل', () => {
     apiGet.mockResolvedValue({ data: { count: 150 } });
     useAuthMock.mockReturnValue(authFor('manager', true));
     stubMatchMedia(false);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
     expect(within(sidebar).getByRole('link', { name: /المنتدى/ })).toHaveAttribute('href', '/forum');
@@ -114,7 +115,7 @@ describe('شارة المنتدى في التنقل', () => {
   it('لا تعرض المنتدى ولا تستطلع عدّاده للمندوب', async () => {
     useAuthMock.mockReturnValue(authFor('entitymanager'));
     stubMatchMedia(false);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     // انتظار اكتمال التركيب (آثار تُدفَّق) ثم الجزم بعدم الاستطلاع.
     await screen.findByRole('navigation', { name: 'القائمة الرئيسية' });
@@ -125,7 +126,7 @@ describe('شارة المنتدى في التنقل', () => {
   it('المنتدى رابط مباشر لا زر «قيد البناء» (بلا comingSoon)', async () => {
     useAuthMock.mockReturnValue(authFor('lawyer'));
     stubMatchMedia(false);
-    render(<Layout />);
+    renderWithQueryClient(<Layout />);
 
     const sidebar = screen.getByRole('navigation', { name: 'القائمة الرئيسية' });
     expect(within(sidebar).getByRole('link', { name: /المنتدى/ })).toHaveAttribute('href', '/forum');
