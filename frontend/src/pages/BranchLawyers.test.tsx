@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import BranchLawyers from './BranchLawyers';
 import { renderWithQueryClient } from '../test/queryClient';
@@ -308,6 +308,82 @@ describe('BranchLawyers', () => {
 
     expect(await screen.findByText('حدث خطأ غير متوقع')).toBeInTheDocument();
     expect(screen.getByText('محامي دمشق')).toBeInTheDocument();
+  });
+
+  it('فشل جلب الفروع يعرض خطأً قابلًا لإعادة المحاولة ولا يدور بلا نهاية', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'admin' } });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/branches') return Promise.reject(new Error('network'));
+      return Promise.resolve({ data: [lawyer()] });
+    });
+    renderPage();
+
+    expect(await screen.findByText('حدث خطأ غير متوقع')).toBeInTheDocument();
+    expect(screen.queryByText('جارِ التحميل...')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+    // لا طلب محامين بلا فرع محدد/فروع ناجحة.
+    expect(
+      (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.some(
+        ([url]) => url === '/users/lawyers',
+      ),
+    ).toBe(false);
+  });
+
+  it('المشرف لا يطلب المحامين قبل نجاح الفروع', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'admin' } });
+    let resolveBranches!: (value: { data: Array<{ id: number; name: string; code: string }> }) => void;
+    const branchesPromise = new Promise<{ data: Array<{ id: number; name: string; code: string }> }>(
+      (resolve) => {
+        resolveBranches = resolve;
+      },
+    );
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/branches') return branchesPromise;
+      return Promise.resolve({ data: [lawyer()] });
+    });
+    renderPage();
+
+    expect(screen.getByText('جارِ التحميل...')).toBeInTheDocument();
+    expect(
+      (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.some(
+        ([url]) => url === '/users/lawyers',
+      ),
+    ).toBe(false);
+
+    await act(async () => resolveBranches({ data: [{ id: 1, name: 'دمشق', code: 'DAM' }] }));
+    expect(await screen.findByText('محامي دمشق')).toBeInTheDocument();
+  });
+
+  it('تبديل الفرع لا يُبقي صفوف الفرع السابق ويطلب الفرع الجديد', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'admin' } });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      (url: string, config?: { params?: { branchId?: number } }) => {
+        if (url === '/branches')
+          return Promise.resolve({
+            data: [
+              { id: 1, name: 'دمشق', code: 'DAM' },
+              { id: 2, name: 'حلب', code: 'ALP' },
+            ],
+          });
+        if (url === '/users/lawyers' && config?.params?.branchId === 2)
+          return Promise.resolve({
+            data: [lawyer({ id: 2, fullName: 'محامي حلب', branchId: 2, branchName: 'حلب' })],
+          });
+        return Promise.resolve({ data: [lawyer()] });
+      },
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByText('محامي دمشق')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('الفرع'), '2');
+
+    expect(await screen.findByText('محامي حلب')).toBeInTheDocument();
+    expect(screen.queryByText('محامي دمشق')).not.toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith(
+      '/users/lawyers',
+      expect.objectContaining({ params: expect.objectContaining({ branchId: 2 }) }),
+    );
   });
 
   it('إنشاء محامٍ يبطل قائمة الفرع ويعيد جلبها', async () => {

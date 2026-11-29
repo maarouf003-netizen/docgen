@@ -66,6 +66,7 @@ describe('ReviewDetail — P6-01g/4', () => {
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith('/review-letters/7/mark-replies-seen'),
     );
+    expect(api.post).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['review-letters', 'list'] }),
     );

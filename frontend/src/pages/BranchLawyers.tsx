@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
@@ -61,10 +61,18 @@ export default function BranchLawyers() {
   });
 
   const lawyers = lawyersQuery.data ?? [];
-  const loading = lawyersQuery.isPending;
+  const branchesError = branchesQuery.isError ? getApiErrorMessage(branchesQuery.error) : '';
+  // فشل الفروع يوقف الانتظار ويعرض خطأً قابلًا لإعادة المحاولة — لا «جارِ التحميل» أبدية.
+  const loading =
+    (isAdmin && branchesQuery.isPending) || (!(isAdmin && branchesQuery.isError) && lawyersQuery.isPending);
   // خطأ إعادة الجلب لا يُخفي آخر صفوف ناجحة؛ خطأ الجلب الأول لا يدّعي «لا يوجد محامون».
   const listError = lawyersQuery.isError ? getApiErrorMessage(lawyersQuery.error) : '';
-  const error = actionError || listError;
+  const error = actionError || branchesError || listError;
+
+  // خطأ فعل قديم لا يبقى بعد نجاح إعادة جلب/تبديل فرع.
+  useEffect(() => {
+    setActionError('');
+  }, [lawyersQuery.dataUpdatedAt, effectiveBranchId]);
 
   const invalidateLawyerWrites = () =>
     Promise.all([
@@ -252,7 +260,20 @@ export default function BranchLawyers() {
         </form>
       )}
 
-      {error && <div className="text-red-600 mb-4">{error}</div>}
+      {error && (
+        <div className="text-red-600 mb-4 flex flex-wrap items-center gap-3" role="alert">
+          <span>{error}</span>
+          {branchesError && (
+            <button
+              type="button"
+              onClick={() => void branchesQuery.refetch()}
+              className="border border-red-300 text-red-700 hover:bg-red-50 rounded-lg px-3 py-1.5 text-xs min-h-11"
+            >
+              إعادة المحاولة
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="bg-white rounded-xl shadow overflow-hidden">
         {!isMobile && (
