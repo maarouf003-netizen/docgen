@@ -289,13 +289,13 @@ export default function EntityDelegates() {
 
       <div className="bg-white rounded-xl shadow overflow-hidden divide-y divide-gray-100">
         {!loading && !listError && delegates !== null && delegates.length === 0 && (
-          <div className="px-4 py-8 text-center text-gray-400">لا يوجد مندوبون بعد</div>
+          <div className="px-4 py-8 text-center text-gray-600">لا يوجد مندوبون بعد</div>
         )}
         {(delegates ?? []).map((d) => (
           <div key={d.id} className="p-4 flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="font-medium text-gray-800 break-words">
-                {d.fullName} <span className="text-gray-400 font-normal text-xs">({d.username})</span>
+                {d.fullName} <span className="text-gray-600 font-normal text-xs">({d.username})</span>
               </div>
               <div className="text-sm text-gray-600 mt-0.5">النطاق: {scopeLabel(d)}</div>
             </div>
@@ -327,7 +327,7 @@ export default function EntityDelegates() {
               <h3 className="text-lg font-bold text-gray-800">تعديل مندوب</h3>
               <button
                 onClick={() => setEditing(null)}
-                className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 min-h-11"
+                className="text-gray-600 hover:text-gray-600 text-xl leading-none px-2 min-h-11"
                 aria-label="إغلاق"
               >
                 ×

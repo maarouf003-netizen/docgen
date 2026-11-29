@@ -185,7 +185,7 @@ export function EditEntityTab() {
           </span>
         </h3>
         {selected.length === 0 ? (
-          <p className="text-sm text-gray-400">لم تُختر جهات بعد</p>
+          <p className="text-sm text-gray-600">لم تُختر جهات بعد</p>
         ) : (
           <ul className="space-y-1.5">
             {selected.map((s) => (

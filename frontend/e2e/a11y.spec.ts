@@ -146,6 +146,42 @@ test.describe('accessibility (axe)', () => {
     }
   });
 
+  // P6-03f: شاشات الإدارة الخمس (مستخدمون/محامو الفرع/سجل الجهات/المندوبون/سجل التغييرات).
+  test('users management has no critical/serious violations', async ({ page }) => {
+    await apiLogin(page, E2E_USERS.manager);
+    await page.goto('/users/manage');
+    await expect(page.getByRole('heading', { name: 'إدارة المستخدمين' })).toBeVisible();
+    await analyzeBlocking(page, '/users/manage');
+  });
+
+  test('branch lawyers has no critical/serious violations', async ({ page }) => {
+    await apiLogin(page, E2E_USERS.head);
+    await page.goto('/branch-lawyers');
+    await expect(page.getByRole('heading', { name: 'محامو الفرع' })).toBeVisible();
+    await analyzeBlocking(page, '/branch-lawyers');
+  });
+
+  test('entity registry review management has no critical/serious violations', async ({ page }) => {
+    await apiLogin(page, E2E_USERS.manager);
+    await page.goto('/entities/review-management');
+    await expect(page.getByRole('heading', { name: 'مراجعة سجل الجهات العامة' })).toBeVisible();
+    await analyzeBlocking(page, '/entities/review-management');
+  });
+
+  test('entity delegates has no critical/serious violations', async ({ page }) => {
+    await apiLogin(page, E2E_USERS.manager);
+    await page.goto('/delegates');
+    await expect(page.getByRole('heading', { name: 'مندوبو الجهات' })).toBeVisible();
+    await analyzeBlocking(page, '/delegates');
+  });
+
+  test('entity change log tab has no critical/serious violations', async ({ page }) => {
+    await apiLogin(page, E2E_USERS.manager);
+    await page.goto('/entities/review-management?tab=log');
+    await expect(page.getByRole('heading', { name: 'سجل تغييرات الجهات' })).toBeVisible();
+    await analyzeBlocking(page, '/entities/review-management?tab=log');
+  });
+
   test('portal file detail has no critical/serious violations', async ({ page }) => {
     // جلسة المحامي تبقى في سياق الاختبار للإنشاء/الحذف؛ البوابة في سياق منفصل
     // (تبديل الجلسات في سياق واحد يُرفض 403 من حارس أصل الطلب).

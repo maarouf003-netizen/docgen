@@ -45,7 +45,7 @@ export function UsersListTable({ users, loading, isMobile, isManager, onEdit }: 
                 </td>
                 <td className="px-4 py-3">
                   {isManager && u.role === 'admin' ? (
-                    <span className="text-xs text-gray-400">مشرف</span>
+                    <span className="text-xs text-gray-600">مشرف</span>
                   ) : (
                     <button
                       onClick={() => onEdit(u)}
@@ -59,7 +59,7 @@ export function UsersListTable({ users, loading, isMobile, isManager, onEdit }: 
             ))}
             {!loading && users.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-gray-400">لا يوجد مستخدمون</td>
+                <td colSpan={7} className="px-4 py-8 text-center text-gray-600">لا يوجد مستخدمون</td>
               </tr>
             )}
           </tbody>
@@ -69,7 +69,7 @@ export function UsersListTable({ users, loading, isMobile, isManager, onEdit }: 
       {isMobile && (
         <div className="divide-y divide-gray-100">
           {!loading && users.length === 0 && (
-            <div className="px-4 py-8 text-center text-gray-400">لا يوجد مستخدمون</div>
+            <div className="px-4 py-8 text-center text-gray-600">لا يوجد مستخدمون</div>
           )}
           {users.map((u) => (
             <div key={u.id} className="p-4">
@@ -85,11 +85,11 @@ export function UsersListTable({ users, loading, isMobile, isManager, onEdit }: 
               </div>
               <div className="text-sm text-gray-600 mt-1">
                 {u.username} · {ROLE_LABELS[u.role] ?? u.role}
-                {u.branchName ? <span className="text-gray-400"> · {u.branchName}</span> : null}
-                {u.sectionName ? <span className="text-gray-400"> · {u.sectionName}</span> : null}
+                {u.branchName ? <span className="text-gray-600"> · {u.branchName}</span> : null}
+                {u.sectionName ? <span className="text-gray-600"> · {u.sectionName}</span> : null}
               </div>
               {isManager && u.role === 'admin' ? (
-                <span className="mt-3 inline-block text-xs text-gray-400">مشرف</span>
+                <span className="mt-3 inline-block text-xs text-gray-600">مشرف</span>
               ) : (
                 <button
                   onClick={() => onEdit(u)}
