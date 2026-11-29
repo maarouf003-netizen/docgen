@@ -1780,7 +1780,7 @@
     والمؤشر في `pageParam` مع الحفاظ الحرفي على التراكم ودلالات
     `hasMore`/`scopeDrift`/`stuck` وعدم تفريغ القائمة عند `reload`؛ و`useUnreadAlertCount`
     إلى مفتاح `['alerts','unread-count','user']` وإنقاص عبر `setQueryData`؛
-    و`useBadgeCount` إلى `useQuery` بنفس الاستطلاع وإيقاف الخفاء. **2126/2126**
+    و`useBadgeCount` إلى `useQuery` بنفس الاستطلاع وإيقاف الخفاء. **2127/2127**
     (196 ملفًا). التفاصيل: `docs/audit/411-p6-01g17-alerts-shared-hooks-20261129.md`
     والملاحق `412`/`413`/`414`.
   - **متبقٍ:** نوافذ الأفعال (`AssignAppealModal`، `TransferAllAppealsModal`،
