@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useBadgeCount } from '../hooks/useBadgeCount';
 import { api, getApiErrorMessage } from '../api/client';
 import {
@@ -17,17 +17,22 @@ const PER_PAGE = 20;
  */
 export default function SuggestionsPage() {
   const [page, setPage] = useState(1);
-  const [markingId, setMarkingId] = useState<number | null>(null);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
 
-  const suggestionsQuery = useCancellableRequest<PagedResult<AppSuggestionDto>>(
-    (signal) =>
-      api
-        .get('/app-suggestions', { params: { page, perPage: PER_PAGE }, signal })
-        .then((r) => r.data),
-    [page],
-    { enabled: true },
-  );
+  // `P6-01g/11` — صندوق الاقتراحات عبر `useQuery` بمفتاح يحمل الصفحة، و`keepPreviousData`
+  // يُبقي الصفحة السابقة معروضة أثناء تنقّل الصفحات. التعليم عبر `useMutation` يحدّث
+  // مخزَّن كل صفحات القائمة بـ`setQueriesData` (بلا إعادة جلب كاملة).
+  const suggestionsQuery = useQuery({
+    queryKey: ['app-suggestions', 'list', page],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PagedResult<AppSuggestionDto>>('/app-suggestions', {
+        params: { page, perPage: PER_PAGE },
+        signal,
+      });
+      return data;
+    },
+    placeholderData: keepPreviousData,
+  });
   const suggestions = suggestionsQuery.data?.items ?? [];
   const totalPages = suggestionsQuery.data?.totalPages ?? 0;
   const currentPage = suggestionsQuery.data?.page ?? page;
@@ -41,21 +46,26 @@ export default function SuggestionsPage() {
     pauseWhenHidden: true,
   });
 
-  const markRead = async (id: number) => {
-    setMarkingId(id);
-    setError('');
-    try {
+  const markReadMutation = useMutation({
+    mutationFn: async (id: number) => {
       await api.patch(`/app-suggestions/${id}/read`);
-      suggestionsQuery.setData((prev) =>
-        prev ? { ...prev, items: prev.items.map((s) => (s.id === id ? { ...s, isRead: true } : s)) } : prev,
+    },
+    onSuccess: (_data, id) => {
+      // كل صفحات القائمة: الصف نفسه يُعلَّم مقروءًا في أي مخزَّن يحويه.
+      queryClient.setQueriesData<PagedResult<AppSuggestionDto>>(
+        { queryKey: ['app-suggestions', 'list'] },
+        (prev) =>
+          prev
+            ? { ...prev, items: prev.items.map((s) => (s.id === id ? { ...s, isRead: true } : s)) }
+            : prev,
       );
       window.dispatchEvent(new Event(SUGGESTIONS_UNREAD_EVENT));
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-    } finally {
-      setMarkingId(null);
-    }
-  };
+    },
+  });
+  const markingId = markReadMutation.isPending ? markReadMutation.variables ?? null : null;
+  const error = markReadMutation.isError ? getApiErrorMessage(markReadMutation.error) : '';
+
+  const markRead = (id: number) => markReadMutation.mutate(id);
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -74,11 +84,11 @@ export default function SuggestionsPage() {
         </p>
       ) : null}
 
-      {suggestionsQuery.isLoading ? (
+      {suggestionsQuery.isPending ? (
         <p className="text-gray-500">جارِ التحميل...</p>
-      ) : suggestionsQuery.error ? (
+      ) : suggestionsQuery.isError ? (
         <p role="alert" className="text-red-700 text-sm">
-          {suggestionsQuery.error}
+          {getApiErrorMessage(suggestionsQuery.error)}
         </p>
       ) : suggestions.length === 0 ? (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-10 text-center">
@@ -118,7 +128,7 @@ export default function SuggestionsPage() {
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage <= 1}
+                disabled={currentPage <= 1 || suggestionsQuery.isFetching}
                 className="min-h-11 px-4 rounded-lg border border-gray-200 bg-white text-sm hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
               >
                 السابق
@@ -129,7 +139,7 @@ export default function SuggestionsPage() {
               <button
                 type="button"
                 onClick={() => setPage((p) => p + 1)}
-                disabled={currentPage >= totalPages}
+                disabled={currentPage >= totalPages || suggestionsQuery.isFetching}
                 className="min-h-11 px-4 rounded-lg border border-gray-200 bg-white text-sm hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
               >
                 التالي

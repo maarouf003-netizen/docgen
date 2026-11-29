@@ -36,7 +36,9 @@ export default function PortalFileCorrespondence() {
     setAccessDenied(false);
   }, [id]);
 
-  if (docError) {
+  // فشل التحميل الأول (بلا بيانات) يمنع العرض؛ وفشل إعادة جلب بعد نجاح سابق
+  // يُبقي آخر نسخة ناجحة ويكتفي بالتنبيه غير الحاجب أدناه.
+  if (docError && !doc) {
     return (
       <div className="max-w-3xl mx-auto" role="alert">
         <p className="text-red-600 mb-4">{docError}</p>
@@ -82,6 +84,14 @@ export default function PortalFileCorrespondence() {
           </Link>
         )}
       </div>
+      {docError && (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          {docError} — تُعرض آخر نسخة ناجحة من الملف.
+        </div>
+      )}
       {/* سياق الملف (هوية + عنوان التسطير) — فلا تُفتح الصفحة عمياءً من رابط مباشر. */}
       <p className="mb-5 text-sm text-gray-500">
         {[documentTitle, identityFileNumber(doc)].filter(Boolean).join(' — ')}
