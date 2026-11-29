@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import EntityChangeLog from './EntityChangeLog';
+import { renderWithQueryClient } from '../test/queryClient';
 
 // العقد المصدَر `‎{message}‎`: الدالة الحقيقية (لا محاكاة) — أي كسر في
 // `getApiErrorMessage` يكسر هذا الملف، وهذا مقصود (حارس العقد من جهة العرض).
@@ -41,6 +42,14 @@ function mockRows(items: unknown[]) {
   mockGet.mockResolvedValue({ data: { items, page: 1, perPage: 20, totalCount: items.length } });
 }
 
+function renderPage() {
+  return renderWithQueryClient(
+    <MemoryRouter>
+      <EntityChangeLog />
+    </MemoryRouter>,
+  );
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
@@ -48,14 +57,14 @@ beforeEach(() => {
 describe('EntityChangeLog', () => {
   it('يعرض العنوان وزر التصدير', async () => {
     mockRows([]);
-    render(<MemoryRouter><EntityChangeLog /></MemoryRouter>);
+    renderPage();
     expect(await screen.findByText('سجل تغييرات الجهات')).toBeInTheDocument();
     expect(screen.getByLabelText('تصدير سجل التغييرات إلى Excel')).toBeInTheDocument();
   });
 
   it('يعرض الملخص العربي والتسمية من الخادم لا JSON خاما', async () => {
     mockRows([row()]);
-    render(<MemoryRouter><EntityChangeLog /></MemoryRouter>);
+    renderPage();
 
     const summaries = await screen.findAllByText('تم نقل قيد من «جهة أ» إلى «جهة ب» بموجب قرار رقم 7');
     expect(summaries.length).toBeGreaterThan(0);
@@ -66,7 +75,7 @@ describe('EntityChangeLog', () => {
   it('اسم المستخدم يرسل نصا كما هو بعد التأجيل', async () => {
     const user = userEvent.setup();
     mockRows([]);
-    render(<MemoryRouter><EntityChangeLog /></MemoryRouter>);
+    renderPage();
     await screen.findByText('سجل تغييرات الجهات');
 
     await user.type(screen.getByLabelText('المستخدم'), 'محمد');
@@ -81,7 +90,7 @@ describe('EntityChangeLog', () => {
   it('المدخل الرقمي (بأرقام عربية أيضا) يرسل مطبعا بعد التأجيل', async () => {
     const user = userEvent.setup();
     mockRows([]);
-    render(<MemoryRouter><EntityChangeLog /></MemoryRouter>);
+    renderPage();
     await screen.findByText('سجل تغييرات الجهات');
 
     await user.type(screen.getByLabelText('المستخدم'), '١٢٣');
@@ -98,7 +107,7 @@ describe('EntityChangeLog', () => {
       isAxiosError: true,
       response: { status: 400, data: { message: 'تعذر تحميل السجل — حاول مرة أخرى' } },
     });
-    render(<MemoryRouter><EntityChangeLog /></MemoryRouter>);
+    renderPage();
 
     expect(await screen.findByText('تعذر تحميل السجل — حاول مرة أخرى')).toBeInTheDocument();
     expect(screen.queryByText('حدث خطأ غير متوقع')).not.toBeInTheDocument();
@@ -106,7 +115,7 @@ describe('EntityChangeLog', () => {
 
   it('يعرض شارة «ملخص منقوص» للسطر الموسوم فقط (جدول المكتبي وبطاقة الجوال)', async () => {
     mockRows([row({ id: 1, summaryDegraded: true }), row({ id: 2 })]);
-    render(<MemoryRouter><EntityChangeLog /></MemoryRouter>);
+    renderPage();
 
     // الشارة في التخطيطين معًا (جدول `md:block` وبطاقات `md:hidden`) — موسوم واحد × تخطيطين.
     expect(await screen.findAllByText('ملخص منقوص')).toHaveLength(2);
@@ -114,7 +123,7 @@ describe('EntityChangeLog', () => {
 
   it('لا يعرض أي شارة تدهور بلا وسم', async () => {
     mockRows([row()]);
-    render(<MemoryRouter><EntityChangeLog /></MemoryRouter>);
+    renderPage();
 
     await screen.findAllByText('تم نقل قيد من «جهة أ» إلى «جهة ب» بموجب قرار رقم 7');
     expect(screen.queryByText('ملخص منقوص')).not.toBeInTheDocument();
@@ -123,7 +132,7 @@ describe('EntityChangeLog', () => {
   it('فلتر المستخدم باسم لا يطابق يوضح أن الفراغ قد يعني عدم المطابقة', async () => {
     const user = userEvent.setup();
     mockRows([]);
-    render(<MemoryRouter><EntityChangeLog /></MemoryRouter>);
+    renderPage();
     await screen.findByText('سجل تغييرات الجهات');
 
     await user.type(screen.getByLabelText('المستخدم'), 'أحمد');

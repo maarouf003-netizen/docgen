@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { api } from '../api/client';
+import { useQuery } from '@tanstack/react-query';
+import { api, getApiErrorMessage } from '../api/client';
 import { formatDateTime } from '../utils/dates';
 import { normalizeArabicDigits } from '../utils/arabicDigits';
 import { downloadBlob } from '../utils/download';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import type { EntityChangeEventDto } from '../types';
 
@@ -43,19 +43,36 @@ export default function EntityChangeLog() {
   // الأرقام العربية تُطبَّع هنا (اتساقًا مع DocumentForm) والخادم يحرس أيضًا.
   const actorText = normalizeArabicDigits(debouncedActorUserId).trim();
 
-  const query = useCancellableRequest<Paged<EntityChangeEventDto>>((signal) => {
-    const params = new URLSearchParams({ page: String(page), perPage: String(perPage) });
-    if (debouncedGovernorate) params.set('governorate', debouncedGovernorate);
-    if (actionKind) params.set('actionKind', actionKind);
-    if (actorText !== '') params.set('actorUserId', actorText);
-    if (from) params.set('from', from);
-    if (to) params.set('to', to);
-    return api.get(`/entity-registry/change-events?${params.toString()}`, { signal }).then((r) => r.data);
-  }, [page, debouncedGovernorate, actionKind, debouncedActorUserId, from, to]);
+  // `P6-01g/7` — السجل عبر TanStack Query؛ المفتاح يحمل كل فلاتر الطلب (بعد
+  // التأجيل)، فلا تظهر صفوف فلتر سابق عند تغييره، والإلغاء عبر `signal`.
+  const query = useQuery({
+    queryKey: [
+      'entity-change-events',
+      page,
+      debouncedGovernorate,
+      actionKind,
+      actorText,
+      from,
+      to,
+    ],
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({ page: String(page), perPage: String(perPage) });
+      if (debouncedGovernorate) params.set('governorate', debouncedGovernorate);
+      if (actionKind) params.set('actionKind', actionKind);
+      if (actorText !== '') params.set('actorUserId', actorText);
+      if (from) params.set('from', from);
+      if (to) params.set('to', to);
+      const { data } = await api.get<Paged<EntityChangeEventDto>>(
+        `/entity-registry/change-events?${params.toString()}`,
+        { signal },
+      );
+      return data;
+    },
+  });
 
   const rows = useMemo(() => query.data?.items ?? [], [query.data]);
   const total = query.data?.totalCount ?? 0;
-  const error = query.error ?? '';
+  const error = query.isError ? getApiErrorMessage(query.error) : '';
   const pages = Math.max(1, Math.ceil(total / perPage));
 
   const exportExcel = () => {

@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createTestQueryClient } from '../test/queryClient';
 import EntityRegistryReviewManagement from './EntityRegistryReviewManagement';
 import type { PublicEntityGroupDto } from '../types';
 
@@ -51,10 +53,13 @@ function deferred<T>() {
 }
 
 function renderPage(initialEntry = '/entities/review-management') {
+  // تبويب «السجل» يركّب `EntityChangeLog` (TanStack Query) — يلزم مزوّد اختبار.
   return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <EntityRegistryReviewManagement />
-    </MemoryRouter>,
+    <QueryClientProvider client={createTestQueryClient()}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <EntityRegistryReviewManagement />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
