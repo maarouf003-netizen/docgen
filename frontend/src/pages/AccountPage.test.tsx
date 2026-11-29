@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import AccountPage from './AccountPage';
+import { renderWithQueryClient } from '../test/queryClient';
 
 vi.mock('react-router-dom', () => ({
   Link: ({ children, to, ...rest }: { children: ReactNode; to: string } & Record<string, unknown>) => (
@@ -58,7 +59,7 @@ beforeEach(() => {
 
 describe('AccountPage', () => {
   it('يعرض الملف الشخصي مع زر تسجيل الخروج ونموذج كلمة المرور', async () => {
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
     expect(await screen.findByRole('heading', { name: 'الحساب الشخصي' })).toBeInTheDocument();
     expect(screen.getByText('أحمد الخطيب')).toBeInTheDocument();
@@ -72,7 +73,7 @@ describe('AccountPage', () => {
   });
 
   it('يعرض الملخص السريع بالأرقام الحقيقية', async () => {
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
     await waitFor(() => expect(summary().getByText('12')).toBeInTheDocument());
     expect(summary().getByText('2')).toBeInTheDocument();
@@ -87,7 +88,7 @@ describe('AccountPage', () => {
   it('يرسل الاقتراح من الحوار ويعرض سجل القراءة', async () => {
     const user = userEvent.setup();
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
     await user.click(screen.getByRole('button', { name: 'إرسال اقتراح لتطوير التطبيق' }));
     expect(screen.getByRole('dialog', { name: 'إرسال اقتراح لتطوير التطبيق' })).toBeInTheDocument();
@@ -103,7 +104,7 @@ describe('AccountPage', () => {
 
   it('يرفض الاقتراح الفارغ ويركّز الحقل', async () => {
     const user = userEvent.setup();
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
     await user.click(screen.getByRole('button', { name: 'إرسال اقتراح لتطوير التطبيق' }));
     await user.click(screen.getByRole('button', { name: 'إرسال الاقتراح' }));
@@ -117,7 +118,7 @@ describe('AccountPage', () => {
       user: { id: 2, username: 'head1', fullName: 'رئيس القسم', role: 'head', branchName: 'دمشق', branchId: 1 },
       logout: vi.fn(),
     });
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
     expect(await screen.findByRole('heading', { name: 'الحساب الشخصي' })).toBeInTheDocument();
     expect(screen.getByText('رئيس قسم — دمشق')).toBeInTheDocument();
@@ -153,7 +154,7 @@ describe('AccountPage', () => {
       user: { id: 2, username: 'head1', fullName: 'رئيس القسم', role: 'head', branchName: 'دمشق', branchId: null },
       logout: vi.fn(),
     });
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
     await waitFor(() => expect(summary().getByText('42')).toBeInTheDocument());
     expect(summary().getByText('غير المقروء في تنبيهاتك')).toBeInTheDocument();
@@ -176,11 +177,11 @@ describe('AccountPage', () => {
       return Promise.resolve({ data: {} });
     });
 
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
-    // الملفات معروفة فتُعرض رغم فشل العدّاد، والخطأ معلن مرة واحدة.
+    // الملفات معروفة فتُعرض رغم فشل العدّاد، والخطأ معلن مرة واحدة كتنبيه غير حاجب.
     await waitFor(() => expect(summary().getByText('42')).toBeInTheDocument());
-    expect(await screen.findByRole('alert')).toHaveTextContent('تعذّر جلب العدّاد');
+    expect(await screen.findByRole('status')).toHaveTextContent('تعذّر جلب العدّاد');
     expect(summary().getByText('غير المقروء في تنبيهاتك')).toBeInTheDocument();
     expect(summary().getByText('—')).toBeInTheDocument();
   });
@@ -190,7 +191,7 @@ describe('AccountPage', () => {
       user: { id: 3, username: 'manager1', fullName: 'مدير النظام', role: 'manager', branchName: 'كل الفروع' },
       logout: vi.fn(),
     });
-    render(<AccountPage />);
+    renderWithQueryClient(<AccountPage />);
 
     expect(await screen.findByRole('heading', { name: 'الحساب الشخصي' })).toBeInTheDocument();
     expect(screen.getByText('مدير النظام')).toBeInTheDocument();
@@ -219,5 +220,135 @@ describe('AccountPage', () => {
       ),
     ).toBeInTheDocument();
     expect(urls).not.toContain('/app-suggestions');
+  });
+});
+
+describe('AccountPage — عقد P6-01g/15 (TanStack Query)', () => {
+  it('يحمل كل استعلام مفتاحه المستقل (الملخص/التذكيرات/اقتراحاتي)', async () => {
+    const { queryClient } = renderWithQueryClient(<AccountPage />);
+    expect(await screen.findByText('12')).toBeInTheDocument();
+
+    expect(queryClient.getQueryData(['stats', 'account-overview', '/stats/me'])).toEqual({
+      totalFiles: 12,
+    });
+    expect(queryClient.getQueryData(['personal-reminders'])).toEqual([{ id: 1 }, { id: 2 }]);
+    expect(queryClient.getQueryData(['app-suggestions', 'mine'])).toHaveLength(1);
+  });
+
+  it('فشل إعادة جلب الملخص يُبقي آخر رقم مع تنبيه غير حاجب لا «—»', async () => {
+    let fail = false;
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/stats/me') {
+        return fail
+          ? Promise.reject(new Error('انقطع الاتصال'))
+          : Promise.resolve({ data: { totalFiles: 12 } });
+      }
+      if (url === '/personal-reminders') return Promise.resolve({ data: [] });
+      if (url === '/alerts/unread-count') return Promise.resolve({ data: { count: 0 } });
+      if (url === '/app-suggestions') return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: {} });
+    });
+    const { queryClient } = renderWithQueryClient(<AccountPage />);
+    expect(await screen.findByText('12')).toBeInTheDocument();
+
+    fail = true;
+    await waitFor(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['stats', 'account-overview'] });
+    });
+
+    expect(await screen.findByText(/تُعرض آخر/)).toBeInTheDocument();
+    expect(summary().getByText('12')).toBeInTheDocument();
+  });
+
+  it('فشل أول بلا بيانات حاجب ولا يدّعي «آخر أرقام ناجحة»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/stats/me') return Promise.reject(new Error('تعذر الملخص'));
+      if (url === '/personal-reminders') return Promise.resolve({ data: [] });
+      if (url === '/alerts/unread-count') return Promise.resolve({ data: { count: 0 } });
+      if (url === '/app-suggestions') return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: {} });
+    });
+    renderWithQueryClient(<AccountPage />);
+
+    // بقية بطاقات الملخص ناجحة (تذكيرات/عدّاد) ⇒ الإعلان غير حاجب، لكن لا ادعاء
+    // «آخر أرقام ناجحة» لأن بطاقة الملفات نفسها بلا رقم سابق.
+    const notice = await screen.findByRole('status');
+    expect(notice).toHaveTextContent('تعذر الملخص');
+    expect(notice).not.toHaveTextContent(/آخر أرقام ناجحة/);
+    expect(summary().getByText('—')).toBeInTheDocument();
+  });
+
+  it('اقتراحاتي أثناء التحميل تُظهر حميلًا لا «لا اقتراحات بعد»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/app-suggestions') return new Promise(() => {});
+      if (url === '/stats/me') return Promise.resolve({ data: { totalFiles: 12 } });
+      if (url === '/personal-reminders') return Promise.resolve({ data: [] });
+      if (url === '/alerts/unread-count') return Promise.resolve({ data: { count: 0 } });
+      return Promise.resolve({ data: {} });
+    });
+    renderWithQueryClient(<AccountPage />);
+
+    expect(await screen.findByText('جارِ تحميل اقتراحاتك…')).toBeInTheDocument();
+    expect(screen.queryByText('لا اقتراحات بعد — رأيك يطوّر التطبيق.')).not.toBeInTheDocument();
+  });
+
+  it('فشل كل الاستعلامات بلا بيانات يُعلَن حاجبًا (role=alert)', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation(() =>
+      Promise.reject(new Error('انقطع الكل')),
+    );
+    renderWithQueryClient(<AccountPage />);
+
+    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);
+  });
+
+  it('فشل الاقتراحات مع بيانات يُعلَن مرة واحدة فقط', async () => {
+    let fail = false;
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/app-suggestions') {
+        return fail
+          ? Promise.reject(new Error('انقطع'))
+          : Promise.resolve({ data: [{ id: 1, message: 'اقتراح', createdAt: '2026-08-08T00:00:00', isRead: false }] });
+      }
+      if (url === '/stats/me') return Promise.resolve({ data: { totalFiles: 1 } });
+      if (url === '/personal-reminders') return Promise.resolve({ data: [] });
+      if (url === '/alerts/unread-count') return Promise.resolve({ data: { count: 0 } });
+      return Promise.resolve({ data: {} });
+    });
+    const { queryClient } = renderWithQueryClient(<AccountPage />);
+    expect(await screen.findByText('اقتراح')).toBeInTheDocument();
+
+    fail = true;
+    await queryClient.refetchQueries({ queryKey: ['app-suggestions', 'mine'], exact: true });
+
+    expect(await screen.findByText(/تُعرض آخر قائمة ناجحة/)).toBeInTheDocument();
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
+    expect(
+      screen.queryAllByRole('status').filter((n) => n.textContent?.includes('انقطع')),
+    ).toHaveLength(1);
+  });
+
+  it('فشل إعادة جلب الاقتراحات يُبقي القائمة الناجحة مع تنبيه غير حاجب', async () => {
+    let fail = false;
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/app-suggestions') {
+        return fail
+          ? Promise.reject(new Error('انقطع الاقتراحات'))
+          : Promise.resolve({
+              data: [{ id: 9, message: 'اقتراح محفوظ', createdAt: '2026-08-08T10:00:00', isRead: false }],
+            });
+      }
+      if (url === '/stats/me') return Promise.resolve({ data: { totalFiles: 12 } });
+      if (url === '/personal-reminders') return Promise.resolve({ data: [] });
+      if (url === '/alerts/unread-count') return Promise.resolve({ data: { count: 0 } });
+      return Promise.resolve({ data: {} });
+    });
+    const { queryClient } = renderWithQueryClient(<AccountPage />);
+    expect(await screen.findByText('اقتراح محفوظ')).toBeInTheDocument();
+
+    fail = true;
+    await queryClient.refetchQueries({ queryKey: ['app-suggestions', 'mine'], exact: true });
+
+    expect(await screen.findByText(/تُعرض آخر قائمة ناجحة/)).toBeInTheDocument();
+    expect(screen.getByText('اقتراح محفوظ')).toBeInTheDocument();
   });
 });

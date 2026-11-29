@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUnreadAlertCount } from '../hooks/useUnreadAlertCount';
-import { api } from '../api/client';
+import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { hasFullAccessRole, isHeadOrSubHeadRole } from '../auth/roles';
 import { formatRoleScope } from '../auth/roleLabels';
@@ -40,17 +40,26 @@ export default function AccountPage() {
   // فرع لا يُطلق له طلب (مردود `403`) وتُعرض «—» في بطاقته (لا صفر كاذب، نفس قاعدة `Dashboard`).
   const headUnreadEnabled = isHeadOrSubHead && (user?.branchId ?? null) != null;
 
-  const statsQuery = useCancellableRequest<ManagerStatsDto>(
-    (signal) =>
-      api.get(isHeadOrSubHead || isManager ? '/stats/manager' : '/stats/me', { signal }).then((r) => r.data),
-    [isHeadOrSubHead, isManager],
-    { enabled: userReady },
-  );
-  const personalQuery = useCancellableRequest<PersonalReminderDto[]>(
-    (signal) => api.get('/personal-reminders', { signal }).then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [],
-    { enabled: userReady && isLawyer },
-  );
+  const queryClient = useQueryClient();
+  // `P6-01g/15` — ملخص الحساب عبر `TanStack Query`. مفاتيح مستقلة عن صفحة
+  // الإحصائيات (مفتاحها يحمل الفترة)، ومفتاح التذكيرات مشترك مع اللوحة/التقويم.
+  const overviewEndpoint = isHeadOrSubHead || isManager ? '/stats/manager' : '/stats/me';
+  const statsQuery = useQuery({
+    queryKey: ['stats', 'account-overview', overviewEndpoint],
+    enabled: userReady,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ManagerStatsDto>(overviewEndpoint, { signal });
+      return data;
+    },
+  });
+  const personalQuery = useQuery({
+    queryKey: ['personal-reminders'],
+    enabled: userReady && isLawyer,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PersonalReminderDto[]>('/personal-reminders', { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
   // عدّاد غير المقروء الشخصي الموحّد — شرح النطاق `user` في `useUnreadAlertCount`.
   const unreadQuery = useUnreadAlertCount(
     userReady && !isManager && (isLawyer || headUnreadEnabled),
@@ -58,45 +67,72 @@ export default function AccountPage() {
   // سجل «اقتراحاتي» للمرسلين فقط (محامٍ ورئيس) — شكل الاستجابة مصفوفة.
   // المدير/المشرف يستقبلان الصندوق المرقّم في `/suggestions` (شكل `PagedResult`
   // لا يطابق هذا السجل)، فلا يُجلب هنا أصلًا ويُخفى القسم كله أدناه.
-  const suggestionsQuery = useCancellableRequest<AppSuggestionDto[]>(
-    (signal) => api.get('/app-suggestions', { signal }).then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [],
-    { enabled: userReady && !isManager },
-  );
+  const suggestionsQuery = useQuery({
+    queryKey: ['app-suggestions', 'mine'],
+    enabled: userReady && !isManager,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<AppSuggestionDto[]>('/app-suggestions', { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
 
   const suggestions = suggestionsQuery.data ?? [];
+  const statsError = statsQuery.isError ? getApiErrorMessage(statsQuery.error) : '';
+  const personalError = personalQuery.isError ? getApiErrorMessage(personalQuery.error) : '';
+  const suggestionsError = suggestionsQuery.isError
+    ? getApiErrorMessage(suggestionsQuery.error)
+    : '';
   const initials = (user?.fullName ?? '').trim().slice(0, 2) || '؟';
   // عزل الفشل الجزئي: انقطاع استعلام واحد يُعلَن في سطر، وتُعرض «—» في بطاقته وحدها،
   // وتبقى بقية الأرقام المعروفة ظاهرة — بدل إسقاط الملخص كله بسبب عدّاد واحد.
   // ورئيس بلا فرع: «—» لا صفر كاذب (فالعدّاد غير متاح له أصلًا — `D11`، ونفس منطق `Dashboard`).
+  // خطأ الاقتراحات يُعلَن في قسمه وحده (لا تكرار في شريط الملخص).
   const summaryError =
-    statsQuery.error ??
+    statsError ||
     (isManager
-      ? null
+      ? ''
       : isHeadOrSubHead
-        ? (unreadQuery.error ?? suggestionsQuery.error)
-        : (personalQuery.error ?? unreadQuery.error));
-  const filesValue = statsQuery.error ? '—' : statsQuery.data ? formatNumber(statsQuery.data.totalFiles) : '…';
-  const headUnreadValue =
-    !headUnreadEnabled || unreadQuery.error
+        ? (unreadQuery.error ?? '')
+        : (personalError || unreadQuery.error));
+  // هل للاستعلام الذي فشل بيانات سابقة؟ `[]` صادقة في JS، فالمعيار وجود الحقل نفسه.
+  // التنبيه غير الحاجب مشروط ببقاء رقم معروض فعلًا، وإلا فهو حاجب بلا ادعاء «آخر أرقام».
+  const summaryHasFallback = statsError
+    ? statsQuery.data != null
+    : personalError
+      ? personalQuery.data != null
+      : unreadQuery.data != null;
+  // وجود أي بيانات ناجحة في الملخص يجعل الإعلان غير حاجب، لكن عبارة «آخر أرقام
+  // ناجحة» لا تُضاف إلا إذا كان للاستعلام الفاشل نفسه رقم سابق.
+  const summaryHasAnyData =
+    statsQuery.data != null || personalQuery.data != null || unreadQuery.data != null;
+  // «—» لفشل بلا بيانات فقط؛ وفشل إعادة جلب بعد نجاح يُبقي آخر رقم مع تنبيه غير حاجب.
+  const filesValue = statsQuery.data
+    ? formatNumber(statsQuery.data.totalFiles)
+    : statsError
       ? '—'
-      : unreadQuery.data
-        ? formatNumber(Number(unreadQuery.data.count) || 0)
-        : '…';
-  const suggestionsValue = suggestionsQuery.error
-    ? '—'
-    : suggestionsQuery.data
-      ? formatNumber(suggestions.length)
       : '…';
-  const personalValue = personalQuery.error
-    ? '—'
-    : personalQuery.data
-      ? formatNumber(personalQuery.data.length)
-      : '…';
-  const personalUnreadValue = unreadQuery.error
+  // ترتيب القيمة: آخر بيانات ناجحة تبقى حتى على فشل إعادة الجلب؛ و«—» للفشل بلا بيانات.
+  const headUnreadValue = !headUnreadEnabled
     ? '—'
     : unreadQuery.data
       ? formatNumber(Number(unreadQuery.data.count) || 0)
+      : unreadQuery.error
+        ? '—'
+        : '…';
+  const suggestionsValue = suggestionsQuery.data
+    ? formatNumber(suggestions.length)
+    : suggestionsError
+      ? '—'
+      : '…';
+  const personalValue = personalQuery.data
+    ? formatNumber(personalQuery.data.length)
+    : personalError
+      ? '—'
+      : '…';
+  const personalUnreadValue = unreadQuery.data
+    ? formatNumber(Number(unreadQuery.data.count) || 0)
+    : unreadQuery.error
+      ? '—'
       : '…';
 
   return (
@@ -146,8 +182,16 @@ export default function AccountPage() {
           <h3 className="font-bold text-gray-900 mb-3">ملخص سريع</h3>
           {/* الخطأ معلن، لكنه لا يُسقط الأرقام المتاحة: كل بطاقة تُظهر «—» عند فشل استعلامها. */}
           {summaryError ? (
-            <p role="alert" className="text-red-700 text-sm mb-3">
+            <p
+              role={summaryHasAnyData ? 'status' : 'alert'}
+              className={`text-sm mb-3 ${
+                summaryHasAnyData
+                  ? 'text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2'
+                  : 'text-red-700'
+              }`}
+            >
               {summaryError}
+              {summaryHasFallback ? ' — تُعرض آخر أرقام ناجحة.' : ''}
             </p>
           ) : null}
           <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
@@ -230,13 +274,21 @@ export default function AccountPage() {
             </button>
           </div>
           <h4 className="text-sm font-medium text-gray-700 mb-2">اقتراحاتي</h4>
-          {suggestionsQuery.error ? (
+          {suggestionsError && !suggestionsQuery.data ? (
             <p role="alert" className="text-red-700 text-sm">
-              {suggestionsQuery.error}
+              {suggestionsError}
             </p>
-          ) : suggestions.length === 0 ? (
+          ) : null}
+          {suggestionsError && suggestionsQuery.data ? (
+            <p role="status" className="text-amber-800 text-sm bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-2">
+              {suggestionsError} — تُعرض آخر قائمة ناجحة.
+            </p>
+          ) : null}
+          {suggestionsQuery.isPending ? (
+            <p className="text-gray-500 text-sm motion-safe:animate-pulse">جارِ تحميل اقتراحاتك…</p>
+          ) : suggestions.length === 0 && !suggestionsError ? (
             <p className="text-gray-400 text-sm">لا اقتراحات بعد — رأيك يطوّر التطبيق.</p>
-          ) : (
+          ) : suggestions.length > 0 ? (
             <ul className="divide-y divide-gray-100">
               {suggestions.map((s) => (
                 <li key={s.id} className="py-2.5">
@@ -256,7 +308,7 @@ export default function AccountPage() {
                 </li>
               ))}
             </ul>
-          )}
+          ) : null}
         </section>
         )}
       </div>
@@ -265,7 +317,7 @@ export default function AccountPage() {
         <SuggestionDialog
           onClose={() => setDialogOpen(false)}
           onSent={() => {
-            suggestionsQuery.refetch();
+            void queryClient.invalidateQueries({ queryKey: ['app-suggestions', 'mine'] });
             setSentFlash(true);
           }}
         />
