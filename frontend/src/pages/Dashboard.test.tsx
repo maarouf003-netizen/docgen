@@ -473,7 +473,7 @@ describe('Dashboard للمحامي', () => {
     useAuthMock.mockReturnValue({ user: null });
     mockApi();
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
     await waitFor(() => expect(screen.queryByText('جارِ تحميل التذكيرات…')).not.toBeInTheDocument());
 
     const urls = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.map(([url]) => url);
@@ -506,7 +506,7 @@ describe('Dashboard للمحامي', () => {
       return Promise.resolve({ data: [] });
     });
     (api.delete as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     expect(await screen.findByText(/استئناف سامر/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'إلغاء التذكير' }));
