@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import BranchLawyers from './BranchLawyers';
+import { renderWithQueryClient } from '../test/queryClient';
 import type { LawyerListItem } from '../types';
 
 const useAuthMock = vi.hoisted(() => vi.fn());
@@ -49,6 +50,10 @@ function mockGetWithCount(count: number) {
   });
 }
 
+function renderPage() {
+  return renderWithQueryClient(<BranchLawyers />);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   stubMobile(false);
@@ -59,14 +64,14 @@ beforeEach(() => {
 
 describe('BranchLawyers', () => {
   it('يعرض قائمة محامي الفرع لرئيس القسم دون منتقي الفرع', async () => {
-    render(<BranchLawyers />);
+    renderPage();
 
     expect(await screen.findByText('محامي دمشق')).toBeInTheDocument();
     expect(screen.queryByLabelText('الفرع')).not.toBeInTheDocument();
   });
 
   it('يطلب وضع الفرع الكامل فيطلب الرئيس كل المحامين بمن فيهم الجدد بلا ملفات (§5.4)', async () => {
-    render(<BranchLawyers />);
+    renderPage();
 
     await screen.findByText('محامي دمشق');
     await waitFor(() => {
@@ -79,7 +84,7 @@ describe('BranchLawyers', () => {
 
   it('يطلب وضع "mine" لرئيس الشعبة (نطاق الكتابة شعبته فقط — W2/B3)', async () => {
     useAuthMock.mockReturnValue({ user: { role: 'subhead' } });
-    render(<BranchLawyers />);
+    renderPage();
 
     await screen.findByText('محامي دمشق');
     await waitFor(() => {
@@ -96,7 +101,7 @@ describe('BranchLawyers', () => {
       .mockResolvedValueOnce({ data: [{ id: 1, name: 'دمشق', code: 'DAM' }] })
       .mockResolvedValueOnce({ data: [lawyer()] });
     const user = userEvent.setup();
-    render(<BranchLawyers />);
+    renderPage();
 
     expect(await screen.findByLabelText('الفرع')).toBeInTheDocument();
 
@@ -117,7 +122,7 @@ describe('BranchLawyers', () => {
 
   it('يرسل بدون فرع عند إضافة محامٍ من قبل رئيس القسم', async () => {
     const user = userEvent.setup();
-    render(<BranchLawyers />);
+    renderPage();
 
     await user.click(await screen.findByRole('button', { name: '+ إضافة محامٍ' }));
     await user.type(screen.getByPlaceholderText('مثال: محمد أحمد علي'), 'محامي جديد');
@@ -136,7 +141,7 @@ describe('BranchLawyers', () => {
 
   it('يوقف محامياً عبر PATCH بعد التأكيد', async () => {
     const user = userEvent.setup();
-    render(<BranchLawyers />);
+    renderPage();
 
     await user.click(await screen.findByRole('button', { name: 'إيقاف' }));
 
@@ -147,7 +152,7 @@ describe('BranchLawyers', () => {
 
   it('يعدّل اسم المحامي عبر PUT ويحدّث القائمة', async () => {
     const user = userEvent.setup();
-    render(<BranchLawyers />);
+    renderPage();
 
     await user.click(await screen.findByRole('button', { name: 'تعديل' }));
     const nameInput = screen.getByLabelText(/الاسم الثلاثي/);
@@ -167,7 +172,7 @@ describe('BranchLawyers', () => {
 
   it('يعيد تعيين كلمة مرور المحامي عبر PUT', async () => {
     const user = userEvent.setup();
-    render(<BranchLawyers />);
+    renderPage();
 
     await user.click(await screen.findByRole('button', { name: 'تعديل' }));
     await user.type(screen.getByLabelText(/كلمة مرور جديدة/), 'TestPass5678');
@@ -184,7 +189,7 @@ describe('BranchLawyers', () => {
 
   it('يمنع التعديل بكلمة مرور قصيرة ويعرض رسالة خطأ', async () => {
     const user = userEvent.setup();
-    render(<BranchLawyers />);
+    renderPage();
 
     await user.click(await screen.findByRole('button', { name: 'تعديل' }));
     await user.type(screen.getByLabelText(/كلمة مرور جديدة/), '123');
@@ -196,7 +201,7 @@ describe('BranchLawyers', () => {
 
   it('يمنع التعديل بلا اسم ويعرض رسالة خطأ', async () => {
     const user = userEvent.setup();
-    render(<BranchLawyers />);
+    renderPage();
 
     await user.click(await screen.findByRole('button', { name: 'تعديل' }));
     const nameInput = screen.getByLabelText(/الاسم الثلاثي/);
@@ -209,7 +214,7 @@ describe('BranchLawyers', () => {
 
   it('يمنع الإضافة عند كلمة مرور قصيرة ويعرض رسالة خطأ', async () => {
     const user = userEvent.setup();
-    render(<BranchLawyers />);
+    renderPage();
 
     await user.click(await screen.findByRole('button', { name: '+ إضافة محامٍ' }));
     await user.type(screen.getByPlaceholderText('مثال: محمد أحمد علي'), 'محامي جديد');
@@ -221,7 +226,7 @@ describe('BranchLawyers', () => {
   });
 
   it('يعرض زر النقل الجماعي لرئيس القسم فقط', async () => {
-    render(<BranchLawyers />);
+    renderPage();
 
     expect(await screen.findByRole('button', { name: 'نقل كامل ملفاته' })).toBeInTheDocument();
   });
@@ -231,7 +236,7 @@ describe('BranchLawyers', () => {
     (api.get as unknown as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ data: [{ id: 1, name: 'دمشق', code: 'DAM' }] })
       .mockResolvedValueOnce({ data: [lawyer()] });
-    render(<BranchLawyers />);
+    renderPage();
 
     expect(await screen.findByText('محامي دمشق')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'نقل كامل ملفاته' })).not.toBeInTheDocument();
@@ -240,7 +245,7 @@ describe('BranchLawyers', () => {
   it('يمنع متابعة النقل الجماعي دون اختيار الهدف', async () => {
     mockGetWithCount(2);
     const user = userEvent.setup();
-    render(<BranchLawyers />);
+    renderPage();
 
     const buttons = await screen.findAllByRole('button', { name: 'نقل كامل ملفاته' });
     await user.click(buttons[0]);
@@ -254,7 +259,7 @@ describe('BranchLawyers', () => {
     mockGetWithCount(3);
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { transferredCount: 3 } });
     const user = userEvent.setup();
-    render(<BranchLawyers />);
+    renderPage();
 
     const buttons = await screen.findAllByRole('button', { name: 'نقل كامل ملفاته' });
     await user.click(buttons[0]);
@@ -276,5 +281,54 @@ describe('BranchLawyers', () => {
       }, expect.objectContaining({ headers: expect.objectContaining({ 'X-Idempotency-Key': expect.any(String) }) }));
     });
     expect(await screen.findByText(/تم نقل 3 ملفًا إلى محامي ثانٍ/)).toBeInTheDocument();
+  });
+
+  it('فشل الجلب الأول يعرض الخطأ ولا يدّعي «لا يوجد محامون»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('network'));
+    renderPage();
+
+    expect(await screen.findByText('حدث خطأ غير متوقع')).toBeInTheDocument();
+    expect(screen.queryByText('لا يوجد محامون')).not.toBeInTheDocument();
+  });
+
+  it('فشل إعادة الجلب لا يخفي آخر قائمة ناجحة', async () => {
+    let lawyerCalls = 0;
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (String(url).startsWith('/users/lawyers')) {
+        lawyerCalls += 1;
+        if (lawyerCalls === 1) return Promise.resolve({ data: [lawyer()] });
+        return Promise.reject(new Error('network'));
+      }
+      return Promise.resolve({ data: [] });
+    });
+    const { queryClient } = renderPage();
+
+    expect(await screen.findByText('محامي دمشق')).toBeInTheDocument();
+    await queryClient.refetchQueries({ queryKey: ['branch-lawyers'] });
+
+    expect(await screen.findByText('حدث خطأ غير متوقع')).toBeInTheDocument();
+    expect(screen.getByText('محامي دمشق')).toBeInTheDocument();
+  });
+
+  it('إنشاء محامٍ يبطل قائمة الفرع ويعيد جلبها', async () => {
+    (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('محامي دمشق');
+
+    const callsBefore = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls
+      .filter(([url]) => String(url).startsWith('/users/lawyers')).length;
+
+    await user.click(screen.getByRole('button', { name: '+ إضافة محامٍ' }));
+    await user.type(screen.getByPlaceholderText('مثال: محمد أحمد علي'), 'محامي جديد');
+    await user.type(screen.getByLabelText(/كلمة المرور/), 'TestPass1234');
+    await user.click(screen.getByRole('button', { name: 'حفظ المحامي' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    await waitFor(() => {
+      const callsAfter = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls
+        .filter(([url]) => String(url).startsWith('/users/lawyers')).length;
+      expect(callsAfter).toBe(callsBefore + 1);
+    });
   });
 });

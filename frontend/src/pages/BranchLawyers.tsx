@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { isHeadOrSubHeadRole } from '../auth/roles';
@@ -14,11 +15,9 @@ export default function BranchLawyers() {
   const isSubHead = user?.role === 'subhead';
   const isMobile = useIsMobile();
 
-  const [branches, setBranches] = useState<BranchDto[]>([]);
+  const queryClient = useQueryClient();
   const [branchId, setBranchId] = useState<number | null>(null);
-  const [lawyers, setLawyers] = useState<LawyerListItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
 
   const [showForm, setShowForm] = useState(false);
   const [fullName, setFullName] = useState('');
@@ -35,37 +34,59 @@ export default function BranchLawyers() {
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState('');
 
-  useEffect(() => {
-    if (!isAdmin) return;
-    api
-      .get<BranchDto[]>('/branches')
-      .then((r) => {
-        setBranches(r.data);
-        setBranchId(r.data[0]?.id ?? null);
-      })
-      .catch((err) => setError(getApiErrorMessage(err)));
-  }, [isAdmin]);
+  // `P6-01g/2` — الفروع/المحامون عبر TanStack Query: مفتاح المحامين يحمل الوضع
+  // والفرع، فلا تظهر صفوف فرع سابق عند تبديله، ويُبطَل بعد كل كتابة بدل `load()`.
+  const branchesQuery = useQuery({
+    queryKey: ['branches'],
+    enabled: isAdmin,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<BranchDto[]>('/branches', { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const branches = branchesQuery.data ?? [];
+  const effectiveBranchId = isAdmin ? (branchId ?? branches[0]?.id ?? null) : null;
 
-  const load = (selectedBranchId: number | null) => {
-    setLoading(true);
-    setError('');
-    // صفحة الإدارة تعرض كل محامي النطاق (§5.4 `mode=branch`) لرئيس القسم/المشرف،
-    // ورئيس الشعبة `mode=mine` لأن نطاق الكتابة أصبح شعبته فقط (W2/B3): عرض محامي
-    // شعبة أخرى بأزرار تعديل ترد 404 تجربة مكسورة. الوضع الافتراضي `mine` يستبعد
-    // الجدد بلا ملفات (قرار §2.9: يُرى بملف في دوائري أو من إنشائي).
-    const params: Record<string, unknown> = { mode: isSubHead ? 'mine' : 'branch' };
-    if (isAdmin && selectedBranchId) params.branchId = selectedBranchId;
-    api
-      .get<LawyerListItem[]>('/users/lawyers', { params })
-      .then((r) => setLawyers(r.data))
-      .catch((err) => setError(getApiErrorMessage(err)))
-      .finally(() => setLoading(false));
-  };
+  const lawyersQuery = useQuery({
+    queryKey: ['branch-lawyers', isSubHead ? 'mine' : 'branch', isAdmin ? effectiveBranchId : null],
+    enabled: !isAdmin || branchesQuery.isSuccess,
+    queryFn: async ({ signal }) => {
+      // صفحة الإدارة تعرض كل محامي النطاق (§5.4 `mode=branch`) لرئيس القسم/المشرف،
+      // ورئيس الشعبة `mode=mine` لأن نطاق الكتابة أصبح شعبته فقط (W2/B3).
+      const params: Record<string, unknown> = { mode: isSubHead ? 'mine' : 'branch' };
+      if (isAdmin && effectiveBranchId) params.branchId = effectiveBranchId;
+      const { data } = await api.get<LawyerListItem[]>('/users/lawyers', { params, signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
 
-  useEffect(() => {
-    load(branchId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [branchId, isAdmin, isSubHead]);
+  const lawyers = lawyersQuery.data ?? [];
+  const loading = lawyersQuery.isPending;
+  // خطأ إعادة الجلب لا يُخفي آخر صفوف ناجحة؛ خطأ الجلب الأول لا يدّعي «لا يوجد محامون».
+  const listError = lawyersQuery.isError ? getApiErrorMessage(lawyersQuery.error) : '';
+  const error = actionError || listError;
+
+  const invalidateLawyerWrites = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['branch-lawyers'] }),
+      queryClient.invalidateQueries({ queryKey: ['users'] }),
+    ]);
+
+  const createLawyer = useMutation({
+    mutationFn: (payload: { username: string; fullName: string; password: string; branchId: number | null }) =>
+      api.post('/users/lawyers', payload),
+    onSuccess: invalidateLawyerWrites,
+  });
+  const toggleLawyer = useMutation({
+    mutationFn: ({ id, isActive }: { id: number; isActive: boolean }) =>
+      api.patch(`/users/${id}/active`, { isActive }),
+    onSuccess: invalidateLawyerWrites,
+  });
+  const updateLawyer = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: { fullName: string; password: string | null; version?: number } }) =>
+      api.put(`/users/lawyers/${id}`, payload),
+    onSuccess: invalidateLawyerWrites,
+  });
 
   const resetForm = () => {
     setFullName('');
@@ -89,14 +110,13 @@ export default function BranchLawyers() {
     setFormError('');
     try {
       const name = fullName.trim();
-      await api.post('/users/lawyers', {
+      await createLawyer.mutateAsync({
         username: name,
         fullName: name,
         password,
-        branchId: isAdmin ? branchId : null,
+        branchId: isAdmin ? effectiveBranchId : null,
       });
       resetForm();
-      load(branchId);
     } catch (err) {
       setFormError(getApiErrorMessage(err));
     } finally {
@@ -107,12 +127,11 @@ export default function BranchLawyers() {
   const toggleActive = async (lawyer: LawyerListItem) => {
     if (!window.confirm(`هل أنت متأكد من ${lawyer.isActive ? 'إيقاف' : 'تفعيل'} ${lawyer.fullName}؟`)) return;
     setBusyId(lawyer.id);
-    setError('');
+    setActionError('');
     try {
-      await api.patch(`/users/${lawyer.id}/active`, { isActive: !lawyer.isActive });
-      load(branchId);
+      await toggleLawyer.mutateAsync({ id: lawyer.id, isActive: !lawyer.isActive });
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      setActionError(getApiErrorMessage(err));
     } finally {
       setBusyId(null);
     }
@@ -147,13 +166,15 @@ export default function BranchLawyers() {
     setEditSaving(true);
     setEditError('');
     try {
-      await api.put(`/users/lawyers/${editing.id}`, {
-        fullName: editFullName.trim(),
-        password: editPassword || null,
-        version: editing.version,
+      await updateLawyer.mutateAsync({
+        id: editing.id,
+        payload: {
+          fullName: editFullName.trim(),
+          password: editPassword || null,
+          version: editing.version,
+        },
       });
       closeEdit();
-      load(branchId);
     } catch (err) {
       setEditError(getApiErrorMessage(err));
     } finally {
@@ -170,7 +191,7 @@ export default function BranchLawyers() {
           <label htmlFor="branch-filter" className="text-sm text-gray-600">الفرع</label>
           <select
             id="branch-filter"
-            value={branchId ?? ''}
+            value={effectiveBranchId ?? ''}
             onChange={(e) => setBranchId(e.target.value ? Number(e.target.value) : null)}
             className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 flex-1 min-h-11"
           >
@@ -291,7 +312,7 @@ export default function BranchLawyers() {
                   </td>
                 </tr>
               ))}
-              {!loading && lawyers.length === 0 && (
+              {!loading && !error && lawyers.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center text-gray-400">لا يوجد محامون</td>
                 </tr>
@@ -302,7 +323,7 @@ export default function BranchLawyers() {
 
         {isMobile && (
           <div className="divide-y divide-gray-100">
-            {!loading && lawyers.length === 0 && (
+            {!loading && !error && lawyers.length === 0 && (
               <div className="px-4 py-8 text-center text-gray-400">لا يوجد محامون</div>
             )}
             {lawyers.map((l) => (
@@ -426,7 +447,7 @@ export default function BranchLawyers() {
             sourceLawyer={transferSource}
             lawyers={lawyers}
             onClose={() => setTransferSource(null)}
-            onTransferred={() => load(branchId)}
+            onTransferred={() => void queryClient.invalidateQueries({ queryKey: ['branch-lawyers'] })}
           />
         )}
       </div>
