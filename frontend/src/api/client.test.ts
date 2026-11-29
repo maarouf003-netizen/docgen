@@ -226,6 +226,57 @@ describe('api CSRF interceptor', () => {
   });
 });
 
+describe('api traceparent interceptor (P5-01b)', () => {
+  afterEach(() => {
+    delete api.defaults.adapter;
+  });
+
+  const readHeader = (headers: Record<string, unknown>, name: string) =>
+    headers[name] ?? (headers as { get?: (k: string) => unknown }).get?.(name);
+
+  it('يضيف traceparent صالحًا لكل طلب قراءة وكتابة', async () => {
+    const captured: Record<string, unknown>[] = [];
+    api.defaults.adapter = async (config) => {
+      captured.push(config.headers as unknown as Record<string, unknown>);
+      return { data: {}, status: 200, statusText: 'OK', headers: {}, config };
+    };
+
+    await api.get('/documents');
+    await api.post('/auth/logout');
+
+    const pattern = /^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/;
+    expect(readHeader(captured[0], 'traceparent')).toMatch(pattern);
+    expect(readHeader(captured[1], 'traceparent')).toMatch(pattern);
+    expect(readHeader(captured[0], 'traceparent')).not.toBe(readHeader(captured[1], 'traceparent'));
+  });
+
+  it('لا يطغى على traceparent صريح يمرره المستدعي', async () => {
+    let captured: Record<string, unknown> = {};
+    api.defaults.adapter = async (config) => {
+      captured = config.headers as unknown as Record<string, unknown>;
+      return { data: {}, status: 200, statusText: 'OK', headers: {}, config };
+    };
+
+    const explicit = '00-11111111111111111111111111111111-2222222222222222-01';
+    await api.get('/documents', { headers: { traceparent: explicit } });
+
+    expect(readHeader(captured, 'traceparent')).toBe(explicit);
+  });
+
+  it('لا يطغى على TraceParent بأحرف مختلطة (الحالة غير حساسة)', async () => {
+    let captured: Record<string, unknown> = {};
+    api.defaults.adapter = async (config) => {
+      captured = config.headers as unknown as Record<string, unknown>;
+      return { data: {}, status: 200, statusText: 'OK', headers: {}, config };
+    };
+
+    const explicit = '00-33333333333333333333333333333333-4444444444444444-01';
+    await api.get('/documents', { headers: { TraceParent: explicit } });
+
+    expect(readHeader(captured, 'TraceParent')).toBe(explicit);
+  });
+});
+
 describe('api idempotency interceptor (P0-04)', () => {
   afterEach(() => {
     delete api.defaults.adapter;

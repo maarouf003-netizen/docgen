@@ -7,6 +7,7 @@ using DocGenerator.Application.UseCases.PublicEntities;
 using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
 using DocGenerator.Infrastructure.Persistence;
+using DocGenerator.TestSupport.Builders;
 using Microsoft.EntityFrameworkCore;
 
 using DocGenerator.Application.Tests.TestHelpers;
@@ -384,14 +385,13 @@ public class PublicEntityServiceTests : PostgresDbTest
     public async Task List_HidesPending_ByDefault_AndFiltersByGovernorate()
     {
         var final = await _createEntity.CreateAsync(new CreatePublicEntityRequest("وزارة التعليم", "ministry", "دمشق", "الفرع الرئيسي"), ManagerActor());
-        var pendingEntry = new PublicEntity
-        {
-            GroupId = final.GroupId,
-            Governorate = "حلب",
-            BranchName = "فرع حلب",
-            Status = EntityStatusCatalog.Pending,
-            CreatedById = _managerId,
-        };
+        var pendingEntry = PublicEntityBuilder.Create()
+            .WithGroup(final.GroupId)
+            .WithGovernorate("حلب")
+            .WithBranchName("فرع حلب")
+            .WithStatus(EntityStatusCatalog.Pending)
+            .WithCreatedBy(_managerId)
+            .Build();
         _db.PublicEntities.Add(pendingEntry);
         await _db.SaveChangesAsync();
 
@@ -974,17 +974,13 @@ public class PublicEntityServiceTests : PostgresDbTest
 
     private async Task SeedConflictEntryAsync(int groupId, string name, string governorate, string branch)
     {
-        var group = await _db.PublicEntityGroups.FindAsync(groupId);
-        var conflictEntry = new PublicEntity
-        {
-            GroupId = groupId,
-            Group = group!,
-            Governorate = governorate,
-            BranchName = branch,
-            Status = "final",
-            IsActive = true,
-            CreatedById = _managerId,
-        };
+        var conflictEntry = PublicEntityBuilder.Create()
+            .WithGroup(groupId)
+            .WithGovernorate(governorate)
+            .WithBranchName(branch)
+            .WithStatus(EntityStatusCatalog.Final)
+            .WithCreatedBy(_managerId)
+            .Build();
         _db.PublicEntities.Add(conflictEntry);
         await _db.SaveChangesAsync();
     }
@@ -2424,14 +2420,13 @@ public class PublicEntityServiceTests : PostgresDbTest
         var absorbed = await _createEntity.CreateAsync(new CreatePublicEntityRequest(
             "الجهة الممتصة", "ministry", "دمشق", "الفرع الرئيسي",
             Aliases: new[] { "المصلحة المؤقتة" }), ManagerActor());
-        _db.PublicEntities.Add(new PublicEntity
-        {
-            GroupId = absorbed.GroupId,
-            Governorate = "حلب",
-            BranchName = "فرع حلب",
-            Status = EntityStatusCatalog.Final,
-            CreatedById = _managerId,
-        });
+        _db.PublicEntities.Add(PublicEntityBuilder.Create()
+            .WithGroup(absorbed.GroupId)
+            .WithGovernorate("حلب")
+            .WithBranchName("فرع حلب")
+            .WithStatus(EntityStatusCatalog.Final)
+            .WithCreatedBy(_managerId)
+            .Build());
         await _db.SaveChangesAsync();
 
         var result = await _unifyNames.UnifyNamesAsync(
@@ -2474,14 +2469,13 @@ public class PublicEntityServiceTests : PostgresDbTest
         var absorbed = await _createEntity.CreateAsync(new CreatePublicEntityRequest(
             "الجهة الممتصة", "ministry", "دمشق", "الفرع الرئيسي"), ManagerActor());
         var foldedEntry = await _db.PublicEntities.SingleAsync(e => e.GroupId == absorbed.GroupId);
-        _db.PublicEntities.Add(new PublicEntity
-        {
-            GroupId = absorbed.GroupId,
-            Governorate = "حلب",
-            BranchName = "فرع حلب",
-            Status = EntityStatusCatalog.Final,
-            CreatedById = _managerId,
-        });
+        _db.PublicEntities.Add(PublicEntityBuilder.Create()
+            .WithGroup(absorbed.GroupId)
+            .WithGovernorate("حلب")
+            .WithBranchName("فرع حلب")
+            .WithStatus(EntityStatusCatalog.Final)
+            .WithCreatedBy(_managerId)
+            .Build());
         await _db.SaveChangesAsync();
         var movedEntry = await _db.PublicEntities.SingleAsync(e => e.Governorate == "حلب" && e.BranchName == "فرع حلب");
 

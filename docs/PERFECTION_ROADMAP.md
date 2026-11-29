@@ -315,7 +315,11 @@
   بدل `DateTime.UtcNow` لمستخدمي الاختبار — أثر حتمي مقصود لا يمسّ أي استعلام/اختبار)
   مع اختباراته، ودُمج في `ApiFactory.CreateUserAsync` (يحفظ التطبيع/الهاش/الفرع/التعطيل).
   التفاصيل: `docs/audit/346-p1-03b-user-builder-20261128.md`.
-  **متبقٍ:** `PublicEntityBuilder` وترحيل بقية الأصناف، وقياس زمن `Application`.
+  **`P1-03c` (2026-11-29):** `PublicEntityBuilder` حتمي مع 3 اختبارات، ورُحّلت 4 بذور
+  `new PublicEntity` في `PublicEntityServiceTests`؛ `PublicEntityBuilderTests` +
+  `PublicEntityServiceTests` **231/231**. التفاصيل:
+  `docs/audit/349-p1-03c-public-entity-builder-20261129.md`.
+  **متبقٍ:** ترحيل 43 موضع `new PublicEntity` الأخرى، وقياس زمن `Application`.
 - **العمل:** `DocumentBuilder`، `UserBuilder`، `PublicEntityBuilder`؛ `IClassFixture`/`CollectionFixture`؛ إعادة استخدام قاعدة اختبار واحدة مع `Respawn` بدل `EnsureCreated` لكل اختبار.
 - **DoD:** زمن `Application` < 5 دقائق للوحدات، والاختبارات التكاملية منفصلة.
 
@@ -1526,8 +1530,13 @@
   - **ارتباط السجلات:** `TraceContextEnricher` يضيف `TraceId`/`SpanId` عند وجود نشاط
     فقط (بدل حقن `ILogger` في نحو 200 مُنشئ معالج) — بلا تغيير نص أي رسالة.
   - **اختبارات:** 17 حالة جديدة (6 `Application` + 11 `Api`)، ولا هجرة.
-- **المتبقي:** ربط `traceparent` من الواجهة، ودعم `OTLP/HTTP` وترويسات مصادقة الجامع،
-  والعينة المخصّصة/اللوحات والتنبيهات (`P5-02`)، واختبار تصدير فعلي إلى جامع.
+  - **`P5-01b` (2026-11-29):** دعم `OTLP/HTTP` (`http/protobuf`) وترويسات مصادقة الجامع
+    (`Observability:OtlpHeaders`/`OTEL_EXPORTER_OTLP_HEADERS`) بتحقق يفشل سريعًا ولا
+    يطبع القيم، وحقن `traceparent` W3C من الواجهة لكل طلب (Web Crypto)؛ 16 اختبار
+    خادم و57 اختبار واجهة. التفاصيل:
+    `docs/audit/353-p5-01b-otlp-traceparent-20261129.md`.
+- **المتبقي:** العينة المخصّصة/اللوحات والتنبيهات (`P5-02`)، واختبار تصدير فعلي إلى جامع،
+  وتفعيل نقطة النهاية/الترويسات في البيئة الفعلية.
 - **العمل:** `OpenTelemetry.Extensions.Hosting` + AspNetCore/EFCore/Http/Runtime؛ OTLP exporter (Grafana/Tempo)؛ `ActivitySource` للأوامر؛ correlation id؛ Serilog enricher.
 - **DoD:** trace واحد من الواجهة إلى SQL، وmetrics لكل نقطة — **متحقق جزئيًا:** سلسلة
   الخادم (طلب → معالج → SQL) مبنية ومختبرة بنيويًا، والمقاييس مسجّلة ومُصدَّرة عند التفعيل؛
@@ -1673,6 +1682,11 @@
     انتقلت إلى `useQuery` بمفتاح `('archived-documents', endpoint, q, page)` و`signal` و
     `keepPreviousData`، وإعادة الاستعادة/التجديد عبر `useMutation` + `invalidateQueries`.
     الاختبارات (54 في 5 ملفات) خضراء. التفاصيل: `docs/audit/345-p6-01e-archived-list-query-20261128.md`.
+  - **`P6-01f` (2026-11-29):** `ReviewsList` انتقلت إلى `useQuery` (`filter-options` +
+    قائمة بمفتاح `(page,q,branch)`، `enabled` قبل اختيار الفرع، `keepPreviousData`,
+    `signal`) و`invalidateQueries` بعد الإنشاء بدل `refreshKey`؛ 7 اختبارات، ومسار
+    الخطأ لا يدّعي «لا توجد كتب». التفاصيل:
+    `docs/audit/350-p6-01f-reviews-list-query-20261129.md`.
   - **متبقٍ:** ترحيل بقية `useEffect` اليدوي إلى `TanStack Query` (صفحة بشريحة كل
     تغيير)، وتوحيد حالات التحميل/الخطأ لكل صفحة، و`LCP/INP`.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
@@ -1758,6 +1772,10 @@
   **جزئي متحقق**: 14 شاشة محمية آليًا في `CI` (الدخول/المستندات/التنبيهات/البوابة/
   المنتدى/الإحصاءات/إدارة الفروع/التقويم/الاقتراحات/إحصاءات الدوائر/سجل التدقيق/طلبات
   الإنابة/الاستئنافات/التدوير)، والتباين والتوكنات وبقية الشاشات متبقية.
+  **`P6-03d` (2026-11-29):** حارس `a11y` وسّع بقاعدتي صور (`alt` إلزامي وأبعاد
+  `width`/`height` صريحة) وماسح `<img>` متعدد الأسطر يحترم تعبيرات `{a > b}`؛
+  **40 حالة ذاتية**، و309 ملفات نظيفة. التفاصيل:
+  `docs/audit/351-p6-03d-a11y-image-guard-20261129.md`.
   **`P6-03c` (2026-11-28):** أُضيفت الاستئنافات والتدوير إلى `axe` + 375px، مع إصلاح
   تباين `text-gray-400` في الشاشتين. التفاصيل: `docs/audit/344-p6-03c-axe-more-screens-20261128.md`.
 
@@ -1884,6 +1902,10 @@
     `tsc` من الجذر (تواريخ `formatDate`/`formatDateTime` تقبل `null`، `TextRow`،
     `version` في حمولة اختبار)؛ `vitest` 1808/1808. التفاصيل:
     `docs/audit/98-p6-06-generated-response-types-20261122.md`.
+  - **الجزء الحادي عشر (`P6-06d`، 2026-11-29):** إحالة `MonthlyStatDto` و
+    `BranchSummaryDto` و`CurrencyAmountDto` إلى الأنواع المولَّدة (تطابق حقلًا بحقل،
+    بلا `as`/`any`)؛ `tsc` و`generate:api` بلا انحراف، و`StatsPage`/`Dashboard` 30/30.
+    التفاصيل: `docs/audit/352-p6-06d-generated-stats-dtos-20261129.md`.
   - **متبقٍ:** `DocumentResponse` (**مخططه صار متاحًا**، والإحلال يحتاج قرار nullability)،
     وأنواع بلا مخططات (`DocumentFilterOptionsDto`, `RotationDocumentDto`,
     `BaseNumberHistoryDto`) تبقى يدوية موثّقة. ومراجعة أي نوع يستخدم `undefined`

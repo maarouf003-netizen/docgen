@@ -172,6 +172,72 @@ export function classLiterals(text) {
 }
 
 /**
+ * يستخرج وسوم `<img …>` الكاملة (متعددة الأسطر) باحترام الأقواس والنصوص،
+ * فلا يتوقف عند `>` داخل تعبير `{a > b ? …}`.
+ * قيد معروف: `<img` داخل نص/قالب يُعدّ وسمًا (إيجابية كاذبة ظاهرة، لا تعطيل صامت).
+ * @returns {string[]} نصوص الوسوم بلا الأقواس الزاوية.
+ */
+export function imgTagAttributes(text) {
+  const tags = [];
+  let index = 0;
+  while (index < text.length) {
+    const start = text.indexOf('<img', index);
+    if (start < 0) break;
+    const after = text[start + 4];
+    if (after !== undefined && after !== '>' && after !== '/' && !/\s/.test(after)) {
+      index = start + 4;
+      continue;
+    }
+    let i = start + 4;
+    let braces = 0;
+    let quote = null;
+    for (; i < text.length; i += 1) {
+      const ch = text[i];
+      if (quote) {
+        if (ch === '\\') {
+          i += 1;
+        } else if (ch === quote) {
+          quote = null;
+        }
+        continue;
+      }
+      if (ch === '"' || ch === "'" || ch === '`') {
+        quote = ch;
+      } else if (ch === '{') {
+        braces += 1;
+      } else if (ch === '}') {
+        braces = Math.max(0, braces - 1);
+      } else if (ch === '>' && braces === 0) {
+        tags.push(text.slice(start + 4, i));
+        i += 1;
+        break;
+      }
+    }
+    index = i > start ? i : start + 4;
+  }
+  return tags;
+}
+
+/** قواعد الصور على كود مُجرَّد من التعليقات سلفًا (بلا تجريد مزدوج). */
+export function imageViolationsFromCode(code) {
+  const violations = [];
+  for (const attributes of imgTagAttributes(code)) {
+    if (!/(?:^|\s)alt\s*=/.test(attributes)) {
+      violations.push('img بلا alt — أضف وصفًا أو alt="" للزخرفية');
+    }
+    if (!/(?:^|\s)width\s*=/.test(attributes) || !/(?:^|\s)height\s*=/.test(attributes)) {
+      violations.push('img بلا width/height صريحين — منع CLS');
+    }
+  }
+  return violations;
+}
+
+/** قواعد الصور: `alt` إلزامي (فارغ للزخرفية) وأبعاد صريحة لمنع CLS. */
+export function imageViolations(text) {
+  return imageViolationsFromCode(stripComments(text));
+}
+
+/**
  * انتهاكات ملف مصدر واحد — دالة نقية.
  * @returns {string[]} رسائل قصيرة (بلا مسارات) ليثبتها الاختبار الذاتي.
  */
@@ -218,6 +284,8 @@ export function sourceViolations(text) {
       violations.push(`حركة بلا motion-safe: (${motionClass})`);
     }
   }
+
+  violations.push(...imageViolationsFromCode(code));
 
   return [...new Set(violations)];
 }
@@ -389,6 +457,61 @@ function selfTest() {
       name: 'variant آمن داخل قالب مقتبس داخليًا مقبول',
       text: "const c = `${x ? 'motion-safe:animate-pulse' : ''}`",
       expected: [],
+    },
+    {
+      name: 'img بأبعاد وalt متعدد الأسطر و`>` داخل تعبير مقبول',
+      text: 'const x = <img\n  src={a > b ? "x" : "y"}\n  alt="وصف"\n  width={16}\n  height={16}\n/>;',
+      expected: [],
+    },
+    {
+      name: 'img زخرفي alt="" وأبعاد صريحة مقبول',
+      text: 'const x = <img src="x" alt="" aria-hidden="true" width={16} height={16} />;',
+      expected: [],
+    },
+    {
+      name: 'img بلا alt مرفوض',
+      text: 'const x = <img src="x" width={16} height={16} />;',
+      expected: ['img بلا alt — أضف وصفًا أو alt="" للزخرفية'],
+    },
+    {
+      name: 'img بلا أبعاد صريحة مرفوض',
+      text: 'const x = <img src="x" alt="وصف" />;',
+      expected: ['img بلا width/height صريحين — منع CLS'],
+    },
+    {
+      name: 'img بلا alt وبلا أبعاد يجمع الانتهاكين',
+      text: 'const x = <img src="x" />;',
+      expected: ['img بلا alt — أضف وصفًا أو alt="" للزخرفية', 'img بلا width/height صريحين — منع CLS'],
+    },
+    {
+      name: 'img بعرض بلا ارتفاع مرفوض',
+      text: 'const x = <img src="x" alt="وصف" width={16} />;',
+      expected: ['img بلا width/height صريحين — منع CLS'],
+    },
+    {
+      name: 'img بارتفاع بلا عرض مرفوض',
+      text: 'const x = <img src="x" alt="وصف" height={16} />;',
+      expected: ['img بلا width/height صريحين — منع CLS'],
+    },
+    {
+      name: '`<img` داخل تعليق سطري لا يُحتسب',
+      text: '// <img src="x" />\nconst ok = 1;',
+      expected: [],
+    },
+    {
+      name: '`<img` داخل تعليق JSX لا يُحتسب',
+      text: 'const x = <div>{/* <img src="x" /> */}</div>;',
+      expected: [],
+    },
+    {
+      name: 'data-alt لا يُمرِّر فحص alt',
+      text: 'const x = <img src="x" data-alt="وصف" width={16} height={16} />;',
+      expected: ['img بلا alt — أضف وصفًا أو alt="" للزخرفية'],
+    },
+    {
+      name: 'alt داخل قيمة سمة أخرى لا يُمرِّر الفحص',
+      text: 'const x = <img src="x" title="alt=ok" width={16} height={16} />;',
+      expected: ['img بلا alt — أضف وصفًا أو alt="" للزخرفية'],
     },
   ];
 
