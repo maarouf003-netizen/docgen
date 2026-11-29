@@ -25,3 +25,11 @@ export function renderWithQueryClient(ui: ReactElement, queryClient = createTest
     ...render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>),
   };
 }
+
+/**
+ * يلفّ عنصرًا لإعادة الرسم (`rerender`) على العميل نفسه — `rerender` لا يعيد
+ * تطبيق `wrapper` الممرَّر إلى `render`، فيلزم اللفّ الصريح وإلا فقد المزوّد.
+ */
+export function withQueryClient(queryClient: QueryClient, ui: ReactElement) {
+  return <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>;
+}

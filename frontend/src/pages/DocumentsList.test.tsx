@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, waitFor, fireEvent, act } from '@testing-library/react';
+import { screen, within, waitFor, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import DocumentsList from './DocumentsList';
+import { renderWithQueryClient, withQueryClient } from '../test/queryClient';
 import type { DocumentResponse, PagedResult } from '../types';
 import { makeDocument } from '../test/factories';
 import { saveLastViewedDocumentId } from '../utils/listSession';
@@ -114,7 +115,7 @@ function expectExportRequestedWithStatus() {
 }
 
 function renderList() {
-  return render(<DocumentsList />);
+  return renderWithQueryClient(<DocumentsList />);
 }
 
 function stubDesktop() {
@@ -1757,11 +1758,11 @@ describe('DocumentsList — فلتر الحالة من الـ URL (تعمّق ا
     searchQueryMock.value = `status=${encodeURIComponent('متداول')}`;
     mockPage([makeDocument({ id: 1 })]);
 
-    const { rerender } = renderList();
+    const { rerender, queryClient } = renderList();
     await waitFor(() => expect(lastListStatus()).toBe('متداول'));
 
     searchQueryMock.value = `status=${encodeURIComponent('تريث')}`;
-    rerender(<DocumentsList />);
+    rerender(withQueryClient(queryClient, <DocumentsList />));
     await waitFor(() => expect(lastListStatus()).toBe('تريث'));
   });
 

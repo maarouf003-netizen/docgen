@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { screen, waitFor, fireEvent } from '@testing-library/react';
+import { renderWithQueryClient } from '../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import BranchesManagement from './BranchesManagement';
 import type { BranchDto, SectionDto } from '../types';
@@ -77,7 +78,7 @@ beforeEach(() => {
 
 describe('BranchesManagement', () => {
   it('يعرض قائمة الفروع مع الكود والحالة', async () => {
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     const names = await screen.findAllByText('الفرع الرئيسي - دمشق');
     expect(names.length).toBeGreaterThanOrEqual(1);
@@ -87,7 +88,7 @@ describe('BranchesManagement', () => {
 
   it('ينشئ فرعاً جديداً مع الحقول', async () => {
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     await user.click(await screen.findByRole('button', { name: '+ إضافة فرع' }));
     await user.type(screen.getByLabelText('اسم الفرع'), 'فرع حمص');
@@ -110,7 +111,7 @@ describe('BranchesManagement', () => {
 
   it('يمنع إنشاء فرع دون اختيار المحافظة', async () => {
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     await user.click(await screen.findByRole('button', { name: '+ إضافة فرع' }));
     await user.type(screen.getByLabelText('اسم الفرع'), 'فرع بلا محافظة');
@@ -123,7 +124,7 @@ describe('BranchesManagement', () => {
 
   it('ينشئ فرعاً مع محافظة محددة لنطاق رئيس القسم', async () => {
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     await user.click(await screen.findByRole('button', { name: '+ إضافة فرع' }));
     await user.type(screen.getByLabelText('اسم الفرع'), 'فرع درعا');
@@ -141,7 +142,7 @@ describe('BranchesManagement', () => {
 
   it('يعرض رسالة خطأ عند إرسال فرع دون اسم', async () => {
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     await user.click(await screen.findByRole('button', { name: '+ إضافة فرع' }));
     await user.type(screen.getByLabelText('كود الفرع'), 'HMS');
@@ -153,7 +154,7 @@ describe('BranchesManagement', () => {
 
   it('يعدّل فرعاً عبر النافذة المنبثقة', async () => {
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     await user.click((await screen.findAllByRole('button', { name: 'تعديل' }))[0]);
     expect(screen.getByRole('dialog', { name: 'تعديل فرع' })).toBeInTheDocument();
@@ -181,7 +182,7 @@ describe('BranchesManagement', () => {
       data: [branchItem({ governorate: null })],
     });
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     await user.click(await screen.findByRole('button', { name: 'تعديل' }));
     await user.click(screen.getByRole('button', { name: 'حفظ التعديل' }));
@@ -192,7 +193,7 @@ describe('BranchesManagement', () => {
 
   it('يحذف فرعاً بعد التأكيد', async () => {
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     await user.click((await screen.findAllByRole('button', { name: 'تعديل' }))[0]);
     await user.click(screen.getByRole('button', { name: 'حذف الفرع' }));
@@ -211,7 +212,7 @@ describe('BranchesManagement', () => {
     });
 
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     await user.click((await screen.findAllByRole('button', { name: 'تعديل' }))[0]);
     await user.click(screen.getByRole('button', { name: 'حذف الفرع' }));
@@ -231,7 +232,7 @@ describe('BranchesManagement', () => {
       return Promise.resolve({ data: [branchItem(), branchItem({ id: 2, name: 'فرع حلب', code: 'ALP' })] });
     });
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     await user.selectOptions(await screen.findByLabelText('الفرع الأب'), '1');
     expect(await screen.findByText('مصياف')).toBeInTheDocument();
@@ -256,7 +257,7 @@ describe('BranchesManagement', () => {
       return Promise.resolve({ data: [branchItem()] });
     });
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     await user.selectOptions(await screen.findByLabelText('الفرع الأب'), '1');
     await user.click(await screen.findByRole('button', { name: 'إعادة تسمية مصياف' }));
@@ -285,7 +286,7 @@ describe('BranchesManagement', () => {
       return Promise.resolve({ data: [branchItem()] });
     });
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     await user.selectOptions(await screen.findByLabelText('الفرع الأب'), '1');
     await user.click(await screen.findByRole('tab', { name: 'نقل دائرة' }));
@@ -311,7 +312,7 @@ describe('BranchesManagement', () => {
       return Promise.resolve({ data: [branchItem()] });
     });
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     await user.selectOptions(await screen.findByLabelText('الفرع الأب'), '1');
     await user.click(await screen.findByRole('tab', { name: 'سجل التعاقب' }));
@@ -331,7 +332,7 @@ describe('BranchesManagement', () => {
       return Promise.resolve({ data: [branchItem()] });
     });
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     await user.selectOptions(await screen.findByLabelText('الفرع الأب'), '1');
     const sections = await screen.findByRole('tab', { name: 'الشعب' });
@@ -359,7 +360,7 @@ describe('BranchesManagement', () => {
 
   it('فشل جلب الفروع يعرض الخطأ دون «لا توجد فروع» كاذبة', async () => {
     (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValue({ isAxiosError: true });
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     expect(await screen.findByText(/تعذر الاتصال بالخادم/)).toBeInTheDocument();
     expect(screen.queryByText('لا توجد فروع')).not.toBeInTheDocument();
@@ -374,7 +375,7 @@ describe('BranchesManagement', () => {
       return Promise.resolve({ data: [branchItem()] });
     });
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     await user.selectOptions(await screen.findByLabelText('الفرع الأب'), '1');
     expect(await screen.findByText(/تعذر الاتصال بالخادم/)).toBeInTheDocument();
@@ -396,7 +397,7 @@ describe('BranchesManagement', () => {
       });
     });
     const user = userEvent.setup();
-    render(<BranchesManagement />);
+    renderWithQueryClient(<BranchesManagement />);
 
     const picker = await screen.findByLabelText('الفرع الأب');
     await user.selectOptions(picker, '1');

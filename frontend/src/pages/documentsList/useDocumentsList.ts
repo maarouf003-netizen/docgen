@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { api, getApiErrorMessage, getDownloadErrorMessage } from '../../api/client';
 import { readDocumentListPage } from '../../api/documents';
 import { useAuth } from '../../auth/useAuth';
 import { isHeadOrSubHeadRole } from '../../auth/roles';
 import { useIsMobile } from '../../hooks/useMediaQuery';
-import { useCancellableRequest } from '../../hooks/useCancellableRequest';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { downloadBlob } from '../../utils/download';
 import { isStatusOption } from '../../utils/documentStatus';
@@ -138,14 +138,43 @@ export function useDocumentsList() {
     return params;
   }, [debouncedQuery, status, applicant, court, lawyer, administrativeBranch, executedEntity, publicEntityBranch]);
 
-  const listQuery = useCancellableRequest<PagedResult<DocumentListItemDto>>(
-    (signal) => api.get(`/documents/list?${buildListParams().toString()}`, { signal }).then((r) => readDocumentListPage(r.data)),
-    [buildListParams],
-  );
-
   // مفتاح الفلتر الحالي: أي «تحميل المزيد» يبدأ بسباق فلتر آخر يُسقط استجابته
-  // بدل إلحاق صفوف فلتر قديم بقائمة جديد (فجوة/تلوّث نتائج).
+  // بدل إلحاق صفوف فلتر قديم بقائمة جديد (فجوة/تلوّث نتائج). وهو نفسه مفتاح
+  // الاستعلام: أي تغيير فلتر يفتح مخزَّنًا جديدًا، والعودة لفلتر سابق حديثًا بلا طلب.
   const listKey = buildListParams().toString();
+  const rawListQuery = useQuery({
+    queryKey: ['documents', 'list', listKey],
+    queryFn: async ({ signal }) => {
+      const response = await api.get(`/documents/list?${listKey}`, { signal });
+      return readDocumentListPage(response.data);
+    },
+    // الفلترة تحفظ الصفحة السابقة معروضة أثناء الجلب (سلوك الخطّاف السابق:
+    // لا وميض قائمة فارغة)، والخطأ لا يُسقط آخر بيانات ناجحة.
+    placeholderData: keepPreviousData,
+  });
+  const { refetch: refetchList } = rawListQuery;
+  // آخر صفحة أولى ناجحة تبقى معروضة عند فشل **مفتاح فلتر جديد**: `placeholderData`
+  // يُسقطها عند الخطأ (الدرس 3)، والسلوك المعتمد ألا تُفقد آخر نتائج ناجحة مع
+  // تنبيه غير حاجب. المرآة هنا صريحة ومقصورة على مسار الفشل.
+  const lastGoodRef = useRef<PagedResult<DocumentListItemDto> | null>(null);
+  useEffect(() => {
+    if (rawListQuery.data && !rawListQuery.isError) lastGoodRef.current = rawListQuery.data;
+  }, [rawListQuery.data, rawListQuery.isError]);
+  const displayedData =
+    rawListQuery.data ?? (rawListQuery.isError ? lastGoodRef.current : null);
+  const listQuery = useMemo(
+    () => ({
+      data: displayedData,
+      // `isFetching` لا `isLoading`: الخطّاف السابق كان يُعلن التحميل في كل جلب
+      // (ومنها إعادة الجلب مع بيانات معروضة)، والصفحة تعتمد ذلك لإظهار «جارِ البحث…».
+      isLoading: rawListQuery.isFetching,
+      error: rawListQuery.isError ? getApiErrorMessage(rawListQuery.error) : null,
+      refetch: () => {
+        void refetchList();
+      },
+    }),
+    [displayedData, rawListQuery.isFetching, rawListQuery.isError, rawListQuery.error, refetchList],
+  );
   const listKeyRef = useRef(listKey);
   listKeyRef.current = listKey;
 
