@@ -109,14 +109,22 @@ export default function UsersManagement() {
     enabled: editSectionsEnabled,
   });
 
+  // كتبة المستخدم/المحامي تغيّر `headName`/`circuitCount` في الشعب أيضًا، فلا يكفي
+  // إبطال المستخدمين: نُبطل مفاتيح الشعب كلها كي لا يبقى رأس الشعبة قديمًا 30 ثانية.
+  const invalidateUserWrites = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['users'] }),
+      queryClient.invalidateQueries({ queryKey: ['sections'] }),
+    ]);
+
   const createUser = useMutation({
     mutationFn: (payload: CreateUserPayload) => api.post('/users', payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+    onSuccess: invalidateUserWrites,
   });
   const updateUser = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: UpdateUserPayload }) =>
       api.put(`/users/${id}`, payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+    onSuccess: invalidateUserWrites,
   });
 
   const users = usersQuery.data ?? [];

@@ -81,15 +81,10 @@ export type StatsPeriod = 'yearly' | 'quarterly' | 'monthly';
 export type CurrencyAmountDto = components['schemas']['CurrencyAmountDto'];
 
 /**
- * توزيع حالة على نوعَي العقد (مصرفي/عادي) مع مبالغ كل نوع مجمّعة حسب العملة الفعلية،
- * بالترتيب الثابت: ليرة سورية، دولار أمريكي، يورو.
+ * توزيع حالة على نوعَي العقد (مصرفي/عادي) مع مبالغ كل نوع مجمّعة حسب العملة الفعلية.
+ * `P6-06e` — عقد مولَّد بدل تعريف يدوي متوازٍ (كان متطابقًا حقلًا بحقل).
  */
-export interface ManagerContractSplitDto {
-  bankingCount: number;
-  ordinaryCount: number;
-  bankingAmounts: CurrencyAmountDto[];
-  ordinaryAmounts: CurrencyAmountDto[];
-}
+export type ManagerContractSplitDto = components['schemas']['ManagerContractSplitDto'];
 
 /**
  * `P6-06e` — عقد إحصاءات المدير من `OpenAPI` المولَّد (مصدر واحد مع الخلفية).

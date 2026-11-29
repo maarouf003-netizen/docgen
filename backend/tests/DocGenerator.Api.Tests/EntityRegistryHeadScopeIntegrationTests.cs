@@ -46,7 +46,7 @@ public class EntityRegistryHeadScopeIntegrationTests : IAsyncLifetime
             .ForGroup(group)
             .WithGovernorate("دمشق")
             .WithBranchName("فرع العدّ")
-            .CreatedBy(creator)
+            .WithCreatedBy(creator)
             .NeedsReview()
             .Build();
         group.Entries.Add(entry);
@@ -95,19 +95,19 @@ public class EntityRegistryHeadScopeIntegrationTests : IAsyncLifetime
             .WithGovernorate("دمشق")
             .WithBranchName("الجهة الأم")
             .Parent()
-            .CreatedBy(user)
+            .WithCreatedBy(user)
             .Build();
         var damChild = PublicEntityBuilder.Create()
             .ForGroup(group)
             .WithGovernorate("دمشق")
             .WithBranchName("فرع دمشق")
-            .CreatedBy(user)
+            .WithCreatedBy(user)
             .Build();
         var aleppoChild = PublicEntityBuilder.Create()
             .ForGroup(group)
             .WithGovernorate("حلب")
             .WithBranchName("فرع حلب")
-            .CreatedBy(user)
+            .WithCreatedBy(user)
             .Build();
         group.Entries.Add(parent);
         group.Entries.Add(damChild);

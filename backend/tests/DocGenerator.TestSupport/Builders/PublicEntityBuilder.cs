@@ -53,7 +53,7 @@ public sealed class PublicEntityBuilder
     }
 
     /// <summary>يربط منشئ القيد (navigation + المفتاح) — يحفظ سلوك البذور التي تعتمد العلاقة.</summary>
-    public PublicEntityBuilder CreatedBy(User user)
+    public PublicEntityBuilder WithCreatedBy(User user)
     {
         ArgumentNullException.ThrowIfNull(user);
         _entity.CreatedBy = user;
@@ -62,7 +62,7 @@ public sealed class PublicEntityBuilder
     }
 
     /// <summary>يربط مراجع القيد (navigation + المفتاح) — للبذور التي تختبر علاقة المراجعة.</summary>
-    public PublicEntityBuilder ReviewedBy(User reviewer)
+    public PublicEntityBuilder WithReviewedBy(User reviewer)
     {
         ArgumentNullException.ThrowIfNull(reviewer);
         _entity.ReviewedBy = reviewer;

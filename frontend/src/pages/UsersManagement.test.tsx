@@ -306,6 +306,32 @@ describe('UsersManagement', () => {
     });
   });
 
+  it('إنشاء رئيس شعبة يبطل شعب الفرع أيضًا (headName لا يبقى قديمًا)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('محامي دمشق');
+
+    await user.click(screen.getByRole('button', { name: '+ إضافة مستخدم' }));
+    await user.type(screen.getByPlaceholderText('مثال: محمد أحمد علي'), 'رئيس شعبة جديد');
+    await user.selectOptions(screen.getByLabelText('الدور'), 'subhead');
+    await user.selectOptions(screen.getByLabelText('الفرع'), '1');
+    await screen.findByRole('option', { name: /مصياف/ });
+
+    const sectionCallsBefore = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls
+      .filter(([url]) => String(url).startsWith('/sections')).length;
+
+    await user.selectOptions(screen.getByLabelText(/الشعبة/), '3');
+    await user.type(screen.getByLabelText(/كلمة المرور/), 'TestPass1234');
+    await user.click(screen.getByRole('button', { name: 'إنشاء المستخدم' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    await waitFor(() => {
+      const sectionCallsAfter = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls
+        .filter(([url]) => String(url).startsWith('/sections')).length;
+      expect(sectionCallsAfter).toBe(sectionCallsBefore + 1);
+    });
+  });
+
   it('لا يطلب الشعب قبل اختيار الفرع', async () => {
     const user = userEvent.setup();
     renderPage();

@@ -5,11 +5,12 @@
 -- لا تُشغَّل على قاعدة إنتاج/مشتركة — حارس `frontend/scripts/e2e-safety-guard.mjs`
 -- يمنع حتى بدء التشغيل في هذه الحالة.
 --
--- الحسابات الأربعة وكلمة المرور الثابتة (اختبارية معلنة، غير سرّية):
---   e2e.manager  — Manager       (بلا فرع)
---   e2e.head     — Head          (فرع E2E-DAM)
---   e2e.lawyer   — Lawyer        (فرع E2E-DAM)
---   e2e.portal   — EntityManager (بلا ربط بوابة: صفحات القراءة تُرجع نطاقًا فارغًا)
+-- الحسابات الخمسة وكلمة المرور الثابتة (اختبارية معلنة، غير سرّية):
+--   e2e.manager       — Manager       (بلا فرع)
+--   e2e.head          — Head          (فرع E2E-DAM)
+--   e2e.lawyer        — Lawyer        (فرع E2E-DAM)
+--   e2e.portal        — EntityManager (بلا ربط بوابة: صفحات القراءة تُرجع نطاقًا فارغًا)
+--   e2e.portal.scope  — EntityManager (مربوط بجهة E2E: لتدقيق تفاصيل البوابة فقط)
 --   كلمة المرور للجميع: E2eTest!Pass2026
 --
 -- الهاش أدناه بصيغة التطبيق `PasswordHasher`: `$docgen$v1$<iterations>$<saltB64>$<hashB64>`
@@ -81,7 +82,7 @@ FROM "Branches" b
 WHERE b."Code" = 'E2E-DAM'
   AND NOT EXISTS (SELECT 1 FROM "Users" WHERE "Username" = 'e2e.lawyer');
 
--- مندوب جهة عامة — يُربط أدناه بهوية E2E بعد إنشائها (P6-03e).
+-- مندوب جهة عامة بلا ربط بوابة (يبقى فارغ النطاق لاختبارات «لا توجد ملفات»).
 INSERT INTO "Users"
     ("Username", "Email", "PasswordHash", "FullName", "Role", "BranchId", "SectionId", "CreatedById",
      "IsActive", "TokenVersion", "FailedLoginCount", "LockoutEndUtc", "CreatedAt", "UpdatedAt",
@@ -93,6 +94,20 @@ SELECT
     TRUE, 0, 0, NULL,
     TIMESTAMPTZ '2026-01-01T00:00:00Z', TIMESTAMPTZ '2026-01-01T00:00:00Z', NULL, NULL, NULL, 0
 WHERE NOT EXISTS (SELECT 1 FROM "Users" WHERE "Username" = 'e2e.portal');
+
+-- مندوب جهة عامة ثانٍ، معزول لتدقيق تفاصيل البوابة (P6-03e) — لا يغيّر نطاق
+-- `e2e.portal` الفارغ الذي تعتمد عليه اختبارات القوائم الفارغة.
+INSERT INTO "Users"
+    ("Username", "Email", "PasswordHash", "FullName", "Role", "BranchId", "SectionId", "CreatedById",
+     "IsActive", "TokenVersion", "FailedLoginCount", "LockoutEndUtc", "CreatedAt", "UpdatedAt",
+     "LastLogin", "PortalGroupId", "PortalEntryId", "Version")
+SELECT
+    'e2e.portal.scope', NULL,
+    '$docgen$v1$600000$ZG9jZ2VuLWUyZS1zYWx0MQ==$gpoMk5ywB6hcs+48hiJThGO+GoZGcErP1NrpZcfCqtA=',
+    'مندوب جهة نطاق اختبار E2E', 'EntityManager', NULL, NULL, NULL,
+    TRUE, 0, 0, NULL,
+    TIMESTAMPTZ '2026-01-01T00:00:00Z', TIMESTAMPTZ '2026-01-01T00:00:00Z', NULL, NULL, NULL, 0
+WHERE NOT EXISTS (SELECT 1 FROM "Users" WHERE "Username" = 'e2e.portal.scope');
 
 -- -----------------------------------------------------------------------------
 -- P6-03e: جهة بوابة E2E (هوية أم + قيد نهائي) وربط مندوبها.
@@ -117,16 +132,16 @@ WHERE g."CanonicalName" = 'جهة بوابة اختبار E2E'
 
 UPDATE "Users"
 SET "PortalGroupId" = (SELECT g."Id" FROM "PublicEntityGroups" g WHERE g."CanonicalName" = 'جهة بوابة اختبار E2E')
-WHERE "Username" = 'e2e.portal'
+WHERE "Username" = 'e2e.portal.scope'
   AND "PortalGroupId" IS NULL;
 
--- تحقق ختامي: يفشل البذر إن لم تكتمل الحسابات الأربعة (fail-closed بدل اختبارات غامضة).
+-- تحقق ختامي: يفشل البذر إن لم تكتمل الحسابات الخمسة (fail-closed بدل اختبارات غامضة).
 DO $$
 DECLARE
     missing integer;
 BEGIN
     SELECT count(*) INTO missing
-    FROM (VALUES ('e2e.manager'), ('e2e.head'), ('e2e.lawyer'), ('e2e.portal')) AS expected(username)
+    FROM (VALUES ('e2e.manager'), ('e2e.head'), ('e2e.lawyer'), ('e2e.portal'), ('e2e.portal.scope')) AS expected(username)
     WHERE NOT EXISTS (SELECT 1 FROM "Users" u WHERE u."Username" = expected.username);
 
     IF missing > 0 THEN

@@ -137,7 +137,9 @@ test.describe('accessibility (axe)', () => {
 
     try {
       await page.goto(`/documents/${id}`);
-      await expect(page.getByText('المعلومات', { exact: true })).toBeVisible();
+      // سطح المكتب يعرض أعمدة بلا تبويبات (التبويبات للجوال فقط)؛ عنوان الرأس h2
+      // هو عنصر الجاهزية الموحّد في `DocumentViewHeader`.
+      await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
       await analyzeBlocking(page, `/documents/${id}`);
     } finally {
       await deleteDocument(page, id, csrf);
@@ -145,7 +147,7 @@ test.describe('accessibility (axe)', () => {
   });
 
   test('portal file detail has no critical/serious violations', async ({ page }) => {
-    await apiLogin(page, E2E_USERS.portal);
+    await apiLogin(page, E2E_USERS.portalScope);
     const scopeResponse = await page.request.get('/api/portal/my-scope');
     expect(scopeResponse.status(), await scopeResponse.text()).toBe(200);
     const scope = (await scopeResponse.json()) as { entries?: Array<{ id: number }> };
@@ -166,7 +168,7 @@ test.describe('accessibility (axe)', () => {
     });
 
     try {
-      await apiLogin(page, E2E_USERS.portal);
+      await apiLogin(page, E2E_USERS.portalScope);
       await page.goto(`/portal/files/${id}`);
       await expect(page.getByRole('link', { name: /رجوع إلى الملفات التنفيذية/ })).toBeVisible();
       await analyzeBlocking(page, `/portal/files/${id}`);

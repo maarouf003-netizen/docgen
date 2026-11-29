@@ -38,7 +38,7 @@ test.describe('accessibility (mobile detail)', () => {
 
   test('portal file detail at 375px has no critical/serious violations', async ({ page }) => {
     // 1) المندوب يقرأ نطاقه (قيد جهة E2E المبذور) — لا يُخمَّن المعرّف.
-    await apiLogin(page, E2E_USERS.portal);
+    await apiLogin(page, E2E_USERS.portalScope);
     const scopeResponse = await page.request.get('/api/portal/my-scope');
     expect(scopeResponse.status(), await scopeResponse.text()).toBe(200);
     const scope = (await scopeResponse.json()) as { entries?: Array<{ id: number }> };
@@ -61,7 +61,7 @@ test.describe('accessibility (mobile detail)', () => {
 
     try {
       // 3) المندوب يرى الملف داخل نطاقه.
-      await apiLogin(page, E2E_USERS.portal);
+      await apiLogin(page, E2E_USERS.portalScope);
       await page.goto(`/portal/files/${id}`);
       await expect(page.getByRole('link', { name: /رجوع إلى الملفات التنفيذية/ })).toBeVisible();
 

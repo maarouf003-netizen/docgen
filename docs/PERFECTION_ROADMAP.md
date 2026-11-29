@@ -320,7 +320,7 @@
   `PublicEntityServiceTests` **231/231**. التفاصيل:
   `docs/audit/349-p1-03c-public-entity-builder-20261129.md`.
   **`P1-03d` (2026-11-29):** رُحّلت **43/43** موضع `new PublicEntity` متبقٍ إلى
-  `PublicEntityBuilder` في 18 ملف اختبار (Application + Api)، مع توسيع الباني
+  `PublicEntityBuilder` في **22** ملف اختبار (29 `Application` في 14 + 14 `Api` في 8)، مع توسيع الباني
   بـ`WithId`/`ForGroup`/`CreatedBy`/`ReviewedBy` و3 اختبارات جديدة (**8/8**).
   القياس: حزمة الوحدات **713** `Application` في **4s** (10.6s جدارية) و**890** `Api`
   في **8s** (13.6s جدارية) — أي **<5 دقائق** للوحدات (DoD متحقق)؛ الحزمة الكاملة
@@ -1699,7 +1699,7 @@
   - **`P6-01g/1` (2026-11-29):** شريحة `UsersManagement` الأولى: قائمة المستخدمين
     والفروع والشعب عبر `useQuery` بمفاتيح `['users']`/`['branches']`/`['sections', branchId]`
     (الشعب `enabled` بعد اختيار الفرع فقط)، والإنشاء/التعديل عبر `useMutation` +
-    `invalidateQueries(['users'])` بدل `load()`؛ آخر صفوف ناجحة تبقى عند فشل إعادة
+    `invalidateQueries(['users','sections'])` بدل `load()`؛ آخر صفوف ناجحة تبقى عند فشل إعادة
     الجلب، ولا تُعرض «لا يوجد مستخدمون» عند خطأ الجلب الأول. 14 اختبارًا
     (منها 4 جديدة) + حارس عقد النوع. التفاصيل:
     `docs/audit/357-p6-01g-users-management-query-20261129.md`.
@@ -1796,7 +1796,8 @@
   تباين `text-gray-400` في الشاشتين. التفاصيل: `docs/audit/344-p6-03c-axe-more-screens-20261128.md`.
   **`P6-03e` (2026-11-29):** أُضيف نموذج الإدخال (`/documents/new`)، وتفاصيل الملف
   (سطح المكتب + الجوال)، وتفاصيل ملف البوابة (`/portal/files/{id}`) إلى `axe` و375px،
-  مع مساعد `e2e/support/documents.ts` مشترك وبذر جهة بوابة E2E في `scripts/e2e/seed.sql`;
+  مع مساعد `e2e/support/documents.ts` مشترك وبذر جهة بوابة E2E في `scripts/e2e/seed.sql`
+  (حساب `e2e.portal.scope` معزول، وبقي `e2e.portal` فارغ النطاق لاختبارات القوائم الفارغة)؛
   مسار البوابة يقرأ نطاقه من `/api/portal/my-scope` ولا يخمّن المعرّف. التفاصيل:
   `docs/audit/358-p6-03e-a11y-forms-portal-20261129.md`.
 

@@ -133,8 +133,8 @@ public class PublicEntityBuilderTests
         var reviewer = new User { Id = 5, Username = "reviewer", FullName = "مراجع", PasswordHash = "x" };
 
         var entity = PublicEntityBuilder.Create()
-            .CreatedBy(creator)
-            .ReviewedBy(reviewer)
+            .WithCreatedBy(creator)
+            .WithReviewedBy(reviewer)
             .WithId(77)
             .Build();
 
@@ -149,7 +149,7 @@ public class PublicEntityBuilderTests
     public void ForGroup_RejectsNull()
     {
         Assert.Throws<ArgumentNullException>(() => PublicEntityBuilder.Create().ForGroup(null!));
-        Assert.Throws<ArgumentNullException>(() => PublicEntityBuilder.Create().CreatedBy(null!));
-        Assert.Throws<ArgumentNullException>(() => PublicEntityBuilder.Create().ReviewedBy(null!));
+        Assert.Throws<ArgumentNullException>(() => PublicEntityBuilder.Create().WithCreatedBy((User)null!));
+        Assert.Throws<ArgumentNullException>(() => PublicEntityBuilder.Create().WithReviewedBy(null!));
     }
 }

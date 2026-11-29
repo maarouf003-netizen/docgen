@@ -135,16 +135,16 @@ public class SchemaIntegrityTests : IAsyncLifetime
             .WithGovernorate("دمشق")
             .WithBranchName("الفرع أ")
             .WithStatus(EntityStatusCatalog.Final)
-            .CreatedBy(reviewer)
-            .ReviewedBy(reviewer)
+            .WithCreatedBy(reviewer)
+            .WithReviewedBy(reviewer)
             .Build());
         group.Entries.Add(PublicEntityBuilder.Create()
             .ForGroup(group)
             .WithGovernorate("دمشق")
             .WithBranchName("الفرع ب")
             .WithStatus(EntityStatusCatalog.Final)
-            .CreatedBy(reviewer)
-            .ReviewedBy(reviewer)
+            .WithCreatedBy(reviewer)
+            .WithReviewedBy(reviewer)
             .Build());
         db.PublicEntityGroups.Add(group);
 
