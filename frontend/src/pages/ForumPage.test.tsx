@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import ForumPage from './ForumPage';
-import { createTestQueryClient } from '../test/queryClient';
+import { createTestQueryClient, renderWithQueryClient } from '../test/queryClient';
 import type { ForumMessageDto } from '../types';
 
 const useAuthMock = vi.hoisted(() => vi.fn());
@@ -366,7 +366,14 @@ describe('ForumPage', () => {
       return Promise.reject(new Error(`unexpected GET ${url}`));
     });
     apiPost.mockResolvedValue({ data: { maxReadMessageId: 2 } });
-    renderPage();
+    // بعيدًا عن الأسفل: الاستطلاع يزيد شارة «الجديد» ولا يمرّر.
+    Object.defineProperty(document.documentElement, 'scrollHeight', { value: 5000, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 100, configurable: true });
+    const { queryClient } = renderWithQueryClient(
+      <MemoryRouter>
+        <ForumPage />
+      </MemoryRouter>,
+    );
 
     expect(await screen.findByText('مرحبا بالمنتدى')).toBeInTheDocument();
     act(() => {
@@ -376,5 +383,62 @@ describe('ForumPage', () => {
     expect(await screen.findByText('رسالة جديدة')).toBeInTheDocument();
     expect(screen.getByText('مرحبا بالمنتدى')).toBeInTheDocument();
     expect(afterCalled).toBe(true);
+    expect(screen.getByRole('button', { name: /1 رسائل جديدة/ })).toBeInTheDocument();
+
+    // حارس «مرة واحدة»: إعادة جلب الذيل لا تصفّر شارة الجديد.
+    await queryClient.refetchQueries({ queryKey: ['forum', 'messages'] });
+    expect(await screen.findByRole('button', { name: /1 رسائل جديدة/ })).toBeInTheDocument();
+  });
+
+  it('تثبيت رسالة يُظهر الشريط وإلغاء التثبيت يُخفيه', async () => {
+    const user = userEvent.setup();
+    useAuthMock.mockReturnValue({ user: { id: 9, role: 'admin', fullName: 'مشرف' } });
+    mockStream();
+    let pinned = false;
+    apiPost.mockImplementation((url: string) => {
+      if (url === '/forum/read') return Promise.resolve({ data: { maxReadMessageId: 1 } });
+      if (url.endsWith('/pin')) {
+        pinned = !pinned;
+        return Promise.resolve({ data: message({ isPinned: pinned }) });
+      }
+      return Promise.reject(new Error(`unexpected POST ${url}`));
+    });
+    renderPage();
+    await screen.findByText('مرحبا بالمنتدى');
+
+    await user.click(screen.getByRole('button', { name: /إجراءات الرسالة/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'تثبيت' }));
+    expect(await screen.findByRole('button', { name: /مثبتة/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /إجراءات الرسالة/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'إسقاط التثبيت' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /مثبتة/ })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('إعادة جلب الذيل لا تعيد توثيق القراءة أو التمرير (حارس مرة واحدة)', async () => {
+    mockStream();
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    const { queryClient } = renderWithQueryClient(
+      <MemoryRouter>
+        <ForumPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText('مرحبا بالمنتدى');
+    await waitFor(() =>
+      expect(
+        apiPost.mock.calls.some(([url]) => url === '/forum/read'),
+      ).toBe(true),
+    );
+    const readCallsBefore = apiPost.mock.calls.filter(([url]) => url === '/forum/read').length;
+    const scrollCallsBefore = scrollTo.mock.calls.length;
+
+    await queryClient.refetchQueries({ queryKey: ['forum', 'messages'] });
+    await screen.findByText('مرحبا بالمنتدى');
+
+    expect(apiPost.mock.calls.filter(([url]) => url === '/forum/read')).toHaveLength(readCallsBefore);
+    expect(scrollTo.mock.calls).toHaveLength(scrollCallsBefore);
   });
 });

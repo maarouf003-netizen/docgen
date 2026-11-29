@@ -7,11 +7,11 @@
 
 | البند | اللقطة | الحكم |
 |---|---|---|
-| `P6-01g/3` — `ForumPage` إلى `TanStack Query` + فصل `ForumStream` | `372` | `APPROVE` (17/17، طفرتان قاتلتان) |
+| `P6-01g/3` — `ForumPage` إلى `TanStack Query` + فصل `ForumStream` | `372` + `374` | `APPROVE` (19/19، خمس طفرات قاتلة بعد المراجعة) |
 
 ## 2. البوابات (محليًا)
 
-`oxlint` ✅ · `tsc` ✅ · `vitest` **2022/2022** (192 ملفًا) ✅ · `build` ✅ ·
+`oxlint` ✅ · `tsc` ✅ · `vitest` **2024/2024** (192 ملفًا) ✅ · `build` ✅ ·
 `guard`/`budget`/`a11y`/`module-size` ✅ (لا ملف >600). لا تغيير خلفي ⇒
 `backend-postgres`/`e2e` تعيدان التحقق العام في `CI`.
 
