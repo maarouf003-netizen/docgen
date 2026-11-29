@@ -132,28 +132,28 @@ export function ApplicantGuarantorsSection({
             {gIsLegal ? (
               <div className="grid md:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-gray-600 mb-1">الشخص الاعتباري</label>
-                  <input value={g.name ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'name', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed" />
+                  <label htmlFor={`guarantor-${i}-legalName`} className="block text-xs font-bold text-gray-600 mb-1">الشخص الاعتباري</label>
+                  <input id={`guarantor-${i}-legalName`} value={g.name ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'name', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-600 mb-1">رقم تسجيله</label>
-                  <input value={g.registrationNumber ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'registrationNumber', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <label htmlFor={`guarantor-${i}-registrationNumber`} className="block text-xs font-bold text-gray-600 mb-1">رقم تسجيله</label>
+                  <input id={`guarantor-${i}-registrationNumber`} value={g.registrationNumber ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'registrationNumber', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-600 mb-1">يمثلها</label>
-                  <input value={g.representedBy ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'representedBy', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <label htmlFor={`guarantor-${i}-representedBy`} className="block text-xs font-bold text-gray-600 mb-1">يمثلها</label>
+                  <input id={`guarantor-${i}-representedBy`} value={g.representedBy ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'representedBy', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-600 mb-1">نوع العنوان</label>
-                  <select value={g.addressType ?? 'موطن مختار'} onChange={(e) => onGuarantorSet(i, 'addressType', e.target.value)} disabled={lock} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
+                  <label htmlFor={`guarantor-${i}-addressType-legal`} className="block text-xs font-bold text-gray-600 mb-1">نوع العنوان</label>
+                  <select id={`guarantor-${i}-addressType-legal`} value={g.addressType ?? 'موطن مختار'} onChange={(e) => onGuarantorSet(i, 'addressType', e.target.value)} disabled={lock} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
                     {ADDRESS_TYPE_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
                   </select>
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-bold text-gray-600 mb-1">{addressLabelOf(g.addressType)}</label>
-                  <input value={g.address ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'address', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <label htmlFor={`guarantor-${i}-address-legal`} className="block text-xs font-bold text-gray-600 mb-1">{addressLabelOf(g.addressType)}</label>
+                  <input id={`guarantor-${i}-address-legal`} value={g.address ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'address', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                 </div>
               </div>
             ) : (
@@ -169,23 +169,23 @@ export function ApplicantGuarantorsSection({
                     ['nationalId', 'الرقم الوطني'],
                   ] as const).map(([k, label]) => (
                     <div key={k}>
-                      <label className="block text-xs font-bold text-gray-600 mb-1">{label}</label>
-                      <input value={g[k] ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                      <label htmlFor={`guarantor-${i}-${k}`} className="block text-xs font-bold text-gray-600 mb-1">{label}</label>
+                      <input id={`guarantor-${i}-${k}`} value={g[k] ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                     </div>
                   ))}
                   {!gHasHeirs && !gRepStored && (
                     <>
                       <div>
-                        <label className="block text-xs font-bold text-gray-600 mb-1">نوع العنوان</label>
-                        <select value={g.addressType ?? 'موطن مختار'} onChange={(e) => onGuarantorSet(i, 'addressType', e.target.value)} disabled={lock} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
+                        <label htmlFor={`guarantor-${i}-addressType`} className="block text-xs font-bold text-gray-600 mb-1">نوع العنوان</label>
+                        <select id={`guarantor-${i}-addressType`} value={g.addressType ?? 'موطن مختار'} onChange={(e) => onGuarantorSet(i, 'addressType', e.target.value)} disabled={lock} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
                           {ADDRESS_TYPE_OPTIONS.map((o) => (
                             <option key={o.value} value={o.value}>{o.label}</option>
                           ))}
                         </select>
                       </div>
                       <div className="md:col-span-2">
-                        <label className="block text-xs font-bold text-gray-600 mb-1">{addressLabelOf(g.addressType)}</label>
-                        <input value={g.address ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'address', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                        <label htmlFor={`guarantor-${i}-address`} className="block text-xs font-bold text-gray-600 mb-1">{addressLabelOf(g.addressType)}</label>
+                        <input id={`guarantor-${i}-address`} value={g.address ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'address', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                       </div>
                     </>
                   )}

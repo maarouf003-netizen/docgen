@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -170,13 +171,13 @@ public class PortalScopeMatrixTests : IAsyncLifetime
             CanonicalName = canonicalName,
             EntityType = PublicEntityTypeCatalog.Ministry,
         };
-        group.Entries.Add(new PublicEntity
-        {
-            Governorate = governorate,
-            BranchName = branchName,
-            Status = EntityStatusCatalog.Final,
-            CreatedById = createdById,
-        });
+        group.Entries.Add(PublicEntityBuilder.Create()
+            .ForGroup(group)
+            .WithGovernorate(governorate)
+            .WithBranchName(branchName)
+            .WithStatus(EntityStatusCatalog.Final)
+            .WithCreatedBy(createdById)
+            .Build());
         return group;
     }
 

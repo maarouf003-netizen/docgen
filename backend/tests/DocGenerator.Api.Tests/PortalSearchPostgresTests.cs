@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using DocGenerator.Api.Tests.TestHelpers;
 using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
@@ -75,16 +76,15 @@ public sealed class PortalSearchPostgresTests
             EntityType = PublicEntityTypeCatalog.Ministry,
             CreatedAt = DateTime.UtcNow,
         };
-        var entry = new PublicEntity
-        {
-            Group = group,
-            Governorate = "دمشق",
-            BranchName = "الفرع الرئيسي",
-            Status = EntityStatusCatalog.Final,
-            IsActive = true,
-            CreatedById = user.Id,
-            CreatedAt = DateTime.UtcNow,
-        };
+        var entry = PublicEntityBuilder.Create()
+            .ForGroup(group)
+            .WithGovernorate("دمشق")
+            .WithBranchName("الفرع الرئيسي")
+            .WithStatus(EntityStatusCatalog.Final)
+            .Active()
+            .WithCreatedBy(user.Id)
+            .CreatedAt(DateTime.UtcNow)
+            .Build();
         db.PublicEntityGroups.Add(group);
         db.PublicEntities.Add(entry);
         await db.SaveChangesAsync();

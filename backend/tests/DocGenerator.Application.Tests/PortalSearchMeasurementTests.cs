@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using System.Data.Common;
 using System.Diagnostics;
 using DocGenerator.Application.Tests.TestHelpers;
@@ -61,16 +62,16 @@ public sealed class PortalSearchMeasurementTests : IAsyncLifetime
             CanonicalName = "جهة قياس بحث البوابة",
             EntityType = PublicEntityTypeCatalog.Ministry,
         };
-        group.Entries.Add(new PublicEntity
-        {
-            Governorate = "دمشق",
-            BranchName = "الفرع الرئيسي",
-            Status = EntityStatusCatalog.Final,
-            IsActive = true,
-            NeedsReview = false,
-            CreatedById = creator.Id,
-            CreatedAt = DateTime.UtcNow,
-        });
+        group.Entries.Add(PublicEntityBuilder.Create()
+            .ForGroup(group)
+            .WithGovernorate("دمشق")
+            .WithBranchName("الفرع الرئيسي")
+            .WithStatus(EntityStatusCatalog.Final)
+            .Active()
+            .NeedsReview(false)
+            .WithCreatedBy(creator.Id)
+            .CreatedAt(DateTime.UtcNow)
+            .Build());
         db.PublicEntityGroups.Add(group);
         await db.SaveChangesAsync();
         _entryId = group.Entries.Single().Id;

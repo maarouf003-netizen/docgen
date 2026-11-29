@@ -47,7 +47,7 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    await user.type(screen.getByLabelText('الاسم'), 'أحمد');
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
     await user.click(screen.getAllByRole('button', { name: '＋ إضافة وريث' })[0]);
 
     const heirName = screen.getByLabelText('اسم الوريث');
@@ -87,7 +87,7 @@ render(<DocumentForm />);
 
     await user.click(within(card).getByRole('button', { name: '＋ إضافة وريث' }));
     await user.type(within(card).getByLabelText('اسم الوريث'), 'فارس');
-    await user.type(within(card).getByLabelText('النسبة'), 'الخالد');
+    await user.type(within(card).getByLabelText('النسبة', { selector: '#guarantor-0-heir-family-0' }), 'الخالد');
 
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
 
@@ -104,7 +104,7 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    await user.type(screen.getByLabelText('الاسم'), 'أحمد');
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
     await user.click(screen.getAllByRole('button', { name: '＋ إضافة وريث' })[0]);
 
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
@@ -164,8 +164,8 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    await user.type(screen.getByLabelText('الاسم'), 'أحمد');
-    await user.type(screen.getByLabelText('النسبة'), 'الخطيب');
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
+    await user.type(screen.getByLabelText('النسبة', { selector: '#borrowerFamily' }), 'الخطيب');
     await user.click(screen.getAllByRole('button', { name: '＋ إضافة وريث' })[0]);
     const heirName = screen.getByLabelText('اسم الوريث');
     await user.type(heirName, 'محمود');
@@ -221,8 +221,8 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    await user.type(screen.getByLabelText('الاسم'), 'أحمد');
-    await user.type(screen.getByLabelText('النسبة'), 'الخطيب');
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
+    await user.type(screen.getByLabelText('النسبة', { selector: '#borrowerFamily' }), 'الخطيب');
 
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     const gName = Array.from(card.querySelectorAll('input')).find(
@@ -265,8 +265,8 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    await user.type(screen.getByLabelText('الاسم'), 'أحمد');
-    await user.type(screen.getByLabelText('النسبة'), 'الخطيب');
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
+    await user.type(screen.getByLabelText('النسبة', { selector: '#borrowerFamily' }), 'الخطيب');
 
     await user.click(screen.getByRole('button', { name: /🏪 إضافة متجر/ }));
     const shopCard = screen.getByText('متجر 1').closest('.rounded-xl') as HTMLElement;
@@ -346,7 +346,7 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    await user.type(screen.getByLabelText('الاسم'), 'أحمد');
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
 
     await user.click(screen.getByRole('button', { name: /🏡 إضافة عقار/ }));
     const estateCard = screen.getByText('عقار 1').closest('.rounded-xl') as HTMLElement;
@@ -420,7 +420,7 @@ render(<DocumentForm />);
     expect(container.querySelector('#borrowerAddress')).toBeNull();
     await user.type(screen.getByLabelText('اسم أب الممثل الشرعي'), 'أب');
     await user.selectOptions(screen.getByLabelText('صفة الممثل الشرعي'), 'ولي');
-    await user.selectOptions(screen.getByLabelText('نوع العنوان'), 'وكيل قانوني');
+    await user.selectOptions(screen.getByLabelText('نوع العنوان', { selector: '#borrower-rep-type' }), 'وكيل قانوني');
     await user.type(screen.getByLabelText('الوكيل القانوني'), 'المحامي سامر');
 
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
@@ -458,12 +458,11 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    await user.type(screen.getByLabelText('الاسم'), 'مقترض تجربة');
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
-    // عنوان الكفيل نفسه: حقل بلا id (حقول الوريث تحمل id مسبوقًا) يسبقه ملصق «العنوان».
-    const addrInput = () => Array.from(card.querySelectorAll('input')).find(
-      (el) => !el.id && el.previousElementSibling?.textContent === 'العنوان',
-    );
+    // عنوان الكفيل نفسه (لا عنوان الوريث): معرّف صريح بعد ربط الملصقات في `P6-03e`.
+    const addrInput = () =>
+      within(card).queryByLabelText('العنوان', { selector: '#guarantor-0-address' });
     expect(addrInput()).toBeTruthy();
 
     await user.click(within(card).getByRole('button', { name: '＋ إضافة وريث' }));
@@ -480,7 +479,7 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    await user.type(screen.getByLabelText('الاسم'), 'أحمد');
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
     await user.click(screen.getAllByRole('button', { name: '＋ إضافة وريث' })[0]);
     await user.type(screen.getByLabelText('اسم الوريث'), 'محمود');
 
@@ -530,8 +529,8 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    await user.type(screen.getByLabelText('الاسم'), 'أحمد');
-    await user.type(screen.getByLabelText('النسبة'), 'الخطيب');
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
+    await user.type(screen.getByLabelText('النسبة', { selector: '#borrowerFamily' }), 'الخطيب');
     await user.click(screen.getByRole('button', { name: /💼 إضافة كفالة رواتب/ }));
 
     const salaryCard = screen.getByText(/كفالة رواتب 1/).closest('.rounded-xl') as HTMLElement;

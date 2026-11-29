@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using DocGenerator.Application.Common;
 using DocGenerator.Application.Common.Pipeline;
 using DocGenerator.Application.DTOs;
@@ -143,16 +144,15 @@ public class DocumentInterventionServiceTests : PostgresDbTest
         };
         _db.PublicEntityGroups.Add(group);
         await _db.SaveChangesAsync();
-        var entry = new PublicEntity
-        {
-            GroupId = group.Id,
-            Governorate = "دمشق",
-            BranchName = branch,
-            Status = EntityStatusCatalog.Final,
-            IsActive = active,
-            CreatedById = _lawyer.Id,
-            CreatedAt = DateTime.UtcNow,
-        };
+        var entry = PublicEntityBuilder.Create()
+            .WithGroup(group.Id)
+            .WithGovernorate("دمشق")
+            .WithBranchName(branch)
+            .WithStatus(EntityStatusCatalog.Final)
+            .Active(active)
+            .WithCreatedBy(_lawyer.Id)
+            .CreatedAt(DateTime.UtcNow)
+            .Build();
         _db.PublicEntities.Add(entry);
         await _db.SaveChangesAsync();
         return (group, entry);

@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -159,8 +160,24 @@ public class RF011IdempotencyTests : IAsyncLifetime
             db.PublicEntityGroups.AddRange(g1, g2);
             await db.SaveChangesAsync();
             db.PublicEntities.AddRange(
-                new PublicEntity { GroupId = g1.Id, Governorate = "دمشق", BranchName = "الفرع الرئيسي", Status = EntityStatusCatalog.Final, CreatedById = adminId, IsActive = true, CreatedAt = DateTime.UtcNow },
-                new PublicEntity { GroupId = g2.Id, Governorate = "حلب", BranchName = "فرع حلب", Status = EntityStatusCatalog.Final, CreatedById = adminId, IsActive = true, CreatedAt = DateTime.UtcNow });
+                PublicEntityBuilder.Create()
+                    .WithGroup(g1.Id)
+                    .WithGovernorate("دمشق")
+                    .WithBranchName("الفرع الرئيسي")
+                    .WithStatus(EntityStatusCatalog.Final)
+                    .WithCreatedBy(adminId)
+                    .Active()
+                    .CreatedAt(DateTime.UtcNow)
+                    .Build(),
+                PublicEntityBuilder.Create()
+                    .WithGroup(g2.Id)
+                    .WithGovernorate("حلب")
+                    .WithBranchName("فرع حلب")
+                    .WithStatus(EntityStatusCatalog.Final)
+                    .WithCreatedBy(adminId)
+                    .Active()
+                    .CreatedAt(DateTime.UtcNow)
+                    .Build());
             await db.SaveChangesAsync();
             survivor = g1.Id;
             absorbed = g2.Id;

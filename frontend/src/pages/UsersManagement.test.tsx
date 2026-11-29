@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import UsersManagement from './UsersManagement';
+import { renderWithQueryClient } from '../test/queryClient';
 import type { UserListItem } from '../types';
 
 const useAuthMock = vi.hoisted(() => vi.fn());
@@ -47,6 +48,10 @@ const branches = [{ id: 1, name: 'دمشق', code: 'DAM' }];
 
 const sections = [{ id: 3, branchId: 1, name: 'مصياف', isActive: true, circuitCount: 1, headName: null }];
 
+function renderPage() {
+  return renderWithQueryClient(<UsersManagement />);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   stubMobile(false);
@@ -60,7 +65,7 @@ beforeEach(() => {
 
 describe('UsersManagement', () => {
   it('يعرض قائمة المستخدمين مع الأدوار', async () => {
-    render(<UsersManagement />);
+    renderPage();
 
     expect(await screen.findByText('محامي دمشق')).toBeInTheDocument();
     expect(screen.getByText('محامي')).toBeInTheDocument();
@@ -68,7 +73,7 @@ describe('UsersManagement', () => {
 
   it('ينشئ مستخدماً بدور رئيس قسم مع فرع', async () => {
     const user = userEvent.setup();
-    render(<UsersManagement />);
+    renderPage();
 
     await user.click(await screen.findByRole('button', { name: '+ إضافة مستخدم' }));
     await user.type(screen.getByPlaceholderText('مثال: محمد أحمد علي'), 'رئيس جديد');
@@ -91,7 +96,7 @@ describe('UsersManagement', () => {
 
   it('يعرض رسالة خطأ عند إنشاء مستخدم بدور فرع دون اختيار فرع', async () => {
     const user = userEvent.setup();
-    render(<UsersManagement />);
+    renderPage();
 
     await user.click(await screen.findByRole('button', { name: '+ إضافة مستخدم' }));
     await user.type(screen.getByPlaceholderText('مثال: محمد أحمد علي'), 'رئيس جديد');
@@ -106,7 +111,7 @@ describe('UsersManagement', () => {
 
   it('يعدّل مستخدماً عبر النافذة المنبثقة مع إعادة تعيين كلمة المرور', async () => {
     const user = userEvent.setup();
-    render(<UsersManagement />);
+    renderPage();
 
     await user.click(await screen.findByRole('button', { name: 'تعديل' }));
     expect(screen.getByRole('dialog', { name: 'تعديل مستخدم' })).toBeInTheDocument();
@@ -137,7 +142,7 @@ describe('UsersManagement', () => {
       return Promise.resolve({ data: [userItem({ id: 7, role: 'admin', fullName: 'مشرف النظام' }), userItem()] });
     });
     const user = userEvent.setup();
-    render(<UsersManagement />);
+    renderPage();
 
     expect(await screen.findByText('مشرف النظام')).toBeInTheDocument();
     // لا زر تعديل على صف المشرف — زر وحيد لصف المحامي.
@@ -151,7 +156,7 @@ describe('UsersManagement', () => {
   });
 
   it('المشرف يرى خيار دور المشرف وزر تعديل على كل الصفوف', async () => {
-    render(<UsersManagement />);
+    renderPage();
 
     expect(await screen.findByText('محامي دمشق')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'تعديل' })).toBeInTheDocument();
@@ -167,14 +172,14 @@ describe('UsersManagement', () => {
       if (url.startsWith('/sections')) return Promise.resolve({ data: sections });
       return Promise.resolve({ data: [userItem({ isActive: false })] });
     });
-    render(<UsersManagement />);
+    renderPage();
 
     expect(await screen.findByText('موقوف')).toBeInTheDocument();
   });
 
   it('يعرض خيار رئيس الشعبة وحقل الشعبة الإلزامي عند اختياره', async () => {
     const user = userEvent.setup();
-    render(<UsersManagement />);
+    renderPage();
 
     await user.click(await screen.findByRole('button', { name: '+ إضافة مستخدم' }));
     const roleSelect = screen.getByLabelText('الدور') as HTMLSelectElement;
@@ -210,7 +215,7 @@ describe('UsersManagement', () => {
       if (url.startsWith('/sections')) return Promise.resolve({ data: sections });
       return Promise.resolve({ data: [userItem({ role: 'subhead', fullName: 'رئيس مصياف', sectionId: 3, sectionName: 'مصياف' })] });
     });
-    render(<UsersManagement />);
+    renderPage();
 
     expect(await screen.findByText('مصياف')).toBeInTheDocument();
   });
@@ -227,7 +232,7 @@ describe('UsersManagement', () => {
       });
     });
     const user = userEvent.setup();
-    render(<UsersManagement />);
+    renderPage();
 
     await user.click((await screen.findAllByRole('button', { name: 'تعديل' }))[0]);
     expect(screen.getByRole('dialog', { name: 'تعديل مستخدم' })).toBeInTheDocument();
@@ -247,5 +252,105 @@ describe('UsersManagement', () => {
         successorId: 6,
       }));
     });
+  });
+
+  it('فشل الجلب الأول يعرض الخطأ ولا يدّعي «لا يوجد مستخدمون»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/branches') return Promise.resolve({ data: branches });
+      return Promise.reject(new Error('network'));
+    });
+    renderPage();
+
+    expect(await screen.findByText('حدث خطأ غير متوقع')).toBeInTheDocument();
+    expect(screen.queryByText('لا يوجد مستخدمون')).not.toBeInTheDocument();
+  });
+
+  it('فشل إعادة الجلب لا يخفي آخر قائمة ناجحة', async () => {
+    let userCalls = 0;
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/branches') return Promise.resolve({ data: branches });
+      userCalls += 1;
+      if (userCalls === 1) return Promise.resolve({ data: [userItem()] });
+      return Promise.reject(new Error('network'));
+    });
+    const { queryClient } = renderPage();
+
+    expect(await screen.findByText('محامي دمشق')).toBeInTheDocument();
+    await queryClient.refetchQueries({ queryKey: ['users'] });
+
+    expect(await screen.findByText('حدث خطأ غير متوقع')).toBeInTheDocument();
+    // آخر صفوف ناجحة تبقى معروضة رغم فشل إعادة الجلب.
+    expect(screen.getByText('محامي دمشق')).toBeInTheDocument();
+  });
+
+  it('إنشاء مستخدم يبطل قائمة المستخدمين ويعيد جلبها', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('محامي دمشق');
+
+    const userCallsBefore = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls
+      .filter(([url]) => url === '/users').length;
+
+    await user.click(screen.getByRole('button', { name: '+ إضافة مستخدم' }));
+    await user.type(screen.getByPlaceholderText('مثال: محمد أحمد علي'), 'مستخدم جديد');
+    await user.selectOptions(screen.getByLabelText('الدور'), 'head');
+    await user.selectOptions(screen.getByLabelText('الفرع'), '1');
+    await user.type(screen.getByLabelText(/كلمة المرور/), 'TestPass1234');
+    await user.click(screen.getByRole('button', { name: 'إنشاء المستخدم' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    await waitFor(() => {
+      const userCallsAfter = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls
+        .filter(([url]) => url === '/users').length;
+      expect(userCallsAfter).toBe(userCallsBefore + 1);
+    });
+  });
+
+  it('إنشاء رئيس شعبة يبطل شعب الفرع أيضًا (headName لا يبقى قديمًا)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('محامي دمشق');
+
+    await user.click(screen.getByRole('button', { name: '+ إضافة مستخدم' }));
+    await user.type(screen.getByPlaceholderText('مثال: محمد أحمد علي'), 'رئيس شعبة جديد');
+    await user.selectOptions(screen.getByLabelText('الدور'), 'subhead');
+    await user.selectOptions(screen.getByLabelText('الفرع'), '1');
+    await screen.findByRole('option', { name: /مصياف/ });
+
+    const sectionCallsBefore = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls
+      .filter(([url]) => String(url).startsWith('/sections')).length;
+
+    await user.selectOptions(screen.getByLabelText(/الشعبة/), '3');
+    await user.type(screen.getByLabelText(/كلمة المرور/), 'TestPass1234');
+    await user.click(screen.getByRole('button', { name: 'إنشاء المستخدم' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    await waitFor(() => {
+      const sectionCallsAfter = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls
+        .filter(([url]) => String(url).startsWith('/sections')).length;
+      expect(sectionCallsAfter).toBe(sectionCallsBefore + 1);
+    });
+  });
+
+  it('لا يطلب الشعب قبل اختيار الفرع', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('محامي دمشق');
+
+    await user.click(screen.getByRole('button', { name: '+ إضافة مستخدم' }));
+    await user.selectOptions(screen.getByLabelText('الدور'), 'subhead');
+
+    expect(
+      (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.some(([url]) =>
+        String(url).startsWith('/sections')),
+    ).toBe(false);
+
+    await user.selectOptions(screen.getByLabelText('الفرع'), '1');
+    await waitFor(() =>
+      expect(
+        (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.some(([url]) =>
+          String(url).startsWith('/sections?branchId=1')),
+      ).toBe(true),
+    );
   });
 });

@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using System.Reflection;
 using DocGenerator.Application.Common;
 using DocGenerator.Application.DTOs;
@@ -31,8 +32,8 @@ public class PortalRestructureTests : PostgresDbTest
 
         _db.Users.Add(new User { Username = "creator", FullName = "منشئ", Role = UserRole.Admin, PasswordHash = "x" });
         var groupA = new PublicEntityGroup { CanonicalName = "المصرف التجاري السوري", EntityType = PublicEntityTypeCatalog.Company };
-        groupA.Entries.Add(new PublicEntity { Governorate = "دمشق", BranchName = "الفرع الرئيسي", Status = EntityStatusCatalog.Final, CreatedById = 1 });
-        groupA.Entries.Add(new PublicEntity { Governorate = "اللاذقية", BranchName = "فرع 1", Status = EntityStatusCatalog.Final, CreatedById = 1 });
+        groupA.Entries.Add(PublicEntityBuilder.Create().ForGroup(groupA).WithGovernorate("دمشق").WithBranchName("الفرع الرئيسي").WithStatus(EntityStatusCatalog.Final).WithCreatedBy(1).Build());
+        groupA.Entries.Add(PublicEntityBuilder.Create().ForGroup(groupA).WithGovernorate("اللاذقية").WithBranchName("فرع 1").WithStatus(EntityStatusCatalog.Final).WithCreatedBy(1).Build());
         _db.PublicEntityGroups.Add(groupA);
         _db.SaveChanges();
         _groupAId = groupA.Id;

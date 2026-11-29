@@ -76,9 +76,11 @@ const MANAGER_STATS: ManagerStatsDto = {
   tradingAgainstCount: 0,
   executedAgainstCount: 0,
   executedAgainstAmount: 0,
+  executedAgainstAmounts: [],
   depositTradingCount: 1,
   depositExecutedCount: 2,
   depositExecutedAmount: 750,
+  depositExecutedAmounts: [],
   totalAmounts: [{ currency: 'ليرة سورية', amount: 4500 }],
   activeSplit: {
     bankingCount: 2,

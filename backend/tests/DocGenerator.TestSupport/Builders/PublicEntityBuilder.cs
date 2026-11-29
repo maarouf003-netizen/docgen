@@ -27,9 +27,46 @@ public sealed class PublicEntityBuilder
 
     public static PublicEntityBuilder Create() => new();
 
+    public PublicEntityBuilder WithId(int id)
+    {
+        _entity.Id = id;
+        return this;
+    }
+
     public PublicEntityBuilder WithGroup(int groupId)
     {
         _entity.GroupId = groupId;
+        return this;
+    }
+
+    /// <summary>
+    /// يربط القيد بهوية أم عبر navigation (بذور الاختبار تضيف القيد إلى `group.Entries`).
+    /// يضبط `GroupId` من الهوية نفسها (0 لقيد جديد) بدل افتراضي الباني، فلا يُنشئ
+    /// علاقة زائفة بهوية رقم 1 حين تكون الهوية جديدة أو مختلفة.
+    /// </summary>
+    public PublicEntityBuilder ForGroup(PublicEntityGroup group)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        _entity.Group = group;
+        _entity.GroupId = group.Id;
+        return this;
+    }
+
+    /// <summary>يربط منشئ القيد (navigation + المفتاح) — يحفظ سلوك البذور التي تعتمد العلاقة.</summary>
+    public PublicEntityBuilder WithCreatedBy(User user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        _entity.CreatedBy = user;
+        _entity.CreatedById = user.Id;
+        return this;
+    }
+
+    /// <summary>يربط مراجع القيد (navigation + المفتاح) — للبذور التي تختبر علاقة المراجعة.</summary>
+    public PublicEntityBuilder WithReviewedBy(User reviewer)
+    {
+        ArgumentNullException.ThrowIfNull(reviewer);
+        _entity.ReviewedBy = reviewer;
+        _entity.ReviewedById = reviewer.Id;
         return this;
     }
 

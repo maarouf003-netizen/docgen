@@ -1,5 +1,4 @@
 import type { components } from '../api/generated';
-import type { AppealsStatsDto } from './appeal';
 import type { Role } from './common';
 
 export interface BranchDto {
@@ -82,69 +81,17 @@ export type StatsPeriod = 'yearly' | 'quarterly' | 'monthly';
 export type CurrencyAmountDto = components['schemas']['CurrencyAmountDto'];
 
 /**
- * توزيع حالة على نوعَي العقد (مصرفي/عادي) مع مبالغ كل نوع مجمّعة حسب العملة الفعلية،
- * بالترتيب الثابت: ليرة سورية، دولار أمريكي، يورو.
+ * توزيع حالة على نوعَي العقد (مصرفي/عادي) مع مبالغ كل نوع مجمّعة حسب العملة الفعلية.
+ * `P6-06e` — عقد مولَّد بدل تعريف يدوي متوازٍ (كان متطابقًا حقلًا بحقل).
  */
-export interface ManagerContractSplitDto {
-  bankingCount: number;
-  ordinaryCount: number;
-  bankingAmounts: CurrencyAmountDto[];
-  ordinaryAmounts: CurrencyAmountDto[];
-}
+export type ManagerContractSplitDto = components['schemas']['ManagerContractSplitDto'];
 
-export interface ManagerStatsDto {
-  totalFiles: number;
-  active: number;
-  drafts: number;
-  deferred: number;
-  /** توزيع «متداول للصالح» (الدولة طالبة التنفيذ) مصرفي/عادي مع مبالغه بالعملات. */
-  activeSplit: ManagerContractSplitDto;
-  /** توزيع «تحت رفع» مصرفي/عادي مع مبالغه بالعملات. */
-  draftsSplit: ManagerContractSplitDto;
-/** توزيع «التريث» مصرفي/عادي مع مبالغه بالعملات. */
-  deferredSplit: ManagerContractSplitDto;
-  /** عدد ملفات «محال الى البداية» في نطاق الفترة (عدّاد مستقل مرآة بطاقة التريث). */
-  referredToStartCount?: number;
-  /** توزيع «محال الى البداية» مصرفي/عادي مع مبالغه بالعملات (مرآة deferredSplit). */
-  referredSplit?: ManagerContractSplitDto;
-  /** إجمالي مبالغ ملفات «طالبة التنفيذ» (دون المنفذ) مجمّعة حسب العملة. */
-  totalAmounts: CurrencyAmountDto[];
-  /** المبالغ المطلوب دفعها من الجهات العامة في «متداول للضد» كلٌّ بعملتها (حتى ثلاثة). */
-  tradingAgainstAmounts: CurrencyAmountDto[];
-  settledCount: number;
-  settledCollected: number;
-  /** المبالغ المحصلة في «منفذ بالتسوية» مجمّعة حسب العملة الفعلية (كل عملة على حدة). */
-  settledCollectedAmounts: CurrencyAmountDto[];
-  forcibleCount: number;
-  forcibleCollected: number;
-  /** المبالغ المحصلة في «منفذ جبريا» مجمّعة حسب العملة الفعلية (كل عملة على حدة). */
-  forcibleCollectedAmounts: CurrencyAmountDto[];
-  /** عدد ملفات وضع «الجهة العامة منفذ عليها» المتداولة في الفترة (صف «متداول للضد»). */
-  tradingAgainstCount: number;
-  /** عدد ملفات وضع «الجهة العامة منفذ عليها» المنفذة في الفترة (بطاقة «منفذ للضد»). */
-  executedAgainstCount: number;
-  /** سلة «ليرة سورية» من المبالغ التي دفعتها الجهات العامة (للتوافق — الفصل الكامل في `executedAgainstAmounts`). */
-  executedAgainstAmount: number;
-  /** المبالغ التي دفعتها الجهات العامة مفصولة لكل عملة (`BQ-029`) — بما فيها سلة «أخرى» (`BQ-030`). */
-  executedAgainstAmounts?: CurrencyAmountDto[];
-  /** عدد ملفات «عرض وايداع» المتداولة في الفترة (سطر «عرض وايداع» داخل بطاقة «متداول للصالح»). */
-  depositTradingCount: number;
-  /** عدد ملفات «عرض وايداع» المنفذة في الفترة (سطر «عرض وايداع» داخل بطاقة «منفذ للصالح»). */
-  depositExecutedCount: number;
-  /** سلة «ليرة سورية» من المبالغ المودعة (للتوافق — الفصل الكامل في `depositExecutedAmounts`). */
-  depositExecutedAmount: number;
-  /** المبالغ المودعة لملفات «عرض وايداع» مفصولة لكل عملة (`BQ-029`) — بما فيها سلة «أخرى» (`BQ-030`). */
-  depositExecutedAmounts?: CurrencyAmountDto[];
-  periodYear: number;
-  periodQuarter: number | null;
-  periodMonth: number | null;
-  /** وسم مصدر الفترة (سبب القيد فقط): ملفات النطاق المحسوبة بتاريخ إدخالها لغياب تاريخ قيدها أو تعذّر تحليله. */
-  periodDateFallbackCount: number;
-  /** وسم مصدر الفترة (سبب الإخطار فقط): ملفات جهتي «منفذ عليها/إيداع» المحسوبة بتاريخ إدخالها لغياب تاريخ ورود الإخطار. */
-  periodDateFromReceiptCount: number;
-  /** إحصاء استئنافات المحامي وفق فلاتر الفترة — null عند غياب أي استئناف (تُخفى البطاقة). */
-  appeals?: AppealsStatsDto | null;
-}
+/**
+ * `P6-06e` — عقد إحصاءات المدير من `OpenAPI` المولَّد (مصدر واحد مع الخلفية).
+ * الحقلان `executedAgainstAmounts`/`depositExecutedAmounts` **مطلوبان** (`List` غير قابل
+ * للفراغ في `ManagerStatsDto`)، فلا تُعامَل كنواقص اختيارية في العرض.
+ */
+export type ManagerStatsDto = components['schemas']['ManagerStatsDto'];
 
 export interface ManagerPeriodPointDto {
   year: number;

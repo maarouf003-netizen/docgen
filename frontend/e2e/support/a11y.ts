@@ -9,6 +9,10 @@ export const A11Y_ALLOWLIST: ReadonlyArray<{ id: string; reason: string }> = [];
 
 /** يفشل عند أي مخالفة `critical`/`serious` غير مبيَّضة، ويطبع البقية في تقرير Playwright. */
 export async function analyzeBlocking(page: Page, label: string): Promise<void> {
+  // تقليل الحركة قبل الفحص: `axe` قد يقرأ لونًا وسط انتقال CSS (تبويب يتحول من
+  // النشط إلى غير النشط) فيبلّغ عن تباين كاذب. تقليل الحركة يجعل الألوان نهائية
+  // وحتمية، وهو أيضًا وضع وصول حقيقي يجب أن يبقى سليمًا.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'])
     .analyze();

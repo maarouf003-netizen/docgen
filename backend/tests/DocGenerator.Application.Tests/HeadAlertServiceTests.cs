@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using DocGenerator.Application.Common;
 using DocGenerator.Application.Common.Interfaces;
 using DocGenerator.Application.Common.Pipeline;
@@ -632,14 +633,13 @@ public class HeadAlertServiceTests : PostgresDbTest
         var group = new PublicEntityGroup { CanonicalName = "وزارة العدل" };
         _db.PublicEntityGroups.Add(group);
         await _db.SaveChangesAsync();
-        _db.PublicEntities.Add(new PublicEntity
-        {
-            Id = 66,
-            GroupId = group.Id,
-            Governorate = "دمشق",
-            BranchName = "دمشق",
-            CreatedById = _head.Id,
-        });
+        _db.PublicEntities.Add(PublicEntityBuilder.Create()
+            .WithId(66)
+            .WithGroup(group.Id)
+            .WithGovernorate("دمشق")
+            .WithBranchName("دمشق")
+            .WithCreatedBy(_head.Id)
+            .Build());
         _db.ExecutionCircuits.Add(new ExecutionCircuit
         {
             Id = 77,

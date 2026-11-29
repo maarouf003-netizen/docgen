@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -301,13 +302,13 @@ public class QueryBudgetTests
                 CanonicalName = UniqueName("جهة الميزانية"),
                 EntityType = PublicEntityTypeCatalog.Ministry,
             };
-            group.Entries.Add(new PublicEntity
-            {
-                Governorate = "دمشق",
-                BranchName = "مديرية الميزانية",
-                Status = EntityStatusCatalog.Final,
-                CreatedById = creator.Id,
-            });
+            group.Entries.Add(PublicEntityBuilder.Create()
+                .ForGroup(group)
+                .WithGovernorate("دمشق")
+                .WithBranchName("مديرية الميزانية")
+                .WithStatus(EntityStatusCatalog.Final)
+                .WithCreatedBy(creator.Id)
+                .Build());
             db.PublicEntityGroups.Add(group);
             await db.SaveChangesAsync();
             var entryId = group.Entries.First().Id;

@@ -13,7 +13,10 @@ export const E2E_USERS = {
   manager: 'e2e.manager',
   head: 'e2e.head',
   lawyer: 'e2e.lawyer',
+  /** مندوب بلا نطاق — لاختبارات القوائم الفارغة. */
   portal: 'e2e.portal',
+  /** مندوب مربوط بجهة E2E — لتدقيق تفاصيل البوابة فقط (P6-03e). */
+  portalScope: 'e2e.portal.scope',
 } as const;
 
 /** دخول عبر الـAPI (كوكي الجلسة يُخزَّن في سياق المتصفح نفسه) — يختصر شاشة الدخول. */

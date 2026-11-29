@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using DocGenerator.Application.Common;
 using DocGenerator.Application.Common.Audit;
 using DocGenerator.Application.Common.Interfaces;
@@ -31,7 +32,7 @@ public class EntityDelegateServiceTests : PostgresDbTest
         _db.Users.Add(new User { Username = "creator", FullName = "منشئ", Role = UserRole.Admin, PasswordHash = "x" });
 
         var group = new PublicEntityGroup { CanonicalName = "وزارة التعليم", EntityType = PublicEntityTypeCatalog.Ministry };
-        group.Entries.Add(new PublicEntity { Governorate = "دمشق", BranchName = "الفرع الرئيسي", Status = EntityStatusCatalog.Final, CreatedById = 1 });
+        group.Entries.Add(PublicEntityBuilder.Create().ForGroup(group).WithGovernorate("دمشق").WithBranchName("الفرع الرئيسي").WithStatus(EntityStatusCatalog.Final).WithCreatedBy(1).Build());
         _db.PublicEntityGroups.Add(group);
         _db.SaveChanges();
         _groupId = group.Id;
@@ -64,16 +65,15 @@ public class EntityDelegateServiceTests : PostgresDbTest
     /// <summary>قيد إضافي بحالة محددة لاختبارات أهلية الربط (معلق/مراجعة/موقوف).</summary>
     private async Task<int> AddEntryAsync(string branch, string? status = null, bool needsReview = false, bool isActive = true)
     {
-        var entry = new PublicEntity
-        {
-            GroupId = _groupId,
-            Governorate = "دمشق",
-            BranchName = branch,
-            Status = status ?? EntityStatusCatalog.Final,
-            NeedsReview = needsReview,
-            IsActive = isActive,
-            CreatedById = 1,
-        };
+        var entry = PublicEntityBuilder.Create()
+            .WithGroup(_groupId)
+            .WithGovernorate("دمشق")
+            .WithBranchName(branch)
+            .WithStatus(status ?? EntityStatusCatalog.Final)
+            .NeedsReview(needsReview)
+            .Active(isActive)
+            .WithCreatedBy(1)
+            .Build();
         _db.PublicEntities.Add(entry);
         await _db.SaveChangesAsync();
         return entry.Id;
@@ -286,7 +286,7 @@ public class EntityDelegateServiceTests : PostgresDbTest
         _db.Branches.Add(branch);
         await _db.SaveChangesAsync();
         var aleppoGroup = new PublicEntityGroup { CanonicalName = "وزارة الصحة", EntityType = PublicEntityTypeCatalog.Ministry };
-        aleppoGroup.Entries.Add(new PublicEntity { Governorate = "حلب", BranchName = "فرع حلب", Status = EntityStatusCatalog.Final, CreatedById = 1 });
+        aleppoGroup.Entries.Add(PublicEntityBuilder.Create().ForGroup(aleppoGroup).WithGovernorate("حلب").WithBranchName("فرع حلب").WithStatus(EntityStatusCatalog.Final).WithCreatedBy(1).Build());
         _db.PublicEntityGroups.Add(aleppoGroup);
         await _db.SaveChangesAsync();
         var aleppoEntryId = aleppoGroup.Entries.First().Id;

@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using DocGenerator.Application.Common;
 using DocGenerator.Application.Common.Interfaces;
 using DocGenerator.Application.Common.Pipeline;
@@ -52,10 +53,10 @@ public class CorrespondenceServiceTests : PostgresDbTest
         _db.Users.Add(new User { Username = "creator", FullName = "منشئ", Role = UserRole.Admin, PasswordHash = "x" });
         _db.SaveChanges();
         var group = new PublicEntityGroup { CanonicalName = "وزارة التعليم", EntityType = PublicEntityTypeCatalog.Ministry };
-        group.Entries.Add(new PublicEntity { Governorate = "دمشق", BranchName = "الفرع الرئيسي", Status = EntityStatusCatalog.Final, CreatedById = 1 });
+        group.Entries.Add(PublicEntityBuilder.Create().ForGroup(group).WithGovernorate("دمشق").WithBranchName("الفرع الرئيسي").WithStatus(EntityStatusCatalog.Final).WithCreatedBy(1).Build());
         _db.PublicEntityGroups.Add(group);
         var outGroup = new PublicEntityGroup { CanonicalName = "وزارة الصحة", EntityType = PublicEntityTypeCatalog.Ministry };
-        outGroup.Entries.Add(new PublicEntity { Governorate = "حلب", BranchName = "الفرع الشرقي", Status = EntityStatusCatalog.Final, CreatedById = 1 });
+        outGroup.Entries.Add(PublicEntityBuilder.Create().ForGroup(outGroup).WithGovernorate("حلب").WithBranchName("الفرع الشرقي").WithStatus(EntityStatusCatalog.Final).WithCreatedBy(1).Build());
         _db.PublicEntityGroups.Add(outGroup);
         _db.SaveChanges();
         _branchId = branch.Id;

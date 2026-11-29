@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using DocGenerator.Application.Common;
 using DocGenerator.Application.DTOs;
 using DocGenerator.Application.Services;
@@ -38,7 +39,7 @@ public class PortalFileDetailTests : PostgresDbTest
         _lawyerId = lawyer.Id;
 
         var groupA = new PublicEntityGroup { CanonicalName = "وزارة التعليم", EntityType = PublicEntityTypeCatalog.Ministry };
-        groupA.Entries.Add(new PublicEntity { Governorate = "دمشق", BranchName = "الفرع الرئيسي", Status = EntityStatusCatalog.Final, CreatedById = 1 });
+        groupA.Entries.Add(PublicEntityBuilder.Create().ForGroup(groupA).WithGovernorate("دمشق").WithBranchName("الفرع الرئيسي").WithStatus(EntityStatusCatalog.Final).WithCreatedBy(1).Build());
         _db.PublicEntityGroups.Add(groupA);
         _db.SaveChanges();
         _entryAId = groupA.Entries.First().Id;
@@ -348,13 +349,13 @@ public class PortalFileDetailTests : PostgresDbTest
         var ids = new List<int>();
         foreach (var (governorate, branchName) in branches)
         {
-            var entry = new PublicEntity
-            {
-                Governorate = governorate,
-                BranchName = branchName,
-                Status = EntityStatusCatalog.Final,
-                CreatedById = 1,
-            };
+            var entry = PublicEntityBuilder.Create()
+                .ForGroup(group)
+                .WithGovernorate(governorate)
+                .WithBranchName(branchName)
+                .WithStatus(EntityStatusCatalog.Final)
+                .WithCreatedBy(1)
+                .Build();
             group.Entries.Add(entry);
             await _db.SaveChangesAsync();
             ids.Add(entry.Id);

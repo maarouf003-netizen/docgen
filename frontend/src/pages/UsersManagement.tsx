@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { MIN_PASSWORD_LENGTH } from '../utils/passwordPolicy';
@@ -21,6 +22,26 @@ function isHeadRole(role: Role): boolean {
   return role === 'head' || role === 'subhead';
 }
 
+type CreateUserPayload = {
+  username: string;
+  fullName: string;
+  role: Role;
+  branchId: number | null;
+  sectionId: number | null;
+  password: string;
+};
+
+type UpdateUserPayload = {
+  fullName: string;
+  role: Role;
+  branchId: number | null;
+  sectionId: number | null;
+  isActive: boolean;
+  successorId: number | null;
+  password: string | null;
+  version?: number;
+};
+
 const userCountFormatter = new Intl.NumberFormat('ar-SY');
 
 export default function UsersManagement() {
@@ -29,19 +50,13 @@ export default function UsersManagement() {
   const isManager = me?.role === 'manager';
   const selectableRoles = (Object.keys(ROLE_LABELS) as Role[]).filter((r) => !isManager || r !== 'admin');
   const isMobile = useIsMobile();
-
-  const [branches, setBranches] = useState<BranchDto[]>([]);
-  const [users, setUsers] = useState<UserListItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
 
   const [showForm, setShowForm] = useState(false);
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<Role>('lawyer');
   const [branchId, setBranchId] = useState<number | null>(null);
   const [sectionId, setSectionId] = useState<number | null>(null);
-  const [sections, setSections] = useState<SectionDto[]>([]);
-  const [sectionsLoading, setSectionsLoading] = useState(false);
   const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -51,85 +66,82 @@ export default function UsersManagement() {
   const [editRole, setEditRole] = useState<Role>('lawyer');
   const [editBranchId, setEditBranchId] = useState<number | null>(null);
   const [editSectionId, setEditSectionId] = useState<number | null>(null);
-  const [editSections, setEditSections] = useState<SectionDto[]>([]);
-  const [editSectionsLoading, setEditSectionsLoading] = useState(false);
   const [editActive, setEditActive] = useState(true);
   const [editSuccessorId, setEditSuccessorId] = useState<number | null>(null);
   const [editPassword, setEditPassword] = useState('');
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState('');
 
-  const load = () => {
-    setLoading(true);
-    setError('');
-    api
-      .get<UserListItem[]>('/users')
-      .then((r) => setUsers(r.data))
-      .catch((err) => setError(getApiErrorMessage(err)))
-      .finally(() => setLoading(false));
-  };
+  // `P6-01g` — قائمة المستخدمين/الفروع عبر TanStack Query: مفتاح ثابت يحفظ آخر
+  // بيانات ناجحة عند فشل إعادة الجلب، والإبطال بعد أي كتابة بدل `load()` اليدوي.
+  const usersQuery = useQuery({
+    queryKey: ['users'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<UserListItem[]>('/users', { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const branchesQuery = useQuery({
+    queryKey: ['branches'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<BranchDto[]>('/branches', { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
 
-  useEffect(() => {
-    load();
-    api
-      .get<BranchDto[]>('/branches')
-      .then((r) => setBranches(r.data))
-      .catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const sectionsEnabled = showForm && sectionRequired(role) && branchId !== null;
+  const sectionsQuery = useQuery({
+    queryKey: ['sections', branchId],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<SectionDto[]>(`/sections?branchId=${branchId}`, { signal });
+      return Array.isArray(data) ? data : [];
+    },
+    enabled: sectionsEnabled,
+  });
 
-  useEffect(() => {
-    if (!showForm || !sectionRequired(role) || branchId === null) {
-      setSections([]);
-      return;
-    }
-    let cancelled = false;
-    setSectionsLoading(true);
-    api
-      .get<SectionDto[]>(`/sections?branchId=${branchId}`)
-      .then((r) => {
-        if (!cancelled) setSections(r.data);
-      })
-      .catch(() => {
-        if (!cancelled) setSections([]);
-      })
-      .finally(() => {
-        if (!cancelled) setSectionsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [showForm, role, branchId]);
+  const editSectionsEnabled = Boolean(editing) && sectionRequired(editRole) && editBranchId !== null;
+  const editSectionsQuery = useQuery({
+    queryKey: ['sections', editBranchId],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<SectionDto[]>(`/sections?branchId=${editBranchId}`, { signal });
+      return Array.isArray(data) ? data : [];
+    },
+    enabled: editSectionsEnabled,
+  });
 
-  useEffect(() => {
-    if (!editing || !sectionRequired(editRole) || editBranchId === null) {
-      setEditSections([]);
-      return;
-    }
-    let cancelled = false;
-    setEditSectionsLoading(true);
-    api
-      .get<SectionDto[]>(`/sections?branchId=${editBranchId}`)
-      .then((r) => {
-        if (!cancelled) setEditSections(r.data);
-      })
-      .catch(() => {
-        if (!cancelled) setEditSections([]);
-      })
-      .finally(() => {
-        if (!cancelled) setEditSectionsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [editing, editRole, editBranchId]);
+  // كتبة المستخدم/المحامي تغيّر `headName`/`circuitCount` في الشعب أيضًا، فلا يكفي
+  // إبطال المستخدمين: نُبطل مفاتيح الشعب كلها كي لا يبقى رأس الشعبة قديمًا 30 ثانية.
+  const invalidateUserWrites = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['users'] }),
+      queryClient.invalidateQueries({ queryKey: ['sections'] }),
+    ]);
+
+  const createUser = useMutation({
+    mutationFn: (payload: CreateUserPayload) => api.post('/users', payload),
+    onSuccess: invalidateUserWrites,
+  });
+  const updateUser = useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: UpdateUserPayload }) =>
+      api.put(`/users/${id}`, payload),
+    onSuccess: invalidateUserWrites,
+  });
+
+  const users = usersQuery.data ?? [];
+  const branches = branchesQuery.data ?? [];
+  const sections = sectionsQuery.data ?? [];
+  const editSections = editSectionsQuery.data ?? [];
+  const loading = usersQuery.isPending;
+  // خطأ إعادة الجلب لا يُخفي آخر صفوف ناجحة؛ وخطأ الجلب الأول وحده يمنع «لا يوجد مستخدمون».
+  const error = usersQuery.isError ? getApiErrorMessage(usersQuery.error) : '';
+  const sectionsLoading = sectionsQuery.isFetching;
+  const editSectionsLoading = editSectionsQuery.isFetching;
 
   const resetForm = () => {
     setFullName('');
     setRole('lawyer');
     setBranchId(null);
     setSectionId(null);
-    setSections([]);
     setPassword('');
     setFormError('');
     setShowForm(false);
@@ -161,7 +173,7 @@ export default function UsersManagement() {
     setFormError('');
     try {
       const name = fullName.trim();
-      await api.post('/users', {
+      await createUser.mutateAsync({
         username: name,
         fullName: name,
         role,
@@ -170,7 +182,6 @@ export default function UsersManagement() {
         password,
       });
       resetForm();
-      load();
     } catch (err) {
       setFormError(getApiErrorMessage(err));
     } finally {
@@ -184,7 +195,6 @@ export default function UsersManagement() {
     setEditRole(u.role);
     setEditBranchId(u.branchId);
     setEditSectionId(u.sectionId ?? null);
-    setEditSections([]);
     setEditActive(u.isActive);
     setEditSuccessorId(null);
     setEditPassword('');
@@ -235,18 +245,20 @@ export default function UsersManagement() {
     setEditSaving(true);
     setEditError('');
     try {
-      await api.put(`/users/${editing.id}`, {
-        fullName: editFullName.trim(),
-        role: editRole,
-        branchId: branchRequired(editRole) ? editBranchId : null,
-        sectionId: sectionRequired(editRole) ? editSectionId : null,
-        isActive: editActive,
-        successorId: editDeactivating ? editSuccessorId : null,
-        password: editPassword || null,
-        version: editing.version,
+      await updateUser.mutateAsync({
+        id: editing.id,
+        payload: {
+          fullName: editFullName.trim(),
+          role: editRole,
+          branchId: branchRequired(editRole) ? editBranchId : null,
+          sectionId: sectionRequired(editRole) ? editSectionId : null,
+          isActive: editActive,
+          successorId: editDeactivating ? editSuccessorId : null,
+          password: editPassword || null,
+          version: editing.version,
+        },
       });
       closeEdit();
-      load();
     } catch (err) {
       setEditError(getApiErrorMessage(err));
     } finally {
@@ -363,7 +375,7 @@ export default function UsersManagement() {
 
       <UsersListTable
         users={users}
-        loading={loading}
+        loading={loading || Boolean(error)}
         isMobile={isMobile}
         isManager={isManager}
         onEdit={openEdit}

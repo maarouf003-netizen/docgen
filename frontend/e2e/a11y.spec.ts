@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { apiLogin, E2E_USERS } from './support/app.ts';
 import { analyzeBlocking } from './support/a11y.ts';
+import { createDocument, deleteDocument } from './support/documents.ts';
 
 /**
  * `P6-04` — تدقيق `axe` آلي على الشاشات الحرجة.
@@ -120,5 +121,69 @@ test.describe('accessibility (axe)', () => {
     // الشارة تثبت الفرع المصرَّح به (لا حالة «لا تملك صلاحية»/تحميل).
     await expect(page.getByText(/سنة التدوير:/)).toBeVisible();
     await analyzeBlocking(page, '/documents/rotate');
+  });
+
+  // P6-03e: نموذج الإدخال وتفاصيل الملف (سطح المكتب) — أكبر شاشتين لم تُدقّقا بعد.
+  test('document create form has no critical/serious violations', async ({ page }) => {
+    await apiLogin(page, E2E_USERS.lawyer);
+    await page.goto('/documents/new');
+    await expect(page.getByRole('heading', { name: 'إدخال ملف جديد' })).toBeVisible();
+    await analyzeBlocking(page, '/documents/new');
+  });
+
+  test('document detail has no critical/serious violations', async ({ page }) => {
+    await apiLogin(page, E2E_USERS.lawyer);
+    const { id, csrf } = await createDocument(page);
+
+    try {
+      await page.goto(`/documents/${id}`);
+      // سطح المكتب يعرض أعمدة بلا تبويبات (التبويبات للجوال فقط)؛ عنوان الرأس h2
+      // هو عنصر الجاهزية الموحّد في `DocumentViewHeader`.
+      await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
+      await analyzeBlocking(page, `/documents/${id}`);
+    } finally {
+      await deleteDocument(page, id, csrf);
+    }
+  });
+
+  test('portal file detail has no critical/serious violations', async ({ page }) => {
+    // جلسة المحامي تبقى في سياق الاختبار للإنشاء/الحذف؛ البوابة في سياق منفصل
+    // (تبديل الجلسات في سياق واحد يُرفض 403 من حارس أصل الطلب).
+    await apiLogin(page, E2E_USERS.lawyer);
+    const browser = page.context().browser();
+    expect(browser, 'browser instance').not.toBeNull();
+    const portalContext = await browser!.newContext();
+    let created: Awaited<ReturnType<typeof createDocument>> | null = null;
+
+    try {
+      const portalPage = await portalContext.newPage();
+      await apiLogin(portalPage, E2E_USERS.portalScope);
+      const scopeResponse = await portalPage.request.get('/api/portal/my-scope');
+      expect(scopeResponse.status(), await scopeResponse.text()).toBe(200);
+      const scope = (await scopeResponse.json()) as { entries?: Array<{ id: number }> };
+      const entryId = scope.entries?.[0]?.id;
+      expect(entryId, 'portal scope entry from seed.sql').toBeTruthy();
+
+      created = await createDocument(page, {
+        applicantPublicEntities: [
+          {
+            id: null,
+            name: 'جهة بوابة E2E',
+            branch: 'الفرع الرئيسي',
+            governorate: 'دمشق',
+            registryId: entryId,
+          },
+        ],
+      });
+
+      await portalPage.goto(`/portal/files/${created.id}`);
+      await expect(
+        portalPage.getByRole('link', { name: /رجوع إلى الملفات التنفيذية/ }),
+      ).toBeVisible();
+      await analyzeBlocking(portalPage, `/portal/files/${created.id}`);
+    } finally {
+      if (created) await deleteDocument(page, created.id, created.csrf);
+      await portalContext.close();
+    }
   });
 });
