@@ -452,4 +452,37 @@ describe('AlertsPage — عقد P6-01g/15 (TanStack Query)', () => {
     expect(get.mock.calls.some(([url]) => url === '/users/lawyers')).toBe(false);
     expect(queryClient.getQueryData(['users', 'lawyers', 'branch'])).toBeUndefined();
   });
+
+  it('رئيس بلا فرع لا يطلب محامين ولا يفتح مفتاحهم', async () => {
+    useAuthMock.mockReturnValue({
+      user: { id: 2, username: 'head1', fullName: 'رئيس', role: 'head', branchId: null },
+    });
+    mockApi();
+    const { queryClient } = renderWithQueryClient(<AlertsPage />);
+    await screen.findByRole('heading', { level: 1 });
+
+    expect(get.mock.calls.some(([url]) => url === '/users/lawyers')).toBe(false);
+    expect(queryClient.getQueryData(['users', 'lawyers', 'branch'])).toBeUndefined();
+  });
+
+  it('فشل تحميل محامي الفرع يُعلَن داخل نموذج الإصدار بدل قائمة فارغة صامتة', async () => {
+    const user = userEvent.setup();
+    useAuthMock.mockReturnValue({
+      user: { id: 2, username: 'head1', fullName: 'رئيس', role: 'head', branchId: 1 },
+    });
+    get.mockImplementation((url: string) => {
+      if (url === '/alerts?archived=active') return Promise.resolve(pageBody([receivedAlert()]));
+      if (url === '/alerts/sent?archived=active') return Promise.resolve(pageBody([]));
+      if (url === '/alerts/unread-count') return Promise.resolve({ data: { count: 0 } });
+      if (url === '/users/lawyers') return Promise.reject(new Error('تعذر المحامون'));
+      return Promise.resolve({ data: {} });
+    });
+    renderWithQueryClient(<AlertsPage />);
+    await screen.findByText('تعميم للفرع بخصوص الدوام');
+
+    await user.click(screen.getByRole('button', { name: '+ إصدار تنبيه' }));
+
+    expect(await screen.findByText(/تعذر تحميل قائمة محامي الفرع/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+  });
 });

@@ -283,6 +283,21 @@ export default function AlertsPage() {
 
       {showForm && headScopeEnabled ? (
         <div className="mb-4 rounded-2xl border border-gray-100 bg-white shadow-sm">
+          {branchLawyersQuery.isError ? (
+            <p
+              role="alert"
+              className="m-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 flex items-center justify-between gap-3 flex-wrap"
+            >
+              <span>{getApiErrorMessage(branchLawyersQuery.error)} — تعذر تحميل قائمة محامي الفرع.</span>
+              <button
+                type="button"
+                onClick={() => { void branchLawyersQuery.refetch(); }}
+                className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium"
+              >
+                إعادة المحاولة
+              </button>
+            </p>
+          ) : null}
           <CreateAlertForm
             targetType={targetType}
             onTargetTypeChange={setTargetType}

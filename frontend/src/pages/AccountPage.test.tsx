@@ -259,4 +259,61 @@ describe('AccountPage — عقد P6-01g/15 (TanStack Query)', () => {
     expect(await screen.findByText(/تُعرض آخر/)).toBeInTheDocument();
     expect(summary().getByText('12')).toBeInTheDocument();
   });
+
+  it('فشل أول بلا بيانات حاجب ولا يدّعي «آخر أرقام ناجحة»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/stats/me') return Promise.reject(new Error('تعذر الملخص'));
+      if (url === '/personal-reminders') return Promise.resolve({ data: [] });
+      if (url === '/alerts/unread-count') return Promise.resolve({ data: { count: 0 } });
+      if (url === '/app-suggestions') return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: {} });
+    });
+    renderWithQueryClient(<AccountPage />);
+
+    // بقية بطاقات الملخص ناجحة (تذكيرات/عدّاد) ⇒ الإعلان غير حاجب، لكن لا ادعاء
+    // «آخر أرقام ناجحة» لأن بطاقة الملفات نفسها بلا رقم سابق.
+    const notice = await screen.findByRole('status');
+    expect(notice).toHaveTextContent('تعذر الملخص');
+    expect(notice).not.toHaveTextContent(/آخر أرقام ناجحة/);
+    expect(summary().getByText('—')).toBeInTheDocument();
+  });
+
+  it('اقتراحاتي أثناء التحميل تُظهر حميلًا لا «لا اقتراحات بعد»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/app-suggestions') return new Promise(() => {});
+      if (url === '/stats/me') return Promise.resolve({ data: { totalFiles: 12 } });
+      if (url === '/personal-reminders') return Promise.resolve({ data: [] });
+      if (url === '/alerts/unread-count') return Promise.resolve({ data: { count: 0 } });
+      return Promise.resolve({ data: {} });
+    });
+    renderWithQueryClient(<AccountPage />);
+
+    expect(await screen.findByText('جارِ تحميل اقتراحاتك…')).toBeInTheDocument();
+    expect(screen.queryByText('لا اقتراحات بعد — رأيك يطوّر التطبيق.')).not.toBeInTheDocument();
+  });
+
+  it('فشل إعادة جلب الاقتراحات يُبقي القائمة الناجحة مع تنبيه غير حاجب', async () => {
+    let fail = false;
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/app-suggestions') {
+        return fail
+          ? Promise.reject(new Error('انقطع الاقتراحات'))
+          : Promise.resolve({
+              data: [{ id: 9, message: 'اقتراح محفوظ', createdAt: '2026-08-08T10:00:00', isRead: false }],
+            });
+      }
+      if (url === '/stats/me') return Promise.resolve({ data: { totalFiles: 12 } });
+      if (url === '/personal-reminders') return Promise.resolve({ data: [] });
+      if (url === '/alerts/unread-count') return Promise.resolve({ data: { count: 0 } });
+      return Promise.resolve({ data: {} });
+    });
+    const { queryClient } = renderWithQueryClient(<AccountPage />);
+    expect(await screen.findByText('اقتراح محفوظ')).toBeInTheDocument();
+
+    fail = true;
+    await queryClient.refetchQueries({ queryKey: ['app-suggestions', 'mine'], exact: true });
+
+    expect(await screen.findByText(/تُعرض آخر قائمة ناجحة/)).toBeInTheDocument();
+    expect(screen.getByText('اقتراح محفوظ')).toBeInTheDocument();
+  });
 });
