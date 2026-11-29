@@ -76,7 +76,8 @@ beforeEach(() => {
 
 describe('FileCorrespondence — عقد P6-01g/16 (TanStack Query)', () => {
   it('يخزّن الملف بمفتاح الهوية المطبّع ويحمل AbortSignal', async () => {
-    setEndpoints(makeDocument({ id: 1 }));
+    // استجابة خام بلا الحقول الاختيارية: التطبيع وحده يضمن الشكل المشترك.
+    setEndpoints({ ...makeDocument({ id: 1 }), assets: undefined, occurrences: undefined } as unknown as DocumentResponse);
     const { queryClient } = renderWithQueryClient(
       <MemoryRouter initialEntries={['/documents/1/correspondence']}>
         <Routes>
@@ -86,7 +87,12 @@ describe('FileCorrespondence — عقد P6-01g/16 (TanStack Query)', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'مراسلات الملف' })).toBeInTheDocument();
-    expect(queryClient.getQueryData(['documents', 'detail', '1'])).toBeTruthy();
+    const cached = queryClient.getQueryData(['documents', 'detail', '1']) as DocumentResponse;
+    expect(cached).toBeTruthy();
+    // يُخزَّن الشكل المطبَّع (لا الاستجابة الخام) لأن المفتاح مشترك مع صفحة الملف.
+    expect(Array.isArray(cached.assets)).toBe(true);
+    expect(Array.isArray(cached.executionActions)).toBe(true);
+    expect(Array.isArray(cached.occurrences)).toBe(true);
     const call = getMock().mock.calls.find(([url]) => url === '/documents/1');
     expect(call?.[1]?.signal).toBeInstanceOf(AbortSignal);
   });

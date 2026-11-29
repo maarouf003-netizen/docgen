@@ -1,4 +1,5 @@
 import { api } from '../../api/client';
+import { queryClient } from '../../queryClient';
 import { getNumberReuseWarning } from '../../api/numberWarning';
 import { idempotencyHeaders } from '../../utils/idempotency';
 import { buildDocumentPayload } from './documentFormPayload';
@@ -83,6 +84,9 @@ export function useDocumentSubmit({
       if (warningToken) payload.warningToken = warningToken;
       if (isEdit) await api.put(`/documents/${id}`, payload);
       else await api.post('/documents', payload, idempotencyHeaders(state.idempotencyKey));
+      // نافذة `staleTime` (30s) كانت تُظهر نسخة ما قبل التعديل في صفحة الملف
+      // المشتركة المفتاح؛ الإبطال بعد النجاح يضمن قراءة النسخة المحفوظة.
+      void queryClient.invalidateQueries({ queryKey: ['documents', 'detail'] });
       navigate('/documents');
     } catch (err: unknown) {
       const reuse = getNumberReuseWarning(err);

@@ -133,6 +133,7 @@ export default function DocumentView() {
         <p className="text-red-600 mb-4">{fetchError}</p>
         <button
           type="button"
+          aria-label="إعادة محاولة تحميل الملف"
           onClick={load}
           className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-50 text-red-800 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
         >
@@ -277,8 +278,9 @@ export default function DocumentView() {
           <span>تعذر تحميل الإنابات — تفقّد الاتصال وأعد المحاولة.</span>
           <button
             type="button"
+            aria-label="إعادة محاولة تحميل الإنابات"
             onClick={loadDelegations}
-            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium"
+            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
           >
             إعادة المحاولة
           </button>
@@ -312,8 +314,9 @@ export default function DocumentView() {
           </span>
           <button
             type="button"
+            aria-label="إعادة محاولة تحميل الاستئنافات"
             onClick={loadAppeals}
-            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium"
+            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
           >
             إعادة المحاولة
           </button>
@@ -322,6 +325,7 @@ export default function DocumentView() {
       <OccurrencesCard
         doc={doc}
         appeals={appeals}
+        appealsLoadFailed={Boolean(appealsError)}
         onOpen={() => modals.setOccurrencesOpen(true)}
         onOpenAppeal={modals.setInfoAppeal}
         onOpenIntervention={modals.setInterventionModal}
@@ -371,6 +375,7 @@ export default function DocumentView() {
           <span>{fetchError} — تُعرض آخر نسخة ناجحة من الملف.</span>
           <button
             type="button"
+            aria-label="إعادة محاولة تحميل الملف"
             onClick={load}
             className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
           >

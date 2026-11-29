@@ -75,11 +75,16 @@ describe('DocumentView — عقد P6-01g/16 (TanStack Query)', () => {
     getMock().mockImplementation((url: string) => {
       if (url === '/documents/1/appeals') return Promise.reject(new Error('تعذر الاستئنافات'));
       if (url === '/documents/1/delegations') return Promise.resolve({ data: [] });
-      return Promise.resolve({ data: makeDocument({ id: 1 }) });
+      // وقوعات موجودة ⇒ البطاقة تُصيَّر، فلا يجوز أن تطبع «لا توجد استئنافات» تحت شريط الفشل.
+      return Promise.resolve({ data: makeDocument({ id: 1, struckOffDate: '2026-01-01' }) });
     });
     renderView();
 
     expect(await screen.findByText(/تعذر تحميل استئنافات الملف/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إعادة محاولة تحميل الاستئنافات' })).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد استئنافات.')).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/تعذر تحميل الاستئنافات — أعد المحاولة من أعلى القسم/),
+    ).toBeInTheDocument();
   });
 });

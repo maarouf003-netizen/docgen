@@ -592,9 +592,9 @@ describe('DocumentView', () => {
     renderView();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('تعذر تحميل الإنابات');
-    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إعادة محاولة تحميل الإنابات' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    await user.click(screen.getByRole('button', { name: 'إعادة محاولة تحميل الإنابات' }));
 
     expect(await screen.findByText('ملف إنابة تجريبية')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
