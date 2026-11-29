@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { ALERTS_PAGE_SIZE, buildAlertsCursor, readAlertsPage } from '../api/alerts';
-import { useCancellableRequest } from './useCancellableRequest';
 import type { HeadAlertSummaryDto, PagedResult } from '../types';
 
 export interface AlertsFeed {
@@ -38,16 +38,27 @@ export interface AlertsFeed {
   updateItems: (updater: (prev: HeadAlertSummaryDto[]) => HeadAlertSummaryDto[]) => void;
 }
 
-/** نطاق التحميل الحالي: المؤشر `null` يعني الصفحة الأولى. */
-interface CursorState {
-  url: string;
-  cursor: string | null;
+/** نطاق تغذية التنبيهات كما يفهمه الخادم — جزء من مفتاح الاستعلام. */
+export type AlertsFeedScope = 'received' | 'sent';
+
+/** نطاق/مرشّح الرابط الحالي — المفتاح يحمل الهوية كاملة بلا تصادم بين التبويبات. */
+export function parseAlertsFeedUrl(url: string): {
+  scope: AlertsFeedScope;
+  archived: string;
+} {
+  const [path, search = ''] = url.split('?');
+  const scope: AlertsFeedScope = /(^|\/)sent(\/|$)/.test(path) ? 'sent' : 'received';
+  const archived = new URLSearchParams(search).get('archived') ?? 'active';
+  return { scope, archived };
 }
 
-/** رسالة مرتبطة بنطاقها — فلا يلتصق خطأ نطاق بنطاق آخر بعد تبديل التبويب/التصفية. */
-interface ScopedMessage {
-  url: string;
-  message: string | null;
+/**
+ * مفتاح تغذية التنبيهات: النطاق والمرشّح فقط — فتبويب «مستلمة» و«مرسلة» لا
+ * يتشاركان مخزَّنًا، والعودة لنطاق مخزَّن حديثًا لا تكرر الطلب (`staleTime` المشترك).
+ */
+export function alertsFeedQueryKey(url: string) {
+  const { scope, archived } = parseAlertsFeedUrl(url);
+  return ['alerts', 'feed', scope, archived] as const;
 }
 
 /** الصفحة الواردة مع المؤشر الذي طلبتها به — يمنع نسبة صفحة إلى نطاق آخر. */
@@ -55,6 +66,14 @@ interface LoadedPage {
   url: string;
   cursor: string | null;
   result: PagedResult<HeadAlertSummaryDto>;
+}
+
+type AlertsFeedData = InfiniteData<LoadedPage, string | null>;
+
+/** رسالة مرتبطة بنطاقها — فلا يلتصق خطأ نطاق بنطاق آخر بعد تبديل التبويب/التصفية. */
+interface ScopedMessage {
+  url: string;
+  message: string | null;
 }
 
 /** التراكم المحلي لنطاق واحد. */
@@ -112,6 +131,16 @@ function appendUniqueRows(
   return unique.length === 0 ? existing : [...existing, ...unique];
 }
 
+/** هل تضيف الصفحة صفًا جديدًا فوق الصفحات السابقة؟ (حارس التقدّم في المؤشر.) */
+function pageContributes(lastPage: LoadedPage, allPages: LoadedPage[]): boolean {
+  if (lastPage.result.items.length === 0) return false;
+  const seen = new Set<number>();
+  for (const page of allPages.slice(0, -1)) {
+    for (const row of page.result.items) seen.add(row.id);
+  }
+  return lastPage.result.items.some((row) => !seen.has(row.id));
+}
+
 /**
  * تغذية قائمة تنبيهات بترقيم **مؤشر** (keyset) بدل الإزاحة (`offset`).
  *
@@ -142,12 +171,16 @@ function appendUniqueRows(
  *
  * **لا يوجد انقطاع ترقيم بنيويًا** هنا (المؤشر لا يزيح النافذة)، لكن يبقى
  * حارس **تقدّم** واحد: صفحة بلا صف جديد تُعلن وتوقف الطلبات.
+ *
+ * **`P6-01g/17`:** النقل إلى `TanStack Query` لا يغيّر أي دلالة أعلاه. المفتاح
+ * `['alerts','feed', scope, archived]` يحمل هوية النطاق كاملة، والمؤشر في
+ * `pageParam` (صفحة أولى `null`)، والصفحات تتراكم في مخزَّن الاستعلام. التراكم
+ * المعروض يبقى محليًا مربوطًا بالنطاق (`FeedState`) حتى تصل الصفحة الأولى الجديدة
+ * عند `reload` — فلا تُفرَّغ القائمة أثناء إعادة التحميل.
  */
 export function useAlertsFeed(url: string, { enabled }: { enabled: boolean }): AlertsFeed {
-  // المؤشر والنطاق في حالة واحدة: تغيّر `url` (تبويب/تصفية) يبدأ من الأولى
-  // تلقائيًا بلا طلب صفحة متقدمة على قائمة جديدة.
-  const [cursorState, setCursorState] = useState<CursorState>({ url, cursor: null });
-  const cursor = cursorState.url === url ? cursorState.cursor : null;
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(() => alertsFeedQueryKey(url), [url]);
 
   const [feedState, setFeedState] = useState<FeedState>(EMPTY_FEED);
   // بيانات نطاق سابق لا تُعرض على نطاق جديد.
@@ -158,39 +191,66 @@ export function useAlertsFeed(url: string, { enabled }: { enabled: boolean }): A
   // تصفية/تبويب سابق فوق قائمة نطاق جديد سليمة.
   const [cursorErrorState, setCursorErrorState] = useState<ScopedMessage>({ url, message: null });
   const cursorError = cursorErrorState.url === url ? cursorErrorState.message : null;
+  // إعادة تحميل جارية: تبقى `isLoading` صادقة حتى لو أفرغ reset المخزَّن قبل
+  // بدء الطلب، فلا تومض القائمة القديمة كـ«مكتملة» في تلك اللحظة.
+  const [reloading, setReloading] = useState(false);
 
-  const query = useCancellableRequest<LoadedPage>(
-    async (signal) => {
+  const query = useInfiniteQuery({
+    queryKey,
+    enabled,
+    initialPageParam: null as string | null,
+    queryFn: async ({ signal, pageParam }): Promise<LoadedPage> => {
       const response = await api.get(url, {
         signal,
         params:
-          cursor === null
+          pageParam === null
             ? { pageSize: ALERTS_PAGE_SIZE }
-            : { pageSize: ALERTS_PAGE_SIZE, cursor },
+            : { pageSize: ALERTS_PAGE_SIZE, cursor: pageParam },
       });
-      return { url, cursor, result: readAlertsPage(response.data) };
+      return { url, cursor: pageParam, result: readAlertsPage(response.data) };
     },
-    [url, cursor],
-    { enabled },
-  );
-  const { isLoading: queryIsLoading, error: queryError, refetch } = query;
+    getNextPageParam: (lastPage, allPages) => {
+      // البوابة الوحيدة: امتلاء الصفحة، مع حارس تقدّم (صفحة بلا صف جديد
+      // تُنهي السلسلة؛ زر التذييل يحوّلها إلى إعادة تحميل معلنة).
+      if (lastPage.result.items.length !== lastPage.result.perPage) return undefined;
+      if (!pageContributes(lastPage, allPages)) return undefined;
+      const tail = lastPage.result.items[lastPage.result.items.length - 1];
+      if (!tail) return undefined;
+      try {
+        return buildAlertsCursor(tail);
+      } catch {
+        // خرق عقد الصف: يُعلن عبر `loadMore` قبل الطلب، لا مؤشر ملفّق.
+        return undefined;
+      }
+    },
+  });
+
+  // تعطيل النطاق أثناء الجلب يُبطل الطلب فعليًا (كما كان `useCancellableRequest`
+  // يفعل بإحباط المراقب): `enabled=false` وحده لا يوقف طلبًا جاريًا في TanStack.
+  useEffect(() => {
+    if (!enabled) void queryClient.cancelQueries({ queryKey, exact: true });
+  }, [enabled, queryClient, queryKey]);
+
+  const pages = query.data?.pages;
+  const lastPage = pages && pages.length > 0 ? pages[pages.length - 1] : undefined;
+  const pageCount = pages?.length ?? 0;
 
   // الصفحة الأولى تستبدل المحمّل، والصفحات التالية تُلحق. والاستبدال يتم عند
   // وصول الاستجابة فقط، فلا تفرغ القائمة أثناء إعادة التحميل.
   useEffect(() => {
-    const data = query.data;
-    if (!data) return;
+    if (!lastPage) return;
     setFeedState((prev) => {
-      const sameScope = prev.url === data.url;
+      const sameScope = prev.url === lastPage.url;
       const baseItems = sameScope ? prev.items : EMPTY_ITEMS;
-      const isFirstPage = data.cursor === null;
+      const isFirstPage = lastPage.cursor === null;
       const items = isFirstPage
-        ? data.result.items
-        : appendUniqueRows(baseItems, data.result.items);
+        ? lastPage.result.items
+        : appendUniqueRows(baseItems, lastPage.result.items);
       // صفحة ممتلئة ⇔ قد يوجد ما بعدها؛ وصفحة مؤشر بلا صف جديد ⇔ المؤشر لا
       // يتقدّم (لا فائدة من طلب آخر) ⇒ تُعلن الحالة بدل زر صامت.
-      const pageWasFull = data.result.items.length === data.result.perPage;
-      const stuck = !isFirstPage && data.result.items.length > 0 && items === baseItems;
+      const pageWasFull = lastPage.result.items.length === lastPage.result.perPage;
+      const stuck =
+        !isFirstPage && lastPage.result.items.length > 0 && items === baseItems;
       // **البوابة الوحيدة: امتلاء الصفحة.** `totalCount` عدّ القائمة كلها (فوق
       // المؤشر وتحته) بينما `items` تراكم تحت المؤشر؛ ومقارنتهما تنهار في الحالتين:
       // (1) تقلّص القائمة (أرشفة/تعاقب/حذف بين الجلبين) يجعل المحمّل يسبق الإجمالي
@@ -205,39 +265,40 @@ export function useAlertsFeed(url: string, { enabled }: { enabled: boolean }): A
       // أما الإجمالي الأكبر (نموّ) فلا إشارة: الصفوف الجديدة فوق المؤشر ليست
       // مفقودة، والسلسلة اكتملت لما كان تحت المؤشر.
       const scopeDrift = !isFirstPage && !stuck && !pageWasFull
-        && items.length > data.result.totalCount;
+        && items.length > lastPage.result.totalCount;
       if (
         sameScope &&
         prev.items === items &&
-        prev.totalCount === data.result.totalCount &&
+        prev.totalCount === lastPage.result.totalCount &&
         prev.hasMore === hasMore &&
         prev.stuck === stuck &&
         prev.scopeDrift === scopeDrift
       ) {
         return prev;
       }
-      return { url: data.url, items, totalCount: data.result.totalCount, hasMore, stuck, scopeDrift };
+      return {
+        url: lastPage.url,
+        items,
+        totalCount: lastPage.result.totalCount,
+        hasMore,
+        stuck,
+        scopeDrift,
+      };
     });
-  }, [query.data]);
+    if (lastPage.cursor === null) setReloading(false);
+  }, [lastPage]);
 
   const items = feed.items;
   const totalCount = feed.totalCount;
   const hasMore = feed.hasMore;
   const scopeDrift = feed.scopeDrift;
-  const isLoading = queryIsLoading && cursor === null;
-  const isLoadingMore = queryIsLoading && cursor !== null;
+  const isLoading = pageCount === 0 && (query.isFetching || reloading);
+  const isLoadingMore = pageCount > 0 && query.isFetching;
   const stuck = feed.stuck;
+  const queryError =
+    query.isError ? getApiErrorMessage(query.error) : null;
   // الأولوية: خرق عقد المؤشر ← فشل طلب (قابل لإعادة المحاولة) ← توقّف تقدّم.
   const error = cursorError ?? queryError ?? (stuck ? STUCK_MESSAGE : null);
-
-  const setCursor = useCallback(
-    (next: string | null) => {
-      setCursorState((prev) =>
-        prev.url === url && prev.cursor === next ? prev : { url, cursor: next },
-      );
-    },
-    [url],
-  );
 
   const setCursorError = useCallback(
     (message: string | null) => {
@@ -252,42 +313,47 @@ export function useAlertsFeed(url: string, { enabled }: { enabled: boolean }): A
     // لا تفريغ للعناصر هنا: القائمة المعروضة تبقى حتى تصل الصفحة الأولى الجديدة
     // (وإلا وميض «لا توجد تنبيهات» عند إعادة التحميل أمام المستخدم).
     setCursorError(null);
-    setCursor(null);
-    refetch();
-  }, [refetch, setCursor, setCursorError]);
+    setReloading(true);
+    // إسقاط الصفحات المخزَّنة قبل إعادة الجلب: `refetch` على استعلام لانهائي
+    // يعيد جلب كل الصفحات القديمة، والمطلوب بداية سلسلة جديدة من الأولى فقط.
+    void queryClient.resetQueries({ queryKey, exact: true });
+  }, [queryClient, queryKey, setCursorError]);
 
   const loadMore = useCallback(() => {
-    if (queryIsLoading) return;
+    if (query.isFetching) return;
     // فشل حتمي (لا يتغيّر بتكرار الطلب نفسه): إعادة التحميل من الأولى هي المخرج.
     if (cursorError || stuck) {
       reload();
       return;
     }
     // فشل طلب عابر: إعادة محاولة **الطلب الحالي** نفسه — المؤشر لم يتغيّر، فلا
-    // تخطّي لصفوف لم تُحمّل.
+    // تخطّي لصفوف لم تُحمّل. بعد فشل الصفحة الأولى (أو إعادة تحميلها) لا صفحات
+    // مخزَّنة، فإعادة الجلب من الأولى هي المحاولة الصحيحة نفسها.
     if (queryError) {
-      refetch();
+      if (pageCount === 0) void query.refetch();
+      else void query.fetchNextPage();
       return;
     }
     if (!hasMore) return;
     const tail = items[items.length - 1];
     if (!tail) return;
     try {
+      // تحقّق مسبق من عقد الصف: الخطأ هنا حتمي، فلا نرسل طلبًا سيفشل بالنتيجة
+      // ذاتها (أو مؤشرًا ملفّقًا يعود 400 بلا سبب مفهوم).
+      buildAlertsCursor(tail);
       setCursorError(null);
-      setCursor(buildAlertsCursor(tail));
+      void query.fetchNextPage();
     } catch (cause) {
-      // خرق عقد الصف: يُعلن بدل إرسال مؤشر ملفّق يعود 400 بلا سبب مفهوم.
       setCursorError(getApiErrorMessage(cause));
     }
   }, [
     cursorError,
     hasMore,
     items,
+    pageCount,
+    query,
     queryError,
-    queryIsLoading,
-    refetch,
     reload,
-    setCursor,
     setCursorError,
     stuck,
   ]);
@@ -332,3 +398,6 @@ export function useAlertsFeed(url: string, { enabled }: { enabled: boolean }): A
     ],
   );
 }
+
+/** نوع مخزَّن التغذية — يُستخدم في الاختبارات للتحقق من شكل الصفحات. */
+export type { AlertsFeedData, LoadedPage };
