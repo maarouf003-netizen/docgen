@@ -1775,13 +1775,18 @@
     ملف/إنابات/استئنافات مع أشرطة غير حاجبة، وفشل الاستئنافات لم يعد يُقرأ فراغًا.
     `AuditLogs` كان على `useQuery` أصلًا (تحقق بلا تغيير). التفاصيل:
     `docs/audit/405-p6-01g16-file-views-query-20261129.md` والملاحق `407`/`409`.
-  - **إغلاق `P6-01g`:** الصفحات المستهدفة في الدفعات 11–15 انتقلت كلها إلى
-    `TanStack Query`. ما يبقى من الخطّاف المخصص محصور في مكوّنات مشتركة
-    (`useAlertsFeed` keyset، `useUnreadAlertCount`، `useBadgeCount`، نوافذ الأفعال)
-    تُرحَّل عند الحاجة بخطط مستقلة، ويبقى توحيد `LCP/INP` بندًا أدائيًا منفصلًا.
-  - **متبقٍ:** الصفحات التي ما زالت على خطّاف `useCancellableRequest` المخصص
-    (ليست `useEffect` خامًا) تُرحَّل عند الحاجة، وتوحيد حالات التحميل/الخطأ لكل صفحة،
-    و`LCP/INP`.
+  - **`P6-01g/17` (2026-11-29):** الخطّافات المشتركة إلى `TanStack Query`:
+    `useAlertsFeed` إلى `useInfiniteQuery` بمفتاح `['alerts','feed',scope,archived]`
+    والمؤشر في `pageParam` مع الحفاظ الحرفي على التراكم ودلالات
+    `hasMore`/`scopeDrift`/`stuck` وعدم تفريغ القائمة عند `reload`؛ و`useUnreadAlertCount`
+    إلى مفتاح `['alerts','unread-count','user']` وإنقاص عبر `setQueryData`؛
+    و`useBadgeCount` إلى `useQuery` بنفس الاستطلاع وإيقاف الخفاء. **2127/2127**
+    (196 ملفًا). التفاصيل: `docs/audit/411-p6-01g17-alerts-shared-hooks-20261129.md`
+    والملاحق `412`/`413`/`414`.
+  - **متبقٍ:** نوافذ الأفعال (`AssignAppealModal`، `TransferAllAppealsModal`،
+    `AlertDetailsSheet`، `RecipientsModal`، `DelegationActivityStrip`،
+    `TransferDocumentModal`) و`useBranchesManagement`/`useDocumentsList` — دفعة 17،
+    ثم أداء `LCP/INP/CLS` وإغلاق `P6-01g` في دفعة 18.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
     `265`/`266`).
 - **العمل:** TanStack Query بدل `useEffect` اليدوي؛ axios instance موحّد؛ error boundaries؛ retry/backoff للقراءات.

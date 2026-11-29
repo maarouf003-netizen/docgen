@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { hasFullAccessRole, isHeadOrSubHeadRole } from '../auth/roles';
 import { useAlertsFeed } from '../hooks/useAlertsFeed';
-import { useUnreadAlertCount } from '../hooks/useUnreadAlertCount';
+import {
+  UNREAD_ALERT_COUNT_QUERY_KEY,
+  useUnreadAlertCount,
+} from '../hooks/useUnreadAlertCount';
 import { rovingTabIndex, useTabListKeyboard } from '../hooks/useTabListKeyboard';
 import type { HeadAlertSummaryDto, HeadAlertTargetType, LawyerListItem } from '../types';
 import { AlertList } from '../components/dashboard/AlertList';
@@ -81,6 +84,7 @@ export default function AlertsPage() {
 
   // عدّاد غير المقروء الشخصي الموحّد — شرح النطاق `user` في `useUnreadAlertCount`.
   const unreadQuery = useUnreadAlertCount(userReady && (isLawyer || headScopeEnabled));
+  const queryClient = useQueryClient();
   const unreadCount = Math.max(0, Number(unreadQuery.data?.count) || 0);
   const unreadError = unreadQuery.error;
 
@@ -131,7 +135,13 @@ export default function AlertsPage() {
           };
         }),
       );
-      unreadQuery.setData((prev) => (prev ? { count: Math.max(0, prev.count - 1) } : prev));
+      // `P6-01g/17`: إنقاص العدّاد في مخزَّن الاستعلام المشترك مباشرة — بلا
+      // إعادة جلب (والمفتاح نفسه تقرؤه اللوحة والحساب).
+      queryClient.setQueryData(
+        UNREAD_ALERT_COUNT_QUERY_KEY,
+        (prev: { count: number } | undefined) =>
+          prev ? { count: Math.max(0, prev.count - 1) } : prev,
+      );
     } catch (err) {
       setListError(getApiErrorMessage(err));
     } finally {

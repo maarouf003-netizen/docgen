@@ -1,5 +1,6 @@
-import { api } from '../api/client';
-import { useCancellableRequest, type CancellableRequestResult } from './useCancellableRequest';
+import { useCallback, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { api, getApiErrorMessage } from '../api/client';
 
 /**
  * النطاق الشخصي الموحّد لعدّاد غير المقروء: `user` يعني «غير المقروء لي» لكل الأدوار.
@@ -9,25 +10,56 @@ import { useCancellableRequest, type CancellableRequestResult } from './useCance
  */
 export const ALERTS_UNREAD_SCOPE = 'user' as const;
 
+/**
+ * مفتاح عدّاد غير المقروء — مفرد وثابت عبر اللوحة والحساب والتنبيهات، فلا
+ * تكرر الصفحات الثلاث طلبًا واحدًا (`staleTime` المشترك). لا يحمل الهوية لأن
+ * النطاق `user` شخصي دائمًا، والتبديل بين المستخدمين يمرّ بتسجيل خروج كامل.
+ */
+export const UNREAD_ALERT_COUNT_QUERY_KEY = ['alerts', 'unread-count', ALERTS_UNREAD_SCOPE] as const;
+
 export interface UnreadAlertCount {
   count: number;
+}
+
+/** نتيجة الخطّاف: تبقى `error` نصًا جاهزًا للعرض كما كان العقد السابق. */
+export interface UnreadAlertCountResult {
+  data: UnreadAlertCount | null;
+  error: string | null;
+  refetch: () => void;
 }
 
 /**
  * عدّاد التنبيهات غير المقروءة للفاعل نفسه — hook واحد لصفحات اللوحة والحساب
  * والتنبيهات بدل تكرار الجلب في كل صفحة.
  *
- * يحافظ على العقد نفسه `CancellableRequestResult` لأن `AccountPage` يقرأ `error`
- * و`AlertsPage` يستخدم `setData` لإنقاص العدّاد فور تعليم المقروء. تفعيل الجلب
- * يبقى مسؤولية كل صفحة (`enabled`) لأن شروطه تختلف بحسب الدور والفرع.
+ * `P6-01g/17`: مبني على `useQuery` بمفتاح مشترك. التفعيل يبقى مسؤولية كل صفحة
+ * (`enabled`) لأن شروطه تختلف بحسب الدور والفرع. تعديل العدّاد فور تعليم
+ * المقروء يتم عبر `queryClient.setQueryData` في صفحة التنبيهات على المفتاح
+ * نفسه، بلا إعادة جلب. الفشل يُبقي آخر قيمة ناجحة في المخزَّن (لا صفر كاذب)،
+ * و`error` يُترجم إلى نص العرض هنا حتى لا تتكرر الترجمة في كل مستهلك.
  */
-export function useUnreadAlertCount(enabled: boolean): CancellableRequestResult<UnreadAlertCount> {
-  return useCancellableRequest<UnreadAlertCount>(
-    (signal) =>
-      api
-        .get('/alerts/unread-count', { signal, params: { scope: ALERTS_UNREAD_SCOPE } })
-        .then((r) => r.data),
-    [ALERTS_UNREAD_SCOPE],
-    { enabled },
+export function useUnreadAlertCount(enabled: boolean): UnreadAlertCountResult {
+  const query = useQuery({
+    queryKey: UNREAD_ALERT_COUNT_QUERY_KEY,
+    enabled,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<UnreadAlertCount>('/alerts/unread-count', {
+        signal,
+        params: { scope: ALERTS_UNREAD_SCOPE },
+      });
+      return data;
+    },
+  });
+  const { refetch: queryRefetch } = query;
+  const refetch = useCallback(() => {
+    void queryRefetch();
+  }, [queryRefetch]);
+  return useMemo(
+    () => ({
+      data: query.data ?? null,
+      error: query.isError ? getApiErrorMessage(query.error) : null,
+      refetch,
+    }),
+    [query.data, query.isError, query.error, refetch],
   );
 }

@@ -1,7 +1,25 @@
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useAlertsFeed } from './useAlertsFeed';
+import { createTestQueryClient } from '../test/queryClient';
 import { makeHeadAlertSummary } from '../test/factories';
+
+/**
+ * كل حالة ترسم داخل عميل استعلامات معزول (التغذية الآن `useInfiniteQuery`)،
+ * ويعاد العميل للتحقق من المخزَّن والمفاتيح عند الحاجة.
+ */
+function renderFeedHook<TProps>(
+  callback: (props: TProps) => ReturnType<typeof useAlertsFeed>,
+  options?: { initialProps: TProps },
+) {
+  const queryClient = createTestQueryClient();
+  const Wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  return { queryClient, ...renderHook(callback, { ...options, wrapper: Wrapper }) };
+}
 
 vi.mock('../api/client', () => ({
   api: { get: vi.fn() },
@@ -54,7 +72,7 @@ describe('useAlertsFeed', () => {
   it('الصفحة الأولى: بلا `page` وبلا مؤشر، و`hasMore` من امتلاء الصفحة والإجمالي', async () => {
     get.mockResolvedValueOnce(pageBody([row(1), row(2)], 137));
 
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
 
     await waitFor(() => expect(result.current.items).toHaveLength(2));
     expect(result.current.totalCount).toBe(137);
@@ -69,7 +87,7 @@ describe('useAlertsFeed', () => {
 
   it('loadMore يطلب ما بعد آخر صف بالمؤشر ويُلحق النتيجة', async () => {
     get.mockResolvedValueOnce(pageBody([row(1), row(2)], 3));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
 
     get.mockResolvedValueOnce(pageBody([row(3)], 3));
@@ -86,7 +104,7 @@ describe('useAlertsFeed', () => {
 
   it('لا يطلب صفحة إضافية حين لم تكن الصفحة ممتلئة', async () => {
     get.mockResolvedValueOnce(pageBody([row(1)], 1));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(1));
 
     act(() => result.current.loadMore());
@@ -98,7 +116,7 @@ describe('useAlertsFeed', () => {
     // الإجمالي قد يتقلّص بين الجلبين (أرشفة/تعاقب)، فتساوي العددين ليس دليل نهاية؛
     // البوابة الوحيدة صفحة غير ممتلئة. الكلفة: طلب واحد زائد عند النهاية بالضبط.
     get.mockResolvedValueOnce(pageBody([row(1), row(2)], 2));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
 
     expect(result.current.hasMore).toBe(true);
@@ -114,7 +132,7 @@ describe('useAlertsFeed', () => {
 
   it('فشل صفحة إضافية يُبقي المعروض ويعلن الخطأ ويعيد المحاولة للمؤشر نفسه', async () => {
     get.mockResolvedValueOnce(pageBody([row(1), row(2)], 3));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
 
     get.mockRejectedValueOnce(new Error('تعذّر الجلب'));
@@ -136,7 +154,7 @@ describe('useAlertsFeed', () => {
 
   it('تنبيه جديد بين الجلبين لا يُكرر صفًا ولا يُسقط صفًا، والنهاية لا تُنذر كذبًا', async () => {
     get.mockResolvedValueOnce(pageBody([row(1), row(2)], 4));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
 
     // أُصدر تنبيه 99 في الأعلى: الإزاحة كانت ستُعيد [2,3] أو تُفقد صفًا،
@@ -177,7 +195,7 @@ describe('useAlertsFeed', () => {
     // يساوي الإجمالي الجديد تمامًا (صفوف خرجت من الفلتر مقابل صفوف لم تُجلب بعد).
     // المقارنة القديمة `items.length < totalCount` كانت تُنهي هنا وتُخفي [5,6].
     get.mockResolvedValueOnce(pageBody([row(1), row(2)], 6));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
     expect(result.current.hasMore).toBe(true);
 
@@ -203,7 +221,7 @@ describe('useAlertsFeed', () => {
 
   it('صفحة مؤشر فارغة تُنهي السلسلة بهدوء: لا «توقّف» ولا خطأ ولا تغيّر مزعوم', async () => {
     get.mockResolvedValueOnce(pageBody([row(1), row(2)], 2));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
 
     get.mockResolvedValueOnce(pageBody([], 2));
@@ -218,7 +236,7 @@ describe('useAlertsFeed', () => {
 
   it('يُسقط أي تكرار بالمعرّف لو أعاده الخادم في صفحة لاحقة', async () => {
     get.mockResolvedValueOnce(pageBody([row(1), row(2)], 4));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
 
     get.mockResolvedValueOnce(pageBody([row(2), row(3)], 4));
@@ -230,7 +248,7 @@ describe('useAlertsFeed', () => {
 
   it('reload يعيد من الصفحة الأولى ويستبدل ولا يُضيف', async () => {
     get.mockResolvedValueOnce(pageBody([row(1), row(2)], 3));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
 
     get.mockResolvedValueOnce(pageBody([row(3)], 3));
@@ -249,7 +267,7 @@ describe('useAlertsFeed', () => {
 
   it('reload لا يُفرغ القائمة المعروضة قبل وصول الصفحة الأولى الجديدة', async () => {
     get.mockResolvedValueOnce(pageBody([row(1), row(2)], 3));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
 
     let resolveReload: ((value: unknown) => void) | undefined;
@@ -272,7 +290,7 @@ describe('useAlertsFeed', () => {
 
   it('فشل إعادة تحميل الصفحة الأولى: «إعادة المحاولة» تعيد جلبها لا تتجاهلها', async () => {
     get.mockResolvedValueOnce(pageBody([row(1), row(2)], 2));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
     // الصفحة ممتلئة ⇒ «قد يوجد مزيد» (القرار للامتلاء لا للعدّ).
     expect(result.current.hasMore).toBe(true);
@@ -281,6 +299,9 @@ describe('useAlertsFeed', () => {
     act(() => result.current.reload());
     await waitFor(() => expect(result.current.error).toBe('تعذّر الجلب'));
     expect(result.current.items).toHaveLength(2);
+    // فشل إعادة التحميل يُنهي حالة التحميل؛ وإلا بقيت «جارٍ التحميل…» أبدًا.
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.isLoadingMore).toBe(false);
 
     get.mockResolvedValueOnce(pageBody([row(9)], 1));
     act(() => result.current.loadMore());
@@ -293,7 +314,7 @@ describe('useAlertsFeed', () => {
 
   it('updateItems يعدّل المحمّل محليًا بلا طلب جديد', async () => {
     get.mockResolvedValueOnce(pageBody([row(1), row(2)], 2));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
 
     act(() =>
@@ -309,7 +330,7 @@ describe('useAlertsFeed', () => {
     // «لا توجد تنبيهات» ويُخفى أن العطل في العقد لا في البيانات.
     get.mockResolvedValueOnce({ data: [row(1), row(2)] });
 
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
 
     await waitFor(() => expect(result.current.error).not.toBeNull());
     expect(result.current.error).toBe(
@@ -323,7 +344,7 @@ describe('useAlertsFeed', () => {
   it('صف بطابع زمني غير UTC صريح: يُعلن خرق العقد ولا يُرسل مؤشرًا ملفّقًا', async () => {
     // الصف الأخير هو أساس المؤشر، فطابعه الزمني الغامض يمنع بناء أي مؤشر.
     get.mockResolvedValueOnce(pageBody([row(2), row(1, '2026-08-02T10:00:00')], 5));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
     expect(result.current.hasMore).toBe(true);
 
@@ -336,7 +357,7 @@ describe('useAlertsFeed', () => {
 
   it('فشل المؤشر الحتمي: الضغط التالي يعيد التحميل من الأولى لا تكرار الطلب الفاشل', async () => {
     get.mockResolvedValueOnce(pageBody([row(2), row(1, '2026-08-02T10:00:00')], 5));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
 
     act(() => result.current.loadMore());
@@ -356,7 +377,7 @@ describe('useAlertsFeed', () => {
 
   it('صفحة مؤشر بلا أي صف جديد: توقّف معلن لا زر صامت، والمخرج إعادة التحميل', async () => {
     get.mockResolvedValueOnce(pageBody([row(1), row(2)], 4));
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: true }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(2));
 
     // الخادم يعيد الصفين نفسيهما (خلل مؤشر): لا تقدّم ⇒ لا «مزيد» ولا طلب آخر.
@@ -373,9 +394,36 @@ describe('useAlertsFeed', () => {
     expect(result.current.error).toBeNull();
   });
 
+  it('تعليم مقروء يبقى عند العودة للنطاق المخزَّن (يُكتب في صفحات المخزَّن)', async () => {
+    get.mockResolvedValueOnce(pageBody([{ ...row(1), isRead: false }], 1));
+    const { result, rerender } = renderFeedHook(
+      ({ url }: { url: string }) => useAlertsFeed(url, { enabled: true }),
+      { initialProps: { url: '/alerts?archived=active' } },
+    );
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    expect(result.current.items[0].isRead).toBe(false);
+
+    act(() =>
+      result.current.updateItems((prev) =>
+        prev.map((alert) => (alert.id === 1 ? { ...alert, isRead: true } : alert)),
+      ),
+    );
+    expect(result.current.items[0].isRead).toBe(true);
+
+    // مغادرة التبويب والعودة خلال `staleTime`: البناء من المخزَّن يجب أن يحمل
+    // تعديل `PATCH` لا نسخة ما قبله، وإلا عاد الصف «غير مقروء» بلا طلب جديد.
+    get.mockResolvedValueOnce(pageBody([row(9)], 1));
+    rerender({ url: '/alerts/sent?archived=active' });
+    await waitFor(() => expect(result.current.items.map((a) => a.id)).toEqual([9]));
+
+    rerender({ url: '/alerts?archived=active' });
+    await waitFor(() => expect(result.current.items[0].isRead).toBe(true));
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
   it('خطأ المؤشر لا يلتصق بنطاق آخر: تغيير التصفية يصفي الخطأ ويجلب من الأولى', async () => {
     get.mockResolvedValueOnce(pageBody([row(2), row(1, '2026-08-02T10:00:00')], 5));
-    const { result, rerender } = renderHook(
+    const { result, rerender } = renderFeedHook(
       ({ url }: { url: string }) => useAlertsFeed(url, { enabled: true }),
       { initialProps: { url: '/alerts?archived=active' } },
     );
@@ -396,7 +444,7 @@ describe('useAlertsFeed', () => {
   });
 
   it('لا يطلب شيئًا وهو معطّل (نطاق غير متاح)', () => {
-    const { result } = renderHook(() => useAlertsFeed('/alerts', { enabled: false }));
+    const { result } = renderFeedHook(() => useAlertsFeed('/alerts', { enabled: false }));
 
     expect(get).not.toHaveBeenCalled();
     expect(result.current.items).toEqual([]);
@@ -406,7 +454,7 @@ describe('useAlertsFeed', () => {
   it('تمكين النطاق بعد تعطيله يستأنف الجلب مرة واحدة من الصفحة الأولى', async () => {
     get.mockResolvedValueOnce(pageBody([row(1)], 1));
 
-    const { result, rerender } = renderHook(
+    const { result, rerender } = renderFeedHook(
       ({ enabled }: { enabled: boolean }) => useAlertsFeed('/alerts', { enabled }),
       { initialProps: { enabled: false } },
     );
@@ -430,7 +478,7 @@ describe('useAlertsFeed', () => {
       return new Promise(() => {});
     });
 
-    const { result, rerender } = renderHook(
+    const { result, rerender } = renderFeedHook(
       ({ enabled }: { enabled: boolean }) => useAlertsFeed('/alerts', { enabled }),
       { initialProps: { enabled: true } },
     );
@@ -446,7 +494,7 @@ describe('useAlertsFeed', () => {
 
   it('تغيّر النطاق (تبويب/تصفية) يعيد من الأولى ولا يحمل مؤشر النطاق السابق', async () => {
     get.mockResolvedValueOnce(pageBody([row(1), row(2)], 300));
-    const { result, rerender } = renderHook(
+    const { result, rerender } = renderFeedHook(
       ({ url }: { url: string }) => useAlertsFeed(url, { enabled: true }),
       { initialProps: { url: '/alerts' } },
     );
@@ -468,9 +516,54 @@ describe('useAlertsFeed', () => {
     expect(result.current.totalCount).toBe(40);
   });
 
+  it('المفتاح يحمل النطاق والتصفية: العودة لنطاق مخزَّن حديثًا بلا طلب مكرر', async () => {
+    get.mockResolvedValueOnce(pageBody([row(1)], 1));
+    const { result, rerender, queryClient } = renderFeedHook(
+      ({ url }: { url: string }) => useAlertsFeed(url, { enabled: true }),
+      { initialProps: { url: '/alerts?archived=active' } },
+    );
+    await waitFor(() => expect(result.current.items.map((a) => a.id)).toEqual([1]));
+
+    get.mockResolvedValueOnce(pageBody([row(2)], 1));
+    rerender({ url: '/alerts/sent?archived=active' });
+    await waitFor(() => expect(result.current.items.map((a) => a.id)).toEqual([2]));
+    expect(get).toHaveBeenCalledTimes(2);
+
+    // العودة إلى «مستلمة/نشط» خلال `staleTime`: بيانات المخزَّن تظهر فورًا ولا
+    // يُعاد الطلب (وإلا تشارك الصفحتان مخزَّنًا واحدًا أو تكرر الطلب عند كل تبويب).
+    rerender({ url: '/alerts?archived=active' });
+    await waitFor(() => expect(result.current.items.map((a) => a.id)).toEqual([1]));
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(queryClient.getQueryData(['alerts', 'feed', 'received', 'active'])).toBeTruthy();
+    expect(queryClient.getQueryData(['alerts', 'feed', 'sent', 'active'])).toBeTruthy();
+  });
+
+  it('العودة لنطاق مخزَّن بصفحتين تعيد السلسلة كاملة لا الصفحة الأخيرة', async () => {
+    // سلسلة «مستلمة» من صفحتين (2 ممتلئة ثم 3 غير ممتلئة).
+    get.mockResolvedValueOnce(pageBody([row(1), row(2)], 3));
+    const { result, rerender } = renderFeedHook(
+      ({ url }: { url: string }) => useAlertsFeed(url, { enabled: true }),
+      { initialProps: { url: '/alerts?archived=active' } },
+    );
+    await waitFor(() => expect(result.current.items).toHaveLength(2));
+    get.mockResolvedValueOnce(pageBody([row(3)], 3));
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.items.map((a) => a.id)).toEqual([1, 2, 3]));
+
+    // نطاق آخر ثم عودة: المخزَّن يحمل صفحتين، والبناء يجب أن يمرّ عليهما معًا.
+    get.mockResolvedValueOnce(pageBody([row(9)], 1));
+    rerender({ url: '/alerts/sent?archived=active' });
+    await waitFor(() => expect(result.current.items.map((a) => a.id)).toEqual([9]));
+
+    rerender({ url: '/alerts?archived=active' });
+    await waitFor(() => expect(result.current.items.map((a) => a.id)).toEqual([1, 2, 3]));
+    expect(result.current.totalCount).toBe(3);
+    expect(get).toHaveBeenCalledTimes(3);
+  });
+
   it('لا يعرض عناصر النطاق السابق أثناء جلب النطاق الجديد', async () => {
     get.mockResolvedValueOnce(pageBody([row(1)], 1));
-    const { result, rerender } = renderHook(
+    const { result, rerender } = renderFeedHook(
       ({ url }: { url: string }) => useAlertsFeed(url, { enabled: true }),
       { initialProps: { url: '/alerts' } },
     );

@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Layout from './Layout';
+import { createTestQueryClient } from '../test/queryClient';
 
 vi.mock('../auth/useAuth', () => ({
   useAuth: () => ({
@@ -47,14 +49,16 @@ function stubDesktop() {
 
 function renderAt(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route path="/" element={<div>الصفحة الرئيسية</div>} />
-          <Route path="/boom" element={<BrokenPage />} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={createTestQueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/" element={<div>الصفحة الرئيسية</div>} />
+            <Route path="/boom" element={<BrokenPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 

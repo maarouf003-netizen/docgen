@@ -1,7 +1,14 @@
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { api } from '../api/client';
-import { ALERTS_UNREAD_SCOPE, useUnreadAlertCount } from './useUnreadAlertCount';
+import {
+  ALERTS_UNREAD_SCOPE,
+  UNREAD_ALERT_COUNT_QUERY_KEY,
+  useUnreadAlertCount,
+} from './useUnreadAlertCount';
+import { createTestQueryClient } from '../test/queryClient';
 
 vi.mock('../api/client', () => ({
   api: { get: vi.fn() },
@@ -11,6 +18,19 @@ vi.mock('../api/client', () => ({
 
 const apiGet = api.get as unknown as ReturnType<typeof vi.fn>;
 
+function renderUnreadHook(
+  enabled = true,
+  queryClient = createTestQueryClient(),
+) {
+  const Wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  return {
+    queryClient,
+    ...renderHook(() => useUnreadAlertCount(enabled), { wrapper: Wrapper }),
+  };
+}
+
 describe('useUnreadAlertCount', () => {
   beforeEach(() => {
     apiGet.mockReset();
@@ -19,7 +39,7 @@ describe('useUnreadAlertCount', () => {
   it('يطلب عدّاد النطاق الشخصي `user` عند التفعيل', async () => {
     apiGet.mockResolvedValue({ data: { count: 4 } });
 
-    const { result } = renderHook(() => useUnreadAlertCount(true));
+    const { result } = renderUnreadHook();
 
     await waitFor(() => expect(result.current.data).toEqual({ count: 4 }));
     expect(apiGet).toHaveBeenCalledTimes(1);
@@ -28,10 +48,11 @@ describe('useUnreadAlertCount', () => {
       expect.objectContaining({ params: { scope: ALERTS_UNREAD_SCOPE } }),
     );
     expect(ALERTS_UNREAD_SCOPE).toBe('user');
+    expect(UNREAD_ALERT_COUNT_QUERY_KEY).toEqual(['alerts', 'unread-count', 'user']);
   });
 
   it('لا يطلب شيئًا عند التعطيل', () => {
-    const { result } = renderHook(() => useUnreadAlertCount(false));
+    const { result } = renderUnreadHook(false);
 
     expect(apiGet).not.toHaveBeenCalled();
     expect(result.current.data).toBeNull();
@@ -43,7 +64,7 @@ describe('useUnreadAlertCount', () => {
       .mockResolvedValueOnce({ data: { count: 6 } })
       .mockRejectedValueOnce(new Error('تعذر الجلب'));
 
-    const { result } = renderHook(() => useUnreadAlertCount(true));
+    const { result } = renderUnreadHook();
     await waitFor(() => expect(result.current.data).toEqual({ count: 6 }));
 
     act(() => result.current.refetch());
@@ -52,23 +73,45 @@ describe('useUnreadAlertCount', () => {
     expect(result.current.data).toEqual({ count: 6 });
   });
 
-  it('يسمح بإنقاص العدّاد عبر `setData` بعد تعليم المقروء', async () => {
-    apiGet.mockResolvedValue({ data: { count: 2 } });
+  it('يشارك المفتاح: عميل واحد لا يكرر الطلب لإعادة تركيب حديثة', async () => {
+    apiGet.mockResolvedValue({ data: { count: 3 } });
+    const queryClient = createTestQueryClient();
+    const Wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
 
-    const { result } = renderHook(() => useUnreadAlertCount(true));
+    const first = renderHook(() => useUnreadAlertCount(true), { wrapper: Wrapper });
+    await waitFor(() => expect(first.result.current.data).toEqual({ count: 3 }));
+    expect(apiGet).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    const second = renderHook(() => useUnreadAlertCount(true), { wrapper: Wrapper });
+    await waitFor(() => expect(second.result.current.data).toEqual({ count: 3 }));
+    // البيانات حديثة (staleTime المشترك) ⇒ لا طلب مكرر.
+    expect(apiGet).toHaveBeenCalledTimes(1);
+    expect(queryClient.getQueryData(UNREAD_ALERT_COUNT_QUERY_KEY)).toEqual({ count: 3 });
+  });
+
+  it('إنقاص العدّاد بعد التعليم يتم على المفتاح نفسه في المخزَّن', async () => {
+    apiGet.mockResolvedValue({ data: { count: 2 } });
+    const { result, queryClient } = renderUnreadHook();
     await waitFor(() => expect(result.current.data).toEqual({ count: 2 }));
 
     act(() => {
-      result.current.setData((prev) => (prev ? { count: Math.max(0, prev.count - 1) } : prev));
+      queryClient.setQueryData<{ count: number } | undefined>(
+        UNREAD_ALERT_COUNT_QUERY_KEY,
+        (prev) => (prev ? { count: Math.max(0, prev.count - 1) } : prev),
+      );
     });
-    expect(result.current.data).toEqual({ count: 1 });
+    await waitFor(() => expect(result.current.data).toEqual({ count: 1 }));
 
     act(() => {
-      result.current.setData((prev) => (prev ? { count: Math.max(0, prev.count - 1) } : prev));
+      queryClient.setQueryData<{ count: number } | undefined>(
+        UNREAD_ALERT_COUNT_QUERY_KEY,
+        (prev) => (prev ? { count: Math.max(0, prev.count - 1) } : prev),
+      );
     });
-    act(() => {
-      result.current.setData((prev) => (prev ? { count: Math.max(0, prev.count - 1) } : prev));
-    });
-    expect(result.current.data).toEqual({ count: 0 });
+    await waitFor(() => expect(result.current.data).toEqual({ count: 0 }));
+    expect(apiGet).toHaveBeenCalledTimes(1);
   });
 });
