@@ -1788,8 +1788,8 @@
     ومفاتيح `['alerts','detail',id]`/`['alerts','recipients',id]`/
     `['alerts','by-delegation',id]`، و`['branches']`، و`['documents','list',listKey]`
     مع `keepPreviousData` ومرآة آخر صفحة ناجحة. الأفعال عبر `useMutation` وإبطال
-    دقيق، وأُزيل `useCancellableRequest` بعد آخر مستهلك. **2124/2124** (198 ملفًا).
-    التفاصيل: `docs/audit/415-p6-01g18-action-modals-pages-20261129.md`.
+    دقيق، وأُزيل `useCancellableRequest` بعد آخر مستهلك. **2126/2126** (198 ملفًا).
+    التفاصيل: `docs/audit/415-p6-01g18-action-modals-pages-20261129.md` والملاحق `416`/`418`.
   - **متبقٍ:** أداء `LCP/INP/CLS` وحارس إبطال الحفظ وحارس منع عودة الخطّاف المهجور،
     وإغلاق `P6-01g` رسميًا في دفعة 18.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
