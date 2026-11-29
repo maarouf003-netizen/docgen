@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api } from '../api/client';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { isHeadOrSubHeadRole } from '../auth/roles';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
 import { LawyerStatsSection } from '../components/dashboard/LawyerStatsSection';
 import { ManagerStatsSection } from '../components/dashboard/ManagerStatsSection';
 import { LawyersTable } from '../components/dashboard/LawyersTable';
 import { mostRecentSelection, previousSelection } from '../components/dashboard/dashboardFormat';
 import type { PeriodSelection } from '../components/dashboard/dashboardTypes';
 import type { BranchDto, ManagerLawyerStatDto, ManagerStatsDto, MonthlyStatDto, StatsPeriod } from '../types';
+
+/** هويات ثابتة للقوائم قبل وصول البيانات (تُبقي تبعيات التأثير/الذاكرة مستقرة). */
+const EMPTY_PERIODS: MonthlyStatDto[] = [];
+const EMPTY_BRANCHES: BranchDto[] = [];
 
 /**
  * صفحة الإحصائيات (`/stats`) حسب الدور:
@@ -34,25 +38,34 @@ export default function StatsPage() {
   const headMissingBranch =
     isHeadOrSubHead && ((user?.branchId ?? null) == null || (isSubHead && (user?.sectionId ?? null) == null));
 
-  const branchesQuery = useCancellableRequest<BranchDto[]>(
-    (signal) => api.get('/branches', { signal }).then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [isManager],
-    { enabled: userReady && isManager },
-  );
-  const branches = useMemo(() => branchesQuery.data ?? [], [branchesQuery.data]);
-
-  const availableQuery = useCancellableRequest<MonthlyStatDto[]>(
-    (signal) => {
-      const params: Record<string, unknown> = {};
-      if (isManager && branchId) params.branchId = branchId;
-      return api
-        .get('/stats/periods', { params, signal })
-        .then((r) => (Array.isArray(r.data) ? r.data : []));
+  // `P6-01g/14` — كل استعلام بمفتاح يحمل مرشّحه الفعلي: فرع المدير فقط (رئيس
+  // القسم/الشعبة نطاقه إجباري خلفيًا بلا وسيط)، والفترة/السنة/الشهر/الربع.
+  const effectiveBranchId = isManager ? branchId : null;
+  const branchesQuery = useQuery({
+    queryKey: ['branches'],
+    enabled: userReady && isManager,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<BranchDto[]>('/branches', { signal });
+      return Array.isArray(data) ? data : [];
     },
-    [isHeadOrSubHead, isManager, branchId],
-    { enabled: userReady && !headMissingBranch },
-  );
-  const available = useMemo(() => availableQuery.data ?? [], [availableQuery.data]);
+  });
+  const branches = branchesQuery.data ?? EMPTY_BRANCHES;
+
+  const availableQuery = useQuery({
+    queryKey: ['stats', 'periods', effectiveBranchId],
+    enabled: userReady && !headMissingBranch,
+    // تبديل فرع المدير لا يفرّغ الفترات/الاختيار أثناء الجلب (لا «لا توجد فترات» كاذبة
+    // ولا طلب بلا سنة): تُبقى قائمة الفرع السابق حتى تصل الجديدة.
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<MonthlyStatDto[]>('/stats/periods', {
+        signal,
+        params: effectiveBranchId ? { branchId: effectiveBranchId } : undefined,
+      });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const available = availableQuery.data ?? EMPTY_PERIODS;
 
   // رئيس القسم/الشعبة يُحصر بنطاقه خلفيًا — لا وسيط `branchId` إطلاقًا.
   // المدير/المشرف: مرشح فرع اختياري (`branchId`) — بلا فرع تعني كل الفروع.
@@ -60,44 +73,94 @@ export default function StatsPage() {
   // فتبقى رسالة تعيين الفرع الوحيدة في الجدول أدناه (بلا تكديس رسائل).
   const statsEndpoint = isHeadOrSubHead || isManager ? '/stats/manager' : '/stats/me';
   const noBranchMessage = 'لا يوجد فرع مرتبط بحسابك — تواصل مع المشرف لتعيين فرعك';
-  const statsQuery = useCancellableRequest<ManagerStatsDto>((signal) => {
-    const params: Record<string, unknown> = { period };
-    if (selection) {
-      params.year = selection.year;
-      if (selection.month != null) params.month = selection.month;
-      if (selection.quarter != null) params.quarter = selection.quarter;
-    }
-    if (isManager && branchId) params.branchId = branchId;
-    return api.get<ManagerStatsDto>(statsEndpoint, { params, signal }).then((r) => r.data);
-  }, [period, selection, statsEndpoint, isManager, branchId], { enabled: userReady && !headMissingBranch });
+  const statsKey = [
+    'stats',
+    statsEndpoint,
+    period,
+    selection?.year ?? null,
+    selection?.month ?? null,
+    selection?.quarter ?? null,
+    effectiveBranchId,
+  ] as const;
+  const statsQuery = useQuery({
+    queryKey: statsKey,
+    enabled: userReady && !headMissingBranch,
+    // إبقاء أرقام الفترة السابقة أثناء جلب فترة جديدة (سلوك الخطّاف السابق نفسه).
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }) => {
+      const params: Record<string, unknown> = { period };
+      if (selection) {
+        params.year = selection.year;
+        if (selection.month != null) params.month = selection.month;
+        if (selection.quarter != null) params.quarter = selection.quarter;
+      }
+      if (effectiveBranchId) params.branchId = effectiveBranchId;
+      const { data } = await api.get<ManagerStatsDto>(statsEndpoint, { params, signal });
+      return data;
+    },
+  });
 
   const prevSelection = useMemo(() => previousSelection(selection, period), [selection, period]);
-  const prevStatsQuery = useCancellableRequest<ManagerStatsDto | null>((signal) => {
-    if (!prevSelection) return Promise.resolve(null);
-    const params: Record<string, unknown> = { period, year: prevSelection.year };
-    if (prevSelection.month != null) params.month = prevSelection.month;
-    if (prevSelection.quarter != null) params.quarter = prevSelection.quarter;
-    if (isManager && branchId) params.branchId = branchId;
-    return api.get<ManagerStatsDto>(statsEndpoint, { params, signal }).then((r) => r.data);
-  }, [period, prevSelection, statsEndpoint, isManager, branchId], { enabled: userReady && !headMissingBranch && prevSelection != null });
+  const prevStatsQuery = useQuery({
+    queryKey: [
+      'stats',
+      statsEndpoint,
+      'previous',
+      period,
+      prevSelection?.year ?? null,
+      prevSelection?.month ?? null,
+      prevSelection?.quarter ?? null,
+      effectiveBranchId,
+    ],
+    enabled: userReady && !headMissingBranch && prevSelection != null,
+    // مؤشرات الدلتا تبقى معروضة أثناء تبديل الفترة بدل اختفائها.
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }) => {
+      if (!prevSelection) return null;
+      const params: Record<string, unknown> = { period, year: prevSelection.year };
+      if (prevSelection.month != null) params.month = prevSelection.month;
+      if (prevSelection.quarter != null) params.quarter = prevSelection.quarter;
+      if (effectiveBranchId) params.branchId = effectiveBranchId;
+      const { data } = await api.get<ManagerStatsDto>(statsEndpoint, { params, signal });
+      return data;
+    },
+  });
 
   // جدول محامي النطاق لرئيس القسم/الشعبة (نطاقه من الرمز — بلا وسائط)،
   // وللمدير/المشرف حسب الفرع المختار (بلا فرع: لا جلب — رسالة «اختر فرعًا»).
   const managerLawyersEnabled =
     userReady && !headMissingBranch && ((isHeadOrSubHead) || (isManager && branchId != null));
-  const lawyersQuery = useCancellableRequest<ManagerLawyerStatDto[]>((signal) => {
-    const params: Record<string, unknown> = { period };
-    if (selection) {
-      params.year = selection.year;
-      if (selection.month != null) params.month = selection.month;
-      if (selection.quarter != null) params.quarter = selection.quarter;
-    }
-    if (isManager && branchId) params.branchId = branchId;
-    return api
-      .get('/stats/manager/lawyers', { params, signal })
-      .then((r) => (Array.isArray(r.data) ? r.data : []));
-  }, [period, selection, isManager, branchId, isHeadOrSubHead], { enabled: managerLawyersEnabled });
-  const lawyers = useMemo(() => lawyersQuery.data ?? [], [lawyersQuery.data]);
+  const lawyersQuery = useQuery({
+    queryKey: [
+      'stats',
+      'manager',
+      'lawyers',
+      period,
+      selection?.year ?? null,
+      selection?.month ?? null,
+      selection?.quarter ?? null,
+      effectiveBranchId,
+    ],
+    enabled: managerLawyersEnabled,
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }) => {
+      const params: Record<string, unknown> = { period };
+      if (selection) {
+        params.year = selection.year;
+        if (selection.month != null) params.month = selection.month;
+        if (selection.quarter != null) params.quarter = selection.quarter;
+      }
+      if (effectiveBranchId) params.branchId = effectiveBranchId;
+      const { data } = await api.get<ManagerLawyerStatDto[]>('/stats/manager/lawyers', {
+        params,
+        signal,
+      });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const lawyers = lawyersQuery.data ?? [];
+  const statsError = statsQuery.isError ? getApiErrorMessage(statsQuery.error) : '';
+  const lawyersError = lawyersQuery.isError ? getApiErrorMessage(lawyersQuery.error) : '';
 
   useEffect(() => {
     setSelection(mostRecentSelection(available, period));
@@ -106,12 +169,12 @@ export default function StatsPage() {
   return (
     <div className="max-w-7xl mx-auto">
       <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-6 text-balance">الإحصائيات</h2>
-      {availableQuery.error && (
+      {availableQuery.isError && (
         <p role="status" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           تعذّر تحميل قائمة الفترات — تُعرض الفترة الافتراضية فقط.
         </p>
       )}
-      {isManager && branchesQuery.error && (
+      {isManager && branchesQuery.isError && (
         <p role="status" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           تعذّر تحميل قائمة الفروع — تُعرض الإحصاءات بلا مرشّح فرع.
         </p>
@@ -129,8 +192,8 @@ export default function StatsPage() {
           stats={statsQuery.data ?? null}
           prevStats={prevStatsQuery.data ?? null}
           lawyers={lawyers}
-          lawyersError={lawyersQuery.error ?? ''}
-          error={statsQuery.error ?? ''}
+          lawyersError={lawyersError}
+          error={statsError}
         />
       ) : (
         <>
@@ -144,7 +207,7 @@ export default function StatsPage() {
               stats={statsQuery.data ?? null}
               prevStats={prevStatsQuery.data ?? null}
               appealsStats={isHeadOrSubHead ? null : (statsQuery.data?.appeals ?? null)}
-              error={statsQuery.error ?? ''}
+              error={statsError}
               showDrillLinks={!isHeadOrSubHead}
               sectionLabel={isHeadOrSubHead ? (isSubHead ? 'إحصائيات الشعبة' : 'إحصائيات القسم') : 'إحصائيات المحامي'}
               sectionId={isHeadOrSubHead ? 'branch-stats' : 'lawyer-stats'}
@@ -156,7 +219,7 @@ export default function StatsPage() {
                 showTable
                 branchId={headMissingBranch ? null : (user?.branchId ?? null)}
                 lawyers={lawyers}
-                error={lawyersQuery.error ?? ''}
+                error={lawyersError}
                 noBranchMessage={noBranchMessage}
               />
             </div>

@@ -53,4 +53,26 @@ describe('LawyersTable', () => {
     expect(screen.getByText('رسالة مخصصة')).toBeInTheDocument();
     expect(screen.queryByText('اختر فرعًا لعرض إحصائيات محامي الفرع')).not.toBeInTheDocument();
   });
+
+  it('فشل مع صفوف محفوظة يُبقي الجدول ويعلن تنبيهًا غير حاجب', () => {
+    render(
+      <LawyersTable
+        showTable
+        branchId={1}
+        error="انقطع الجدول"
+        lawyers={[
+          {
+            lawyerId: 1,
+            lawyerName: 'محامي دمشق',
+            totalCount: 2,
+            points: [{ year: 2026, month: 5, count: 2, fromCreatedAtCount: 1 }],
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('محامي دمشق')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('تُعرض آخر قائمة ناجحة');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

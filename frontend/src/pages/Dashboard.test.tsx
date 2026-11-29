@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { act, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import Dashboard from './Dashboard';
+import { renderWithQueryClient } from '../test/queryClient';
 import type {
   DashboardStatsDto,
   LawyerListItem,
@@ -38,6 +39,7 @@ vi.mock('../api/client', async (importOriginal) => {
 import { api } from '../api/client';
 import { currentWeekRange } from '../components/dashboard/personalReminders';
 import { dueLabel } from '../components/dashboard/dashboardFormat';
+import { REVIEWS_UNSEEN_EVENT } from '../components/review/reviewDisplay';
 
 /**
  * تاريخ `yyyy-MM-dd` (بتوقيت الظهيرة المحلي — ثابت اليوم في كل المناطق)
@@ -233,7 +235,7 @@ describe('Dashboard للمحامي', () => {
       return Promise.resolve({ data: {} });
     });
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     expect(await screen.findByText(/تعذّر تحديث عدّاد التنبيهات/)).toBeInTheDocument();
   });
@@ -241,7 +243,7 @@ describe('Dashboard للمحامي', () => {
   it('يعرض الترحيب وصف الأيقونات دون إحصائيات (لها صفحة `/stats` مستقلة)', async () => {
     mockApi();
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     // الترحيب بالاسم الأول (صيغة الزيارة الأولى بعد مسح التخزين).
     expect(await screen.findByRole('heading', { name: 'مرحبًا، محامي' })).toBeInTheDocument();
@@ -307,7 +309,7 @@ describe('Dashboard للمحامي', () => {
       ],
     });
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     expect(await screen.findByRole('link', { name: 'التقويم — تذكير واحد اليوم أو متأخر' })).toBeInTheDocument();
   });
@@ -342,7 +344,7 @@ describe('Dashboard للمحامي', () => {
       ],
     });
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     expect(await screen.findByRole('link', { name: 'التقويم — تذكير واحد اليوم أو متأخر' })).toBeInTheDocument();
   });
@@ -350,7 +352,7 @@ describe('Dashboard للمحامي', () => {
   it('يُظهر شارة الملفات المحالة للمحامي بعدّادها', async () => {
     mockApi({ pendingRegistrations: [{ documentId: 7 }, { documentId: 8 }] });
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     const quickNav = await screen.findByRole('navigation', { name: 'أقسام لوحة المحامي' });
     expect(
@@ -389,7 +391,7 @@ describe('Dashboard للمحامي', () => {
       ],
     });
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     await waitFor(() => expect(screen.queryByText('لا توجد تذكيرات هذا الأسبوع')).not.toBeInTheDocument());
     const referral = screen.getByRole('link', { name: 'تذكيرات شخصية هذا الأسبوع (2) — عرض في التقويم ←' });
@@ -428,7 +430,7 @@ describe('Dashboard للمحامي', () => {
       ],
     });
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     const first = await screen.findByRole('link', { name: /سامر محمد حسن/ });
     expect(first).toHaveAttribute('href', '/documents/5');
@@ -461,7 +463,7 @@ describe('Dashboard للمحامي', () => {
       ],
     });
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     await waitFor(() => expect(screen.queryByText('لا توجد تذكيرات هذا الأسبوع')).not.toBeNull());
     expect(screen.getByText('لا توجد تذكيرات هذا الأسبوع')).toBeInTheDocument();
@@ -472,7 +474,7 @@ describe('Dashboard للمحامي', () => {
     useAuthMock.mockReturnValue({ user: null });
     mockApi();
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
     await waitFor(() => expect(screen.queryByText('جارِ تحميل التذكيرات…')).not.toBeInTheDocument());
 
     const urls = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.map(([url]) => url);
@@ -505,7 +507,7 @@ describe('Dashboard للمحامي', () => {
       return Promise.resolve({ data: [] });
     });
     (api.delete as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     expect(await screen.findByText(/استئناف سامر/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'إلغاء التذكير' }));
@@ -537,13 +539,16 @@ describe('Dashboard للمحامي', () => {
     });
     (api.delete as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     const button = await screen.findByRole('button', { name: 'إلغاء التذكير' });
+    const getCallsBefore = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.length;
     await user.click(button);
 
     expect(api.delete).toHaveBeenCalledWith('/documents/5/actions/7/reminder');
     expect(await screen.findByText('لا توجد تذكيرات هذا الأسبوع')).toBeInTheDocument();
+    // الحذف موضعي من المخزَّن: لا إعادة جلب للقائمة بعد الإلغاء.
+    expect((api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(getCallsBefore);
   });
 
 });
@@ -561,7 +566,7 @@ describe('Dashboard لرئيس القسم', () => {
       entityReviewCount: 1,
     });
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     expect(await screen.findByRole('heading', { name: 'مرحبًا، رئيس' })).toBeInTheDocument();
 
@@ -634,7 +639,7 @@ describe('Dashboard لرئيس القسم', () => {
         lawyers: BRANCH_LAWYERS,
       });
 
-      render(<Dashboard />);
+      renderWithQueryClient(<Dashboard />);
 
       const quickNav = await screen.findByRole('navigation', {
         name: role === 'subhead' ? 'أقسام لوحة رئيس الشعبة' : 'أقسام لوحة رئيس القسم',
@@ -663,7 +668,7 @@ describe('Dashboard لرئيس القسم', () => {
       circuits: [{ id: 1, name: 'دائرة أ', pendingCount: 2 }],
     });
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     const quickNav = await screen.findByRole('navigation', { name: 'أقسام لوحة رئيس القسم' });
     expect(
@@ -677,7 +682,7 @@ describe('Dashboard لرئيس القسم', () => {
       user: { id: 1, username: 'head1', fullName: 'رئيس', role: 'head', branchId: 1 },
     });
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     expect(await screen.findByRole('heading', { name: 'مرحبًا، رئيس' })).toBeInTheDocument();
     expect(screen.queryByText('التذكيرات')).not.toBeInTheDocument();
@@ -694,7 +699,7 @@ describe('Dashboard لرئيس القسم', () => {
       return Promise.reject(new Error('400 رئيس القسم دون فرع'));
     });
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     expect(await screen.findByRole('heading', { name: 'مرحبًا، رئيس' })).toBeInTheDocument();
     // الشارات صفر بلا كسر — الأسماء المجردة فقط، ونقاط العدّ لا تُستدعى أصلًا.
@@ -733,7 +738,7 @@ describe('Dashboard للمدير/المشرف', () => {
     });
     mockApi();
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     expect(await screen.findByRole('heading', { name: 'مرحبًا، مدير' })).toBeInTheDocument();
 
@@ -798,7 +803,7 @@ describe('Dashboard للمدير/المشرف', () => {
     });
     mockApi({ suggestionsUnread: 3 });
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     const quickNav = await screen.findByRole('navigation', { name: 'أقسام لوحة المدير' });
     expect(
@@ -813,7 +818,7 @@ describe('Dashboard للمدير/المشرف', () => {
     });
     mockApi();
 
-    render(<Dashboard />);
+    renderWithQueryClient(<Dashboard />);
 
     expect(await screen.findByRole('heading', { name: 'مرحبًا، مشرف' })).toBeInTheDocument();
 
@@ -843,7 +848,7 @@ describe('Dashboard للمدير/المشرف', () => {
       });
       mockApi();
 
-      render(<Dashboard />);
+      renderWithQueryClient(<Dashboard />);
 
       // انتظر اكتمال صف الأيقونات أولًا — الغياب قبل الاكتمال قد يكون تحميلًا لا منعًا.
       expect(await screen.findByRole('navigation', { name: /أقسام لوحة/ })).toBeInTheDocument();
@@ -852,4 +857,112 @@ describe('Dashboard للمدير/المشرف', () => {
       expect(api.get).not.toHaveBeenCalledWith('/alerts', expect.any(Object));
     },
   );
+});
+
+describe('Dashboard — عقد P6-01g/14 (TanStack Query)', () => {
+  it('يحمل كل استعلام مفتاحه المشترك ويوصل AbortSignal', async () => {
+    mockApi({
+      reminders: [
+        {
+          actionId: 7,
+          documentId: 5,
+          borrowerName: 'سامر',
+          borrowerFather: 'محمد',
+          borrowerFamily: 'حسن',
+          actionText: 'مراجعة',
+          dueDate: inWeekIso(1),
+          dueDateSuspect: false,
+        },
+      ],
+    });
+    const { queryClient } = renderWithQueryClient(<Dashboard />);
+
+    expect(await screen.findByText('سامر محمد حسن')).toBeInTheDocument();
+    expect(queryClient.getQueryData(['reminders'])).toHaveLength(1);
+    expect(queryClient.getQueryData(['appeals', 'reminders'])).toEqual([]);
+    expect(queryClient.getQueryData(['personal-reminders'])).toEqual([]);
+    expect(queryClient.getQueryData(['documents', 'my-pending-registrations'])).toEqual([]);
+    expect(queryClient.getQueryData(['review-letters', 'unseen-replies-count'])).toBeTruthy();
+    expect(queryClient.getQueryData(['correspondence', 'unseen-count'])).toBeTruthy();
+    for (const url of ['/reminders', '/appeals/reminders', '/personal-reminders']) {
+      const call = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.find(([u]) => u === url);
+      expect(call?.[1]?.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
+  it('فشل تحميل التذكيرات لا يدّعي «لا توجد تذكيرات» ويعرض إعادة محاولة', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/reminders') return Promise.reject(new Error('تعذر جلب التذكيرات'));
+      if (url === '/appeals/reminders') return Promise.resolve({ data: [] });
+      if (url === '/personal-reminders') return Promise.resolve({ data: [] });
+      if (url.endsWith('-count') || url.includes('unseen') || url.includes('pending-count'))
+        return Promise.resolve({ data: { count: 0 } });
+      return Promise.resolve({ data: [] });
+    });
+    renderWithQueryClient(<Dashboard />);
+
+    expect(await screen.findByText(/حدث خطأ غير متوقع/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد تذكيرات هذا الأسبوع')).not.toBeInTheDocument();
+  });
+
+  it('إلغاء تذكير يزيله من مخزَّن اللوحة بلا إعادة جلب', async () => {
+    const user = userEvent.setup();
+    mockApi({
+      reminders: [
+        {
+          actionId: 7,
+          documentId: 5,
+          borrowerName: 'سامر',
+          borrowerFather: 'محمد',
+          borrowerFamily: 'حسن',
+          actionText: 'مراجعة',
+          dueDate: inWeekIso(1),
+          dueDateSuspect: false,
+        },
+      ],
+    });
+    (api.delete as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
+    const { queryClient } = renderWithQueryClient(<Dashboard />);
+    expect(await screen.findByText('سامر محمد حسن')).toBeInTheDocument();
+    const getCallsBefore = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.length;
+
+    await user.click(screen.getByRole('button', { name: 'إلغاء التذكير' }));
+
+    await waitFor(() => expect(queryClient.getQueryData(['reminders'])).toEqual([]));
+    expect((api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(getCallsBefore);
+  });
+
+  it('فشل التذكيرات الشخصية يُعلَن ويمنع ادعاء «لا توجد تذكيرات هذا الأسبوع»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/personal-reminders') return Promise.reject(new Error('تعذر الشخصية'));
+      if (url === '/reminders') return Promise.resolve({ data: [] });
+      if (url === '/appeals/reminders') return Promise.resolve({ data: [] });
+      if (url.endsWith('-count') || url.includes('unseen') || url.includes('pending-count'))
+        return Promise.resolve({ data: { count: 0 } });
+      return Promise.resolve({ data: [] });
+    });
+    renderWithQueryClient(<Dashboard />);
+
+    expect(await screen.findByText(/حدث خطأ غير متوقع/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد تذكيرات هذا الأسبوع')).not.toBeInTheDocument();
+  });
+
+  it('حدث مشاهدة المطالعات يعيد جلب عدّادها (إبطال حدثي)', async () => {
+    mockApi();
+    renderWithQueryClient(<Dashboard />);
+    await screen.findByRole('heading', { name: 'مرحبًا، محامي' });
+    const countOf = () =>
+      (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
+        ([url]) => url === '/review-letters/unseen-replies-count',
+      ).length;
+    const before = countOf();
+
+    act(() => {
+      window.dispatchEvent(new Event(REVIEWS_UNSEEN_EVENT));
+    });
+
+    await waitFor(() => expect(countOf()).toBeGreaterThan(before));
+  });
 });
