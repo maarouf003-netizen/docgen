@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api/client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { hasFullAccessRole, isHeadOrSubHeadRole } from '../auth/roles';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
 import { useUnreadAlertCount } from '../hooks/useUnreadAlertCount';
 import { useReminderCancellation } from '../hooks/useReminderCancellation';
 import type {
@@ -35,6 +35,11 @@ import { ReminderList } from '../components/dashboard/ReminderList';
 import ExecutionActionsModal from '../components/ExecutionActionsModal';
 import AppealActionsModal from '../components/appeal/AppealActionsModal';
 
+/** هويات فراغ ثابتة تُبقي مراجع `useMemo` مستقرة قبل وصول البيانات. */
+const EMPTY_REMINDERS: ReminderDto[] = [];
+const EMPTY_APPEAL_REMINDERS: AppealReminderDto[] = [];
+const EMPTY_PERSONAL_REMINDERS: PersonalReminderDto[] = [];
+
 export default function Dashboard() {
   const { user } = useAuth();
   const isLawyer = user?.role === 'lawyer';
@@ -48,33 +53,54 @@ export default function Dashboard() {
   const headBadgesEnabled =
     userReady && isHeadOrSubHead && (user?.branchId ?? null) != null && (isSubHead ? (user?.sectionId ?? null) != null : true);
 
-  // التذكيرات خاصة بالمحامي فقط؛ لا تُجلب لرئيس القسم ولا للمدير/المشرف.
-  const remindersQuery = useCancellableRequest<ReminderDto[]>(
-    (signal) => api.get('/reminders', { signal }).then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [isLawyer],
-    { enabled: userReady && !isManager && isLawyer },
-  );
+  // `P6-01g/14` — تذكيرات اللوحة عبر `TanStack Query` بمفاتيح مشتركة مع صفحة
+  // التقويم (`['reminders']`، `['appeals','reminders']`، `['personal-reminders']`)،
+  // فالتنقل بين اللوحة والتقويم لا يكرر الجلب. خاصة بالمحامي فقط.
+  const queryClient = useQueryClient();
+  const remindersQuery = useQuery({
+    queryKey: ['reminders'],
+    enabled: userReady && !isManager && isLawyer,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ReminderDto[]>('/reminders', { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
 
   // تذكيرات إجراءات الاستئنافات التي يتابعها المحامي — تُدمج في بطاقة التذكيرات نفسها.
-  const appealRemindersQuery = useCancellableRequest<AppealReminderDto[]>(
-    (signal) => api.get('/appeals/reminders', { signal }).then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [isLawyer],
-    { enabled: userReady && isLawyer },
-  );
+  const appealRemindersQuery = useQuery({
+    queryKey: ['appeals', 'reminders'],
+    enabled: userReady && isLawyer,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<AppealReminderDto[]>('/appeals/reminders', { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
 
   // التذكيرات الشخصية الحرة — تُدمج في التقويم ونافذة اليوم.
-  const personalQuery = useCancellableRequest<PersonalReminderDto[]>(
-    (signal) => api.get('/personal-reminders', { signal }).then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [isLawyer],
-    { enabled: userReady && isLawyer },
-  );
+  const personalQuery = useQuery({
+    queryKey: ['personal-reminders'],
+    enabled: userReady && isLawyer,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PersonalReminderDto[]>('/personal-reminders', { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
 
   const { cancellingKey, actionError, cancelReminder, cancelAppealReminder } =
     useReminderCancellation(
-      { removeWhere: (predicate) => remindersQuery.setData((prev) => (prev ?? []).filter((item) => !predicate(item))) },
       {
-        removeWhere: (predicate) =>
-          appealRemindersQuery.setData((prev) => (prev ?? []).filter((item) => !predicate(item))),
+        removeWhere: (predicate) => {
+          queryClient.setQueryData<ReminderDto[]>(['reminders'], (prev) =>
+            (prev ?? []).filter((item) => !predicate(item)),
+          );
+        },
+      },
+      {
+        removeWhere: (predicate) => {
+          queryClient.setQueryData<AppealReminderDto[]>(['appeals', 'reminders'], (prev) =>
+            (prev ?? []).filter((item) => !predicate(item)),
+          );
+        },
       },
     );
 
@@ -101,21 +127,33 @@ export default function Dashboard() {
 
   // عدّادا بطاقتي المطالعات/المراسلات للمحامي: جلب واحد عند التركيب + تحديث
   // فور حدث المشاهدة/الرد — بلا استطلاع دوري مكرر (الاستطلاع الدوري في `Layout` وحده).
-  const unseenRepliesQuery = useCancellableRequest<{ count: number }>(
-    (signal) => api.get('/review-letters/unseen-replies-count', { signal }).then((r) => r.data),
-    [isLawyer],
-    { enabled: userReady && isLawyer },
-  );
-  const unseenCorrespondenceQuery = useCancellableRequest<{ count: number }>(
-    (signal) =>
-      api
-        .get(`/correspondence${CORRESPONDENCE_UNSEEN_COUNT_SUFFIX}`, { signal })
-        .then((r) => r.data),
-    [isLawyer],
-    { enabled: userReady && isLawyer },
-  );
-  const { refetch: refetchReplies } = unseenRepliesQuery;
-  const { refetch: refetchUnseenCorrespondence } = unseenCorrespondenceQuery;
+  const unseenRepliesQuery = useQuery({
+    queryKey: ['review-letters', 'unseen-replies-count'],
+    enabled: userReady && isLawyer,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<{ count: number }>('/review-letters/unseen-replies-count', {
+        signal,
+      });
+      return data;
+    },
+  });
+  const unseenCorrespondenceQuery = useQuery({
+    queryKey: ['correspondence', 'unseen-count'],
+    enabled: userReady && isLawyer,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<{ count: number }>(
+        `/correspondence${CORRESPONDENCE_UNSEEN_COUNT_SUFFIX}`,
+        { signal },
+      );
+      return data;
+    },
+  });
+  const refetchReplies = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ['review-letters', 'unseen-replies-count'] });
+  }, [queryClient]);
+  const refetchUnseenCorrespondence = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ['correspondence', 'unseen-count'] });
+  }, [queryClient]);
   useEffect(() => {
     if (!isLawyer) return;
     window.addEventListener(REVIEWS_UNSEEN_EVENT, refetchReplies);
@@ -157,11 +195,14 @@ export default function Dashboard() {
 
   // شارة معلقات الدوائر لرئيس القسم (B44): مجموع pendingCount من قائمة الإدارة —
   // تُجلب مرة عند التركيب (بلا استطلاع: التحديث عبر صفحة الإدارة نفسها).
-  const circuitsQuery = useCancellableRequest<ExecutionCircuitDto[]>(
-    (signal) => api.get('/execution-circuits/mine', { signal }).then((r) => (Array.isArray(r?.data) ? r.data : [])),
-    [isHeadOrSubHead],
-    { enabled: headBadgesEnabled },
-  );
+  const circuitsQuery = useQuery({
+    queryKey: ['execution-circuits', 'mine'],
+    enabled: headBadgesEnabled,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ExecutionCircuitDto[]>('/execution-circuits/mine', { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
   const circuitsPending = useMemo(() => {
     if (!isHeadOrSubHead) return 0;
     return (circuitsQuery.data ?? []).reduce((n, c) => n + Math.max(0, Number(c.pendingCount) || 0), 0);
@@ -169,15 +210,21 @@ export default function Dashboard() {
 
   // مدخل معلقات المحامي (B19): عدد ملفاته المحالة بانتظار تحديث بياناتها — بطاقة «ملفات معلقة».
   // تُحجب البطاقة بعد نجاح الجلب والصفر المؤكد فقط؛ وتبقى أثناء التحميل وعند الخطأ (fail-open).
-  const pendingRegistrationsQuery = useCancellableRequest<PendingRegistrationDto[]>(
-    (signal) => api.get('/documents/my-pending-registrations', { signal }).then((r) => (Array.isArray(r?.data) ? r.data : [])),
-    [isLawyer],
-    { enabled: userReady && isLawyer },
-  );
+  const pendingRegistrationsQuery = useQuery({
+    queryKey: ['documents', 'my-pending-registrations'],
+    enabled: userReady && isLawyer,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PendingRegistrationDto[]>(
+        '/documents/my-pending-registrations',
+        { signal },
+      );
+      return Array.isArray(data) ? data : [];
+    },
+  });
   const pendingRegistrations = isLawyer ? (pendingRegistrationsQuery.data ?? []).length : 0;
   const showReferredFiles =
-    pendingRegistrationsQuery.isLoading ||
-    pendingRegistrationsQuery.error != null ||
+    pendingRegistrationsQuery.isPending ||
+    pendingRegistrationsQuery.isError ||
     pendingRegistrations > 0;
 
   // شارة «تذكيرات الشطب»: عدد ملفات المحامي التي مضى على آخر إجراء فيها 5 أشهر.
@@ -186,9 +233,13 @@ export default function Dashboard() {
     shape: 'count',
     pauseWhenHidden: true,
   });
-  const reminders = useMemo(() => remindersQuery.data ?? [], [remindersQuery.data]);
-  const appealReminders = useMemo(() => appealRemindersQuery.data ?? [], [appealRemindersQuery.data]);
-  const personalReminders = useMemo(() => personalQuery.data ?? [], [personalQuery.data]);
+  const reminders = remindersQuery.data ?? EMPTY_REMINDERS;
+  const appealReminders = appealRemindersQuery.data ?? EMPTY_APPEAL_REMINDERS;
+  const personalReminders = personalQuery.data ?? EMPTY_PERSONAL_REMINDERS;
+  const remindersError = remindersQuery.isError ? getApiErrorMessage(remindersQuery.error) : '';
+  const appealRemindersError = appealRemindersQuery.isError
+    ? getApiErrorMessage(appealRemindersQuery.error)
+    : '';
   const unreadCount = Math.max(0, Number(unreadQuery.data?.count) || 0);
   const unreadError = unreadQuery.error;
   const unseenReplies = isLawyer ? Math.max(0, Number(unseenRepliesQuery.data?.count) || 0) : 0;
@@ -233,10 +284,12 @@ export default function Dashboard() {
     return groupRemindersByDay([...reminders, ...appealReminders], personalReminders, day, day).get(selectedDay) ?? [];
   }, [isLawyer, selectedDay, reminders, appealReminders, personalReminders]);
 
+  const remindersPending = remindersQuery.isPending || appealRemindersQuery.isPending;
+  const remindersBanner = actionError || remindersError || appealRemindersError;
   const refreshReminders = () => {
-    remindersQuery.refetch();
-    appealRemindersQuery.refetch();
-    personalQuery.refetch();
+    void queryClient.invalidateQueries({ queryKey: ['reminders'] });
+    void queryClient.invalidateQueries({ queryKey: ['appeals', 'reminders'] });
+    void queryClient.invalidateQueries({ queryKey: ['personal-reminders'] });
   };
 
 
@@ -269,9 +322,9 @@ export default function Dashboard() {
               counts={{ unseenReplies, unseenCorrespondence, calendarAlerts, pendingRegistrations, alertUnread: unreadCount, strikeOffReminders }}
               showReferredFiles={showReferredFiles}
               pendingState={
-                pendingRegistrationsQuery.isLoading
+                pendingRegistrationsQuery.isPending
                   ? 'loading'
-                  : pendingRegistrationsQuery.error != null
+                  : pendingRegistrationsQuery.isError
                     ? 'error'
                     : undefined
               }
@@ -342,13 +395,27 @@ export default function Dashboard() {
               <span className="text-xs text-gray-400">الأسبوع الحالي</span>
             </div>
 
-            {actionError || remindersQuery.error || appealRemindersQuery.error ? (
-              <div className="px-4 sm:px-5 py-2.5 bg-red-50 border-b border-red-100">
-                <p className="text-red-700 text-sm">{actionError || remindersQuery.error || appealRemindersQuery.error}</p>
+            {remindersBanner ? (
+              <div className="px-4 sm:px-5 py-2.5 bg-red-50 border-b border-red-100 flex items-center justify-between gap-3 flex-wrap">
+                <p role="alert" className="text-red-700 text-sm">{remindersBanner}</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void remindersQuery.refetch();
+                    void appealRemindersQuery.refetch();
+                  }}
+                  className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-100 text-red-900 text-sm font-medium"
+                >
+                  إعادة المحاولة
+                </button>
               </div>
             ) : null}
 
-            {totalReminderCount === 0 ? (
+            {remindersPending ? (
+              <div className="p-10 text-center">
+                <p className="text-gray-500 text-sm motion-safe:animate-pulse">جارِ تحميل التذكيرات…</p>
+              </div>
+            ) : totalReminderCount === 0 && !remindersBanner ? (
               <div className="p-10 text-center">
                 <p className="text-gray-400 text-sm">لا توجد تذكيرات هذا الأسبوع</p>
               </div>
@@ -388,14 +455,14 @@ export default function Dashboard() {
         <ExecutionActionsModal
           documentId={actionsDocumentId}
           onClose={() => setActionsDocumentId(null)}
-          onChanged={() => remindersQuery.refetch()}
+          onChanged={() => { void remindersQuery.refetch(); }}
         />
       )}
       {actionsAppealId != null && (
         <AppealActionsModal
           appealId={actionsAppealId}
           onClose={() => setActionsAppealId(null)}
-          onChanged={() => appealRemindersQuery.refetch()}
+          onChanged={() => { void appealRemindersQuery.refetch(); }}
           canWrite={isLawyer}
         />
       )}
