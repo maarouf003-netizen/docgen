@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, within, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, Link } from 'react-router-dom';
 import PortalFileCorrespondence from './PortalFileCorrespondence';
@@ -211,6 +211,28 @@ describe('PortalFileCorrespondence', () => {
 
     expect(await screen.findByText('جارِ التحميل…')).toBeInTheDocument();
     expect(getMock()).not.toHaveBeenCalled();
+  });
+
+  it('فشل إعادة الجلب الخلفية لا يُسقط آخر بيانات ناجحة للملف', async () => {
+    setEndpoints(makeDocument());
+    const { queryClient } = renderWithQueryClient(
+      <MemoryRouter initialEntries={['/portal/files/1/correspondence']}>
+        <Routes>
+          <Route path="/portal/files/:id/correspondence" element={<PortalFileCorrespondence />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('أحمد خالد الخطيب — 99 / 2026')).toBeInTheDocument();
+
+    getMock().mockRejectedValue(new Error('boom'));
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['portal', 'file', '1'], exact: true });
+    });
+    // eslint-disable-next-line no-console
+    console.log('STATE', queryClient.getQueryState(['portal', 'file', '1']));
+
+    expect(screen.getByText('أحمد خالد الخطيب — 99 / 2026')).toBeInTheDocument();
+    expect(await screen.findByText(/تُعرض آخر نسخة ناجحة من الملف/)).toBeInTheDocument();
   });
 
   it('فشل تحميل الملف يعرض رسالة الخادم وزر إعادة المحاولة يعمل', async () => {

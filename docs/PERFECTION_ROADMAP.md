@@ -1736,12 +1736,12 @@
     سبع طفرات قاتلة في الشريحتين بعد المراجعة. التفاصيل: `docs/audit/378-p6-01g8-9-portal-query-20261129.md`.
   - **`P6-01g/10` (2026-11-29):** `PortalFileDetail` إلى أربعة استعلامات
     (`['portal','file', id]` + `delegations`/`appeals`/`execution-actions`)، بمشاركة
-    مفتاح الملف مع صفحة المراسلات؛ 20/20 (+3). التفاصيل:
-    `docs/audit/381-p6-01g10-11-portal-detail-suggestions-20261129.md`.
+    مفتاح الملف مع صفحة المراسلات؛ 22/22 (+5). التفاصيل:
+    `docs/audit/381-p6-01g10-11-portal-detail-suggestions-20261129.md` وملحق `383`.
   - **`P6-01g/11` (2026-11-29):** `SuggestionsPage` إلى `useQuery` بمفتاح صفحة و
-    `keepPreviousData`، والتعليم عبر `useMutation` + `setQueriesData`؛ 7/7 (+3)؛
-    أربع طفرات قاتلة. التفاصيل:
-    `docs/audit/381-p6-01g10-11-portal-detail-suggestions-20261129.md`.
+    `keepPreviousData`، والتعليم عبر `useMutation` + `setQueriesData`؛ 9/9 (+5)؛
+    عشر طفرات قاتلة في الدفعة بعد المراجعة. التفاصيل:
+    `docs/audit/381-p6-01g10-11-portal-detail-suggestions-20261129.md` وملحق `383`.
   - **متبقٍ:** الصفحات التي ما زالت على خطّاف `useCancellableRequest` المخصص
     (ليست `useEffect` خامًا) تُرحَّل عند الحاجة، وتوحيد حالات التحميل/الخطأ لكل صفحة،
     و`LCP/INP`.

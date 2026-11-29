@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { screen, within, fireEvent } from '@testing-library/react';
+import { screen, within, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, Link } from 'react-router-dom';
 import PortalFileDetail from './PortalFileDetail';
@@ -504,6 +504,48 @@ describe('PortalFileDetail المرآة القرائية', () => {
       await screen.findByText('تعذر تحميل الوقوعات والاستئنافات — تفقّد الاتصال وأعد المحاولة.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+  });
+
+  it('فشل إعادة الجلب الخلفية لا يُسقط آخر بيانات ناجحة للملف', async () => {
+    // عقد AGENTS.md: فشل الشبكة بعد نجاح لا يضيّع آخر بيانات — تنبيه غير حاجب فقط.
+    setEndpoints({ doc: portalDoc() });
+    const { queryClient } = renderPage();
+    expect(await screen.findByText('99 / 2026')).toBeInTheDocument();
+
+    (apiMock.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('boom'));
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['portal', 'file', '1'], exact: true });
+    });
+
+    expect(screen.getByText('99 / 2026')).toBeInTheDocument();
+    expect(screen.getByText('أطراف الملف التنفيذي')).toBeInTheDocument();
+    expect(
+      await screen.findByText(/تُعرض آخر نسخة ناجحة من الملف/),
+    ).toBeInTheDocument();
+  });
+
+  it('مؤشر تحميل الإجراءات يظهر أثناء إعادة الجلب ولو كانت القائمة فارغة', async () => {
+    let actionsCalls = 0;
+    (apiMock.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/portal/files/1') return Promise.resolve({ data: portalDoc() });
+      if (url === '/portal/files/1/execution-actions') {
+        actionsCalls += 1;
+        return actionsCalls === 1 ? Promise.resolve({ data: [] }) : new Promise(() => {});
+      }
+      if (url.startsWith('/portal/files/1/')) return Promise.resolve({ data: [] });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    const { queryClient } = renderPage();
+    expect(await screen.findByText('أطراف الملف التنفيذي')).toBeInTheDocument();
+
+    await act(async () => {
+      void queryClient.invalidateQueries({
+        queryKey: ['portal', 'file', '1', 'execution-actions'],
+        exact: true,
+      });
+    });
+
+    expect(await screen.findByText('جارِ تحميل الإجراءات…')).toBeInTheDocument();
   });
 
   it('تبديل الملف على المسار نفسه يعرض هوية الملف الجديد لا السابق', async () => {

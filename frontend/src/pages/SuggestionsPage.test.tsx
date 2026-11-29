@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import SuggestionsPage from './SuggestionsPage';
 import { renderWithQueryClient } from '../test/queryClient';
@@ -150,6 +150,72 @@ describe('SuggestionsPage', () => {
 
     expect(screen.getByText('أول اقتراح')).toBeInTheDocument();
     expect(screen.queryByText('لا اقتراحات بعد.')).not.toBeInTheDocument();
+  });
+
+  it('أثناء تحميل الصفحة التالية تُعطَّل أزرار التصفح فلا يقفز نقر مزدوج لصفحة ثالثة', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      (url: string, config?: { params?: { page?: number } }) => {
+        if (url === '/app-suggestions/unread-count') {
+          return Promise.resolve({ data: { count: 0 } });
+        }
+        if (url === '/app-suggestions' && config?.params?.page === 2) return new Promise(() => {});
+        return Promise.resolve({
+          data: {
+            items: [
+              { id: 1, message: 'أول اقتراح', createdAt: '2026-08-08T10:00:00', isRead: true, senderName: 'م' },
+            ],
+            page: 1,
+            perPage: 20,
+            totalCount: 40,
+            totalPages: 3,
+          },
+        });
+      },
+    );
+    const user = userEvent.setup();
+    renderWithQueryClient(<SuggestionsPage />);
+
+    expect(await screen.findByText('صفحة 1 من 3')).toBeInTheDocument();
+    const next = await screen.findByRole('button', { name: 'التالي' });
+    await user.click(next);
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'التالي' })).toBeDisabled());
+    // نقرة ثانية على زر معطّل لا تُطلق طلب صفحة 3.
+    fireEvent.click(screen.getByRole('button', { name: 'التالي' }));
+
+    const pageThreeCalls = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
+      (c: unknown[]) =>
+        c[0] === '/app-suggestions' &&
+        (c[1] as { params?: { page?: number } } | undefined)?.params?.page === 3,
+    );
+    expect(pageThreeCalls.length).toBe(0);
+  });
+
+  it('التعليم يحدّث كل صفحات القائمة المخزَّنة لا الصفحة المعروضة وحدها', async () => {
+    const user = userEvent.setup();
+    mockList();
+    (api.patch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
+    const { queryClient } = renderWithQueryClient(<SuggestionsPage />);
+    await screen.findByText('أول اقتراح');
+
+    // مخزَّن صفحة أخرى يحوي الاقتراح نفسه — عقد `setQueriesData` يُحدِّثه أيضًا.
+    const otherKey = ['app-suggestions', 'list', 99];
+    queryClient.setQueryData(otherKey, {
+      items: [
+        { id: 1, message: 'نسخة صفحة أخرى', createdAt: '2026-08-01T10:00:00', isRead: false, senderName: 'م' },
+      ],
+      page: 99,
+      perPage: 20,
+      totalCount: 1,
+      totalPages: 1,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'تعليم كمقروء' }));
+
+    await waitFor(() => {
+      const cached = queryClient.getQueryData<{ items: Array<{ id: number; isRead: boolean }> }>(otherKey);
+      expect(cached?.items[0].isRead).toBe(true);
+    });
   });
 
   it('يعرض الفراغ عند غياب الاقتراحات', async () => {

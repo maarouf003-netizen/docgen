@@ -128,7 +128,7 @@ export default function SuggestionsPage() {
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage <= 1}
+                disabled={currentPage <= 1 || suggestionsQuery.isFetching}
                 className="min-h-11 px-4 rounded-lg border border-gray-200 bg-white text-sm hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
               >
                 السابق
@@ -139,7 +139,7 @@ export default function SuggestionsPage() {
               <button
                 type="button"
                 onClick={() => setPage((p) => p + 1)}
-                disabled={currentPage >= totalPages}
+                disabled={currentPage >= totalPages || suggestionsQuery.isFetching}
                 className="min-h-11 px-4 rounded-lg border border-gray-200 bg-white text-sm hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
               >
                 التالي

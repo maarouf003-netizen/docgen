@@ -170,7 +170,9 @@ export default function PortalFileDetail() {
     el?.focus();
   }, [retryingSection, delegationsQuiet, appealsQuiet, actionsQuiet]);
 
-  if (docError) {
+  // خطأ التحميل الأول (بلا بيانات) يمنع العرض كاملًا؛ أما فشل إعادة جلب خلفية بعد
+  // نجاح سابق فلا يُسقط آخر بيانات ناجحة — يُنبَّه عنه بشريط غير حاجب.
+  if (docError && !doc) {
     return (
       <div className="max-w-3xl mx-auto" role="alert">
         <p className="text-red-600 mb-4">{docError}</p>
@@ -318,7 +320,7 @@ export default function PortalFileDetail() {
             }}
           />
         ) : (
-          <PortalExecutionActionsCard actions={executionActions} loading={actionsQuery.isPending} />
+          <PortalExecutionActionsCard actions={executionActions} loading={actionsQuery.isFetching} />
         )}
       </div>
     </>
@@ -339,6 +341,15 @@ export default function PortalFileDetail() {
       >
         ← رجوع إلى الملفات التنفيذية
       </Link>
+
+      {docError && (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          {docError} — تُعرض آخر نسخة ناجحة من الملف.
+        </div>
+      )}
 
       <div className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 rounded-b-xl shadow-sm px-4 py-3 mb-5">
         <div className="flex items-center justify-between gap-3 flex-wrap">
