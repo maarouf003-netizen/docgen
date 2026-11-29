@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { dayLocalKey, formatDate } from '../utils/dates';
 import type { ForumMessageDto, ForumMessagesPageDto, ForumReaderDto } from '../types';
-import MessageBubble from '../components/forum/MessageBubble';
 import MessageComposer from '../components/forum/MessageComposer';
 import { FORUM_BODY_MAX, loadForumDraft, saveForumDraft } from '../components/forum/forumDraft';
-import PinnedBanner from '../components/forum/PinnedBanner';
+import { ForumStream } from './forum/ForumStream';
 import ReadersDialog from '../components/forum/ReadersDialog';
 import { Toast } from '../components/Toast';
 
@@ -57,13 +57,13 @@ export default function ForumPage() {
   const userId = user?.id;
   const isAdmin = user?.role === 'admin';
 
-  const [items, setItems] = useState<ForumMessageDto[]>([]);
+  const queryClient = useQueryClient();
+  // `P6-01g/3`: الذيل الأولي والمثبّتة في مخزَّن الاستعلامات؛ الصفحات الأقدم
+  // (keyset) تبقى حالة محلية تُدمَج مع الذيل لأنها إلحاق علوي وليس استبدال فلتر.
+  const [olderItems, setOlderItems] = useState<ForumMessageDto[]>([]);
   const [hasOlder, setHasOlder] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState('');
 
-  const [pinned, setPinned] = useState<ForumMessageDto | null>(null);
   const [quote, setQuote] = useState<ForumMessageDto | null>(null);
   const [editing, setEditing] = useState<ForumMessageDto | null>(null);
   const [draft, setDraft] = useState<string>(() => loadForumDraft());
@@ -90,13 +90,81 @@ export default function ForumPage() {
       mountedRef.current = false;
     };
   }, []);
-  const itemsRef = useRef(items);
-  itemsRef.current = items;
   // مسودة ما قبل التعديل: الكتابة أثناء التعديل تطغى على `localStorage`،
   // فتُحفَظ الأصلية هنا وتُستعاد عند الإلغاء أو بعد الحفظ (لا ضياع صامت).
   const draftBackup = useRef<string | null>(null);
   const draftRef = useRef<string>(loadForumDraft());
   const highlightTimer = useRef(0);
+
+  const tailQuery = useQuery({
+    queryKey: ['forum', 'messages'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ForumMessagesPageDto>('/forum/messages', {
+        params: { limit: PAGE_LIMIT },
+        signal,
+      });
+      return data;
+    },
+  });
+  const pinnedQuery = useQuery({
+    queryKey: ['forum', 'pinned'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ForumMessageDto | ''>('/forum/pinned', { signal });
+      return data === '' || data == null ? null : data;
+    },
+    refetchInterval: POLL_MS,
+    refetchIntervalInBackground: false,
+  });
+  const pinned = pinnedQuery.data ?? null;
+  const error = tailQuery.isError ? getApiErrorMessage(tailQuery.error) : '';
+  const loading = tailQuery.isPending;
+  const items = useMemo(() => {
+    const merged = new Map<number, ForumMessageDto>();
+    for (const m of olderItems) merged.set(m.id, m);
+    for (const m of tailQuery.data?.items ?? []) merged.set(m.id, m);
+    return [...merged.values()].sort((a, b) => a.id - b.id);
+  }, [olderItems, tailQuery.data]);
+
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+
+  const mergeOlderItems = useCallback((fresh: ForumMessageDto[]) => {
+    setOlderItems((prev) => {
+      const merged = new Map<number, ForumMessageDto>();
+      for (const m of fresh) merged.set(m.id, m);
+      for (const m of prev) merged.set(m.id, m);
+      return [...merged.values()].sort((a, b) => a.id - b.id);
+    });
+  }, []);
+
+  const updateMessageInCaches = useCallback(
+    (updated: ForumMessageDto) => {
+      queryClient.setQueryData<ForumMessagesPageDto>(['forum', 'messages'], (prev) =>
+        prev ? { ...prev, items: prev.items.map((m) => (m.id === updated.id ? updated : m)) } : prev,
+      );
+      setOlderItems((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+    },
+    [queryClient],
+  );
+
+  const removeMessageFromCaches = useCallback(
+    (id: number) => {
+      queryClient.setQueryData<ForumMessagesPageDto>(['forum', 'messages'], (prev) =>
+        prev ? { ...prev, items: prev.items.filter((m) => m.id !== id) } : prev,
+      );
+      setOlderItems((prev) => prev.filter((m) => m.id !== id));
+    },
+    [queryClient],
+  );
+
+  const appendMessage = useCallback(
+    (message: ForumMessageDto) => {
+      queryClient.setQueryData<ForumMessagesPageDto>(['forum', 'messages'], (prev) =>
+        prev ? { ...prev, items: [...prev.items, message] } : prev,
+      );
+    },
+    [queryClient],
+  );
 
   const scroller = useCallback(() => getScrollParent(rootRef.current), []);
 
@@ -151,48 +219,23 @@ export default function ForumPage() {
     }
   }, []);
 
-  const fetchPinned = useCallback(async () => {
-    try {
-      const r = await api.get<ForumMessageDto | ''>('/forum/pinned');
-      setPinned(r.data === '' || r.data == null ? null : (r.data as ForumMessageDto));
-    } catch {
-      setPinned(null);
+  // الذيل الأولي — يمرّر للأسفل ويوثّق القراءة مرة واحدة بعد أول وصول.
+  const initializedRef = useRef(false);
+  useEffect(() => {
+    const tail = tailQuery.data;
+    if (!tail) return;
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      setHasOlder(tail.hasOlder);
+      setNewCount(0);
+      const max = tail.items.reduce((m, x) => Math.max(m, x.id), 0);
+      if (max > 0) void markRead(max);
+      scheduleScrollToBottom(!prefersReducedMotion());
     }
-  }, []);
-
-  // الذيل الأولي — يمرّر للأسفل ويوثّق القراءة.
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    api
-      .get<ForumMessagesPageDto>('/forum/messages', {
-        params: { limit: PAGE_LIMIT },
-        signal: controller.signal,
-      })
-      .then((r) => {
-        setItems(r.data.items);
-        setHasOlder(r.data.hasOlder);
-        setNewCount(0);
-        const max = r.data.items.reduce((m, x) => Math.max(m, x.id), 0);
-        if (max > 0) void markRead(max);
-        scheduleScrollToBottom(!prefersReducedMotion());
-      })
-      .catch((err) => {
-        if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
-        setError(getApiErrorMessage(err));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [markRead, scheduleScrollToBottom]);
-
-  useEffect(() => {
-    void fetchPinned();
-  }, [fetchPinned]);
+  }, [tailQuery.data, markRead, scheduleScrollToBottom]);
 
   // استطلاع الجديد كل دقيقة (مجمّد بخفاء التبويب) + فوري عند الظهور.
+  const refetchPinned = pinnedQuery.refetch;
   useEffect(() => {
     const poll = async () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
@@ -205,18 +248,20 @@ export default function ForumPage() {
         });
         if (r.data.items.length === 0) return;
         // المثبّتة قد تتغير عن بُعد (تثبيت/إسقاط/حذف) — تُحدَّث مع كل استطلاع.
-        void fetchPinned();
-        setItems((prev) => {
-          const known = new Set(prev.map((m) => m.id));
-          const fresh = r.data.items.filter((m) => !known.has(m.id));
-          return fresh.length === 0 ? prev : [...prev, ...fresh];
-        });
+        void refetchPinned();
+        const known = new Set(current.map((m) => m.id));
+        const fresh = r.data.items.filter((m) => !known.has(m.id));
+        if (fresh.length > 0) {
+          queryClient.setQueryData<ForumMessagesPageDto>(['forum', 'messages'], (prev) =>
+            prev ? { ...prev, items: [...prev.items, ...fresh] } : prev,
+          );
+        }
         const max = r.data.items.reduce((m, x) => Math.max(m, x.id), lastId);
         if (isNearBottom()) {
           scheduleScrollToBottom(!prefersReducedMotion());
           void markRead(max);
         } else {
-          setNewCount((n) => n + r.data.items.length);
+          setNewCount((n) => n + fresh.length);
           void markRead(max);
         }
       } catch {
@@ -232,7 +277,7 @@ export default function ForumPage() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [markRead, fetchPinned, isNearBottom, scheduleScrollToBottom]);
+  }, [markRead, refetchPinned, isNearBottom, scheduleScrollToBottom, queryClient]);
 
   useEffect(() => () => window.clearTimeout(highlightTimer.current), []);
 
@@ -269,7 +314,7 @@ export default function ForumPage() {
           const fresh: ForumMessageDto[] = page.items;
           if (fresh.length === 0) break;
           if (fresh.some((m) => m.id === id)) found = true;
-          setItems((prev) => [...fresh, ...prev]);
+          mergeOlderItems(fresh);
           oldest = fresh[0].id;
           if (!page.hasOlder) {
             setHasOlder(false);
@@ -288,7 +333,7 @@ export default function ForumPage() {
         flashHighlight(id);
       });
     },
-    [flashHighlight],
+    [flashHighlight, mergeOlderItems],
   );
 
   const loadOlder = useCallback(async () => {
@@ -301,7 +346,7 @@ export default function ForumPage() {
       const r = await api.get<ForumMessagesPageDto>('/forum/messages', {
         params: { limit: PAGE_LIMIT, before: oldest },
       });
-      setItems((prev) => [...r.data.items, ...prev]);
+      mergeOlderItems(r.data.items);
       setHasOlder(r.data.hasOlder);
       // تثبيت موضع التمرير بعد الإلحاق العلوي (بلا قفزة بصرية).
       requestAnimationFrame(() => {
@@ -314,7 +359,7 @@ export default function ForumPage() {
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, scroller]);
+  }, [loadingMore, scroller, mergeOlderItems]);
 
   const handleDraftChange = useCallback((value: string) => {
     draftRef.current = value;
@@ -342,7 +387,7 @@ export default function ForumPage() {
           body: text,
           version: editing.version,
         });
-        setItems((prev) => prev.map((m) => (m.id === editing.id ? r.data : m)));
+        updateMessageInCaches(r.data);
         setEditing(null);
         restorePreEditDraft();
       } else {
@@ -350,7 +395,7 @@ export default function ForumPage() {
           body: text,
           quotedMessageId: quote?.id ?? null,
         });
-        setItems((prev) => [...prev, r.data]);
+        appendMessage(r.data);
         setQuote(null);
         scheduleScrollToBottom(!prefersReducedMotion());
         void markRead(r.data.id);
@@ -363,7 +408,17 @@ export default function ForumPage() {
     } finally {
       setSending(false);
     }
-  }, [draft, sending, editing, quote, markRead, restorePreEditDraft, scheduleScrollToBottom]);
+  }, [
+    draft,
+    sending,
+    editing,
+    quote,
+    markRead,
+    restorePreEditDraft,
+    scheduleScrollToBottom,
+    updateMessageInCaches,
+    appendMessage,
+  ]);
 
   const handleCopy = useCallback(async (message: ForumMessageDto) => {
     try {
@@ -379,30 +434,42 @@ export default function ForumPage() {
       if (!window.confirm('حذف هذه الرسالة نهائيًا؟ لا يمكن التراجع.')) return;
       try {
         await api.delete(`/forum/messages/${message.id}`);
-        setItems((prev) => prev.filter((m) => m.id !== message.id));
-        if (pinned?.id === message.id) setPinned(null);
+        removeMessageFromCaches(message.id);
+        if (pinned?.id === message.id) queryClient.setQueryData(['forum', 'pinned'], null);
       } catch (err) {
         setToast({ type: 'error', message: getApiErrorMessage(err) });
       }
     },
-    [pinned],
+    [pinned, queryClient, removeMessageFromCaches],
   );
 
   const handleTogglePin = useCallback(async (message: ForumMessageDto) => {
     try {
       const r = await api.post<ForumMessageDto>(`/forum/messages/${message.id}/pin`);
-      setItems((prev) => prev.map((m) => (m.id === message.id ? r.data : m)));
+      updateMessageInCaches(r.data);
       // الوحدانية: أي مثبتة سابقة في النافذة تسقط محليًا فورًا.
       if (r.data.isPinned) {
-        setItems((prev) => prev.map((m) => (m.id === message.id ? m : { ...m, isPinned: false })));
-        setPinned(r.data);
+        queryClient.setQueryData<ForumMessagesPageDto>(['forum', 'messages'], (prev) =>
+          prev
+            ? {
+                ...prev,
+                items: prev.items.map((m) =>
+                  m.id === message.id ? m : { ...m, isPinned: false },
+                ),
+              }
+            : prev,
+        );
+        setOlderItems((prev) =>
+          prev.map((m) => (m.id === message.id ? m : { ...m, isPinned: false })),
+        );
+        queryClient.setQueryData(['forum', 'pinned'], r.data);
       } else if (pinned?.id === message.id) {
-        setPinned(null);
+        queryClient.setQueryData(['forum', 'pinned'], null);
       }
     } catch (err) {
       setToast({ type: 'error', message: getApiErrorMessage(err) });
     }
-  }, [pinned]);
+  }, [pinned, queryClient, updateMessageInCaches]);
 
   const handleShowReaders = useCallback(async (message: ForumMessageDto) => {
     setReadersMessage(message);
@@ -448,109 +515,37 @@ export default function ForumPage() {
     <div ref={rootRef} className="flex min-h-full flex-col gap-3">
       <h1 className="text-xl font-bold text-gray-900 text-wrap-balance">منتدى المحامين</h1>
 
-      {pinned && (
-        <PinnedBanner
-          pinned={pinned}
-          onJump={() => void jumpToMessage(pinned.id)}
-          onUnpin={() => void handleTogglePin(pinned)}
-          canUnpin={isAdmin}
-          currentUserId={userId}
-        />
-      )}
-
-      {loading ? (
-        <div aria-busy="true" aria-label="جارِ تحميل الرسائل" className="flex flex-col gap-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="motion-safe:animate-pulse rounded-2xl border border-gray-200 bg-white p-3">
-              <div className="h-3 w-1/3 rounded bg-gray-200" />
-              <div className="mt-2 h-4 w-3/4 rounded bg-gray-100" />
-            </div>
-          ))}
-        </div>
-      ) : error ? (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center">
-          <p className="text-sm font-bold text-red-700">{error}</p>
-          <button
-            type="button"
-            onClick={() => {
-              setError('');
-              setLoading(true);
-              api
-                .get<ForumMessagesPageDto>('/forum/messages', { params: { limit: PAGE_LIMIT } })
-                .then((r) => {
-                  setItems(r.data.items);
-                  setHasOlder(r.data.hasOlder);
-                })
-                .catch((err) => setError(getApiErrorMessage(err)))
-                .finally(() => setLoading(false));
-            }}
-            className="mt-3 rounded-lg bg-red-600 px-4 py-2 min-h-11 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
-          >
-            إعادة المحاولة
-          </button>
-        </div>
-      ) : items.length === 0 ? (
-        <div className="rounded-xl border border-gray-200 bg-white px-4 py-10 text-center">
-          <p className="text-sm text-gray-600">لا رسائل بعد — كن أول من يكتب…</p>
-        </div>
-      ) : (
-        <div role="log" aria-live="polite" aria-label="تيار رسائل المنتدى" className="flex flex-col gap-4">
-          {hasOlder && (
-            <div className="flex justify-center">
-              <button
-                type="button"
-                onClick={() => void loadOlder()}
-                disabled={loadingMore}
-                className="rounded-full border border-gray-300 bg-white px-4 py-2 min-h-11 text-sm font-bold text-emerald-800 shadow-sm disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
-              >
-                {loadingMore ? 'جارِ التحميل…' : 'تحميل المزيد ↑'}
-              </button>
-            </div>
-          )}
-          {stream.map(({ key, label, message }) => (
-            <div key={key} className="flex flex-col gap-2">
-              {label && (
-                <div className="flex justify-center">
-                  <span className="rounded-full bg-gray-200 px-3 py-1 text-[11px] font-bold text-gray-600 tabular-nums">
-                    {label}
-                  </span>
-                </div>
-              )}
-              <MessageBubble
-                message={message}
-                mine={userId === message.authorId}
-                isAdmin={isAdmin}
-                currentUserId={userId}
-                highlighted={highlightId === message.id}
-                onCopy={(m) => void handleCopy(m)}
-                onQuote={setQuote}
-                onEdit={handleEdit}
-                onDelete={(m) => void handleDelete(m)}
-                onTogglePin={(m) => void handleTogglePin(m)}
-                onShowReaders={(m) => void handleShowReaders(m)}
-                onJumpToQuote={(id) => void jumpToMessage(id)}
-              />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {newCount > 0 && (
-        <div className="sticky bottom-28 z-10 flex justify-center">
-          <button
-            type="button"
-            onClick={() => {
-              setNewCount(0);
-              scheduleScrollToBottom(!prefersReducedMotion());
-              const max = itemsRef.current.reduce((m, x) => Math.max(m, x.id), 0);
-              if (max > 0) void markRead(max);
-            }}
-            className="rounded-full bg-emerald-700 px-4 py-2.5 min-h-11 text-sm font-bold text-white shadow-lg tabular-nums focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
-          >
-            {newCount} رسائل جديدة ↓
-          </button>
-        </div>
-      )}
+      <ForumStream
+        pinned={pinned}
+        canUnpin={isAdmin}
+        userId={userId}
+        isAdmin={isAdmin}
+        onJumpPinned={() => pinned && void jumpToMessage(pinned.id)}
+        onUnpin={() => pinned && void handleTogglePin(pinned)}
+        loading={loading}
+        error={error}
+        onRetry={() => void tailQuery.refetch()}
+        empty={items.length === 0}
+        hasOlder={hasOlder}
+        loadingMore={loadingMore}
+        onLoadOlder={() => void loadOlder()}
+        stream={stream}
+        highlightId={highlightId}
+        onCopy={(m) => void handleCopy(m)}
+        onQuote={setQuote}
+        onEdit={handleEdit}
+        onDelete={(m) => void handleDelete(m)}
+        onTogglePin={(m) => void handleTogglePin(m)}
+        onShowReaders={(m) => void handleShowReaders(m)}
+        onJumpToQuote={(id) => void jumpToMessage(id)}
+        newCount={newCount}
+        onJumpToNew={() => {
+          setNewCount(0);
+          scheduleScrollToBottom(!prefersReducedMotion());
+          const max = itemsRef.current.reduce((m, x) => Math.max(m, x.id), 0);
+          if (max > 0) void markRead(max);
+        }}
+      />
 
       <div className="sticky bottom-0 z-20 -mx-1 mt-auto bg-gray-100/95 pb-1 pt-1 backdrop-blur">
         {formError && (

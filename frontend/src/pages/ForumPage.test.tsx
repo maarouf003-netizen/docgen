@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClientProvider } from '@tanstack/react-query';
 import ForumPage from './ForumPage';
+import { createTestQueryClient, renderWithQueryClient } from '../test/queryClient';
 import type { ForumMessageDto } from '../types';
 
 const useAuthMock = vi.hoisted(() => vi.fn());
@@ -68,9 +70,11 @@ function mockStream(items: ForumMessageDto[] = [message()], pinned: ForumMessage
 
 function renderPage() {
   return render(
-    <MemoryRouter>
-      <ForumPage />
-    </MemoryRouter>,
+    <QueryClientProvider client={createTestQueryClient()}>
+      <MemoryRouter>
+        <ForumPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -146,6 +150,24 @@ describe('ForumPage', () => {
     await waitFor(() => {
       expect(apiPost).toHaveBeenCalledWith('/forum/messages', { body: 'رسالة جديدة', quotedMessageId: null });
     });
+  });
+
+  it('بعد نجاح الإرسال تُلحق الرسالة الجديدة بالتيار فورًا', async () => {
+    const user = userEvent.setup();
+    mockStream([]);
+    apiPost.mockImplementation((url: string) => {
+      if (url === '/forum/read') return Promise.resolve({ data: { maxReadMessageId: 2 } });
+      if (url === '/forum/messages')
+        return Promise.resolve({ data: message({ id: 2, body: 'رسالة أُرسلت' }) });
+      return Promise.reject(new Error(`unexpected POST ${url}`));
+    });
+    renderPage();
+    await screen.findByText('لا رسائل بعد — كن أول من يكتب…');
+
+    await user.type(screen.getByLabelText(/نص الرسالة/), 'رسالة أُرسلت');
+    await user.click(screen.getByRole('button', { name: 'إرسال الرسالة' }));
+
+    expect(await screen.findByText('رسالة أُرسلت')).toBeInTheDocument();
   });
 
   it('ينسخ النص ويعرض تنبيه نجاح', async () => {
@@ -288,11 +310,13 @@ describe('ForumPage', () => {
     proto.scrollTo = scrollTo;
     try {
       render(
-        <div style={{ overflowY: 'auto' }}>
-          <MemoryRouter>
-            <ForumPage />
-          </MemoryRouter>
-        </div>,
+        <QueryClientProvider client={createTestQueryClient()}>
+          <div style={{ overflowY: 'auto' }}>
+            <MemoryRouter>
+              <ForumPage />
+            </MemoryRouter>
+          </div>
+        </QueryClientProvider>,
       );
 
       await screen.findByText('مرحبا بالمنتدى');
@@ -302,5 +326,119 @@ describe('ForumPage', () => {
     } finally {
       proto.scrollTo = original;
     }
+  });
+
+  it('فشل الجلب الأول يعرض الخطأ ولا يدّعي «لا رسائل بعد»، والزر يعيد المحاولة', async () => {
+    const user = userEvent.setup();
+    let failing = true;
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/forum/messages') {
+        return failing
+          ? Promise.reject(new Error('network'))
+          : Promise.resolve({ data: { items: [message()], hasOlder: false } });
+      }
+      if (url === '/forum/pinned') return Promise.resolve({ data: '' });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    apiPost.mockResolvedValue({ data: { maxReadMessageId: 1 } });
+    renderPage();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('حدث خطأ غير متوقع');
+    expect(screen.queryByText(/لا رسائل بعد/)).not.toBeInTheDocument();
+
+    failing = false;
+    await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    expect(await screen.findByText('مرحبا بالمنتدى')).toBeInTheDocument();
+  });
+
+  it('استطلاع الظهور يلحق الجديد بالتيار دون فقدان الرسائل الحالية', async () => {
+    let afterCalled = false;
+    apiGet.mockImplementation((url: string, config?: { params?: { after?: number } }) => {
+      if (url === '/forum/messages' && config?.params?.after) {
+        afterCalled = true;
+        return Promise.resolve({
+          data: { items: [message({ id: 2, body: 'رسالة جديدة' })], hasOlder: false },
+        });
+      }
+      if (url === '/forum/messages')
+        return Promise.resolve({ data: { items: [message()], hasOlder: false } });
+      if (url === '/forum/pinned') return Promise.resolve({ data: '' });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    apiPost.mockResolvedValue({ data: { maxReadMessageId: 2 } });
+    // بعيدًا عن الأسفل: الاستطلاع يزيد شارة «الجديد» ولا يمرّر.
+    Object.defineProperty(document.documentElement, 'scrollHeight', { value: 5000, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 100, configurable: true });
+    const { queryClient } = renderWithQueryClient(
+      <MemoryRouter>
+        <ForumPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('مرحبا بالمنتدى')).toBeInTheDocument();
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(await screen.findByText('رسالة جديدة')).toBeInTheDocument();
+    expect(screen.getByText('مرحبا بالمنتدى')).toBeInTheDocument();
+    expect(afterCalled).toBe(true);
+    expect(screen.getByRole('button', { name: /1 رسائل جديدة/ })).toBeInTheDocument();
+
+    // حارس «مرة واحدة»: إعادة جلب الذيل لا تصفّر شارة الجديد.
+    await queryClient.refetchQueries({ queryKey: ['forum', 'messages'] });
+    expect(await screen.findByRole('button', { name: /1 رسائل جديدة/ })).toBeInTheDocument();
+  });
+
+  it('تثبيت رسالة يُظهر الشريط وإلغاء التثبيت يُخفيه', async () => {
+    const user = userEvent.setup();
+    useAuthMock.mockReturnValue({ user: { id: 9, role: 'admin', fullName: 'مشرف' } });
+    mockStream();
+    let pinned = false;
+    apiPost.mockImplementation((url: string) => {
+      if (url === '/forum/read') return Promise.resolve({ data: { maxReadMessageId: 1 } });
+      if (url.endsWith('/pin')) {
+        pinned = !pinned;
+        return Promise.resolve({ data: message({ isPinned: pinned }) });
+      }
+      return Promise.reject(new Error(`unexpected POST ${url}`));
+    });
+    renderPage();
+    await screen.findByText('مرحبا بالمنتدى');
+
+    await user.click(screen.getByRole('button', { name: /إجراءات الرسالة/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'تثبيت' }));
+    expect(await screen.findByRole('button', { name: /مثبتة/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /إجراءات الرسالة/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'إسقاط التثبيت' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /مثبتة/ })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('إعادة جلب الذيل لا تعيد توثيق القراءة أو التمرير (حارس مرة واحدة)', async () => {
+    mockStream();
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    const { queryClient } = renderWithQueryClient(
+      <MemoryRouter>
+        <ForumPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText('مرحبا بالمنتدى');
+    await waitFor(() =>
+      expect(
+        apiPost.mock.calls.some(([url]) => url === '/forum/read'),
+      ).toBe(true),
+    );
+    const readCallsBefore = apiPost.mock.calls.filter(([url]) => url === '/forum/read').length;
+    const scrollCallsBefore = scrollTo.mock.calls.length;
+
+    await queryClient.refetchQueries({ queryKey: ['forum', 'messages'] });
+    await screen.findByText('مرحبا بالمنتدى');
+
+    expect(apiPost.mock.calls.filter(([url]) => url === '/forum/read')).toHaveLength(readCallsBefore);
+    expect(scrollTo.mock.calls).toHaveLength(scrollCallsBefore);
   });
 });
