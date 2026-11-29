@@ -319,7 +319,16 @@
   `new PublicEntity` في `PublicEntityServiceTests`؛ `PublicEntityBuilderTests` +
   `PublicEntityServiceTests` **231/231**. التفاصيل:
   `docs/audit/349-p1-03c-public-entity-builder-20261129.md`.
-  **متبقٍ:** ترحيل 43 موضع `new PublicEntity` الأخرى، وقياس زمن `Application`.
+  **`P1-03d` (2026-11-29):** رُحّلت **43/43** موضع `new PublicEntity` متبقٍ إلى
+  `PublicEntityBuilder` في 18 ملف اختبار (Application + Api)، مع توسيع الباني
+  بـ`WithId`/`ForGroup`/`CreatedBy`/`ReviewedBy` و3 اختبارات جديدة (**8/8**).
+  القياس: حزمة الوحدات **713** `Application` في **4s** (10.6s جدارية) و**890** `Api`
+  في **8s** (13.6s جدارية) — أي **<5 دقائق** للوحدات (DoD متحقق)؛ الحزمة الكاملة
+  تحتاج `PostgreSQL` وتُقاس في `CI`. التفاصيل:
+  `docs/audit/355-p1-03d-public-entity-migration-20261129.md`.
+  **متبقٍ:** لا مواضع `new PublicEntity` في `backend/tests`؛ الافتراضيان
+  `GroupId=1`/`CreatedById=1` يبقيان لكيان معزول فقط، وأي بذرة علائقية تستخدم
+  `ForGroup`/`CreatedBy` صراحةً. زمن `Application` الكامل يبقى مشروطًا بـ`PostgreSQL`.
 - **العمل:** `DocumentBuilder`، `UserBuilder`، `PublicEntityBuilder`؛ `IClassFixture`/`CollectionFixture`؛ إعادة استخدام قاعدة اختبار واحدة مع `Respawn` بدل `EnsureCreated` لكل اختبار.
 - **DoD:** زمن `Application` < 5 دقائق للوحدات، والاختبارات التكاملية منفصلة.
 
@@ -1687,8 +1696,15 @@
     `signal`) و`invalidateQueries` بعد الإنشاء بدل `refreshKey`؛ 7 اختبارات، ومسار
     الخطأ لا يدّعي «لا توجد كتب». التفاصيل:
     `docs/audit/350-p6-01f-reviews-list-query-20261129.md`.
-  - **متبقٍ:** ترحيل بقية `useEffect` اليدوي إلى `TanStack Query` (صفحة بشريحة كل
-    تغيير)، وتوحيد حالات التحميل/الخطأ لكل صفحة، و`LCP/INP`.
+  - **`P6-01g/1` (2026-11-29):** شريحة `UsersManagement` الأولى: قائمة المستخدمين
+    والفروع والشعب عبر `useQuery` بمفاتيح `['users']`/`['branches']`/`['sections', branchId]`
+    (الشعب `enabled` بعد اختيار الفرع فقط)، والإنشاء/التعديل عبر `useMutation` +
+    `invalidateQueries(['users'])` بدل `load()`؛ آخر صفوف ناجحة تبقى عند فشل إعادة
+    الجلب، ولا تُعرض «لا يوجد مستخدمون» عند خطأ الجلب الأول. 14 اختبارًا
+    (منها 4 جديدة) + حارس عقد النوع. التفاصيل:
+    `docs/audit/357-p6-01g-users-management-query-20261129.md`.
+  - **متبقٍ:** بقية شرائح `P6-01g` (`ForumPage`/`BranchLawyers`/`ReviewDetail`…)،
+    وتوحيد حالات التحميل/الخطأ لكل صفحة، و`LCP/INP`.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
     `265`/`266`).
 - **العمل:** TanStack Query بدل `useEffect` اليدوي؛ axios instance موحّد؛ error boundaries؛ retry/backoff للقراءات.
@@ -1778,6 +1794,11 @@
   `docs/audit/351-p6-03d-a11y-image-guard-20261129.md`.
   **`P6-03c` (2026-11-28):** أُضيفت الاستئنافات والتدوير إلى `axe` + 375px، مع إصلاح
   تباين `text-gray-400` في الشاشتين. التفاصيل: `docs/audit/344-p6-03c-axe-more-screens-20261128.md`.
+  **`P6-03e` (2026-11-29):** أُضيف نموذج الإدخال (`/documents/new`)، وتفاصيل الملف
+  (سطح المكتب + الجوال)، وتفاصيل ملف البوابة (`/portal/files/{id}`) إلى `axe` و375px،
+  مع مساعد `e2e/support/documents.ts` مشترك وبذر جهة بوابة E2E في `scripts/e2e/seed.sql`;
+  مسار البوابة يقرأ نطاقه من `/api/portal/my-scope` ولا يخمّن المعرّف. التفاصيل:
+  `docs/audit/358-p6-03e-a11y-forms-portal-20261129.md`.
 
 #### `P6-04` — E2E/Visual/A11y
 
@@ -1906,6 +1927,12 @@
     `BranchSummaryDto` و`CurrencyAmountDto` إلى الأنواع المولَّدة (تطابق حقلًا بحقل،
     بلا `as`/`any`)؛ `tsc` و`generate:api` بلا انحراف، و`StatsPage`/`Dashboard` 30/30.
     التفاصيل: `docs/audit/352-p6-06d-generated-stats-dtos-20261129.md`.
+  - **الجزء الثاني عشر (`P6-06e`، 2026-11-29):** `ManagerStatsDto` صار
+    `components['schemas']['ManagerStatsDto']`، فأصبح `executedAgainstAmounts`/
+    `depositExecutedAmounts`/`referredToStartCount` **مطلوبة** بدل اختيارية؛ أُزيل
+    `?.` عند عرض المبلغين، وحُدّثت بذور الاختبارات، وأُضيف حارس عقد نوعي
+    (`management.contract.test.ts`) يسقط عند أي رجوع إلى `?`. التفاصيل:
+    `docs/audit/356-p6-06e-manager-stats-generated-20261129.md`.
   - **متبقٍ:** `DocumentResponse` (**مخططه صار متاحًا**، والإحلال يحتاج قرار nullability)،
     وأنواع بلا مخططات (`DocumentFilterOptionsDto`, `RotationDocumentDto`,
     `BaseNumberHistoryDto`) تبقى يدوية موثّقة. ومراجعة أي نوع يستخدم `undefined`
