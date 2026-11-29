@@ -29,7 +29,9 @@ export function LawyersTable({
     : 0;
 
   if (showTable && branchId) {
-    if (error) {
+    // فشل بلا صفوف محفوظة يحجب الجدول؛ وفشل إعادة جلب بصفوف موجودة يُبقيها ويعرض
+    // تنبيهًا غير حاجب (لا إسقاط لآخر جدول ناجح بسبب فشل شبكة).
+    if (error && lawyers.length === 0) {
       return (
         <p role="alert" className="text-sm text-red-700 mb-6">
           {error}
@@ -39,6 +41,11 @@ export function LawyersTable({
     return (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-5">
         <h3 className="font-bold text-gray-800 mb-4">إحصائيات محامي الفرع</h3>
+        {error ? (
+          <p role="status" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mb-2">
+            {error} — تُعرض آخر قائمة ناجحة.
+          </p>
+        ) : null}
         {lawyers.length === 0 ? (
           <p className="text-gray-400 text-sm">لا يوجد محامون في هذا الفرع</p>
         ) : (

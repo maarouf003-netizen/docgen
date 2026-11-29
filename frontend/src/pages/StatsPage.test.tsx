@@ -344,5 +344,58 @@ describe('StatsPage — عقد P6-01g/14 (TanStack Query)', () => {
     expect(
       queryClient.getQueryData(['stats', '/stats/manager', 'yearly', 2026, null, null, 2]),
     ).toBeTruthy();
+    // الفرع يصل في طلب الفترات وطلب جدول المحامين أيضًا (لا في المفتاح وحده).
+    const periodsCalls = vi
+      .mocked(api.get)
+      .mock.calls.filter(([url]) => url === '/stats/periods');
+    expect(
+      periodsCalls.some(
+        ([, config]) => (config as { params?: { branchId?: number } })?.params?.branchId === 2,
+      ),
+    ).toBe(true);
+    await waitFor(() => {
+      const lawyerCalls = vi
+        .mocked(api.get)
+        .mock.calls.filter(([url]) => url === '/stats/manager/lawyers');
+      expect(
+        lawyerCalls.some(
+          ([, config]) => (config as { params?: { branchId?: number } })?.params?.branchId === 2,
+        ),
+      ).toBe(true);
+    });
+  });
+
+  it('تبديل الفرع لا يدّعي غياب الفترات ولا يُطلق إحصاءات بلا سنة', async () => {
+    useAuthMock.mockReturnValue({
+      user: { id: 9, username: 'manager1', fullName: 'مدير', role: 'manager', branchId: null },
+    });
+    const user = userEvent.setup();
+    const { queryClient } = renderWithQueryClient(<StatsPage />);
+    expect(await screen.findByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryData(['stats', '/stats/manager', 'yearly', 2026, null, null, null]),
+      ).toBeTruthy(),
+    );
+
+    const callsBefore = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/stats/manager');
+    // فترات الفرع الجديد معلّقة: تُبقى فترات الفرع السابق (placeholder) فلا يُطلق
+    // طلب إحصاءات بلا سنة ولا يُدّعى غياب الفترات.
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/stats/periods') return new Promise(() => {});
+      if (url === '/stats/manager') return Promise.resolve({ data: STATS });
+      if (url === '/stats/manager/lawyers') return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: [] });
+    });
+    await user.selectOptions(screen.getByLabelText('الفرع'), '2');
+
+    const callsAfter = vi
+      .mocked(api.get)
+      .mock.calls.filter(([url]) => url === '/stats/manager')
+      .slice(callsBefore.length);
+    expect(
+      callsAfter.some(([, config]) => (config as { params?: { year?: number } })?.params?.year == null),
+    ).toBe(false);
+    expect(screen.queryByText(/لا توجد فترات مسجلة/)).not.toBeInTheDocument();
   });
 });

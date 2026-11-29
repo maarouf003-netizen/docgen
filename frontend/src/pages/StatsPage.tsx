@@ -10,8 +10,9 @@ import { mostRecentSelection, previousSelection } from '../components/dashboard/
 import type { PeriodSelection } from '../components/dashboard/dashboardTypes';
 import type { BranchDto, ManagerLawyerStatDto, ManagerStatsDto, MonthlyStatDto, StatsPeriod } from '../types';
 
-/** هوية ثابتة لقائمة الفترات قبل وصول البيانات (تُبقي تبعيات التأثير مستقرة). */
+/** هويات ثابتة للقوائم قبل وصول البيانات (تُبقي تبعيات التأثير/الذاكرة مستقرة). */
 const EMPTY_PERIODS: MonthlyStatDto[] = [];
+const EMPTY_BRANCHES: BranchDto[] = [];
 
 /**
  * صفحة الإحصائيات (`/stats`) حسب الدور:
@@ -48,11 +49,14 @@ export default function StatsPage() {
       return Array.isArray(data) ? data : [];
     },
   });
-  const branches = branchesQuery.data ?? [];
+  const branches = branchesQuery.data ?? EMPTY_BRANCHES;
 
   const availableQuery = useQuery({
     queryKey: ['stats', 'periods', effectiveBranchId],
     enabled: userReady && !headMissingBranch,
+    // تبديل فرع المدير لا يفرّغ الفترات/الاختيار أثناء الجلب (لا «لا توجد فترات» كاذبة
+    // ولا طلب بلا سنة): تُبقى قائمة الفرع السابق حتى تصل الجديدة.
+    placeholderData: keepPreviousData,
     queryFn: async ({ signal }) => {
       const { data } = await api.get<MonthlyStatDto[]>('/stats/periods', {
         signal,
@@ -109,6 +113,8 @@ export default function StatsPage() {
       effectiveBranchId,
     ],
     enabled: userReady && !headMissingBranch && prevSelection != null,
+    // مؤشرات الدلتا تبقى معروضة أثناء تبديل الفترة بدل اختفائها.
+    placeholderData: keepPreviousData,
     queryFn: async ({ signal }) => {
       if (!prevSelection) return null;
       const params: Record<string, unknown> = { period, year: prevSelection.year };

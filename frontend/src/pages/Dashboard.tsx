@@ -285,7 +285,10 @@ export default function Dashboard() {
   }, [isLawyer, selectedDay, reminders, appealReminders, personalReminders]);
 
   const remindersPending = remindersQuery.isPending || appealRemindersQuery.isPending;
-  const remindersBanner = actionError || remindersError || appealRemindersError;
+  // فشل التذكيرات الشخصية يدخل الشريط أيضًا: بدونه كانت البطاقة تدّعي «لا توجد
+  // تذكيرات هذا الأسبوع» ويهبط جرس التقويم بلا إعلان.
+  const personalError = personalQuery.isError ? getApiErrorMessage(personalQuery.error) : '';
+  const remindersBanner = actionError || remindersError || appealRemindersError || personalError;
   const refreshReminders = () => {
     void queryClient.invalidateQueries({ queryKey: ['reminders'] });
     void queryClient.invalidateQueries({ queryKey: ['appeals', 'reminders'] });
@@ -403,6 +406,7 @@ export default function Dashboard() {
                   onClick={() => {
                     void remindersQuery.refetch();
                     void appealRemindersQuery.refetch();
+                    void personalQuery.refetch();
                   }}
                   className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-100 text-red-900 text-sm font-medium"
                 >

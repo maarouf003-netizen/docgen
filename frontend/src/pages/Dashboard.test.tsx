@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within, waitFor } from '@testing-library/react';
+import { act, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import Dashboard from './Dashboard';
@@ -39,6 +39,7 @@ vi.mock('../api/client', async (importOriginal) => {
 import { api } from '../api/client';
 import { currentWeekRange } from '../components/dashboard/personalReminders';
 import { dueLabel } from '../components/dashboard/dashboardFormat';
+import { REVIEWS_UNSEEN_EVENT } from '../components/review/reviewDisplay';
 
 /**
  * تاريخ `yyyy-MM-dd` (بتوقيت الظهيرة المحلي — ثابت اليوم في كل المناطق)
@@ -930,5 +931,38 @@ describe('Dashboard — عقد P6-01g/14 (TanStack Query)', () => {
 
     await waitFor(() => expect(queryClient.getQueryData(['reminders'])).toEqual([]));
     expect((api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(getCallsBefore);
+  });
+
+  it('فشل التذكيرات الشخصية يُعلَن ويمنع ادعاء «لا توجد تذكيرات هذا الأسبوع»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/personal-reminders') return Promise.reject(new Error('تعذر الشخصية'));
+      if (url === '/reminders') return Promise.resolve({ data: [] });
+      if (url === '/appeals/reminders') return Promise.resolve({ data: [] });
+      if (url.endsWith('-count') || url.includes('unseen') || url.includes('pending-count'))
+        return Promise.resolve({ data: { count: 0 } });
+      return Promise.resolve({ data: [] });
+    });
+    renderWithQueryClient(<Dashboard />);
+
+    expect(await screen.findByText(/حدث خطأ غير متوقع/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد تذكيرات هذا الأسبوع')).not.toBeInTheDocument();
+  });
+
+  it('حدث مشاهدة المطالعات يعيد جلب عدّادها (إبطال حدثي)', async () => {
+    mockApi();
+    renderWithQueryClient(<Dashboard />);
+    await screen.findByRole('heading', { name: 'مرحبًا، محامي' });
+    const countOf = () =>
+      (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
+        ([url]) => url === '/review-letters/unseen-replies-count',
+      ).length;
+    const before = countOf();
+
+    act(() => {
+      window.dispatchEvent(new Event(REVIEWS_UNSEEN_EVENT));
+    });
+
+    await waitFor(() => expect(countOf()).toBeGreaterThan(before));
   });
 });
