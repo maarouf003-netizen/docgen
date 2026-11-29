@@ -394,6 +394,33 @@ describe('useAlertsFeed', () => {
     expect(result.current.error).toBeNull();
   });
 
+  it('تعليم مقروء يبقى عند العودة للنطاق المخزَّن (يُكتب في صفحات المخزَّن)', async () => {
+    get.mockResolvedValueOnce(pageBody([{ ...row(1), isRead: false }], 1));
+    const { result, rerender } = renderFeedHook(
+      ({ url }: { url: string }) => useAlertsFeed(url, { enabled: true }),
+      { initialProps: { url: '/alerts?archived=active' } },
+    );
+    await waitFor(() => expect(result.current.items).toHaveLength(1));
+    expect(result.current.items[0].isRead).toBe(false);
+
+    act(() =>
+      result.current.updateItems((prev) =>
+        prev.map((alert) => (alert.id === 1 ? { ...alert, isRead: true } : alert)),
+      ),
+    );
+    expect(result.current.items[0].isRead).toBe(true);
+
+    // مغادرة التبويب والعودة خلال `staleTime`: البناء من المخزَّن يجب أن يحمل
+    // تعديل `PATCH` لا نسخة ما قبله، وإلا عاد الصف «غير مقروء» بلا طلب جديد.
+    get.mockResolvedValueOnce(pageBody([row(9)], 1));
+    rerender({ url: '/alerts/sent?archived=active' });
+    await waitFor(() => expect(result.current.items.map((a) => a.id)).toEqual([9]));
+
+    rerender({ url: '/alerts?archived=active' });
+    await waitFor(() => expect(result.current.items[0].isRead).toBe(true));
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
   it('خطأ المؤشر لا يلتصق بنطاق آخر: تغيير التصفية يصفي الخطأ ويجلب من الأولى', async () => {
     get.mockResolvedValueOnce(pageBody([row(2), row(1, '2026-08-02T10:00:00')], 5));
     const { result, rerender } = renderFeedHook(

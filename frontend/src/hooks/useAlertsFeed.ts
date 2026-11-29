@@ -376,6 +376,21 @@ export function useAlertsFeed(url: string, { enabled }: { enabled: boolean }): A
 
   const updateItems = useCallback(
     (updater: (prev: HeadAlertSummaryDto[]) => HeadAlertSummaryDto[]) => {
+      // التعديل يُكتب في **صفحات المخزَّن** أيضًا، لا في التراكم المعروض وحده:
+      // العودة إلى هذا النطاق خلال `staleTime` تعيد البناء من المخزَّن، فلو بقي
+      // على نسخة ما قبل `PATCH` لعاد الصف «غير مقروء» بينما شارة العدّاد منقوصة.
+      queryClient.setQueryData<AlertsFeedData>(queryKey, (old) => {
+        if (!old) return old;
+        let changed = false;
+        const pages = old.pages.map((page) => {
+          if (page.url !== url) return page;
+          const items = updater(page.result.items);
+          if (items === page.result.items) return page;
+          changed = true;
+          return { ...page, result: { ...page.result, items } };
+        });
+        return changed ? { ...old, pages } : old;
+      });
       setFeedState((prev) => {
         // تحديث نطاق آخر (تبويب لم يعد ظاهرًا) يُتجاهل: لا تُزرع فيه تعديلات
         // نطاق لم يُقرأ بعد.
@@ -384,7 +399,7 @@ export function useAlertsFeed(url: string, { enabled }: { enabled: boolean }): A
         return next === prev.items ? prev : { ...prev, items: next };
       });
     },
-    [url],
+    [queryClient, queryKey, url],
   );
 
   return useMemo(
