@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api } from '../api/client';
+import { useQuery } from '@tanstack/react-query';
+import { api, getApiErrorMessage } from '../api/client';
 import { normalizeDocumentResponse } from '../utils/apiNormalization';
 import { getDocumentBadge } from '../utils/documentStatus';
 import { isExecutedLike } from '../utils/documentDisplay';
 import { useIsMobile } from '../hooks/useMediaQuery';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
 import { rovingTabIndex, useTabListKeyboard } from '../hooks/useTabListKeyboard';
 import { executedTitle, fullName, identityFileNumber } from '../components/view/viewFormat';
 import { SectionCard } from '../components/view/SectionCard';
@@ -93,54 +93,64 @@ export default function PortalFileDetail() {
   const appealsGroupRef = useRef<HTMLDivElement>(null);
   const actionsGroupRef = useRef<HTMLDivElement>(null);
 
-  // resetOnDepsChange: استعلامات هوية الملف المفرد — تُصفَّر بيانات السابق
-  // عند تبديل الملف فلا يُعرض ماله (ولا غيره) تحت عنوان الجديد أثناء التحميل.
-  const docQuery = useCancellableRequest<DocumentResponse | null>(
-    (signal) =>
-      api
-        .get<DocumentResponse>(`/portal/files/${id}`, { signal })
-        .then((r) => normalizeDocumentResponse(r.data)),
-    [id],
-    { enabled: Boolean(id), resetOnDepsChange: true },
-  );
-  const delegationsQuery = useCancellableRequest<DelegationDto[]>(
-    (signal) =>
-      api
-        .get<DelegationDto[]>(`/portal/files/${id}/delegations`, { signal })
-        .then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [id],
-    { enabled: Boolean(id), resetOnDepsChange: true },
-  );
+  // `P6-01g/10` — استعلامات البوابة عبر `TanStack Query`. مفاتيح الهوية تحمل `id`
+  // فلا تُعرض بيانات ملف سابق تحت عنوان جديد، ومفتاح الملف نفسه مشترك مع صفحة
+  // المراسلات (`['portal','file', id]`) فالتنقل بينهما لا يكرر الجلب.
+  const docQuery = useQuery({
+    queryKey: ['portal', 'file', id],
+    enabled: Boolean(id),
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<DocumentResponse>(`/portal/files/${id}`, { signal });
+      return normalizeDocumentResponse(data);
+    },
+  });
+  const delegationsQuery = useQuery({
+    queryKey: ['portal', 'file', id, 'delegations'],
+    enabled: Boolean(id),
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<DelegationDto[]>(`/portal/files/${id}/delegations`, { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
   // تفاصيل استئنافات الملف كاملة (رأي المحامي مصفَّر خلفيًا — ق10) لنافذة الاستئناف.
-  const appealsQuery = useCancellableRequest<AppealDto[]>(
-    (signal) =>
-      api
-        .get<AppealDto[]>(`/portal/files/${id}/appeals/details`, { signal })
-        .then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [id],
-    { enabled: Boolean(id), resetOnDepsChange: true },
-  );
-  const actionsQuery = useCancellableRequest<PortalExecutionActionDto[]>(
-    (signal) =>
-      api
-        .get<PortalExecutionActionDto[]>(`/portal/files/${id}/execution-actions`, { signal })
-        .then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [id],
-    { enabled: Boolean(id), resetOnDepsChange: true },
-  );
+  const appealsQuery = useQuery({
+    queryKey: ['portal', 'file', id, 'appeals'],
+    enabled: Boolean(id),
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<AppealDto[]>(`/portal/files/${id}/appeals/details`, { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const actionsQuery = useQuery({
+    queryKey: ['portal', 'file', id, 'execution-actions'],
+    enabled: Boolean(id),
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PortalExecutionActionDto[]>(
+        `/portal/files/${id}/execution-actions`,
+        { signal },
+      );
+      return Array.isArray(data) ? data : [];
+    },
+  });
 
   const doc = docQuery.data ?? null;
   const delegations = delegationsQuery.data ?? [];
   const appeals = appealsQuery.data ?? [];
   const executionActions = actionsQuery.data ?? [];
-  const delegationsLoading = delegationsQuery.isLoading && delegations.length === 0;
+  const docError = docQuery.isError ? getApiErrorMessage(docQuery.error) : '';
+  const delegationsError = delegationsQuery.isError
+    ? getApiErrorMessage(delegationsQuery.error)
+    : '';
+  const appealsError = appealsQuery.isError ? getApiErrorMessage(appealsQuery.error) : '';
+  const actionsError = actionsQuery.isError ? getApiErrorMessage(actionsQuery.error) : '';
+  const delegationsLoading = delegationsQuery.isFetching && delegations.length === 0;
 
   // بعد نجاح إعادة محاولة يدوية: انقل التركيز إلى القسم المعاد تحميله ليُعلن محتواه
   // لقارئ الشاشة بدل ضياعه مع اختفاء الشريط — يعمل فقط عند قدوم النجاح بعد نقرة
   // (retryingSection مضبوط)، فلا يسرق التركيز عند التحميل الأولي أبدًا.
-  const delegationsQuiet = !delegationsQuery.error && !delegationsQuery.isLoading;
-  const appealsQuiet = !appealsQuery.error && !appealsQuery.isLoading;
-  const actionsQuiet = !actionsQuery.error && !actionsQuery.isLoading;
+  const delegationsQuiet = !delegationsQuery.isError && !delegationsQuery.isFetching;
+  const appealsQuiet = !appealsQuery.isError && !appealsQuery.isFetching;
+  const actionsQuiet = !actionsQuery.isError && !actionsQuery.isFetching;
   useEffect(() => {
     if (!retryingSection) return;
     const ready =
@@ -160,14 +170,14 @@ export default function PortalFileDetail() {
     el?.focus();
   }, [retryingSection, delegationsQuiet, appealsQuiet, actionsQuiet]);
 
-  if (docQuery.error) {
+  if (docError) {
     return (
       <div className="max-w-3xl mx-auto" role="alert">
-        <p className="text-red-600 mb-4">{docQuery.error}</p>
+        <p className="text-red-600 mb-4">{docError}</p>
         <div className="flex gap-3 flex-wrap">
           <button
             type="button"
-            onClick={docQuery.refetch}
+            onClick={() => { void docQuery.refetch(); }}
             className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-50 text-red-800 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
           >
             إعادة المحاولة
@@ -239,12 +249,12 @@ export default function PortalFileDetail() {
       <div ref={delegationsGroupRef} tabIndex={-1} role="group" aria-label="قسم الإنابات">
         {delegationOfThisFile ? (
           <SourceFileInfoCard delegation={delegationOfThisFile} />
-        ) : delegationsQuery.error || (retryingSection === 'delegations' && delegationsQuery.isLoading) ? (
+        ) : delegationsError || (retryingSection === 'delegations' && delegationsQuery.isFetching) ? (
           <PortalRetryBar
             message="تعذر تحميل الإنابات — تفقّد الاتصال وأعد المحاولة."
             onRetry={() => {
               setRetryingSection('delegations');
-              delegationsQuery.refetch();
+              void delegationsQuery.refetch();
             }}
           />
         ) : (
@@ -263,12 +273,12 @@ export default function PortalFileDetail() {
         )}
       </div>
       <div ref={appealsGroupRef} tabIndex={-1} role="group" aria-label="قسم الوقوعات والاستئنافات">
-        {appealsQuery.error || (retryingSection === 'appeals' && appealsQuery.isLoading) ? (
+        {appealsError || (retryingSection === 'appeals' && appealsQuery.isFetching) ? (
           <PortalRetryBar
             message="تعذر تحميل الوقوعات والاستئنافات — تفقّد الاتصال وأعد المحاولة."
             onRetry={() => {
               setRetryingSection('appeals');
-              appealsQuery.refetch();
+              void appealsQuery.refetch();
             }}
           />
         ) : hasOccurrencesPanel ? (
@@ -299,16 +309,16 @@ export default function PortalFileDetail() {
         delegationSourceLabel={delegationOfThisFile?.sourceDocumentLabel ?? null}
       />
       <div ref={actionsGroupRef} tabIndex={-1} role="group" aria-label="قسم الإجراءات التنفيذية">
-        {actionsQuery.error || (retryingSection === 'actions' && actionsQuery.isLoading) ? (
+        {actionsError || (retryingSection === 'actions' && actionsQuery.isFetching) ? (
           <PortalRetryBar
             message="تعذر تحميل الإجراءات التنفيذية — تفقّد الاتصال وأعد المحاولة."
             onRetry={() => {
               setRetryingSection('actions');
-              actionsQuery.refetch();
+              void actionsQuery.refetch();
             }}
           />
         ) : (
-          <PortalExecutionActionsCard actions={executionActions} loading={actionsQuery.isLoading} />
+          <PortalExecutionActionsCard actions={executionActions} loading={actionsQuery.isPending} />
         )}
       </div>
     </>

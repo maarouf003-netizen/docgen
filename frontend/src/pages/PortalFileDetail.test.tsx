@@ -1,8 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, within, fireEvent } from '@testing-library/react';
+import { screen, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, Link } from 'react-router-dom';
 import PortalFileDetail from './PortalFileDetail';
+import PortalFileCorrespondence from './PortalFileCorrespondence';
+import { renderWithQueryClient } from '../test/queryClient';
 import { makeDocument } from '../test/factories';
 import { stubMobile } from '../test/stubMobile';
 import type {
@@ -130,7 +132,7 @@ function setEndpoints({
 }
 
 function renderPage(entry = '/portal/files/1') {
-  return render(
+  return renderWithQueryClient(
     <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/portal/files/:id" element={<PortalFileDetail />} />
@@ -478,5 +480,82 @@ describe('PortalFileDetail المرآة القرائية', () => {
       '/portal/files/1/correspondence',
       expect.anything(),
     );
+  });
+
+  it('شريط إعادة المحاولة يبقى ظاهرًا أثناء إعادة الجلب (لا يضيع التركيز)', async () => {
+    let appealsCalls = 0;
+    (apiMock.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/portal/files/1') return Promise.resolve({ data: portalDoc() });
+      if (url === '/portal/files/1/appeals/details') {
+        appealsCalls += 1;
+        // المحاولة الثانية معلّقة: الشريط يجب ألّا يختفي قبل وصول النجاح.
+        return appealsCalls === 1 ? Promise.reject(new Error('network')) : new Promise(() => {});
+      }
+      if (url.startsWith('/portal/files/1/')) return Promise.resolve({ data: [] });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    const retry = await screen.findByRole('button', { name: 'إعادة المحاولة' });
+    await user.click(retry);
+
+    expect(
+      await screen.findByText('تعذر تحميل الوقوعات والاستئنافات — تفقّد الاتصال وأعد المحاولة.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+  });
+
+  it('تبديل الملف على المسار نفسه يعرض هوية الملف الجديد لا السابق', async () => {
+    // مفتاح الهوية `['portal','file', id]`: لا بيانات ملف سابق تحت عنوان جديد.
+    (apiMock.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/portal/files/1') return Promise.resolve({ data: portalDoc() });
+      if (url === '/portal/files/2') {
+        return Promise.resolve({ data: portalDoc({ displayFileNumber: '77', fileType: 'تجاري' }) });
+      }
+      if (url.startsWith('/portal/files/')) return Promise.resolve({ data: [] });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={['/portal/files/1']}>
+        <Routes>
+          <Route path="/portal/files/:id" element={<PortalFileDetail />} />
+        </Routes>
+        <Link to="/portal/files/2">ملف 2</Link>
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+
+    expect(await screen.findByText('99 / 2026')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'ملف 2' }));
+    expect(await screen.findByText('77 / 2026')).toBeInTheDocument();
+    expect(screen.queryByText('99 / 2026')).not.toBeInTheDocument();
+  });
+
+  it('مفتاح الملف مشترك مع صفحة المراسلات: طلب واحد للملف عند التنقل', async () => {
+    // `['portal','file', id]` واحد في الصفحتين ⇒ لا جلب ثانٍ للملف نفسه.
+    (apiMock.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/portal/files/1') return Promise.resolve({ data: portalDoc() });
+      if (url.startsWith('/portal/files/1/')) return Promise.resolve({ data: [] });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={['/portal/files/1']}>
+        <Routes>
+          <Route path="/portal/files/:id" element={<PortalFileDetail />} />
+          <Route path="/portal/files/:id/correspondence" element={<PortalFileCorrespondence />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+
+    expect(await screen.findByText('أطراف الملف التنفيذي')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'مراسلات' }));
+    expect(await screen.findByRole('heading', { name: 'مراسلات الملف' })).toBeInTheDocument();
+
+    const docCalls = (apiMock.get as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
+      (c: unknown[]) => c[0] === '/portal/files/1',
+    );
+    expect(docCalls.length).toBe(1);
   });
 });
