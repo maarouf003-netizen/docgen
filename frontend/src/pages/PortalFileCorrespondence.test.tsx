@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, Link } from 'react-router-dom';
 import PortalFileCorrespondence from './PortalFileCorrespondence';
+import { renderWithQueryClient } from '../test/queryClient';
 import { makeDocument } from '../test/factories';
 import type { CorrespondenceListItemDto, DocumentResponse } from '../types';
 
@@ -10,7 +11,10 @@ const { apiMock } = vi.hoisted(() => ({
   apiMock: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
 
-vi.mock('../api/client', () => ({ api: apiMock }));
+vi.mock('../api/client', () => ({
+  api: apiMock,
+  getApiErrorMessage: () => 'خطأ من الخادم',
+}));
 
 import { api } from '../api/client';
 
@@ -47,7 +51,7 @@ function setEndpoints(doc: DocumentResponse, items: CorrespondenceListItemDto[] 
 }
 
 function renderPage() {
-  return render(
+  return renderWithQueryClient(
     <MemoryRouter initialEntries={['/portal/files/1/correspondence']}>
       <Routes>
         <Route path="/portal/files/:id/correspondence" element={<PortalFileCorrespondence />} />
@@ -112,7 +116,7 @@ describe('PortalFileCorrespondence', () => {
       if (url === '/portal/files/2/correspondence') return Promise.resolve({ data: [] });
       return Promise.reject(new Error(`unexpected GET ${url}`));
     });
-    render(
+    renderWithQueryClient(
       <MemoryRouter initialEntries={['/portal/files/1/correspondence']}>
         <Routes>
           <Route path="/portal/files/:id/correspondence" element={<PortalFileCorrespondence />} />
@@ -128,5 +132,93 @@ describe('PortalFileCorrespondence', () => {
     await userEvent.setup().click(screen.getByRole('link', { name: 'ملف 2' }));
     await screen.findByText('لا توجد مراسلات على هذا الملف — سطّر أول مراسلة.');
     expect(screen.queryByText('لا صلاحية لعرض مراسلات هذا الملف.')).not.toBeInTheDocument();
+  });
+
+  it('تبديل الملف على المسار نفسه يعرض هوية الملف الجديد لا السابق', async () => {
+    // مفتاح الهوية `['portal','file', id]`: لا تُعرض بيانات ملف سابق تحت عنوان جديد.
+    getMock().mockImplementation((url: string) => {
+      if (url === '/portal/files/1') return Promise.resolve({ data: makeDocument() });
+      if (url === '/portal/files/1/correspondence') return Promise.resolve({ data: [item()] });
+      if (url === '/portal/files/2') {
+        return Promise.resolve({
+          data: makeDocument({
+            id: 2,
+            borrowerName: 'سعيد',
+            borrowerFather: 'علي',
+            borrowerFamily: 'النور',
+            fileNumber: '77',
+          }),
+        });
+      }
+      if (url === '/portal/files/2/correspondence') return Promise.resolve({ data: [] });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={['/portal/files/1/correspondence']}>
+        <Routes>
+          <Route path="/portal/files/:id/correspondence" element={<PortalFileCorrespondence />} />
+        </Routes>
+        <Link to="/portal/files/2/correspondence">ملف 2</Link>
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+
+    expect(await screen.findByText('أحمد خالد الخطيب — 99 / 2026')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'ملف 2' }));
+    expect(await screen.findByText('سعيد علي النور — 77 / 2026')).toBeInTheDocument();
+    expect(screen.queryByText('أحمد خالد الخطيب — 99 / 2026')).not.toBeInTheDocument();
+  });
+
+  it('العودة إلى ملف سابق تُخدَم من المخزَّن بلا طلب مكرر', async () => {
+    getMock().mockImplementation((url: string) => {
+      if (url === '/portal/files/1') return Promise.resolve({ data: makeDocument() });
+      if (url === '/portal/files/1/correspondence') return Promise.resolve({ data: [item()] });
+      if (url === '/portal/files/2') return Promise.resolve({ data: makeDocument({ id: 2 }) });
+      if (url === '/portal/files/2/correspondence') return Promise.resolve({ data: [] });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={['/portal/files/1/correspondence']}>
+        <Routes>
+          <Route path="/portal/files/:id/correspondence" element={<PortalFileCorrespondence />} />
+        </Routes>
+        <Link to="/portal/files/2/correspondence">ملف 2</Link>
+        <Link to="/portal/files/1/correspondence">ملف 1</Link>
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+
+    expect(await screen.findByText('DAM-2026-1234')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'ملف 2' }));
+    await screen.findByText('لا توجد مراسلات على هذا الملف — سطّر أول مراسلة.');
+    await user.click(screen.getByRole('link', { name: 'ملف 1' }));
+    expect(await screen.findByText('DAM-2026-1234')).toBeInTheDocument();
+
+    const firstFileCalls = getMock().mock.calls.filter(
+      (c: unknown[]) => c[0] === '/portal/files/1',
+    );
+    // مفتاح الهوية نفسه + مخزَّن `staleTime` ⇒ طلب واحد فقط للملف الأول.
+    expect(firstFileCalls.length).toBe(1);
+  });
+
+  it('فشل تحميل الملف يعرض رسالة الخادم وزر إعادة المحاولة يعمل', async () => {
+    getMock().mockImplementation((url: string) => {
+      if (url === '/portal/files/1') return Promise.reject(new Error('boom'));
+      if (url === '/portal/files/1/correspondence') return Promise.resolve({ data: [item()] });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderPage();
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('خطأ من الخادم')).toBeInTheDocument();
+    expect(within(alert).queryByText('جارِ التحميل…')).not.toBeInTheDocument();
+
+    getMock().mockImplementation((url: string) => {
+      if (url === '/portal/files/1') return Promise.resolve({ data: makeDocument() });
+      if (url === '/portal/files/1/correspondence') return Promise.resolve({ data: [item()] });
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    expect(await screen.findByText('DAM-2026-1234')).toBeInTheDocument();
   });
 });
