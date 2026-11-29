@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { api, getDownloadErrorMessage } from '../api/client';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { api, getApiErrorMessage, getDownloadErrorMessage } from '../api/client';
 import SpinnerIcon from '../components/SpinnerIcon';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { downloadBlob } from '../utils/download';
 import { todayLocalKey } from '../utils/dates';
@@ -32,10 +32,15 @@ const STATUS_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
 
 /** صفحة «الملفات التنفيذية» — البوابة القرائية لمندوب الجهة العامة (بلا إحصاءات). */
 export default function PortalFiles() {
-  const scopeQuery = useCancellableRequest<PortalScopeDto>(
-    (signal) => api.get('/portal/my-scope', { signal }).then((r) => r.data),
-    [],
-  );
+  // `P6-01g/8` — نطاق البوابة وقائمة الملفات عبر TanStack Query. مفتاح النطاق
+  // مشترك مع `PortalStats` فيُخدَم من المخزَّن عند التنقل بين الصفحتين.
+  const scopeQuery = useQuery({
+    queryKey: ['portal', 'my-scope'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PortalScopeDto>('/portal/my-scope', { signal });
+      return data;
+    },
+  });
   const scope = scopeQuery.data;
 
   const [query, setQuery] = useState('');
@@ -57,22 +62,31 @@ export default function PortalFiles() {
     setPage(1);
   }, [scopeKey]);
 
-  const listQuery = useCancellableRequest<PortalFilesResponse>(
-    (signal) => api.get<PortalFilesResponse>('/portal/files', {
-      signal,
-      params: {
-        q: debouncedQuery.trim() || undefined,
-        status: status || undefined,
-        entryId: entryId ? Number(entryId) : undefined,
-        page,
-        perPage: PAGE_SIZE,
-      },
-    }).then((r) => r.data),
-    [debouncedQuery, status, entryId, page],
-  );
+  // مفتاح القائمة يحمل كل الفلاتر المؤجَّلة، و`keepPreviousData` يُبقي الصفوف
+  // الأخيرة أثناء الفلترة/الترقيم (لا وميض ولا صفوف صفحة سابقة تُنسب للجديدة).
+  const listQuery = useQuery({
+    queryKey: ['portal', 'files', debouncedQuery.trim(), status, entryId, page],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PortalFilesResponse>('/portal/files', {
+        signal,
+        params: {
+          q: debouncedQuery.trim() || undefined,
+          status: status || undefined,
+          entryId: entryId ? Number(entryId) : undefined,
+          page,
+          perPage: PAGE_SIZE,
+        },
+      });
+      return data;
+    },
+    placeholderData: keepPreviousData,
+  });
   const list = listQuery.data;
-  const loading = listQuery.isLoading;
-  const error = listQuery.error;
+  // `isFetching` يعادل سلوك `useCancellableRequest.isLoading` السابق: أزرار الترقيم
+  // معطّلة والفراغ مخفي طوال الطلب، مع بقاء الصفوف السابقة معروضة.
+  const loading = listQuery.isFetching;
+  const error = listQuery.isError ? getApiErrorMessage(listQuery.error) : '';
+  const scopeError = scopeQuery.isError ? getApiErrorMessage(scopeQuery.error) : '';
 
   const exportExcel = () => {
     setExportMsg('');
@@ -175,13 +189,13 @@ export default function PortalFiles() {
 
       {exportMsg && <p role="alert" className="text-red-600 text-sm mb-3">{exportMsg}</p>}
       {error && <div role="alert" className="text-red-600 mb-4">{error}</div>}
-      {scopeQuery.error && <div role="alert" className="text-red-600 mb-4">{scopeQuery.error}</div>}
+      {scopeError && <div role="alert" className="text-red-600 mb-4">{scopeError}</div>}
 
       <div className="bg-white rounded-xl shadow overflow-hidden">
         {/* قائمة قرائية: كل صف رابط للتفاصيل فقط، لا أزرار تعديل إطلاقًا.
             الفراغ يختبئ عند أي خطأ (قائمة أو نطاق) — «لا توجد ملفات في نطاق
             جهتك» زعم غير صحيح بعد فشل الجلب أو فشل تحميل النطاق نفسه. */}
-        {!loading && !error && !scopeQuery.error && entries.length === 0 && (
+        {!loading && !error && !scopeError && entries.length === 0 && (
           <div className="px-4 py-8 text-center text-gray-600">لا توجد ملفات مطابقة في نطاق جهتك</div>
         )}
         <ul className="divide-y divide-gray-100">
