@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using System.Diagnostics;
 using DocGenerator.Application.Common;
 using DocGenerator.Application.Common.Pipeline;
@@ -31,8 +32,8 @@ public class PortalStatsMeasurementTests : PostgresDbTest
 
         _db.Users.Add(new User { Username = "creator", FullName = "منشئ", Role = UserRole.Admin, PasswordHash = "x" });
         var group = new PublicEntityGroup { CanonicalName = "مصرف القياس", EntityType = PublicEntityTypeCatalog.Company };
-        group.Entries.Add(new PublicEntity { Governorate = "دمشق", BranchName = "الفرع الرئيسي", Status = EntityStatusCatalog.Final, CreatedById = 1 });
-        group.Entries.Add(new PublicEntity { Governorate = "اللاذقية", BranchName = "فرع 1", Status = EntityStatusCatalog.Final, CreatedById = 1 });
+        group.Entries.Add(PublicEntityBuilder.Create().ForGroup(group).WithGovernorate("دمشق").WithBranchName("الفرع الرئيسي").WithStatus(EntityStatusCatalog.Final).WithCreatedBy(1).Build());
+        group.Entries.Add(PublicEntityBuilder.Create().ForGroup(group).WithGovernorate("اللاذقية").WithBranchName("فرع 1").WithStatus(EntityStatusCatalog.Final).WithCreatedBy(1).Build());
         _db.PublicEntityGroups.Add(group);
         _db.SaveChanges();
         _entryAId = group.Entries.First(e => e.Governorate == "دمشق").Id;

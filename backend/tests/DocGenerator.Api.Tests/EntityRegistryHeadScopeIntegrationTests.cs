@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -41,15 +42,13 @@ public class EntityRegistryHeadScopeIntegrationTests : IAsyncLifetime
         var db = scope.ServiceProvider.GetRequiredService<DocGeneratorDbContext>();
         var creator = db.Users.Single(u => u.Id == createdById);
         var group = new PublicEntityGroup { CanonicalName = $"جهة عدّ {Guid.NewGuid():N}".Trim(), EntityType = PublicEntityTypeCatalog.Company };
-        var entry = new PublicEntity
-        {
-            Group = group,
-            Governorate = "دمشق",
-            BranchName = "فرع العدّ",
-            CreatedById = creator.Id,
-            CreatedBy = creator,
-            NeedsReview = true,
-        };
+        var entry = PublicEntityBuilder.Create()
+            .ForGroup(group)
+            .WithGovernorate("دمشق")
+            .WithBranchName("فرع العدّ")
+            .CreatedBy(creator)
+            .NeedsReview()
+            .Build();
         group.Entries.Add(entry);
         db.PublicEntityGroups.Add(group);
         await db.SaveChangesAsync();
@@ -91,31 +90,25 @@ public class EntityRegistryHeadScopeIntegrationTests : IAsyncLifetime
         damBranch.Governorate = "دمشق";
 
         var group = new PublicEntityGroup { CanonicalName = $"مصرف النطاق {Guid.NewGuid():N}".Trim(), EntityType = PublicEntityTypeCatalog.Company };
-        var parent = new PublicEntity
-        {
-            Group = group,
-            Governorate = "دمشق",
-            BranchName = "الجهة الأم",
-            IsParentEntity = true,
-            CreatedById = user.Id,
-            CreatedBy = user,
-        };
-        var damChild = new PublicEntity
-        {
-            Group = group,
-            Governorate = "دمشق",
-            BranchName = "فرع دمشق",
-            CreatedById = user.Id,
-            CreatedBy = user,
-        };
-        var aleppoChild = new PublicEntity
-        {
-            Group = group,
-            Governorate = "حلب",
-            BranchName = "فرع حلب",
-            CreatedById = user.Id,
-            CreatedBy = user,
-        };
+        var parent = PublicEntityBuilder.Create()
+            .ForGroup(group)
+            .WithGovernorate("دمشق")
+            .WithBranchName("الجهة الأم")
+            .Parent()
+            .CreatedBy(user)
+            .Build();
+        var damChild = PublicEntityBuilder.Create()
+            .ForGroup(group)
+            .WithGovernorate("دمشق")
+            .WithBranchName("فرع دمشق")
+            .CreatedBy(user)
+            .Build();
+        var aleppoChild = PublicEntityBuilder.Create()
+            .ForGroup(group)
+            .WithGovernorate("حلب")
+            .WithBranchName("فرع حلب")
+            .CreatedBy(user)
+            .Build();
         group.Entries.Add(parent);
         group.Entries.Add(damChild);
         group.Entries.Add(aleppoChild);

@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using DocGenerator.Application.Common.Interfaces;
 using DocGenerator.Application.Common.Pipeline;
 using DocGenerator.Application.DTOs;
@@ -444,7 +445,7 @@ public class UserManagementServiceTests : PostgresDbTest
         // البوابة كليًا فلا تبقى ارتباطات خاملة تتراكم بلا دور يستخدمها.
         var delegateUser = await AddUserAsync("delegate.bind", "مندوب مربوط", UserRole.EntityManager, branchId: null);
         var group = new PublicEntityGroup { CanonicalName = "وزارة التعليم", EntityType = PublicEntityTypeCatalog.Ministry };
-        group.Entries.Add(new PublicEntity { Governorate = "دمشق", BranchName = "الفرع الرئيسي", Status = EntityStatusCatalog.Final, CreatedById = delegateUser.Id });
+        group.Entries.Add(PublicEntityBuilder.Create().ForGroup(group).WithGovernorate("دمشق").WithBranchName("الفرع الرئيسي").WithStatus(EntityStatusCatalog.Final).WithCreatedBy(delegateUser.Id).Build());
         _db.PublicEntityGroups.Add(group);
         await _db.SaveChangesAsync();
         delegateUser.PortalGroupId = group.Id;

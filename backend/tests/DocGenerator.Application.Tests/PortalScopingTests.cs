@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using DocGenerator.Application.Common;
 using DocGenerator.Application.Common.Interfaces;
 using DocGenerator.Application.Common.Pipeline;
@@ -45,10 +46,10 @@ public class PortalScopingTests : PostgresDbTest
         _managerId = manager.Id;
 
         var groupA = new PublicEntityGroup { CanonicalName = "وزارة التعليم", EntityType = PublicEntityTypeCatalog.Ministry };
-        groupA.Entries.Add(new PublicEntity { Governorate = "دمشق", BranchName = "الفرع الرئيسي", Status = EntityStatusCatalog.Final, CreatedById = 1 });
-        groupA.Entries.Add(new PublicEntity { Governorate = "حلب", BranchName = "فرع حلب", Status = EntityStatusCatalog.Pending, CreatedById = 1 });
+        groupA.Entries.Add(PublicEntityBuilder.Create().ForGroup(groupA).WithGovernorate("دمشق").WithBranchName("الفرع الرئيسي").WithStatus(EntityStatusCatalog.Final).WithCreatedBy(1).Build());
+        groupA.Entries.Add(PublicEntityBuilder.Create().ForGroup(groupA).WithGovernorate("حلب").WithBranchName("فرع حلب").WithStatus(EntityStatusCatalog.Pending).WithCreatedBy(1).Build());
         var groupB = new PublicEntityGroup { CanonicalName = "مديرية النقل", EntityType = PublicEntityTypeCatalog.Administration };
-        groupB.Entries.Add(new PublicEntity { Governorate = "دمشق", BranchName = "فرع النقل", Status = EntityStatusCatalog.Final, CreatedById = 1 });
+        groupB.Entries.Add(PublicEntityBuilder.Create().ForGroup(groupB).WithGovernorate("دمشق").WithBranchName("فرع النقل").WithStatus(EntityStatusCatalog.Final).WithCreatedBy(1).Build());
         _db.PublicEntityGroups.AddRange(groupA, groupB);
         _db.SaveChanges();
         _groupAId = groupA.Id;
@@ -372,15 +373,14 @@ public class PortalScopingTests : PostgresDbTest
     public async Task NeedsReviewEntry_IsHiddenFromPortal_UntilApproved()
     {
         // قيد Status=Final لكن NeedsReview=true (الحالة التي يُنتجها CreateAsync للمحامي).
-        var pendingEntry = new PublicEntity
-        {
-            GroupId = _groupAId,
-            Governorate = "حمص",
-            BranchName = "فرع حمص",
-            Status = EntityStatusCatalog.Final,
-            NeedsReview = true,
-            CreatedById = 1,
-        };
+        var pendingEntry = PublicEntityBuilder.Create()
+            .WithGroup(_groupAId)
+            .WithGovernorate("حمص")
+            .WithBranchName("فرع حمص")
+            .WithStatus(EntityStatusCatalog.Final)
+            .NeedsReview()
+            .WithCreatedBy(1)
+            .Build();
         _db.PublicEntities.Add(pendingEntry);
         await _db.SaveChangesAsync();
 
@@ -415,15 +415,14 @@ public class PortalScopingTests : PostgresDbTest
     public async Task NeedsReviewGroupEntries_AreExcludedFromScopeResolution()
     {
         // مندوب مربوط بمجموعة: القيد (Status=Final + NeedsReview=true) لا يدخل نطاقه.
-        var pendingEntry = new PublicEntity
-        {
-            GroupId = _groupAId,
-            Governorate = "طرطوس",
-            BranchName = "فرع طرطوس",
-            Status = EntityStatusCatalog.Final,
-            NeedsReview = true,
-            CreatedById = 1,
-        };
+        var pendingEntry = PublicEntityBuilder.Create()
+            .WithGroup(_groupAId)
+            .WithGovernorate("طرطوس")
+            .WithBranchName("فرع طرطوس")
+            .WithStatus(EntityStatusCatalog.Final)
+            .NeedsReview()
+            .WithCreatedBy(1)
+            .Build();
         _db.PublicEntities.Add(pendingEntry);
         await _db.SaveChangesAsync();
         var pendingId = pendingEntry.Id;
@@ -456,15 +455,14 @@ public class PortalScopingTests : PostgresDbTest
 
         // اقتراح محامٍ جديد داخل الهوية المُعاد تسميتها: قيد Final + NeedsReview=true
         // لا يُظهر ملفه للمندوب قبل اعتماد رئيس القسم (عزل §6bis/§8.7).
-        var propEntry = new PublicEntity
-        {
-            GroupId = _groupAId,
-            Governorate = "حمص",
-            BranchName = "فرع حمص",
-            Status = EntityStatusCatalog.Final,
-            NeedsReview = true,
-            CreatedById = _db.Users.Single(u => u.Username == "entity_manager").Id,
-        };
+        var propEntry = PublicEntityBuilder.Create()
+            .WithGroup(_groupAId)
+            .WithGovernorate("حمص")
+            .WithBranchName("فرع حمص")
+            .WithStatus(EntityStatusCatalog.Final)
+            .NeedsReview()
+            .WithCreatedBy(_db.Users.Single(u => u.Username == "entity_manager").Id)
+            .Build();
         _db.PublicEntities.Add(propEntry);
         await _db.SaveChangesAsync();
         var pendingDoc = await SeedDocumentAsync("ملف مقترح بانتظار المراجعة", applicantRegistryId: propEntry.Id);

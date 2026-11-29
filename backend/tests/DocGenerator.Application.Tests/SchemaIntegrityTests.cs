@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
 using DocGenerator.Infrastructure.Persistence;
@@ -129,22 +130,22 @@ public class SchemaIntegrityTests : IAsyncLifetime
             CanonicalName = "جهة اختبار المراجعة",
             EntityType = PublicEntityTypeCatalog.Ministry,
         };
-        group.Entries.Add(new PublicEntity
-        {
-            Governorate = "دمشق",
-            BranchName = "الفرع أ",
-            Status = EntityStatusCatalog.Final,
-            CreatedBy = reviewer,
-            ReviewedBy = reviewer,
-        });
-        group.Entries.Add(new PublicEntity
-        {
-            Governorate = "دمشق",
-            BranchName = "الفرع ب",
-            Status = EntityStatusCatalog.Final,
-            CreatedBy = reviewer,
-            ReviewedBy = reviewer,
-        });
+        group.Entries.Add(PublicEntityBuilder.Create()
+            .ForGroup(group)
+            .WithGovernorate("دمشق")
+            .WithBranchName("الفرع أ")
+            .WithStatus(EntityStatusCatalog.Final)
+            .CreatedBy(reviewer)
+            .ReviewedBy(reviewer)
+            .Build());
+        group.Entries.Add(PublicEntityBuilder.Create()
+            .ForGroup(group)
+            .WithGovernorate("دمشق")
+            .WithBranchName("الفرع ب")
+            .WithStatus(EntityStatusCatalog.Final)
+            .CreatedBy(reviewer)
+            .ReviewedBy(reviewer)
+            .Build());
         db.PublicEntityGroups.Add(group);
 
         await db.SaveChangesAsync();

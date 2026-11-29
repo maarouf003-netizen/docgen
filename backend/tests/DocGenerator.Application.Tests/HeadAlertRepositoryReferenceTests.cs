@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using DocGenerator.Application.Common;
 using DocGenerator.Application.DTOs;
 using DocGenerator.Domain.Entities;
@@ -149,13 +150,12 @@ public class HeadAlertRepositoryReferenceTests : PostgresDbTest
         _db.AddRange(delegation, appeal, reviewLetter, group);
         _db.SaveChanges();
 
-        var entity = new PublicEntity
-        {
-            GroupId = group.Id,
-            Governorate = "دمشق",
-            BranchName = "مديرية العدل",
-            CreatedById = _user.Id,
-        };
+        var entity = PublicEntityBuilder.Create()
+            .WithGroup(group.Id)
+            .WithGovernorate("دمشق")
+            .WithBranchName("مديرية العدل")
+            .WithCreatedBy(_user.Id)
+            .Build();
         var circuit = new ExecutionCircuit
         {
             BranchId = _branchId,

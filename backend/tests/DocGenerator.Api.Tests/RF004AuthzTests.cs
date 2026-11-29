@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using System.Net;
 using System.Net.Http.Json;
 using static DocGenerator.Api.Tests.TestHelpers.ApiFixtureExtensions;
@@ -277,16 +278,15 @@ public class RF004AuthzTests : IAsyncLifetime
         };
         db.PublicEntityGroups.Add(group);
         await db.SaveChangesAsync();
-        var entry = new PublicEntity
-        {
-            GroupId = group.Id,
-            Governorate = governorate,
-            BranchName = branchName,
-            Status = EntityStatusCatalog.Final,
-            CreatedById = adminId,
-            IsActive = true,
-            CreatedAt = DateTime.UtcNow,
-        };
+        var entry = PublicEntityBuilder.Create()
+            .WithGroup(group.Id)
+            .WithGovernorate(governorate)
+            .WithBranchName(branchName)
+            .WithStatus(EntityStatusCatalog.Final)
+            .WithCreatedBy(adminId)
+            .Active()
+            .CreatedAt(DateTime.UtcNow)
+            .Build();
         db.PublicEntities.Add(entry);
         await db.SaveChangesAsync();
         return entry.Id;

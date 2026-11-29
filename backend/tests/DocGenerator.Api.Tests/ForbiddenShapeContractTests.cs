@@ -1,3 +1,4 @@
+using DocGenerator.TestSupport.Builders;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -45,13 +46,13 @@ public sealed class ForbiddenShapeContractTests : IAsyncLifetime
             CanonicalName = "وزارة العقد",
             EntityType = PublicEntityTypeCatalog.Ministry,
         };
-        group.Entries.Add(new PublicEntity
-        {
-            Governorate = "دمشق",
-            BranchName = "الفرع الرئيسي",
-            Status = EntityStatusCatalog.Final,
-            CreatedById = creator.Id,
-        });
+        group.Entries.Add(PublicEntityBuilder.Create()
+            .ForGroup(group)
+            .WithGovernorate("دمشق")
+            .WithBranchName("الفرع الرئيسي")
+            .WithStatus(EntityStatusCatalog.Final)
+            .WithCreatedBy(creator.Id)
+            .Build());
         db.PublicEntityGroups.Add(group);
         await db.SaveChangesAsync();
         (await db.Users.SingleAsync(u => u.Username == del)).PortalEntryId =
@@ -121,20 +122,18 @@ public sealed class ForbiddenShapeContractTests : IAsyncLifetime
                 CanonicalName = $"مصرف العقد {Guid.NewGuid():N}".Trim(),
                 EntityType = PublicEntityTypeCatalog.Company,
             };
-            var damChild = new PublicEntity
-            {
-                Group = group,
-                Governorate = "دمشق",
-                BranchName = "فرع دمشق",
-                CreatedById = alpLawyer.Id,
-            };
-            var aleppoChild = new PublicEntity
-            {
-                Group = group,
-                Governorate = "حلب",
-                BranchName = "فرع حلب",
-                CreatedById = alpLawyer.Id,
-            };
+            var damChild = PublicEntityBuilder.Create()
+                .ForGroup(group)
+                .WithGovernorate("دمشق")
+                .WithBranchName("فرع دمشق")
+                .WithCreatedBy(alpLawyer.Id)
+                .Build();
+            var aleppoChild = PublicEntityBuilder.Create()
+                .ForGroup(group)
+                .WithGovernorate("حلب")
+                .WithBranchName("فرع حلب")
+                .WithCreatedBy(alpLawyer.Id)
+                .Build();
             group.Entries.Add(damChild);
             group.Entries.Add(aleppoChild);
             db.PublicEntityGroups.Add(group);
