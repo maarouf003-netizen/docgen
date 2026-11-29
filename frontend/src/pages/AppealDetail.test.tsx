@@ -295,11 +295,15 @@ describe('AppealDetail — عقد P6-01g/12 (TanStack Query)', () => {
       return Promise.resolve({ data: { id: 10, executionActions: [] } });
     });
     renderDetail();
+    await screen.findByRole('heading', { name: /استئناف قرار رئيس التنفيذ/ });
+    const docCallsBefore = getMock.mock.calls.filter(([url]) => url === '/documents/10').length;
 
     await user.click(await screen.findByRole('button', { name: 'إحالة لرئيس القسم' }));
 
     expect(await screen.findByRole('button', { name: 'استرجاع الإحالة' })).toBeInTheDocument();
     expect(screen.getByText(/يبقى مرئيًا حتى الحسم النهائي/)).toBeInTheDocument();
+    // الإحالة لا تمسّ الملف الأساسي: لا جلب زائد له بعد الإبطال.
+    expect(getMock.mock.calls.filter(([url]) => url === '/documents/10').length).toBe(docCallsBefore);
   });
 
   it('إحالة معلّقة تُعطّل الزر وتمنع إرسالًا مزدوجًا', async () => {
@@ -339,6 +343,69 @@ describe('AppealDetail — عقد P6-01g/12 (TanStack Query)', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
     expect(screen.queryByText('لا توجد إجراءات على الملف الأساس.')).not.toBeInTheDocument();
+  });
+
+  it('لا يطلق طلبات هوية ناقصة (بلا id أو بلا documentId)', async () => {
+    useAuthMock.mockReturnValue({ user: { id: 5, role: 'head' } });
+    const getMock = api.get as unknown as ReturnType<typeof vi.fn>;
+    getMock.mockImplementation(() => Promise.resolve({ data: null }));
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={['/appeals']}>
+        <Routes>
+          <Route path="/appeals" element={<AppealDetail />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await act(async () => {});
+
+    expect(getMock.mock.calls.some(([url]) => String(url).includes('undefined'))).toBe(false);
+    expect(getMock).not.toHaveBeenCalled();
+  });
+
+  it('لا يجلب الملف الأساسي إن لم يحمل الاستئناف documentId', async () => {
+    useAuthMock.mockReturnValue({ user: { id: 5, role: 'head' } });
+    const getMock = api.get as unknown as ReturnType<typeof vi.fn>;
+    getMock.mockImplementation((url: string) => {
+      if (url === '/appeals/7') {
+        return Promise.resolve({ data: appeal({ documentId: undefined as unknown as number }) });
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    });
+    renderDetail();
+
+    expect(await screen.findByRole('heading', { name: /استئناف قرار رئيس التنفيذ/ })).toBeInTheDocument();
+    expect(getMock.mock.calls.some(([url]) => String(url).includes('undefined'))).toBe(false);
+  });
+
+  it('فشل إعادة جلب الملف الأساسي يُبقي إجراءاته ويعرض تنبيهًا غير حاجب', async () => {
+    useAuthMock.mockReturnValue({ user: { id: 5, role: 'head' } });
+    const getMock = api.get as unknown as ReturnType<typeof vi.fn>;
+    getMock.mockImplementation((url: string) => {
+      if (url === '/appeals/7') return Promise.resolve({ data: appeal() });
+      return Promise.resolve({
+        data: {
+          id: 10,
+          executionActions: [
+            { id: 1, type: 'note', text: 'إجراء محفوظ', actionDate: '2026-01-01' },
+          ],
+        },
+      });
+    });
+    const { queryClient } = renderDetail();
+    expect(await screen.findByText('إجراء محفوظ')).toBeInTheDocument();
+
+    getMock.mockImplementation((url: string) => {
+      if (url === '/appeals/7') return Promise.resolve({ data: appeal() });
+      return Promise.reject(new Error('تعذر التحديث'));
+    });
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['appeals', 'base-document'] });
+    });
+
+    expect(
+      await screen.findByText(/حدث خطأ غير متوقع — تُعرض آخر نسخة ناجحة/),
+    ).toBeInTheDocument();
+    expect(screen.getByText('إجراء محفوظ')).toBeInTheDocument();
   });
 
   it('يعرض خطأ التحميل الأول مع إعادة المحاولة بدل انتظار أبدي', async () => {

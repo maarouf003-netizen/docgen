@@ -77,7 +77,10 @@ export default function AppealDetail() {
       );
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['appeals'] });
+      // التفاصيل والقائمة فقط؛ الملف الأساسي (`['appeals','base-document',…]`)
+      // لا يتغير بفعل الإحالة فلا يُجلب بلا داعٍ.
+      void queryClient.invalidateQueries({ queryKey: ['appeals', 'detail'] });
+      void queryClient.invalidateQueries({ queryKey: ['appeals', 'list'] });
     },
   });
   const forwardBusy = forwardMutation.isPending;
@@ -87,7 +90,8 @@ export default function AppealDetail() {
     forwardMutation.mutate(path);
   };
   const refreshAppeal = () => {
-    void queryClient.invalidateQueries({ queryKey: ['appeals'] });
+    void queryClient.invalidateQueries({ queryKey: ['appeals', 'detail'] });
+    void queryClient.invalidateQueries({ queryKey: ['appeals', 'list'] });
   };
 
   const appealError = appealQuery.isError ? getApiErrorMessage(appealQuery.error) : '';

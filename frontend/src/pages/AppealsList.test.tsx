@@ -280,6 +280,16 @@ describe('AppealsList — عقد P6-01g/12 (TanStack Query)', () => {
     expect(config?.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it('لا يعرض «لا توجد استئنافات» أثناء التحميل الأولي المعلّق', async () => {
+    setup('manager');
+    apiMock.get.mockImplementationOnce(() => new Promise(() => {}));
+    renderWithQueryClient(<AppealsList />);
+    await act(async () => {});
+
+    expect(screen.queryByText('لا توجد استئنافات مطابقة.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
   it('فشل فلتر جديد يحجب بخطأ صريح ولا يعرض «لا توجد» ولا صفوفًا قديمة', async () => {
     setup('manager');
     const user = userEvent.setup();
@@ -380,10 +390,11 @@ describe('AppealsList — عقد P6-01g/12 (TanStack Query)', () => {
       () => new Promise((resolve) => { resolvePage2 = resolve; }),
     );
     await user.click(screen.getByRole('button', { name: 'التالي' }));
-    // الصفحة 2 ليست الأخيرة (3)، فالتعطيل هنا سببه الجلب وحده.
+    // الصفحة 2 ليست الأخيرة (3)، فالتعطيل هنا سببه الجلب وحده — والزران معًا.
     await vi.waitFor(() =>
       expect(screen.getByRole('button', { name: 'التالي' })).toBeDisabled(),
     );
+    expect(screen.getByRole('button', { name: 'السابق' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'التالي' }));
 
     expect(

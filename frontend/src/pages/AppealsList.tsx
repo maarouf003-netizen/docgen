@@ -116,7 +116,9 @@ export default function AppealsList() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ['appeals'] });
+    // نطاق القائمة وحده: إبطال ['appeals'] الأوسع كان يعلّم صفحات التفاصيل
+    // والملف الأساسي فتُجلب بلا داعٍ بعد كل حفظ نافذة.
+    void queryClient.invalidateQueries({ queryKey: ['appeals', 'list'] });
   };
 
   const isFollower = (a: AppealDto) => role === 'lawyer' && a.assignedLawyerId === user?.id;
