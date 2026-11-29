@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { hasFullAccessRole, isHeadOrSubHeadRole } from '../auth/roles';
 import { useAlertsFeed } from '../hooks/useAlertsFeed';
+import { useBranchLawyers } from '../hooks/useBranchLawyers';
 import {
   UNREAD_ALERT_COUNT_QUERY_KEY,
   useUnreadAlertCount,
 } from '../hooks/useUnreadAlertCount';
 import { rovingTabIndex, useTabListKeyboard } from '../hooks/useTabListKeyboard';
-import type { HeadAlertSummaryDto, HeadAlertTargetType, LawyerListItem } from '../types';
+import type { HeadAlertSummaryDto, HeadAlertTargetType } from '../types';
 import { AlertList } from '../components/dashboard/AlertList';
 import { AlertDetailsSheet } from '../components/dashboard/AlertDetailsSheet';
 import { AlertsFeedFooter } from '../components/dashboard/AlertsFeedFooter';
@@ -23,9 +24,6 @@ type AlertsTab = 'received' | 'sent';
 
 /** ترتيب تبويبات التنبيهات — مصدر واحد للعرض والتنقّل بلوحة المفاتيح. */
 const ALERT_TAB_IDS: readonly AlertsTab[] = ['received', 'sent'];
-
-/** هوية فراغ ثابتة لقائمة المحامين قبل وصول البيانات. */
-const EMPTY_LAWYERS: LawyerListItem[] = [];
 
 const ARCHIVE_OPTIONS: ReadonlyArray<{ value: ArchiveFilter; label: string }> = [
   { value: 'active', label: 'نشط' },
@@ -103,20 +101,10 @@ export default function AlertsPage() {
   const [formError, setFormError] = useState<AlertFormError>({ field: null, text: '' });
   const [flash, setFlash] = useState('');
 
-  // `P6-01g/15` — قائمة محامي الفرع (نموذج الإصدار) عبر `TanStack Query` بمفتاح
-  // ثابت يحمل النمط؛ لا تُجلب لغير رئيس الفرع/الشعبة.
-  const branchLawyersQuery = useQuery({
-    queryKey: ['users', 'lawyers', 'branch'],
-    enabled: headScopeEnabled,
-    queryFn: async ({ signal }) => {
-      const { data } = await api.get<LawyerListItem[]>('/users/lawyers', {
-        signal,
-        params: { mode: 'branch' },
-      });
-      return Array.isArray(data) ? data : [];
-    },
-  });
-  const branchLawyers = branchLawyersQuery.data ?? EMPTY_LAWYERS;
+  // `P6-01g/18` — قائمة محامي الفرع (نموذج الإصدار) عبر الخطّاف المشترك مع
+  // نوافذ الإسناد/النقل؛ لا تُجلب لغير رئيس الفرع/الشعبة.
+  const branchLawyersQuery = useBranchLawyers(headScopeEnabled);
+  const branchLawyers = branchLawyersQuery.lawyers;
 
   const markAlertRead = async (alert: HeadAlertSummaryDto) => {
     setMarkingKey(String(alert.id));
@@ -293,15 +281,15 @@ export default function AlertsPage() {
 
       {showForm && headScopeEnabled ? (
         <div className="mb-4 rounded-2xl border border-gray-100 bg-white shadow-sm">
-          {branchLawyersQuery.isError ? (
+          {branchLawyersQuery.error ? (
             <p
               role="alert"
               className="m-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 flex items-center justify-between gap-3 flex-wrap"
             >
-              <span>{getApiErrorMessage(branchLawyersQuery.error)} — تعذر تحميل قائمة محامي الفرع.</span>
+              <span>{branchLawyersQuery.error} — تعذر تحميل قائمة محامي الفرع.</span>
               <button
                 type="button"
-                onClick={() => { void branchLawyersQuery.refetch(); }}
+                onClick={branchLawyersQuery.refetch}
                 className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium"
               >
                 إعادة المحاولة

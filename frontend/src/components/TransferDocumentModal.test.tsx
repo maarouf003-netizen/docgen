@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import TransferDocumentModal from './TransferDocumentModal';
+import { renderWithQueryClient } from '../test/queryClient';
 import type { LawyerListItem } from '../types';
 
 const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -43,7 +44,7 @@ beforeEach(() => {
 
 describe('TransferDocumentModal', () => {
   it('يعرض المحامين المفعلين فقط ويستثني المالك الحالي', async () => {
-    render(
+    renderWithQueryClient(
       <TransferDocumentModal
         documentId={5}
         currentOwnerId={2}
@@ -58,7 +59,7 @@ describe('TransferDocumentModal', () => {
     const onClose = vi.fn();
     const onTransferred = vi.fn();
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <TransferDocumentModal
         documentId={5}
         currentOwnerId={1}
@@ -88,7 +89,7 @@ describe('TransferDocumentModal', () => {
     const onClose = vi.fn();
     const onTransferred = vi.fn();
     const user = userEvent.setup();
-    const { unmount } = render(
+    const { unmount } = renderWithQueryClient(
       <TransferDocumentModal
         documentId={5}
         currentOwnerId={1}
@@ -113,7 +114,7 @@ describe('TransferDocumentModal', () => {
 
   it('يعرض رسالة تحقق عند محاولة النقل دون اختيار محامٍ', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <TransferDocumentModal
         documentId={5}
         currentOwnerId={1}
@@ -133,7 +134,7 @@ describe('TransferDocumentModal', () => {
       response: { status: 400, data: { message: 'لا يمكن نقل الملف إلى محامٍ من فرع آخر' } },
     });
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <TransferDocumentModal
         documentId={5}
         currentOwnerId={1}

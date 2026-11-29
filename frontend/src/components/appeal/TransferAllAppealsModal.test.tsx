@@ -1,7 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import TransferAllAppealsModal from './TransferAllAppealsModal';
+import { renderWithQueryClient } from '../../test/queryClient';
 
 const { apiMock, errorMessageMock } = vi.hoisted(() => ({
   apiMock: { get: vi.fn(), post: vi.fn() },
@@ -32,7 +33,7 @@ describe('TransferAllAppealsModal', () => {
   it('معاينة النقل توضح أن المنظورة فقط تُنقل', async () => {
     mockLawyersAndCount(2);
     const user = userEvent.setup();
-    render(<TransferAllAppealsModal onClose={vi.fn()} onTransferred={vi.fn()} />);
+    renderWithQueryClient(<TransferAllAppealsModal onClose={vi.fn()} onTransferred={vi.fn()} />);
 
     await user.selectOptions(await screen.findByLabelText('من المحامي'), '3');
     await user.selectOptions(screen.getByLabelText('إلى المحامي'), '4');
