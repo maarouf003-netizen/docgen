@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
 import { useReminderCancellation } from '../hooks/useReminderCancellation';
 import { DayRemindersModal, PersonalForm } from '../components/dashboard/DayRemindersModal';
 import { LawyerCalendar } from '../components/dashboard/LawyerCalendar';
@@ -18,6 +18,11 @@ import {
 } from '../components/dashboard/personalReminders';
 import type { AppealReminderDto, PersonalReminderDto, ReminderDto } from '../types';
 
+/** ثوابت فراغ ثابتة الهوية: تُبقي مراجع `useMemo` مستقرة قبل وصول البيانات. */
+const EMPTY_REMINDERS: ReminderDto[] = [];
+const EMPTY_APPEAL_REMINDERS: AppealReminderDto[] = [];
+const EMPTY_PERSONAL_REMINDERS: PersonalReminderDto[] = [];
+
 /**
  * صفحة التقويم (`/calendar` — محامي فقط): التقويم العربي الكامل مع نافذة اليوم،
  * وتحته **جميع** التذكيرات — ملف/استئناف كاملة، والشخصية بتعريفاتها (عنوان +
@@ -27,29 +32,64 @@ import type { AppealReminderDto, PersonalReminderDto, ReminderDto } from '../typ
 export default function CalendarPage() {
   const { user } = useAuth();
   const userReady = Boolean(user);
+  const queryClient = useQueryClient();
 
-  const remindersQuery = useCancellableRequest<ReminderDto[]>(
-    (signal) => api.get('/reminders', { signal }).then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [],
-    { enabled: userReady },
-  );
-  const appealRemindersQuery = useCancellableRequest<AppealReminderDto[]>(
-    (signal) => api.get('/appeals/reminders', { signal }).then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [],
-    { enabled: userReady },
-  );
-  const personalQuery = useCancellableRequest<PersonalReminderDto[]>(
-    (signal) => api.get('/personal-reminders', { signal }).then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [],
-    { enabled: userReady },
-  );
+  // `P6-01g/13` — ثلاث قوائم مستقلة بمفاتيح ثابتة؛ كل استعلام يحمل `signal` للإلغاء.
+  // فشل إعادة الجلب الخلفية يُبقي آخر قائمة ناجحة (لا يمسحها) وتُعرض تنبيهات غير حاجبة.
+  const remindersQuery = useQuery({
+    queryKey: ['reminders'],
+    enabled: userReady,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ReminderDto[]>('/reminders', { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const appealRemindersQuery = useQuery({
+    queryKey: ['appeals', 'reminders'],
+    enabled: userReady,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<AppealReminderDto[]>('/appeals/reminders', { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const personalQuery = useQuery({
+    queryKey: ['personal-reminders'],
+    enabled: userReady,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PersonalReminderDto[]>('/personal-reminders', { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
 
-  const reminders = useMemo(() => remindersQuery.data ?? [], [remindersQuery.data]);
-  const appealReminders = useMemo(() => appealRemindersQuery.data ?? [], [appealRemindersQuery.data]);
-  const personalReminders = useMemo(() => personalQuery.data ?? [], [personalQuery.data]);
+  const reminders = remindersQuery.data ?? EMPTY_REMINDERS;
+  const appealReminders = appealRemindersQuery.data ?? EMPTY_APPEAL_REMINDERS;
+  const personalReminders = personalQuery.data ?? EMPTY_PERSONAL_REMINDERS;
+  const remindersError = remindersQuery.isError ? getApiErrorMessage(remindersQuery.error) : '';
+  const appealRemindersError = appealRemindersQuery.isError
+    ? getApiErrorMessage(appealRemindersQuery.error)
+    : '';
+  const personalError = personalQuery.isError ? getApiErrorMessage(personalQuery.error) : '';
+  // جلب أولي فقط حين لا قائمة ناجحة بعد: فشل إحدى القائمتين لا يخفي الأخرى
+  // خلف «جارِ التحميل…» عند إعادة محاولتها.
+  const filePending = remindersQuery.isPending && appealRemindersQuery.isPending;
 
   const { cancellingKey, actionError, cancelReminder, cancelAppealReminder } =
-    useReminderCancellation(remindersQuery, appealRemindersQuery);
+    useReminderCancellation(
+      {
+        removeWhere: (predicate) => {
+          queryClient.setQueryData<ReminderDto[]>(['reminders'], (prev) =>
+            (prev ?? []).filter((item) => !predicate(item)),
+          );
+        },
+      },
+      {
+        removeWhere: (predicate) => {
+          queryClient.setQueryData<AppealReminderDto[]>(['appeals', 'reminders'], (prev) =>
+            (prev ?? []).filter((item) => !predicate(item)),
+          );
+        },
+      },
+    );
 
   // نافذة الإجراءات والملاحظات المفتوحة من «عرض التذكير».
   const [actionsDocumentId, setActionsDocumentId] = useState<number | null>(null);
@@ -64,9 +104,12 @@ export default function CalendarPage() {
   }, [selectedDay, reminders, appealReminders, personalReminders]);
 
   const refreshAll = () => {
-    remindersQuery.refetch();
-    appealRemindersQuery.refetch();
-    personalQuery.refetch();
+    void queryClient.invalidateQueries({ queryKey: ['reminders'] });
+    void queryClient.invalidateQueries({ queryKey: ['appeals', 'reminders'] });
+    void queryClient.invalidateQueries({ queryKey: ['personal-reminders'] });
+  };
+  const refreshPersonal = () => {
+    void queryClient.invalidateQueries({ queryKey: ['personal-reminders'] });
   };
 
   const todayKey = toDayKey(new Date());
@@ -99,16 +142,35 @@ export default function CalendarPage() {
         <div className="flex items-center gap-2 px-4 sm:px-5 py-4 border-b border-gray-100">
           <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true" />
           <h3 className="font-bold text-gray-900">تذكيرات الملفات والاستئنافات</h3>
-          <span className="text-xs bg-emerald-100 text-emerald-800 rounded-full px-2 py-0.5 font-medium tabular-nums">
-            {fileCount}
+          <span
+            aria-label="عدد تذكيرات الملفات والاستئنافات"
+            className="text-xs bg-emerald-100 text-emerald-800 rounded-full px-2 py-0.5 font-medium tabular-nums"
+          >
+            {filePending || remindersError || appealRemindersError ? '—' : fileCount}
           </span>
         </div>
-        {actionError || remindersQuery.error || appealRemindersQuery.error ? (
-          <div className="px-4 sm:px-5 py-2.5 bg-red-50 border-b border-red-100">
-            <p className="text-red-700 text-sm">{actionError || remindersQuery.error || appealRemindersQuery.error}</p>
+        {(actionError || remindersError || appealRemindersError) && (
+          <div className="px-4 sm:px-5 py-2.5 bg-red-50 border-b border-red-100 flex items-center justify-between gap-3 flex-wrap">
+            <p role="alert" className="text-red-700 text-sm">
+              {actionError || remindersError || appealRemindersError}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                void remindersQuery.refetch();
+                void appealRemindersQuery.refetch();
+              }}
+              className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-100 text-red-900 text-sm font-medium"
+            >
+              إعادة المحاولة
+            </button>
           </div>
-        ) : null}
-        {fileCount === 0 ? (
+        )}
+        {filePending ? (
+          <div className="p-10 text-center">
+            <p className="text-gray-500 text-sm motion-safe:animate-pulse">جارِ تحميل التذكيرات…</p>
+          </div>
+        ) : fileCount === 0 && !remindersError && !appealRemindersError ? (
           <div className="p-10 text-center">
             <p className="text-gray-400 text-sm">لا توجد تذكيرات ملفات حالياً</p>
           </div>
@@ -125,20 +187,27 @@ export default function CalendarPage() {
         )}
       </section>
 
-      <PersonalDefinitionsSection personal={personalReminders} onChanged={personalQuery.refetch} todayKey={todayKey} />
+      <PersonalDefinitionsSection
+        personal={personalReminders}
+        pending={personalQuery.isPending}
+        loadError={personalError}
+        onChanged={refreshPersonal}
+        onRetry={() => { void personalQuery.refetch(); }}
+        todayKey={todayKey}
+      />
 
       {actionsDocumentId != null && (
         <ExecutionActionsModal
           documentId={actionsDocumentId}
           onClose={() => setActionsDocumentId(null)}
-          onChanged={() => remindersQuery.refetch()}
+          onChanged={() => { void remindersQuery.refetch(); }}
         />
       )}
       {actionsAppealId != null && (
         <AppealActionsModal
           appealId={actionsAppealId}
           onClose={() => setActionsAppealId(null)}
-          onChanged={() => appealRemindersQuery.refetch()}
+          onChanged={() => { void appealRemindersQuery.refetch(); }}
           canWrite={user?.role === 'lawyer'}
         />
       )}
@@ -148,67 +217,94 @@ export default function CalendarPage() {
 
 function PersonalDefinitionsSection({
   personal,
+  pending,
+  loadError,
   onChanged,
+  onRetry,
   todayKey,
 }: {
   personal: PersonalReminderDto[];
+  pending: boolean;
+  loadError: string;
   onChanged: () => void;
+  onRetry: () => void;
   todayKey: string;
 }) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<PersonalReminderDto | null>(null);
-  const [actingKey, setActingKey] = useState<string | null>(null);
-  const [error, setError] = useState('');
 
-  const toggleNext = async (p: PersonalReminderDto) => {
-    const next = nextOccurrenceKey(p);
-    if (!next) return;
-    const key = `done-${p.id}`;
-    setActingKey(key);
-    setError('');
-    try {
+  // الأفعال عبر `useMutation`: الحالة `isPending` تعطّل الزر المحدد، والخطأ يُعرض
+  // بنص `getApiErrorMessage` — والتحديث يأتي من إبطال مفتاح القائمة بعد النجاح.
+  const toggleMutation = useMutation({
+    mutationFn: async (p: PersonalReminderDto) => {
+      const next = nextOccurrenceKey(p);
+      if (!next) return;
       await api.patch(`/personal-reminders/${p.id}/occurrences`, {
         occurrenceDate: next,
         done: true,
         version: p.version,
       });
-      onChanged();
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-    } finally {
-      setActingKey(null);
-    }
-  };
-
-  const confirmDelete = async () => {
-    if (!deleting) return;
-    setActingKey(`delete-${deleting.id}`);
-    setError('');
-    try {
-      await api.delete(`/personal-reminders/${deleting.id}`);
+    },
+    onSuccess: onChanged,
+  });
+  const deleteMutation = useMutation({
+    mutationFn: async (p: PersonalReminderDto) => {
+      await api.delete(`/personal-reminders/${p.id}`);
+    },
+    onSuccess: () => {
       setDeleting(null);
       setEditingId(null);
       onChanged();
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-    } finally {
-      setActingKey(null);
-    }
+    },
+  });
+
+  const toggleNext = (p: PersonalReminderDto) => {
+    if (toggleMutation.isPending) return;
+    // خطأ فعل سابق لا يظل معروضًا فوق فعل جديد ناجح.
+    deleteMutation.reset();
+    toggleMutation.mutate(p);
   };
+
+  const confirmDelete = () => {
+    if (!deleting || deleteMutation.isPending) return;
+    toggleMutation.reset();
+    deleteMutation.mutate(deleting);
+  };
+
+  const actingKey = toggleMutation.isPending && toggleMutation.variables
+    ? `done-${toggleMutation.variables.id}`
+    : null;
+  const deletingNow =
+    deleteMutation.isPending && deleteMutation.variables?.id === deleting?.id;
+  const error =
+    (toggleMutation.isError ? getApiErrorMessage(toggleMutation.error) : '') ||
+    (deleteMutation.isError ? getApiErrorMessage(deleteMutation.error) : '');
 
   return (
     <section aria-label="التذكيرات الشخصية" className="bg-white rounded-2xl shadow-sm border border-gray-100 flex flex-col overflow-hidden mt-6">
       <div className="flex items-center gap-2 px-4 sm:px-5 py-4 border-b border-gray-100">
         <span className="w-2 h-2 rounded-full bg-violet-500" aria-hidden="true" />
         <h3 className="font-bold text-gray-900">التذكيرات الشخصية</h3>
-        <span className="text-xs bg-emerald-100 text-emerald-800 rounded-full px-2 py-0.5 font-medium tabular-nums">
-          {personal.length}
+        <span
+          aria-label="عدد التذكيرات الشخصية"
+          className="text-xs bg-emerald-100 text-emerald-800 rounded-full px-2 py-0.5 font-medium tabular-nums"
+        >
+          {pending || loadError ? '—' : personal.length}
         </span>
       </div>
 
-      {error ? (
-        <div className="px-4 sm:px-5 py-2.5 bg-red-50 border-b border-red-100">
-          <p role="alert" className="text-red-700 text-sm">{error}</p>
+      {(error || loadError) ? (
+        <div className="px-4 sm:px-5 py-2.5 bg-red-50 border-b border-red-100 flex items-center justify-between gap-3 flex-wrap">
+          <p role="alert" className="text-red-700 text-sm">{error || loadError}</p>
+          {!error && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-100 text-red-900 text-sm font-medium"
+            >
+              إعادة المحاولة
+            </button>
+          )}
         </div>
       ) : null}
 
@@ -221,10 +317,10 @@ function PersonalDefinitionsSection({
             <button
               type="button"
               onClick={confirmDelete}
-              disabled={actingKey !== null}
+              disabled={deleteMutation.isPending}
               className="min-h-11 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-red-600"
             >
-              {actingKey !== null ? 'جارٍ الحذف…' : 'تأكيد الحذف'}
+              {deletingNow ? 'جارٍ الحذف…' : 'تأكيد الحذف'}
             </button>
             <button
               type="button"
@@ -237,7 +333,11 @@ function PersonalDefinitionsSection({
         </div>
       ) : null}
 
-      {personal.length === 0 ? (
+      {pending ? (
+        <div className="p-10 text-center">
+          <p className="text-gray-500 text-sm motion-safe:animate-pulse">جارِ تحميل التذكيرات الشخصية…</p>
+        </div>
+      ) : personal.length === 0 && !loadError ? (
         <div className="p-10 text-center">
           <p className="text-gray-400 text-sm">لا تذكيرات شخصية — أضفها من أي يوم في التقويم أعلاه</p>
         </div>

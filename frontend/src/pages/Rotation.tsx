@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { getNumberReuseWarning, type NumberReuseWarning } from '../api/numberWarning';
 import NumberReuseWarningModal from '../components/NumberReuseWarningModal';
 import { useAuth } from '../auth/useAuth';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { useCurrentYear } from '../hooks/useCurrentYear';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
 import { fileNumberLabel, tripleName } from '../utils/documentDisplay';
 import type { PagedResult, RotationDocumentDto } from '../types';
 
@@ -25,43 +25,53 @@ export default function Rotation() {
   const [page, setPage] = useState(1);
   const [values, setValues] = useState<Record<number, string>>({});
   const [initial, setInitial] = useState<Record<number, string>>({});
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [warning, setWarning] = useState<NumberReuseWarning | null>(null);
+  const queryClient = useQueryClient();
 
   // سنة التدوير المعتمدة من الخادم (سنة «قرار السنة») — لا من عداد المتصفح.
   const year = useCurrentYear().currentYear;
   const canRotate = user?.role === 'lawyer';
 
-  const rotationQuery = useCancellableRequest<PagedResult<RotationDocumentDto>>(
-    (signal) =>
-      api
-        .get<PagedResult<RotationDocumentDto>>('/documents/rotate', {
-          params: { page, perPage: PER_PAGE },
-          signal,
-        })
-        .then((r) => r.data),
-    [page],
-    { enabled: Boolean(canRotate) },
-  );
+  // `P6-01g/13` — الصفحة في المفتاح، و`keepPreviousData` يُبقي الصفوف أثناء التنقّل،
+  // و`signal` يُلغي الطلب السابق. فشل إعادة الجلب لا يُسقط آخر صفحة ناجحة.
+  const rotationQuery = useQuery({
+    queryKey: ['documents', 'rotate', page],
+    enabled: Boolean(canRotate),
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PagedResult<RotationDocumentDto>>('/documents/rotate', {
+        params: { page, perPage: PER_PAGE },
+        signal,
+      });
+      return data;
+    },
+    placeholderData: keepPreviousData,
+  });
 
   const data = rotationQuery.data;
   const rows = useMemo(() => data?.items ?? [], [data]);
-  const loading = rotationQuery.isLoading;
-  const loadError = rotationQuery.error;
+  const loadError = rotationQuery.isError ? getApiErrorMessage(rotationQuery.error) : '';
+  const loading = rotationQuery.isPending;
 
-  // إعادة تهيئة الحقول القابلة للتعديل من بيانات الصفحة المجلوبة حديثًا.
-  useEffect(() => {
-    if (!data) return;
+  // إعادة تهيئة الحقول عند تغيّر هوية الصفحة (رقمها أو مجموعة ملفاتها) فقط —
+  // لا عند إعادة جلب خلفية بنفس المحتوى (تحديث الشبكة/إعادة التركيب) كي لا تمحى
+  // أرقام كتبها المستخدم قبل الحفظ.
+  const idsKey = (data?.items ?? []).map((row) => row.documentId).join('|');
+  const resetEditableValues = (items: RotationDocumentDto[]) => {
     const v: Record<number, string> = {};
-    (data.items ?? []).forEach((row) => {
+    items.forEach((row) => {
       // v2: الحقل إدخال لرقم السنة الحالية الجديد — لا يُعبّأ بالرقم السابق.
       v[row.documentId] = '';
     });
     setValues(v);
     setInitial(v);
-  }, [data]);
+  };
+  useEffect(() => {
+    if (!data) return;
+    resetEditableValues(data.items ?? []);
+    // الهوية وحدها: رقم الصفحة + مجموعة المعرّفات (لا كائن الاستجابة كاملًا).
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- إعادة الضبط مقصورة على الهوية
+  }, [data?.page, idsKey]);
 
   const changedEntries = useMemo(
     () =>
@@ -74,25 +84,35 @@ export default function Rotation() {
     [rows, values, initial],
   );
 
-  const handleSave = async (warningToken?: string) => {
-    setSaving(true);
-    setError('');
-    setMessage('');
-    try {
+  const [saveError, setSaveError] = useState('');
+  const saveMutation = useMutation({
+    mutationFn: async (warningToken?: string) => {
       await api.put('/documents/rotate', {
         entries: changedEntries,
         ...(warningToken ? { warningToken } : {}),
       });
+    },
+    onSuccess: () => {
       setWarning(null);
       setMessage('تم حفظ أرقام الأساس بنجاح');
-      rotationQuery.refetch();
-    } catch (err) {
+      // الحفظ أفرغ ما كُتب: تُعاد الحقول فارغة بلا انتظار تغيّر هوية الصفحة.
+      resetEditableValues(rows);
+      void queryClient.invalidateQueries({ queryKey: ['documents', 'rotate'] });
+    },
+    onError: (err) => {
+      // تحذير إعادة استخدام الرقم له نافذة تأكيد خاصة، وما عداه رسالة خطأ نصية.
       const reuse = getNumberReuseWarning(err);
       if (reuse) setWarning(reuse);
-      else setError(getApiErrorMessage(err));
-    } finally {
-      setSaving(false);
-    }
+      else setSaveError(getApiErrorMessage(err));
+    },
+  });
+  const saving = saveMutation.isPending;
+
+  const handleSave = (warningToken?: string) => {
+    setSaveError('');
+    setMessage('');
+    if (saveMutation.isPending) return;
+    saveMutation.mutate(warningToken);
   };
 
   if (!canRotate) {
@@ -119,7 +139,23 @@ export default function Rotation() {
         السنة.
       </p>
 
-      {(error || loadError) && <div className="text-red-600 mb-4">{error || loadError}</div>}
+      {(saveError || loadError) && (
+        <div
+          role="alert"
+          className="text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-2 mb-4 flex items-center justify-between gap-3 flex-wrap"
+        >
+          <span>{saveError || loadError}</span>
+          {loadError && !saveError && (
+            <button
+              type="button"
+              onClick={() => { void rotationQuery.refetch(); }}
+              className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-100 text-red-900 text-sm font-medium"
+            >
+              إعادة المحاولة
+            </button>
+          )}
+        </div>
+      )}
       {message && (
         <div className="text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2 mb-4">
           {message}
@@ -128,7 +164,7 @@ export default function Rotation() {
 
       {loading && <div className="text-gray-500">جارِ التحميل...</div>}
 
-      {!loading && data && (data.totalCount ?? 0) === 0 && !error && !loadError && (
+      {!loading && data && (data.totalCount ?? 0) === 0 && !saveError && !loadError && (
         <div className="bg-white rounded-xl shadow p-8 text-center text-gray-500">
           لا توجد ملفات مؤهلة للتدوير
         </div>
@@ -215,7 +251,9 @@ export default function Rotation() {
             <div className="flex gap-2">
               <button
                 type="button"
-                disabled={page <= 1 || loading}
+                // فشل الجلب يُعطّل التنقّل حتى لا ينتقل من صفحة معروضة إلى أخرى
+                // بلا بياناتها (تخطّي صفحة بعد فشلها).
+                disabled={page <= 1 || rotationQuery.isFetching || rotationQuery.isError}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 className="px-3 py-1.5 border border-gray-300 rounded-lg disabled:opacity-40 hover:bg-gray-50 min-h-11"
               >
@@ -223,7 +261,11 @@ export default function Rotation() {
               </button>
               <button
                 type="button"
-                disabled={page >= (data?.totalPages ?? 1) || loading}
+                disabled={
+                  page >= (data?.totalPages ?? 1) ||
+                  rotationQuery.isFetching ||
+                  rotationQuery.isError
+                }
                 onClick={() => setPage((p) => Math.min(data?.totalPages ?? 1, p + 1))}
                 className="px-3 py-1.5 border border-gray-300 rounded-lg disabled:opacity-40 hover:bg-gray-50 min-h-11"
               >
