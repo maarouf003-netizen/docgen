@@ -70,7 +70,13 @@ export default function Dashboard() {
   );
 
   const { cancellingKey, actionError, cancelReminder, cancelAppealReminder } =
-    useReminderCancellation(remindersQuery, appealRemindersQuery);
+    useReminderCancellation(
+      { removeWhere: (predicate) => remindersQuery.setData((prev) => (prev ?? []).filter(predicate)) },
+      {
+        removeWhere: (predicate) =>
+          appealRemindersQuery.setData((prev) => (prev ?? []).filter(predicate)),
+      },
+    );
 
   // نافذة الإجراءات والملاحظات المفتوحة من «عرض التذكير» — ملف أو استئناف.
   const [actionsDocumentId, setActionsDocumentId] = useState<number | null>(null);

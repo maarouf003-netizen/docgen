@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Rotation from './Rotation';
+import { renderWithQueryClient } from '../test/queryClient';
 import type { PagedResult, RotationDocumentDto } from '../types';
 
 const useAuthMock = vi.hoisted(() => vi.fn());
@@ -78,7 +79,7 @@ beforeEach(() => {
 
 describe('Rotation', () => {
   it('يعرض جدول التدوير بأعمدته المطلوبة وسنة التدوير الحالية', async () => {
-    render(<Rotation />);
+    renderWithQueryClient(<Rotation />);
 
     const table = await screen.findByRole('table');
     const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent ?? '');
@@ -95,7 +96,7 @@ describe('Rotation', () => {
 
   it('يعرض بطاقات على الجوال بدلاً من الجدول', async () => {
     stubMobile(true);
-    render(<Rotation />);
+    renderWithQueryClient(<Rotation />);
 
     expect(await screen.findByText('أحمد خالد الخطيب')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -109,7 +110,7 @@ describe('Rotation', () => {
         row({ fileNumber: '99', effectiveFileNumber: '1500', fileType: 'حقوق' }),
       ]),
     });
-    render(<Rotation />);
+    renderWithQueryClient(<Rotation />);
 
     const table = await screen.findByRole('table');
     expect(within(table).getByText('1500 حقوق')).toBeInTheDocument();
@@ -122,7 +123,7 @@ describe('Rotation', () => {
         row({ fileNumber: '99', effectiveFileNumber: '1500', effectiveFileYear: '2025', fileType: 'حقوق' }),
       ]),
     });
-    render(<Rotation />);
+    renderWithQueryClient(<Rotation />);
 
     const table = await screen.findByRole('table');
     expect(within(table).getByText('1500 حقوق لعام 2025')).toBeInTheDocument();
@@ -134,7 +135,7 @@ describe('Rotation', () => {
         row({ documentId: 3, displayName: 'أحمد خالد الخطيب', borrowerName: undefined, borrowerFather: undefined, borrowerFamily: undefined, fileNumber: '77', fileType: 'الجهة العامة منفذ عليها' }),
       ]),
     });
-    render(<Rotation />);
+    renderWithQueryClient(<Rotation />);
 
     const table = await screen.findByRole('table');
     expect(within(table).getByText('أحمد خالد الخطيب')).toBeInTheDocument();
@@ -145,7 +146,7 @@ describe('Rotation', () => {
   it('يحفظ التغييرات فقط عبر PUT /documents/rotate ويظهر رسالة النجاح ويعيد التحميل', async () => {
     const user = userEvent.setup();
     (api.put as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
-    render(<Rotation />);
+    renderWithQueryClient(<Rotation />);
 
     const input = await screen.findByRole('textbox', { name: 'رقم أساس أحمد خالد الخطيب' });
     await user.type(input, '600');
@@ -165,7 +166,7 @@ describe('Rotation', () => {
   it('يرسل الملفات المتغيّرة فقط ويستبعد الملفات التي لم تُعدّل', async () => {
     const user = userEvent.setup();
     (api.put as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
-    render(<Rotation />);
+    renderWithQueryClient(<Rotation />);
 
     const first = await screen.findByRole('textbox', { name: 'رقم أساس أحمد خالد الخطيب' });
     const second = screen.getByRole('textbox', { name: 'رقم أساس سمير حسن علي' });
@@ -181,7 +182,7 @@ describe('Rotation', () => {
   });
 
   it('يعطّل زر الحفظ عندما لا يوجد أي تغيير', async () => {
-    render(<Rotation />);
+    renderWithQueryClient(<Rotation />);
 
     await screen.findByRole('table');
     expect(screen.getByRole('button', { name: 'حفظ أرقام الأساس' })).toBeDisabled();
@@ -192,7 +193,7 @@ describe('Rotation', () => {
     (api.put as ReturnType<typeof vi.fn>).mockRejectedValue(
       new Error('الملف غير مؤهل للتدوير'),
     );
-    render(<Rotation />);
+    renderWithQueryClient(<Rotation />);
 
     const input = await screen.findByRole('textbox', { name: 'رقم أساس أحمد خالد الخطيب' });
     await user.clear(input);
@@ -209,7 +210,7 @@ describe('Rotation', () => {
       isHead: false,
       user: { role: 'manager' },
     });
-    render(<Rotation />);
+    renderWithQueryClient(<Rotation />);
 
     expect(await screen.findByText('لا تملك صلاحية تنفيذ هذا الإجراء')).toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();
@@ -219,7 +220,7 @@ describe('Rotation', () => {
     (api.get as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: page([], 1, 20),
     });
-    render(<Rotation />);
+    renderWithQueryClient(<Rotation />);
 
     expect(await screen.findByText('لا توجد ملفات مؤهلة للتدوير')).toBeInTheDocument();
   });
@@ -234,7 +235,7 @@ describe('Rotation', () => {
         data: { ...page([row({ documentId: 2 })], 2, 1), totalCount: 2, totalPages: 2 },
       });
 
-    render(<Rotation />);
+    renderWithQueryClient(<Rotation />);
 
     expect(await screen.findByText('أحمد خالد الخطيب')).toBeInTheDocument();
     expect(screen.getByText(/صفحة 1 من 2 \(2 نتيجة\)/)).toBeInTheDocument();
@@ -247,11 +248,122 @@ describe('Rotation', () => {
     });
     expect(await screen.findByText(/صفحة 2 من 2 \(2 نتيجة\)/)).toBeInTheDocument();
 
+    const callsBeforeBack = (api.get as ReturnType<typeof vi.fn>).mock.calls.length;
     await user.click(screen.getByRole('button', { name: 'السابق' }));
 
-    expect(api.get).toHaveBeenLastCalledWith('/documents/rotate', {
-      params: { page: 1, perPage: 20 },
-      signal: expect.any(AbortSignal),
+    // العودة إلى صفحة مخزَّنة تُخدَم فورًا بلا طلب مكرر (مكسب الانتقال للمخزَّن).
+    expect(await screen.findByText(/صفحة 1 من 2 \(2 نتيجة\)/)).toBeInTheDocument();
+    expect((api.get as ReturnType<typeof vi.fn>).mock.calls.length).toBe(callsBeforeBack);
+  });
+});
+
+describe('Rotation — عقد P6-01g/13 (TanStack Query)', () => {
+  it('يحمل مفتاح الاستعلام رقم الصفحة', async () => {
+    const { queryClient } = renderWithQueryClient(<Rotation />);
+
+    await screen.findByRole('table');
+    expect(queryClient.getQueryData(['documents', 'rotate', 1])).toBeTruthy();
+  });
+
+  it('لا يعرض «لا توجد ملفات مؤهلة» عند فشل التحميل ويعرض الخطأ وإعادة المحاولة', async () => {
+    const user = userEvent.setup();
+    (api.get as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('تعذر جلب الملفات'));
+    renderWithQueryClient(<Rotation />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('تعذر جلب الملفات');
+    expect(screen.queryByText('لا توجد ملفات مؤهلة للتدوير')).not.toBeInTheDocument();
+
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValue({ data: page([row({})]) });
+    await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+  });
+
+  it('يُبقي الصفوف المعروضة عند فشل إعادة الجلب الخلفية', async () => {
+    const { queryClient } = renderWithQueryClient(<Rotation />);
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+
+    (api.get as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('انقطع الاتصال'));
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['documents', 'rotate'] });
     });
+
+    expect(await screen.findByText('انقطع الاتصال')).toBeInTheDocument();
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد ملفات مؤهلة للتدوير')).not.toBeInTheDocument();
+  });
+
+  it('يحفظ الأرقام المكتوبة عند إعادة جلب خلفية بمحتوى مختلف لنفس الصفحة', async () => {
+    const user = userEvent.setup();
+    const { queryClient } = renderWithQueryClient(<Rotation />);
+    const input = await screen.findByRole('textbox', { name: 'رقم أساس أحمد خالد الخطيب' });
+    await user.type(input, '600');
+
+    // إعادة جلب بنفس المعرّفات ومحتوى مختلف (تحديث بيانات) — لا تمحو ما كُتب.
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: page([
+        row({ court: 'ريف دمشق' }),
+        row({ documentId: 2, court: 'حلب', borrowerName: 'سمير', borrowerFather: 'حسن', borrowerFamily: 'علي', fileNumber: '88', fileType: 'تنفيذ' }),
+      ]),
+    });
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['documents', 'rotate'] });
+    });
+
+    expect(await screen.findByText('ريف دمشق')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'رقم أساس أحمد خالد الخطيب' })).toHaveValue('600');
+  });
+
+  it('نجاح الحفظ بعد فشل يمسح رسالة الخطأ السابقة', async () => {
+    const user = userEvent.setup();
+    (api.put as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('تعذر الحفظ'));
+    renderWithQueryClient(<Rotation />);
+    const input = await screen.findByRole('textbox', { name: 'رقم أساس أحمد خالد الخطيب' });
+    await user.type(input, '600');
+    await user.click(screen.getByRole('button', { name: 'حفظ أرقام الأساس' }));
+    expect(await screen.findByText('تعذر الحفظ')).toBeInTheDocument();
+
+    (api.put as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: {} });
+    await user.click(screen.getByRole('button', { name: 'حفظ أرقام الأساس' }));
+
+    expect(await screen.findByText('تم حفظ أرقام الأساس بنجاح')).toBeInTheDocument();
+    expect(screen.queryByText('تعذر الحفظ')).not.toBeInTheDocument();
+  });
+
+  it('يعطّل الترقيم أثناء الجلب ويُبقي الصفوف السابقة فلا يُطلب صفحة ثالثة', async () => {
+    const user = userEvent.setup();
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { ...page([row({ documentId: 1 })], 1, 20), totalCount: 60, totalPages: 3 },
+    });
+    const { queryClient } = renderWithQueryClient(<Rotation />);
+    await screen.findByRole('table');
+
+    let resolvePage2: (value: unknown) => void = () => {};
+    (api.get as ReturnType<typeof vi.fn>).mockImplementationOnce(
+      () => new Promise((resolve) => { resolvePage2 = resolve; }),
+    );
+    await user.click(screen.getByRole('button', { name: 'التالي' }));
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'التالي' })).toBeDisabled(),
+    );
+    // `keepPreviousData`: صفوف الصفحة الأولى تبقى معروضة أثناء جلب الثانية.
+    expect(screen.getByText('أحمد خالد الخطيب')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'التالي' }));
+
+    expect(
+      (api.get as ReturnType<typeof vi.fn>).mock.calls.filter(
+        ([, config]) => (config as { params?: { page?: number } })?.params?.page === 3,
+      ),
+    ).toHaveLength(0);
+
+    await act(async () => {
+      resolvePage2({
+        data: { ...page([row({ documentId: 2 })], 2, 20), totalCount: 60, totalPages: 3 },
+      });
+    });
+    expect(await screen.findByText(/صفحة 2 من 3/)).toBeInTheDocument();
+    // مفتاح الصفحة الثانية في المخزَّن مستقل عن الأولى (لا خلط بيانات صفحات).
+    expect(queryClient.getQueryData(['documents', 'rotate', 2])).toBeTruthy();
+    expect(queryClient.getQueryData(['documents', 'rotate', 1])).toBeTruthy();
   });
 });
