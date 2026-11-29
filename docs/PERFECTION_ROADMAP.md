@@ -1712,8 +1712,18 @@
     `mark-replies-seen`، فاختفاء شارة «رد جديد» عند العودة لا ينتظر `staleTime`؛
     اختبار جديد + طفرة قاتلة. التفاصيل:
     `docs/audit/363-p6-01g4-review-detail-invalidation-20261129.md`.
-  - **متبقٍ:** `ForumPage` (تيار/استطلاع/قراء) و`EntityDelegates` وبقية `useEffect`
-    اليدوي، وتوحيد حالات التحميل/الخطأ لكل صفحة، و`LCP/INP`.
+  - **`P6-01g/5` (2026-11-29):** `EntityDelegates` إلى `useQuery(['entity-delegates'])`
+    (مندوبون + قيود السجل بـ`Promise.all`) و`useMutation` + إبطال؛ 8/8 (+3) وطفرة
+    إبطال قاتلة. التفاصيل: `docs/audit/367-p6-01g5-entity-delegates-query-20261129.md`.
+  - **`P6-01g/6` (2026-11-29):** `PortalStats` إلى استعلامَي
+    `['portal','my-scope']` و`['portal','stats',entryId]`؛ مفتاح الفلتر يمنع عرض
+    أرقام فرع سابق، واختبار خطأ يمنع ادعاء «لا توجد إحصائيات». التفاصيل:
+    `docs/audit/368-p6-01g6-portal-stats-query-20261129.md`.
+  - **`P6-01g/7` (2026-11-29):** `EntityChangeLog` إلى `useQuery` بمفتاح يحمل كل
+    الفلاتر بعد التأجيل، و`signal`؛ 8 اختبارات قائمة + مزوّد في اختبار تبويب السجل.
+    التفاصيل: `docs/audit/369-p6-01g7-entity-change-log-query-20261129.md`.
+  - **متبقٍ:** `ForumPage` (تيار/استطلاع/قراء/تمرير) — بند كبير مستقل، وتوحيد حالات
+    التحميل/الخطأ لكل صفحة، و`LCP/INP`.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
     `265`/`266`).
 - **العمل:** TanStack Query بدل `useEffect` اليدوي؛ axios instance موحّد؛ error boundaries؛ retry/backoff للقراءات.
