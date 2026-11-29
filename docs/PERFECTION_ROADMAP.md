@@ -1742,6 +1742,13 @@
     `keepPreviousData`، والتعليم عبر `useMutation` + `setQueriesData`؛ 9/9 (+5)؛
     عشر طفرات قاتلة في الدفعة بعد المراجعة. التفاصيل:
     `docs/audit/381-p6-01g10-11-portal-detail-suggestions-20261129.md` وملحق `383`.
+  - **`P6-01g/12` (2026-11-29):** `AppealsList` إلى `useQuery` بمفتاح
+    `['appeals','list',q,status,page]` و`keepPreviousData` وتعطيل الترقيم أثناء الجلب
+    (بلا قفزة صفحتين)، و`AppealDetail` إلى استعلامَي هوية
+    (`['appeals','detail',id]` + `['documents','detail',documentId]` المشترك) و`useMutation`
+    للإحالة؛ حجب عند غياب البيانات فقط وشريط غير حاجب عند فشل إعادة الجلب. 30/30
+    (+10) وأربع طفرات قاتلة. التفاصيل:
+    `docs/audit/385-p6-01g12-appeals-query-20261129.md`.
   - **متبقٍ:** الصفحات التي ما زالت على خطّاف `useCancellableRequest` المخصص
     (ليست `useEffect` خامًا) تُرحَّل عند الحاجة، وتوحيد حالات التحميل/الخطأ لكل صفحة،
     و`LCP/INP`.
