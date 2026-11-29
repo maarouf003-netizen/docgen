@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api } from '../api/client';
+import { useQuery } from '@tanstack/react-query';
+import { api, getApiErrorMessage } from '../api/client';
 import { normalizeDocumentResponse } from '../utils/apiNormalization';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
 import { fullName, identityFileNumber } from '../components/view/viewFormat';
 import DocumentCorrespondenceCard from '../components/correspondence/DocumentCorrespondenceCard';
 import type { DocumentResponse } from '../types';
@@ -17,17 +17,18 @@ export default function PortalFileCorrespondence() {
   const { id } = useParams();
   const [accessDenied, setAccessDenied] = useState(false);
 
-  // resetOnDepsChange: استعلام هوية الملف المفرد — تُصفَّر بيانات السابق
-  // عند تبديل الملف فلا يُعرض ماله تحت عنوان الجديد أثناء التحميل.
-  const docQuery = useCancellableRequest<DocumentResponse>(
-    (signal) =>
-      api
-        .get<DocumentResponse>(`/portal/files/${id}`, { signal })
-        .then((r) => normalizeDocumentResponse(r.data)),
-    [id],
-    { enabled: Boolean(id), resetOnDepsChange: true },
-  );
+  // `P6-01g/9` — ملف البوابة عبر `useQuery` بمفتاح الهوية `['portal','file', id]`:
+  // تبديل الملف يفتح مخزَّنًا آخر فلا يُعرض بيانات ملف سابق تحت عنوان الجديد.
+  const docQuery = useQuery({
+    queryKey: ['portal', 'file', id],
+    enabled: Boolean(id),
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<DocumentResponse>(`/portal/files/${id}`, { signal });
+      return normalizeDocumentResponse(data);
+    },
+  });
   const doc = docQuery.data ?? null;
+  const docError = docQuery.isError ? getApiErrorMessage(docQuery.error) : '';
 
   // تبديل الملف على المسار نفسه يعيد استعمال الصفحة: يُصفَّر تنبيه الملف
   // السابق حتى لا يظهر كاذبًا (وعنوان التسطير يُشتق من الملف الجديد حصرًا).
@@ -35,14 +36,14 @@ export default function PortalFileCorrespondence() {
     setAccessDenied(false);
   }, [id]);
 
-  if (docQuery.error) {
+  if (docError) {
     return (
       <div className="max-w-3xl mx-auto" role="alert">
-        <p className="text-red-600 mb-4">{docQuery.error}</p>
+        <p className="text-red-600 mb-4">{docError}</p>
         <div className="flex gap-3 flex-wrap">
           <button
             type="button"
-            onClick={docQuery.refetch}
+            onClick={() => { void docQuery.refetch(); }}
             className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-50 text-red-800 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
           >
             إعادة المحاولة
