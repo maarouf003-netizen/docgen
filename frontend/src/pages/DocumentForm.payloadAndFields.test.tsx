@@ -251,8 +251,7 @@ render(<DocumentForm />);
   });
 
 
-  // اختبار سقف ثقيل: يرسم 49 بطاقة كفيل كاملة (≈350 حقولًا موسومة)، فمهلته أوسع عمدًا.
-  it('يحدّ عدد الكفلاء إلى 49 (50 مدينًا مع المقترض) ويعطّل الإضافة عند السقف', { timeout: 45_000 }, async () => {
+  it('يحدّ عدد الكفلاء إلى 49 (50 مدينًا مع المقترض) ويعطّل الإضافة عند السقف', async () => {
     const full: DocumentResponse = {
       ...mockDoc,
       guarantors: Array.from({ length: 49 }, (_, i) => ({
@@ -266,10 +265,16 @@ render(<DocumentForm />);
 
     expect(screen.getByText('كفيل 49')).toBeInTheDocument();
     expect(screen.getByText('وصلت الحد الأقصى')).toBeInTheDocument();
-    const buttons = screen.getAllByRole('button', { name: /🛑 الحد الأقصى/ });
+    // نصّي لا `getAllByRole(name)`: حساب الاسم القابل للوصول لعشرات الأزرار في
+    // jsdom يستغرق ثوانيَ طويلة (قياس 21.5s) بلا قيمة إضافية هنا؛ النص يفيد
+    // الغرض نفسه (الزر نفسه) ويبقى الفحص `disabled` قائمًا.
+    const buttons = screen
+      .getAllByText(/🛑 الحد الأقصى/)
+      .map((el) => el.closest('button'))
+      .filter((el): el is HTMLButtonElement => el !== null);
     expect(buttons.length).toBeGreaterThan(0);
     buttons.forEach((b) => expect(b).toBeDisabled());
-    expect(screen.queryByRole('button', { name: /➕ إضافة كفيل/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/➕ إضافة كفيل/)).not.toBeInTheDocument();
   });
 
 

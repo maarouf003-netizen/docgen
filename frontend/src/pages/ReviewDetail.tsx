@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { isHeadOrSubHeadRole } from '../auth/roles';
@@ -60,6 +61,7 @@ function MessageCard({ message }: { message: ReviewLetterMessageDto }) {
 export default function ReviewDetail() {
   const { id } = useParams();
   const { user, hasFullAccess } = useAuth();
+  const queryClient = useQueryClient();
   const isHeadOrSubHead = isHeadOrSubHeadRole(user?.role);
   const [letter, setLetter] = useState<ReviewLetterDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -98,6 +100,9 @@ export default function ReviewDetail() {
                 prev && prev.id === data.id ? { ...prev, hasUnseenReply: false } : prev,
               );
               window.dispatchEvent(new Event(REVIEWS_UNSEEN_EVENT));
+              // P6-01g/4: القائمة المخزَّنة (`ReviewsList`) تحمل شارة «رد جديد»؛
+              // إبطالها هنا يضمن اختفاءها عند العودة بلا انتظار `staleTime`.
+              void queryClient.invalidateQueries({ queryKey: ['review-letters', 'list'] });
             })
             .catch(() => {
               /* إشعار الشارات ليس حرجًا؛ يُعاد الحساب لاحقًا */
@@ -112,7 +117,7 @@ export default function ReviewDetail() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [id, user, refreshKey]);
+  }, [id, user, refreshKey, queryClient]);
 
   const originalAuthorId = letter?.messages.find((m) => m.kind === 'letter')?.authorId;
   const canAddAddendum = user?.role === 'lawyer' && letter !== null && originalAuthorId === user?.id;

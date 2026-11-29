@@ -1703,8 +1703,17 @@
     الجلب، ولا تُعرض «لا يوجد مستخدمون» عند خطأ الجلب الأول. 14 اختبارًا
     (منها 4 جديدة) + حارس عقد النوع. التفاصيل:
     `docs/audit/357-p6-01g-users-management-query-20261129.md`.
-  - **متبقٍ:** بقية شرائح `P6-01g` (`ForumPage`/`BranchLawyers`/`ReviewDetail`…)،
-    وتوحيد حالات التحميل/الخطأ لكل صفحة، و`LCP/INP`.
+  - **`P6-01g/2` (2026-11-29):** `BranchLawyers` إلى `useQuery` بمفاتيح
+    `['branches']`/`['branch-lawyers', mode, branchId]`، والمشرف لا يطلب المحامين قبل
+    نجاح الفروع، و`useMutation` + إبطال `['branch-lawyers','users']`؛ 18 اختبارًا
+    (+3) وطفرة إبطال قاتلة. التفاصيل:
+    `docs/audit/362-p6-01g2-branch-lawyers-query-20261129.md`.
+  - **`P6-01g/4` (2026-11-29):** `ReviewDetail` يبطل `['review-letters','list']` بعد
+    `mark-replies-seen`، فاختفاء شارة «رد جديد» عند العودة لا ينتظر `staleTime`؛
+    اختبار جديد + طفرة قاتلة. التفاصيل:
+    `docs/audit/363-p6-01g4-review-detail-invalidation-20261129.md`.
+  - **متبقٍ:** `ForumPage` (تيار/استطلاع/قراء) و`EntityDelegates` وبقية `useEffect`
+    اليدوي، وتوحيد حالات التحميل/الخطأ لكل صفحة، و`LCP/INP`.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
     `265`/`266`).
 - **العمل:** TanStack Query بدل `useEffect` اليدوي؛ axios instance موحّد؛ error boundaries؛ retry/backoff للقراءات.
