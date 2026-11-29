@@ -25,10 +25,6 @@ export function useBranchesManagement() {
   const branches = branchesQuery.data ?? [];
   const loading = branchesQuery.isLoading;
   const fetchError = branchesQuery.isError ? getApiErrorMessage(branchesQuery.error) : null;
-  const { refetch: refetchBranches } = branchesQuery;
-  const load = useCallback(() => {
-    void refetchBranches();
-  }, [refetchBranches]);
   const invalidateBranches = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ['branches'], exact: true });
   }, [queryClient]);
@@ -359,7 +355,6 @@ export function useBranchesManagement() {
     branches,
     loading,
     fetchError,
-    load,
     showForm,
     setShowForm,
     name,

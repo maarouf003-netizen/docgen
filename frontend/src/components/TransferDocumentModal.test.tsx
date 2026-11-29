@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import TransferDocumentModal from './TransferDocumentModal';
-import { renderWithQueryClient } from '../test/queryClient';
+import { createTestQueryClient, renderWithQueryClient } from '../test/queryClient';
 import type { LawyerListItem } from '../types';
 
 const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -110,6 +110,24 @@ describe('TransferDocumentModal', () => {
     await wait(800);
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('النقل الناجح يُبطل تفاصيل الملف المخزَّنة بالمعرّف النصي (useParams)', async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(['documents', 'detail', '5'], { id: 5 });
+    (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    const user = userEvent.setup();
+    renderWithQueryClient(
+      <TransferDocumentModal documentId={5} currentOwnerId={1} onClose={vi.fn()} />,
+      queryClient,
+    );
+
+    await user.selectOptions(await screen.findByLabelText('المحامي المستهدف'), '2');
+    await user.click(screen.getByRole('button', { name: 'نقل الملف' }));
+
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['documents', 'detail', '5'])?.isInvalidated).toBe(true),
+    );
   });
 
   it('يعرض رسالة تحقق عند محاولة النقل دون اختيار محامٍ', async () => {

@@ -18,23 +18,25 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
     <section aria-label="الشعب ونقل الدوائر وسجل التعاقب" className="bg-white rounded-xl shadow p-4 mt-4">
       <h3 className="text-lg font-bold text-gray-800 mb-3">الشعب ونقل الدوائر وسجل التعاقب</h3>
       <div className="mb-3">
-        <label htmlFor="sub-branch" className="block text-xs font-medium text-gray-600 mb-1">الفرع الأب</label>
         {/* لا تُعرض قائمة فارغة أثناء الجلب: قائمة بلا خيارات تُقرأ «لا فروع» كاذبة،
-            والاختيار منها مستحيل. تظهر بعد وصول الفروع (أو فشلها فيُعلن خطؤه أعلى). */}
+            والاختيار منها مستحيل. والملصق نفسه لا يُعرض بلا حقل مرتبط (a11y). */}
         {m.loading ? (
           <p className="text-sm text-gray-500" role="status">جارِ تحميل الفروع…</p>
         ) : (
-          <select
-            id="sub-branch"
-            value={m.subBranchId}
-            onChange={(e) => m.pickSubBranch(e.target.value ? Number(e.target.value) : '')}
-            className="w-full sm:w-72 min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-          >
-            <option value="">اختر الفرع...</option>
-            {m.branches.map((b) => (
-              <option key={b.id} value={b.id}>{b.name}</option>
-            ))}
-          </select>
+          <>
+            <label htmlFor="sub-branch" className="block text-xs font-medium text-gray-600 mb-1">الفرع الأب</label>
+            <select
+              id="sub-branch"
+              value={m.subBranchId}
+              onChange={(e) => m.pickSubBranch(e.target.value ? Number(e.target.value) : '')}
+              className="w-full sm:w-72 min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            >
+              <option value="">اختر الفرع...</option>
+              {m.branches.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+          </>
         )}
       </div>
 

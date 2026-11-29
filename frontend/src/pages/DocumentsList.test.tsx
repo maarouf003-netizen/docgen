@@ -3,7 +3,7 @@ import { screen, within, waitFor, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import DocumentsList from './DocumentsList';
-import { renderWithQueryClient, withQueryClient } from '../test/queryClient';
+import { createTestQueryClient, renderWithQueryClient, withQueryClient } from '../test/queryClient';
 import type { DocumentResponse, PagedResult } from '../types';
 import { makeDocument } from '../test/factories';
 import { saveLastViewedDocumentId } from '../utils/listSession';
@@ -114,8 +114,8 @@ function expectExportRequestedWithStatus() {
   );
 }
 
-function renderList() {
-  return renderWithQueryClient(<DocumentsList />);
+function renderList(queryClient?: ReturnType<typeof createTestQueryClient>) {
+  return renderWithQueryClient(<DocumentsList />, queryClient);
 }
 
 function stubDesktop() {
@@ -1644,6 +1644,21 @@ describe('DocumentsList', () => {
 
     expect(await screen.findByRole('link', { name: 'أحمد خالد الخطيب' })).toBeInTheDocument();
     expect(screen.queryByText('انقطع الاتصال بالخادم')).not.toBeInTheDocument();
+  });
+
+  it('العودة للقائمة تعيد جلب الصفحة الأولى حتى خلال `staleTime`', async () => {
+    mockPage([makeDocument({ id: 1 })]);
+    const first = renderList();
+    await screen.findByRole('link', { name: 'أحمد خالد الخطيب' });
+    const listCalls = () =>
+      vi.mocked(api.get).mock.calls.filter(([url]) => String(url).startsWith('/documents/list?')).length;
+    expect(listCalls()).toBe(1);
+
+    first.unmount();
+    renderList(first.queryClient);
+    await screen.findByRole('link', { name: 'أحمد خالد الخطيب' });
+    // القائمة تعكس ملكية/حالة قابلة للتغيّر من صفحة الملف؛ العودة تُعيد الجلب.
+    expect(listCalls()).toBe(2);
   });
 
   it('يُبقي الصفوف القديمة ويعرض تنبيه تحديث عند فشل تحديث خلفي، وتزيله إعادة محاولة ناجحة', async () => {

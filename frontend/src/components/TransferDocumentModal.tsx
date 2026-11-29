@@ -34,9 +34,11 @@ export default function TransferDocumentModal({
       await api.post(`/documents/${documentId}/transfer`, { targetLawyerId: lawyerId });
     },
     onSuccess: () => {
-      // ملكية الملف وقوائم المالك تغيّرت: إبطال التفاصيل والقائمة بدقة، وبلا
-      // إبطال نطاق الإحصاءات/التنبيهات كله.
-      void queryClient.invalidateQueries({ queryKey: ['documents', 'detail', documentId], exact: true });
+      // ملكية الملف وقوائم المالك تغيّرت: إبطال تفاصيل الملف والقائمة، وبلا
+      // إبطال نطاق الإحصاءات/التنبيهات كله. الإبطال بادئة `detail` لا `exact`
+      // بالمعرّف الرقمي: مفتاح صفحة الملف يبني المعرّف نصًا من `useParams`،
+      // والمطابقة الرقمية لا تصيب المفتاح المخزَّن.
+      void queryClient.invalidateQueries({ queryKey: ['documents', 'detail'] });
       void queryClient.invalidateQueries({ queryKey: ['documents', 'list'] });
       setSuccess('تم نقل الملف بنجاح');
       onTransferred?.();

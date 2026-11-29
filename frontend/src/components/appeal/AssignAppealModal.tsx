@@ -49,7 +49,9 @@ export default function AssignAppealModal({
     },
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ['appeals', 'list'] });
-      void queryClient.invalidateQueries({ queryKey: ['appeals', 'detail', appeal.id], exact: true });
+      // بادئة التفاصيل لا `exact` بالمعرّف الرقمي: مفتاح صفحة الاستئناف يبني
+      // المعرّف نصًا من `useParams`، فالمطابقة الرقمية لا تصيب المخزَّن.
+      void queryClient.invalidateQueries({ queryKey: ['appeals', 'detail'] });
       onDone(data?.assignedLawyerName ?? 'المحامي المختص');
     },
     onError: (cause) => setError(getApiErrorMessage(cause)),
