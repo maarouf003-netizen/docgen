@@ -1767,7 +1767,7 @@
     و`['app-suggestions','mine']`)، و`AlertsPage` إلى `['users','lawyers','branch']`
     لرئيس الفرع فقط (تغذية المؤشر keyset بقيت كما هي عمدًا)؛ فشل خلفي يُبقي آخر أرقام
     مع `role=status`، وفشل أول «—» لا صفر كاذب. **2098/2098** (194 ملفًا). التفاصيل:
-    `docs/audit/400-p6-01g15-account-alerts-query-20261129.md`.
+    `docs/audit/400-p6-01g15-account-alerts-query-20261129.md` والملاحق `402`/`404`.
   - **متبقٍ:** الصفحات التي ما زالت على خطّاف `useCancellableRequest` المخصص
     (ليست `useEffect` خامًا) تُرحَّل عند الحاجة، وتوحيد حالات التحميل/الخطأ لكل صفحة،
     و`LCP/INP`.

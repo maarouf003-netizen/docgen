@@ -292,6 +292,41 @@ describe('AccountPage — عقد P6-01g/15 (TanStack Query)', () => {
     expect(screen.queryByText('لا اقتراحات بعد — رأيك يطوّر التطبيق.')).not.toBeInTheDocument();
   });
 
+  it('فشل كل الاستعلامات بلا بيانات يُعلَن حاجبًا (role=alert)', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation(() =>
+      Promise.reject(new Error('انقطع الكل')),
+    );
+    renderWithQueryClient(<AccountPage />);
+
+    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);
+  });
+
+  it('فشل الاقتراحات مع بيانات يُعلَن مرة واحدة فقط', async () => {
+    let fail = false;
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/app-suggestions') {
+        return fail
+          ? Promise.reject(new Error('انقطع'))
+          : Promise.resolve({ data: [{ id: 1, message: 'اقتراح', createdAt: '2026-08-08T00:00:00', isRead: false }] });
+      }
+      if (url === '/stats/me') return Promise.resolve({ data: { totalFiles: 1 } });
+      if (url === '/personal-reminders') return Promise.resolve({ data: [] });
+      if (url === '/alerts/unread-count') return Promise.resolve({ data: { count: 0 } });
+      return Promise.resolve({ data: {} });
+    });
+    const { queryClient } = renderWithQueryClient(<AccountPage />);
+    expect(await screen.findByText('اقتراح')).toBeInTheDocument();
+
+    fail = true;
+    await queryClient.refetchQueries({ queryKey: ['app-suggestions', 'mine'], exact: true });
+
+    expect(await screen.findByText(/تُعرض آخر قائمة ناجحة/)).toBeInTheDocument();
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
+    expect(
+      screen.queryAllByRole('status').filter((n) => n.textContent?.includes('انقطع')),
+    ).toHaveLength(1);
+  });
+
   it('فشل إعادة جلب الاقتراحات يُبقي القائمة الناجحة مع تنبيه غير حاجب', async () => {
     let fail = false;
     (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
