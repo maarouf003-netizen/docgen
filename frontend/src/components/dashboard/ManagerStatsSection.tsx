@@ -51,7 +51,9 @@ export function ManagerStatsSection({
   /** بطاقة «الاستئنافات» للمحامي فقط — تُمرر null لإخفائها. */
   appealsStats?: AppealsStatsDto | null;
 }) {
-  if (error) return <div className="text-red-600" role="alert">{error}</div>;
+  // فشل التحميل الأول يحجب القسم؛ وفشل إعادة جلب بعد نجاح سابق يُبقي آخر أرقام
+  // صحيحة مع تنبيه غير حاجب (قاعدة «لا إسقاط لآخر بيانات ناجحة»).
+  if (error && !stats) return <div className="text-red-600" role="alert">{error}</div>;
   if (!stats) return <div className="text-gray-500">جارِ التحميل...</div>;
 
   const options = periodOptions(availablePeriods, period);
@@ -62,6 +64,14 @@ export function ManagerStatsSection({
 
   return (
     <>
+      {error ? (
+        <p
+          role="status"
+          className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
+        >
+          {error} — تُعرض آخر أرقام ناجحة.
+        </p>
+      ) : null}
       <div className="flex flex-col lg:flex-row gap-3 lg:items-center justify-between mb-6">
         <PeriodScopeGroup period={period} onPeriodChange={onPeriodChange} />
 

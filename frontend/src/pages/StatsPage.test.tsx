@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import StatsPage from './StatsPage';
+import { renderWithQueryClient } from '../test/queryClient';
 import type { ManagerStatsDto, MonthlyStatDto } from '../types';
 
 vi.mock('react-router-dom', () => ({
@@ -83,7 +85,7 @@ beforeEach(() => {
 
 describe('StatsPage', () => {
   it('تعرض بطاقة البطل والدلتا من ندائي الفترة الحالية والسابقة', async () => {
-    render(<StatsPage />);
+    renderWithQueryClient(<StatsPage />);
 
     expect(await screen.findByRole('heading', { name: 'الإحصائيات' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'متداولة ضمن السنة 2026' })).toBeInTheDocument();
@@ -108,7 +110,7 @@ describe('StatsPage', () => {
       return Promise.resolve({ data: {} });
     });
 
-    render(<StatsPage />);
+    renderWithQueryClient(<StatsPage />);
 
     expect(await screen.findByText(/تعذّر تحميل قائمة الفروع/)).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
@@ -121,7 +123,7 @@ describe('StatsPage', () => {
       return Promise.resolve({ data: [] });
     });
 
-    render(<StatsPage />);
+    renderWithQueryClient(<StatsPage />);
 
     expect(await screen.findByText(/تعذّر تحميل قائمة الفترات/)).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
@@ -148,7 +150,7 @@ describe('StatsPage', () => {
       return Promise.resolve({ data: {} });
     });
 
-    render(<StatsPage />);
+    renderWithQueryClient(<StatsPage />);
 
     expect(await screen.findByLabelText('إحصائيات القسم')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'متداولة ضمن السنة 2026' })).toBeInTheDocument();
@@ -186,10 +188,12 @@ describe('StatsPage', () => {
       return Promise.resolve({ data: {} });
     });
 
-    render(<StatsPage />);
+    renderWithQueryClient(<StatsPage />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('تعذّر جلب الجدول');
-    expect(screen.queryByText('لا يوجد محامون في هذا الفرع')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText('لا يوجد محامون في هذا الفرع')).not.toBeInTheDocument(),
+    );
   });
 
   it('الرئيس بلا فرع يرى رسالة تعيين الفرع وحده بلا أي طلب إحصائيات', async () => {
@@ -197,7 +201,7 @@ describe('StatsPage', () => {
       user: { id: 1, username: 'head1', fullName: 'رئيس', role: 'head', branchId: null },
     });
 
-    render(<StatsPage />);
+    renderWithQueryClient(<StatsPage />);
 
     // رسالة واحدة فقط — القسم مخفي فلا تكديس مع خطأ شبكة.
     expect(await screen.findByText('لا يوجد فرع مرتبط بحسابك — تواصل مع المشرف لتعيين فرعك')).toBeInTheDocument();
@@ -219,7 +223,7 @@ describe('StatsPage', () => {
       return Promise.resolve({ data: {} });
     });
 
-    render(<StatsPage />);
+    renderWithQueryClient(<StatsPage />);
 
     expect(await screen.findByLabelText('إحصائيات الشعبة')).toBeInTheDocument();
     const urls = vi.mocked(api.get).mock.calls.map(([url]) => url);
@@ -232,7 +236,7 @@ describe('StatsPage', () => {
       user: { id: 6, username: 'sub1', fullName: 'رئيس شعبة', role: 'subhead', branchId: 1, sectionId: null },
     });
 
-    render(<StatsPage />);
+    renderWithQueryClient(<StatsPage />);
 
     expect(await screen.findByText('لا يوجد فرع مرتبط بحسابك — تواصل مع المشرف لتعيين فرعك')).toBeInTheDocument();
     expect(vi.mocked(api.get).mock.calls).toHaveLength(0);
@@ -243,7 +247,7 @@ describe('StatsPage', () => {
       user: { id: 1, username: 'manager1', fullName: 'مدير', role: 'manager', branchId: null },
     });
 
-    render(<StatsPage />);
+    renderWithQueryClient(<StatsPage />);
 
     expect(await screen.findByRole('heading', { name: 'الإحصائيات' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
@@ -263,9 +267,82 @@ describe('StatsPage', () => {
       user: { id: 1, username: 'admin1', fullName: 'مشرف', role: 'admin', branchId: null },
     });
 
-    render(<StatsPage />);
+    renderWithQueryClient(<StatsPage />);
 
     expect(await screen.findByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
     expect(vi.mocked(api.get).mock.calls.map(([url]) => url)).toContain('/stats/manager');
+  });
+});
+
+describe('StatsPage — عقد P6-01g/14 (TanStack Query)', () => {
+  it('يحمل مفتاح الفترات الفرع الفعلي ويُخزِّن النتائج بمفاتيح محمّلة بالفلتر', async () => {
+    const { queryClient } = renderWithQueryClient(<StatsPage />);
+
+    expect(await screen.findByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
+    expect(queryClient.getQueryData(['stats', 'periods', null])).toEqual(PERIODS);
+    // المفتاح يحمل نوع الفترة/السنة/الشهر/الربع والفرع الفعلي (null لغير المدير).
+    const statsKeys = queryClient
+      .getQueryCache()
+      .findAll({ queryKey: ['stats', '/stats/me'] })
+      .map((q) => q.queryKey);
+    expect(statsKeys).toContainEqual(['stats', '/stats/me', 'yearly', 2026, null, null, null]);
+  });
+
+  it('يمرر AbortSignal إلى طلب الإحصاءات', async () => {
+    renderWithQueryClient(<StatsPage />);
+
+    await screen.findByRole('heading', { name: 'إجمالي الملفات' });
+    const statsCall = vi.mocked(api.get).mock.calls.find(([url]) => url === '/stats/me');
+    expect((statsCall?.[1] as { signal?: unknown } | undefined)?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('فشل إعادة الجلب الخلفية يُبقي الأرقام الأخيرة ويعرض تنبيهًا غير حاجب', async () => {
+    let failStats = false;
+    vi.mocked(api.get).mockImplementation((url: string) => {
+      if (url === '/stats/me') {
+        return failStats
+          ? Promise.reject(new Error('انقطع الاتصال'))
+          : Promise.resolve({ data: STATS });
+      }
+      if (url === '/stats/periods') return Promise.resolve({ data: PERIODS });
+      return Promise.resolve({ data: [] });
+    });
+    const { queryClient } = renderWithQueryClient(<StatsPage />);
+    expect(await screen.findByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
+    // ننتظر نجاح استعلام السنة المختارة فعلًا (لا بديل فترة أولية) قبل إفشال إعادة الجلب.
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryData(['stats', '/stats/me', 'yearly', 2026, null, null, null]),
+      ).toBeTruthy(),
+    );
+
+    failStats = true;
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['stats', '/stats/me'] });
+    });
+
+    expect(await screen.findByText(/انقطع الاتصال — تُعرض آخر أرقام ناجحة/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
+  });
+
+  it('اختيار فرع للمدير يحمل branchId في المفتاح والطلب ويستبدل الأرقام', async () => {
+    useAuthMock.mockReturnValue({
+      user: { id: 9, username: 'manager1', fullName: 'مدير', role: 'manager', branchId: null },
+    });
+    const user = userEvent.setup();
+    const { queryClient } = renderWithQueryClient(<StatsPage />);
+    expect(await screen.findByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
+
+    await user.selectOptions(await screen.findByLabelText('الفرع'), '2');
+
+    await waitFor(() => {
+      const calls = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/stats/manager');
+      expect(
+        calls.some(([, config]) => (config as { params?: { branchId?: number } })?.params?.branchId === 2),
+      ).toBe(true);
+    });
+    expect(
+      queryClient.getQueryData(['stats', '/stats/manager', 'yearly', 2026, null, null, 2]),
+    ).toBeTruthy();
   });
 });
