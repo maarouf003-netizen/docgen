@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import { fireEvent, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import DocumentView from './DocumentView';
+import { renderWithQueryClient } from '../test/queryClient';
 import type { DocumentResponse } from '../types';
 import { makeHeadAlertSummary } from '../test/factories';
 
@@ -146,7 +147,7 @@ const mockDoc: DocumentResponse = {
 };
 
 function renderView() {
-  return render(
+  return renderWithQueryClient(
     <MemoryRouter initialEntries={['/documents/1']}>
       <Routes>
         <Route path="/documents/:id" element={<DocumentView />} />
@@ -591,9 +592,9 @@ describe('DocumentView', () => {
     renderView();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('تعذر تحميل الإنابات');
-    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إعادة محاولة تحميل الإنابات' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    await user.click(screen.getByRole('button', { name: 'إعادة محاولة تحميل الإنابات' }));
 
     expect(await screen.findByText('ملف إنابة تجريبية')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();

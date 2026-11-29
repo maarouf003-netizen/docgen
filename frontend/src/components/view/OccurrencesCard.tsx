@@ -18,12 +18,18 @@ import { buildOccurrenceLines, occurrenceLine } from './viewFormat';
 export function OccurrencesCard({
   doc,
   appeals = [],
+  appealsLoadFailed = false,
+  appealsLoading = false,
   onOpen,
   onOpenAppeal,
   onOpenIntervention,
 }: {
   doc: DocumentResponse;
   appeals?: AppealDto[];
+  /** فشل جلب الاستئنافات: يمنع ادعاء «لا توجد استئنافات» تحت شريط الخطأ. */
+  appealsLoadFailed?: boolean;
+  /** جلب الاستئنافات جارٍ: يمنع ادعاء الفراغ قبل وصول الرد. */
+  appealsLoading?: boolean;
   onOpen: () => void;
   onOpenAppeal: (appeal: AppealDto) => void;
   onOpenIntervention?: (intervention: DocumentInterventionDto) => void;
@@ -152,6 +158,10 @@ export function OccurrencesCard({
                 );
               })}
             </ul>
+          ) : appealsLoading ? (
+            <p className="text-gray-500 text-sm motion-safe:animate-pulse">جارِ تحميل الاستئنافات…</p>
+          ) : appealsLoadFailed ? (
+            <p className="text-amber-800 text-sm">تعذر تحميل الاستئنافات — أعد المحاولة من أعلى القسم.</p>
           ) : (
             <p className="text-gray-500 text-sm">لا توجد استئنافات.</p>
           )}
