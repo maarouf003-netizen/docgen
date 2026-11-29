@@ -201,6 +201,18 @@ describe('PortalFileCorrespondence', () => {
     expect(firstFileCalls.length).toBe(1);
   });
 
+  it('لا يطلب الملف عندما يكون المعرف غائبًا (`enabled`)', async () => {
+    // مسار بلا `:id` (أو جبلت المكوّن مباشرة): لا طلب عابر إلى `/portal/files/undefined`.
+    renderWithQueryClient(
+      <MemoryRouter>
+        <PortalFileCorrespondence />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('جارِ التحميل…')).toBeInTheDocument();
+    expect(getMock()).not.toHaveBeenCalled();
+  });
+
   it('فشل تحميل الملف يعرض رسالة الخادم وزر إعادة المحاولة يعمل', async () => {
     getMock().mockImplementation((url: string) => {
       if (url === '/portal/files/1') return Promise.reject(new Error('boom'));

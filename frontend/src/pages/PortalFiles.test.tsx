@@ -3,6 +3,7 @@ import { screen, fireEvent, act, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import PortalFiles from './PortalFiles';
+import PortalStats from './PortalStats';
 import { renderWithQueryClient } from '../test/queryClient';
 
 /** الصفحة تحت مزوّد استعلامات معزول لكل حالة (`P6-01g/8`). */
@@ -382,6 +383,68 @@ describe('PortalFiles', () => {
 
     expect(screen.getByText('أحمد خالد الخطيب')).toBeInTheDocument();
     expect(screen.queryByText('لا توجد ملفات مطابقة في نطاق جهتك')).not.toBeInTheDocument();
+  });
+
+  it('أثناء طلب الترقيم تُعطَّل أزرار التصفح والتصدير', async () => {
+    // `loading = isFetching`: لا تصدير/تنقّل فوق مجموعة لم تُستقر بعد.
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      (url: string, config?: { params?: { page?: number } }) => {
+        if (url === '/portal/my-scope') {
+          return Promise.resolve({
+            data: { scopeType: 'group', groupId: 5, canonicalName: 'جهة', entityType: 'company', entries: [] },
+          });
+        }
+        if (url === '/portal/files') {
+          if ((config?.params?.page ?? 1) > 1) return new Promise(() => {});
+          return Promise.resolve({
+            data: { items: [fileItem()], page: 1, perPage: 20, totalCount: 45, totalPages: 3 },
+          });
+        }
+        return Promise.reject(new Error(`unexpected GET ${url}`));
+      },
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByText('أحمد خالد الخطيب');
+    await user.click(screen.getByRole('button', { name: 'التالي' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'السابق' })).toBeDisabled());
+    expect(screen.getByRole('button', { name: 'التالي' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'تصدير إكسل' })).toBeDisabled();
+  });
+
+  it('النطاق مشترك مع PortalStats: طلب واحد فقط عبر الصفحتين', async () => {
+    // مفتاح `['portal','my-scope']` واحد ⇒ التنقل بين الملفات والإحصائيات لا يكرر الطلب.
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/portal/my-scope') {
+        return Promise.resolve({
+          data: { scopeType: 'group', groupId: 5, canonicalName: 'جهة', entityType: 'company', entries: [] },
+        });
+      }
+      if (url === '/portal/files') {
+        return Promise.resolve({
+          data: { items: [fileItem()], page: 1, perPage: 20, totalCount: 1, totalPages: 1 },
+        });
+      }
+      // إحصاءات البوابة تبقى معلّقة — لا نحتاج شكلها هنا، فقط مشاركة النطاق.
+      if (url === '/portal/stats') return new Promise(() => {});
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+    renderWithQueryClient(
+      <MemoryRouter>
+        <PortalFiles />
+        <PortalStats />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText('أحمد خالد الخطيب');
+    await waitFor(() => {
+      const scopeCalls = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
+        (c: unknown[]) => c[0] === '/portal/my-scope',
+      );
+      expect(scopeCalls.length).toBe(1);
+    });
   });
 
   it('لا يعرض كتلة الإحصاءات في صفحة الملفات (انتقلت لصفحة مستقلة)', async () => {
