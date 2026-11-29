@@ -19,8 +19,7 @@ export function createTestQueryClient(): QueryClient {
 /**
  * يرسم مكوّنًا داخل مزوّد استعلامات معزول، ويعيد العميل للتحقق من المخزَّن/الطلبات.
  */
-export function renderWithQueryClient(ui: ReactElement) {
-  const queryClient = createTestQueryClient();
+export function renderWithQueryClient(ui: ReactElement, queryClient = createTestQueryClient()) {
   return {
     queryClient,
     ...render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>),

@@ -1,9 +1,9 @@
 import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api/client';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { hasFullAccessRole, isHeadOrSubHeadRole } from '../auth/roles';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { formatDate } from '../utils/dates';
 import { appealBaseNumberOf } from '../utils/appealBaseNumber';
@@ -35,6 +35,12 @@ const STATUS_FILTERS: Array<{ value: string; label: string }> = [
  * يُبنى منه الـ thead ويُشتق منه colSpan صف الإجراءات (لا قيمة جامدة).
  * عمود «المحامي المختص» مشروط خارج المصفوفة ويُحتسب في colCount.
  */
+interface AppealListPage {
+  items: AppealDto[];
+  totalCount: number;
+  totalPages: number;
+}
+
 const HEAD_CELLS = [
   'الأساس والنوع',
   'المحكمة الناظرة',
@@ -75,18 +81,30 @@ export default function AppealsList() {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<string>(APPEAL_STATUS_PENDING); // الافتراضي: المنظورة فقط (R6)
   const [page, setPage] = useState(1);
+  const queryClient = useQueryClient();
 
-  const listQuery = useCancellableRequest<{ items: AppealDto[]; totalCount: number; totalPages: number }>(
-    (signal) =>
-      api
-        .get('/appeals', { signal, params: { q: query, status, page, perPage: 20 } })
-        .then((r) => r.data),
-    [query, status, page],
-  );
+  // `P6-01g/12` — القائمة عبر `TanStack Query`: المفتاح يحمل كل الفلاتر والصفحة معًا،
+  // و`keepPreviousData` يُبقي الصفوف السابقة أثناء الفلترة/الترقيم (بلا وميض أو قفزة).
+  const listQuery = useQuery({
+    queryKey: ['appeals', 'list', query, status, page],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<AppealListPage>('/appeals', {
+        signal,
+        params: { q: query, status, page, perPage: 20 },
+      });
+      return data;
+    },
+    placeholderData: keepPreviousData,
+  });
 
   const items = listQuery.data?.items ?? [];
   const total = listQuery.data?.totalCount ?? 0;
   const totalPages = listQuery.data?.totalPages ?? 1;
+  const listError = listQuery.isError ? getApiErrorMessage(listQuery.error) : '';
+  // فشل التحميل الأول (بلا بيانات) يحجب القائمة؛ وفشل إعادة جلب خلفية بعد نجاح
+  // سابق لا يُسقط آخر صفوف صحيحة — يُنبَّه عنه فقط.
+  const blockingError = Boolean(listError) && !listQuery.data;
+  const backgroundError = Boolean(listError) && Boolean(listQuery.data);
 
   // نافذة الإجراءات المفتوحة على استئناف محدد (نموذج واحد في كل مرة).
   const [registrationTarget, setRegistrationTarget] = useState<AppealDto | null>(null);
@@ -97,7 +115,11 @@ export default function AppealsList() {
   const [transferAllOpen, setTransferAllOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const refresh = () => listQuery.refetch();
+  const refresh = () => {
+    // نطاق القائمة وحده: إبطال ['appeals'] الأوسع كان يعلّم صفحات التفاصيل
+    // والملف الأساسي فتُجلب بلا داعٍ بعد كل حفظ نافذة.
+    void queryClient.invalidateQueries({ queryKey: ['appeals', 'list'] });
+  };
 
   const isFollower = (a: AppealDto) => role === 'lawyer' && a.assignedLawyerId === user?.id;
   // سجل الأرقام (قراءة + تصحيح موضعي) متاح للمسند له في أي حالة — كـ«تعديل القيد»،
@@ -246,13 +268,25 @@ export default function AppealsList() {
         </select>
       </div>
 
-      {listQuery.error && (
+      {blockingError && (
         <div role="alert" className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700 mb-4 flex items-center justify-between gap-3 flex-wrap">
-          <span>تعذر تحميل الاستئنافات — تفقّد الاتصال وأعد المحاولة.</span>
+          <span>{listError} — تعذر تحميل الاستئنافات.</span>
           <button
             type="button"
-            onClick={refresh}
+            onClick={() => { void listQuery.refetch(); }}
             className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-100 text-red-900 font-medium"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      )}
+      {backgroundError && (
+        <div role="alert" className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-900 mb-4 flex items-center justify-between gap-3 flex-wrap">
+          <span>{listError} — تُعرض آخر نتائج ناجحة.</span>
+          <button
+            type="button"
+            onClick={() => { void listQuery.refetch(); }}
+            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium"
           >
             إعادة المحاولة
           </button>
@@ -263,14 +297,14 @@ export default function AppealsList() {
         </div>
       )}
 
-      {!listQuery.isLoading && !listQuery.error && items.length === 0 && (
+      {!listQuery.isPending && !listQuery.isError && items.length === 0 && (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 px-6 py-10 text-center text-gray-500">
           لا توجد استئنافات مطابقة.
         </div>
       )}
 
-      {/* الجدول المكتبي */}
-      {!isMobile && !listQuery.error && items.length > 0 && (
+      {/* الجدول المكتبي — يبقى معروضًا أثناء الفلترة وفشل إعادة الجلب الخلفية. */}
+      {!isMobile && items.length > 0 && (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
           <table className="w-full text-right text-sm">
             <caption className="sr-only">قائمة الاستئنافات</caption>
@@ -331,7 +365,7 @@ export default function AppealsList() {
       )}
 
       {/* بطاقات الجوال */}
-      {isMobile && !listQuery.error && items.length > 0 && (
+      {isMobile && items.length > 0 && (
         <ul className="space-y-3">
           {items.map((a) => {
             const badge = appealStatusBadge(a.status);
@@ -382,11 +416,11 @@ export default function AppealsList() {
 
       {/* الترقيم */}
       {totalPages > 1 && (
-        <nav aria-label="ترقيم الاستئنافات" className="flex items-center justify-center gap-3 mt-5">
+        <nav aria-label="ترقيم الاستئنافات" aria-busy={listQuery.isFetching} className="flex items-center justify-center gap-3 mt-5">
           <button
             type="button"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
+            disabled={page <= 1 || listQuery.isFetching}
             className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11 disabled:opacity-40"
           >
             السابق
@@ -397,7 +431,7 @@ export default function AppealsList() {
           <button
             type="button"
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages}
+            disabled={page >= totalPages || listQuery.isFetching}
             className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11 disabled:opacity-40"
           >
             التالي
