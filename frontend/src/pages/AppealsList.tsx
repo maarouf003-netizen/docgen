@@ -295,7 +295,7 @@ export default function AppealsList() {
         </div>
       )}
 
-      {!listQuery.isPending && !listError && items.length === 0 && (
+      {!listQuery.isPending && !listQuery.isError && items.length === 0 && (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 px-6 py-10 text-center text-gray-500">
           لا توجد استئنافات مطابقة.
         </div>

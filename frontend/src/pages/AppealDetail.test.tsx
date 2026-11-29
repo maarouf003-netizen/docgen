@@ -216,13 +216,13 @@ describe('AppealDetail — عقد P6-01g/12 (TanStack Query)', () => {
 
     expect(await screen.findByRole('heading', { name: /ملف سبعة/ })).toBeInTheDocument();
     expect(queryClient.getQueryData(['appeals', 'detail', '7'])).toBeTruthy();
-    expect(queryClient.getQueryData(['documents', 'detail', 10])).toBeTruthy();
+    expect(queryClient.getQueryData(['appeals', 'base-document', 10])).toBeTruthy();
   });
 
   it('لا يعيد جلب الملف الأساسي إن كان مخزَّنًا بالمفتاح المشترك', async () => {
     useAuthMock.mockReturnValue({ user: { id: 5, role: 'head' } });
     const queryClient = createTestQueryClient();
-    queryClient.setQueryData(['documents', 'detail', 10], {
+    queryClient.setQueryData(['appeals', 'base-document', 10], {
       id: 10,
       executionActions: [{ id: 1, type: 'note', text: 'ملاحظة مخزَّنة', actionDate: '2026-01-01' }],
     });
@@ -260,6 +260,87 @@ describe('AppealDetail — عقد P6-01g/12 (TanStack Query)', () => {
     expect(await screen.findByRole('heading', { name: /ملف ثمانية/ })).toBeInTheDocument();
   });
 
+  it('يمرر AbortSignal إلى طلبي الاستئناف والملف الأساسي', async () => {
+    useAuthMock.mockReturnValue({ user: { id: 5, role: 'head' } });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/appeals/7') return Promise.resolve({ data: appeal() });
+      return Promise.resolve({ data: { id: 10, executionActions: [] } });
+    });
+    renderDetail();
+
+    await screen.findByRole('heading', { name: /استئناف قرار رئيس التنفيذ/ });
+    const getMock = api.get as unknown as ReturnType<typeof vi.fn>;
+    const appealCall = getMock.mock.calls.find(([url]) => url === '/appeals/7');
+    const documentCall = getMock.mock.calls.find(([url]) => url === '/documents/10');
+    expect(appealCall?.[1]?.signal).toBeInstanceOf(AbortSignal);
+    expect(documentCall?.[1]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('إتمام الإحالة يحدّث الشارة بعد إعادة الجلب (إبطال المفتاح)', async () => {
+    const user = userEvent.setup();
+    useAuthMock.mockReturnValue({ user: { id: 6, role: 'subhead' } });
+    (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    const getMock = api.get as unknown as ReturnType<typeof vi.fn>;
+    getMock.mockImplementation((url: string) => {
+      if (url === '/appeals/7') {
+        const forwarded = getMock.mock.calls.filter(([u]) => u === '/appeals/7').length > 1;
+        return Promise.resolve({
+          data: appeal(
+            forwarded
+              ? { forwardState: 'ForwardedToHead', assignedLawyerId: undefined }
+              : {},
+          ),
+        });
+      }
+      return Promise.resolve({ data: { id: 10, executionActions: [] } });
+    });
+    renderDetail();
+
+    await user.click(await screen.findByRole('button', { name: 'إحالة لرئيس القسم' }));
+
+    expect(await screen.findByRole('button', { name: 'استرجاع الإحالة' })).toBeInTheDocument();
+    expect(screen.getByText(/يبقى مرئيًا حتى الحسم النهائي/)).toBeInTheDocument();
+  });
+
+  it('إحالة معلّقة تُعطّل الزر وتمنع إرسالًا مزدوجًا', async () => {
+    const user = userEvent.setup();
+    useAuthMock.mockReturnValue({ user: { id: 6, role: 'subhead' } });
+    let resolvePost: (value: unknown) => void = () => {};
+    (api.post as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      () => new Promise((resolve) => { resolvePost = resolve; }),
+    );
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/appeals/7') return Promise.resolve({ data: appeal() });
+      return Promise.resolve({ data: { id: 10, executionActions: [] } });
+    });
+    renderDetail();
+
+    const forward = await screen.findByRole('button', { name: 'إحالة لرئيس القسم' });
+    await user.click(forward);
+    await vi.waitFor(() => expect(forward).toBeDisabled());
+    await user.click(forward);
+
+    expect(api.post).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolvePost({ data: {} });
+    });
+  });
+
+  it('فشل جلب الملف الأساسي يعرض خطأً وإعادة محاولة لا «لا توجد إجراءات»', async () => {
+    useAuthMock.mockReturnValue({ user: { id: 5, role: 'head' } });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/appeals/7') return Promise.resolve({ data: appeal() });
+      return Promise.reject(new Error('تعذر الملف'));
+    });
+    renderDetail();
+
+    expect(
+      await screen.findByText(/حدث خطأ غير متوقع — تعذر تحميل إجراءات الملف الأساس/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد إجراءات على الملف الأساس.')).not.toBeInTheDocument();
+  });
+
   it('يعرض خطأ التحميل الأول مع إعادة المحاولة بدل انتظار أبدي', async () => {
     useAuthMock.mockReturnValue({ user: { id: 5, role: 'head' } });
     const user = userEvent.setup();
@@ -291,7 +372,8 @@ describe('AppealDetail — عقد P6-01g/12 (TanStack Query)', () => {
 
     getMock.mockRejectedValueOnce(new Error('down'));
     await act(async () => {
-      await queryClient.invalidateQueries({ queryKey: ['appeals'] });
+      // نطاق التفاصيل وحده حتى لا يستهلك الملف الأساسي الرفض المعلَّق.
+      await queryClient.invalidateQueries({ queryKey: ['appeals', 'detail'] });
     });
 
     expect(await screen.findByText(/تُعرض آخر نسخة ناجحة من الاستئناف/)).toBeInTheDocument();

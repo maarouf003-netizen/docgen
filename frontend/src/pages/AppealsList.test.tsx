@@ -268,6 +268,36 @@ describe('AppealsList', () => {
 });
 
 describe('AppealsList — عقد P6-01g/12 (TanStack Query)', () => {
+  it('يمرر AbortSignal إلى api.get للإلغاء عند تبديل المفتاح', async () => {
+    setup('manager');
+    apiMock.get.mockResolvedValueOnce({
+      data: { items: [makeAppeal({ id: 1 })], totalCount: 1, totalPages: 1 },
+    });
+    renderWithQueryClient(<AppealsList />);
+
+    await screen.findByRole('table');
+    const config = apiMock.get.mock.calls.find(([url]) => url === '/appeals')?.[1];
+    expect(config?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('فشل فلتر جديد يحجب بخطأ صريح ولا يعرض «لا توجد» ولا صفوفًا قديمة', async () => {
+    setup('manager');
+    const user = userEvent.setup();
+    apiMock.get.mockResolvedValueOnce({
+      data: { items: [makeAppeal({ id: 1 })], totalCount: 1, totalPages: 1 },
+    });
+    apiMock.get.mockRejectedValueOnce(new Error('down'));
+    renderWithQueryClient(<AppealsList />);
+    await screen.findByRole('table');
+
+    await user.selectOptions(screen.getByLabelText(/فلتر الحالة/), '');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('خطأ في الخادم');
+    expect(screen.queryByText('لا توجد استئنافات مطابقة.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
   it('يحمل مفتاح الاستعلام كل الفلاتر والصفحة', async () => {
     setup('manager');
     apiMock.get.mockResolvedValueOnce({

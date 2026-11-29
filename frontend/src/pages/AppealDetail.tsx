@@ -26,9 +26,12 @@ export default function AppealDetail() {
   const queryClient = useQueryClient();
 
   // `P6-01g/12` — استعلاما الهوية المفردة عبر `TanStack Query`: مفتاح الاستئناف
-  // يحمل `id` والمفتاح أعلاه، ومفتاح الملف الأساسي مشترك (`['documents','detail',id]`)
-  // فالتنقل إلى صفحة الملف لا يكرر جلبه. تغيير الهوية يبدأ مفتاحًا جديدًا بلا بيانات،
-  // فلا يُعرض كيان سابق تحت عنوان جديد.
+  // يحمل `id` والمفتاح أعلاه، فلا يُعرض كيان سابق تحت عنوان جديد.
+  // مفتاح الملف الأساسي هنا **خاص بالاستئناف** (`['appeals','base-document', id]`)
+  // عمدًا: هذا المخزَّن يحمل استجابة `/documents/{id}` الخام، بينما صفحات الملف
+  // (`DocumentView`/`FileCorrespondence`) تُطبِّعها عبر `normalizeDocumentResponse`
+  // عند حدّ الثقة — فمشاركة المفتاح قبل توحيد التطبيع تُخزن شكلين تحت مفتاح واحد.
+  // يُوحَّد المفتاح عند ترحيل `DocumentView` في `P6-01g/16`.
   const appealQuery = useQuery({
     queryKey: ['appeals', 'detail', id],
     enabled: Boolean(id),
@@ -39,7 +42,7 @@ export default function AppealDetail() {
   });
   const documentId = appealQuery.data?.documentId;
   const docQuery = useQuery({
-    queryKey: ['documents', 'detail', documentId],
+    queryKey: ['appeals', 'base-document', documentId],
     enabled: Boolean(documentId),
     queryFn: async ({ signal }) => {
       const { data } = await api.get<DocumentResponse>(`/documents/${documentId}`, { signal });
