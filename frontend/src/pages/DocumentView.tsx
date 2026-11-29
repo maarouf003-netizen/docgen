@@ -326,6 +326,7 @@ export default function DocumentView() {
         doc={doc}
         appeals={appeals}
         appealsLoadFailed={Boolean(appealsError)}
+        appealsLoading={appealsQuery.isPending}
         onOpen={() => modals.setOccurrencesOpen(true)}
         onOpenAppeal={modals.setInfoAppeal}
         onOpenIntervention={modals.setInterventionModal}

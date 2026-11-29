@@ -45,12 +45,26 @@ beforeEach(() => {
 });
 
 describe('DocumentView — عقد P6-01g/16 (TanStack Query)', () => {
-  it('يحمل مفاتيح الهوية والأقسام ويوصل AbortSignal', async () => {
+  it('يحمل مفاتيح الهوية والأقسام ويوصل AbortSignal ويخزّن الشكل المطبَّع', async () => {
+    // استجابة خام بلا المصفوفات: التطبيع وحده يضمن شكل المفتاح المشترك مع المراسلات.
+    getMock().mockImplementation((url: string) => {
+      if (url === '/documents/1/delegations') return Promise.resolve({ data: [] });
+      if (url === '/documents/1/appeals') return Promise.resolve({ data: [] });
+      return Promise.resolve({
+        data: { ...makeDocument({ id: 1 }), assets: undefined, occurrences: undefined },
+      });
+    });
     const { queryClient } = renderView();
 
     await screen.findByText('أطراف الملف التنفيذي');
     await waitFor(() => {
-      expect(queryClient.getQueryData(['documents', 'detail', '1'])).toBeTruthy();
+      const cached = queryClient.getQueryData(['documents', 'detail', '1']) as {
+        assets?: unknown;
+        occurrences?: unknown;
+      };
+      expect(cached).toBeTruthy();
+      expect(Array.isArray(cached.assets)).toBe(true);
+      expect(Array.isArray(cached.occurrences)).toBe(true);
       expect(queryClient.getQueryData(['documents', 'detail', '1', 'delegations'])).toEqual([]);
       expect(queryClient.getQueryData(['documents', 'detail', '1', 'appeals'])).toEqual([]);
     });
@@ -58,6 +72,18 @@ describe('DocumentView — عقد P6-01g/16 (TanStack Query)', () => {
       const call = getMock().mock.calls.find(([u]) => u === url);
       expect(call?.[1]?.signal).toBeInstanceOf(AbortSignal);
     }
+  });
+
+  it('تعليق الاستئنافات يُظهر حميلًا لا «لا توجد استئنافات»', async () => {
+    getMock().mockImplementation((url: string) => {
+      if (url === '/documents/1/appeals') return new Promise(() => {});
+      if (url === '/documents/1/delegations') return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: makeDocument({ id: 1, struckOffDate: '2026-01-01' }) });
+    });
+    renderView();
+
+    expect(await screen.findByText('جارِ تحميل الاستئنافات…')).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد استئنافات.')).not.toBeInTheDocument();
   });
 
   it('فشل إعادة جلب الملف يُبقي العرض مع تنبيه غير حاجب', async () => {
