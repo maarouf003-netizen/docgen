@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { apiLogin, E2E_USERS, expectNoHorizontalOverflow } from './support/app.ts';
 import { analyzeBlocking } from './support/a11y.ts';
-import { createDocument, deleteDocument, readCsrf } from './support/documents.ts';
+import { createDocument, deleteDocument } from './support/documents.ts';
 
 /**
  * `P6-04a`/`P6-03e` — `axe` + تجاوز أفقي على جوال (375px) لشاشات الملف:
@@ -37,49 +37,60 @@ test.describe('accessibility (mobile detail)', () => {
   });
 
   test('portal file detail at 375px has no critical/serious violations', async ({ page }) => {
-    // 1) المندوب يقرأ نطاقه (قيد جهة E2E المبذور) — لا يُخمَّن المعرّف.
-    await apiLogin(page, E2E_USERS.portalScope);
-    const scopeResponse = await page.request.get('/api/portal/my-scope');
-    expect(scopeResponse.status(), await scopeResponse.text()).toBe(200);
-    const scope = (await scopeResponse.json()) as { entries?: Array<{ id: number }> };
-    const entryId = scope.entries?.[0]?.id;
-    expect(entryId, 'portal scope entry from seed.sql').toBeTruthy();
-
-    // 2) المحامي ينشئ ملفًا مرتبطًا بالقيد عبر `applicantPublicEntities.registryId`.
+    // جلسة المحامي في سياق الاختبار (إنشاء/حذف)؛ البوابة في سياق جوال منفصل
+    // (تبديل الجلسات في سياق واحد يُرفض 403 من حارس أصل الطلب).
     await apiLogin(page, E2E_USERS.lawyer);
-    const { id } = await createDocument(page, {
-      applicantPublicEntities: [
-        {
-          id: null,
-          name: 'جهة بوابة E2E',
-          branch: 'الفرع الرئيسي',
-          governorate: 'دمشق',
-          registryId: entryId,
-        },
-      ],
+    const browser = page.context().browser();
+    expect(browser, 'browser instance').not.toBeNull();
+    const portalContext = await browser!.newContext({
+      viewport: { width: 375, height: 812 },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: 3,
     });
-    const lawyerCookies = await page.context().cookies();
+    let created: Awaited<ReturnType<typeof createDocument>> | null = null;
 
     try {
+      // 1) المندوب يقرأ نطاقه (قيد جهة E2E المبذور) — لا يُخمَّن المعرّف.
+      const portalPage = await portalContext.newPage();
+      await apiLogin(portalPage, E2E_USERS.portalScope);
+      const scopeResponse = await portalPage.request.get('/api/portal/my-scope');
+      expect(scopeResponse.status(), await scopeResponse.text()).toBe(200);
+      const scope = (await scopeResponse.json()) as { entries?: Array<{ id: number }> };
+      const entryId = scope.entries?.[0]?.id;
+      expect(entryId, 'portal scope entry from seed.sql').toBeTruthy();
+
+      // 2) المحامي ينشئ ملفًا مرتبطًا بالقيد عبر `applicantPublicEntities.registryId`.
+      created = await createDocument(page, {
+        applicantPublicEntities: [
+          {
+            id: null,
+            name: 'جهة بوابة E2E',
+            branch: 'الفرع الرئيسي',
+            governorate: 'دمشق',
+            registryId: entryId,
+          },
+        ],
+      });
+
       // 3) المندوب يرى الملف داخل نطاقه.
-      await apiLogin(page, E2E_USERS.portalScope);
-      await page.goto(`/portal/files/${id}`);
-      await expect(page.getByRole('link', { name: /رجوع إلى الملفات التنفيذية/ })).toBeVisible();
+      await portalPage.goto(`/portal/files/${created.id}`);
+      await expect(
+        portalPage.getByRole('link', { name: /رجوع إلى الملفات التنفيذية/ }),
+      ).toBeVisible();
 
       for (const label of ['المعلومات', 'السند والأموال', 'الإنابات والوقوعات', 'الحالة']) {
-        const tab = page.getByRole('tab', { name: label });
+        const tab = portalPage.getByRole('tab', { name: label });
         await expect(tab).toBeVisible();
         if (label !== 'المعلومات') await tab.click();
         await expect(tab).toHaveAttribute('aria-selected', 'true');
-        await expectNoHorizontalOverflow(page, `/portal/files/${id}#${label}`);
-        await analyzeBlocking(page, `/portal/files/${id} (${label}, 375px)`);
+        await expectNoHorizontalOverflow(portalPage, `/portal/files/${created.id}#${label}`);
+        await analyzeBlocking(portalPage, `/portal/files/${created.id} (${label}, 375px)`);
       }
     } finally {
-      // 4) الحذف يتطلب جلسة المحامي (البوابة قراءة فقط) — نستعيد كوكيزه المحفوظة.
-      await page.context().clearCookies();
-      await page.context().addCookies(lawyerCookies);
-      const freshCsrf = await readCsrf(page);
-      await deleteDocument(page, id, freshCsrf);
+      // 4) الحذف بجلسة المحامي التي بقيت في السياق الرئيسي (البوابة قراءة فقط).
+      if (created) await deleteDocument(page, created.id, created.csrf);
+      await portalContext.close();
     }
   });
 });

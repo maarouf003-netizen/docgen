@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { apiLogin, E2E_USERS } from './support/app.ts';
 import { analyzeBlocking } from './support/a11y.ts';
-import { createDocument, deleteDocument, readCsrf } from './support/documents.ts';
+import { createDocument, deleteDocument } from './support/documents.ts';
 
 /**
  * `P6-04` — تدقيق `axe` آلي على الشاشات الحرجة.
@@ -147,39 +147,43 @@ test.describe('accessibility (axe)', () => {
   });
 
   test('portal file detail has no critical/serious violations', async ({ page }) => {
-    await apiLogin(page, E2E_USERS.portalScope);
-    const scopeResponse = await page.request.get('/api/portal/my-scope');
-    expect(scopeResponse.status(), await scopeResponse.text()).toBe(200);
-    const scope = (await scopeResponse.json()) as { entries?: Array<{ id: number }> };
-    const entryId = scope.entries?.[0]?.id;
-    expect(entryId, 'portal scope entry from seed.sql').toBeTruthy();
-
+    // جلسة المحامي تبقى في سياق الاختبار للإنشاء/الحذف؛ البوابة في سياق منفصل
+    // (تبديل الجلسات في سياق واحد يُرفض 403 من حارس أصل الطلب).
     await apiLogin(page, E2E_USERS.lawyer);
-    const { id } = await createDocument(page, {
-      applicantPublicEntities: [
-        {
-          id: null,
-          name: 'جهة بوابة E2E',
-          branch: 'الفرع الرئيسي',
-          governorate: 'دمشق',
-          registryId: entryId,
-        },
-      ],
-    });
-    // نحفظ جلسة المحامي بدل إعادة الدخول بعد جلسة البوابة: إعادة الدخول الثالثة في
-    // السياق نفسه تُرفض 403 (حارس أصل الطلب)، واستعادة الكوكيز أبسط وأحتمي.
-    const lawyerCookies = await page.context().cookies();
+    const browser = page.context().browser();
+    expect(browser, 'browser instance').not.toBeNull();
+    const portalContext = await browser!.newContext();
+    let created: Awaited<ReturnType<typeof createDocument>> | null = null;
 
     try {
-      await apiLogin(page, E2E_USERS.portalScope);
-      await page.goto(`/portal/files/${id}`);
-      await expect(page.getByRole('link', { name: /رجوع إلى الملفات التنفيذية/ })).toBeVisible();
-      await analyzeBlocking(page, `/portal/files/${id}`);
+      const portalPage = await portalContext.newPage();
+      await apiLogin(portalPage, E2E_USERS.portalScope);
+      const scopeResponse = await portalPage.request.get('/api/portal/my-scope');
+      expect(scopeResponse.status(), await scopeResponse.text()).toBe(200);
+      const scope = (await scopeResponse.json()) as { entries?: Array<{ id: number }> };
+      const entryId = scope.entries?.[0]?.id;
+      expect(entryId, 'portal scope entry from seed.sql').toBeTruthy();
+
+      created = await createDocument(page, {
+        applicantPublicEntities: [
+          {
+            id: null,
+            name: 'جهة بوابة E2E',
+            branch: 'الفرع الرئيسي',
+            governorate: 'دمشق',
+            registryId: entryId,
+          },
+        ],
+      });
+
+      await portalPage.goto(`/portal/files/${created.id}`);
+      await expect(
+        portalPage.getByRole('link', { name: /رجوع إلى الملفات التنفيذية/ }),
+      ).toBeVisible();
+      await analyzeBlocking(portalPage, `/portal/files/${created.id}`);
     } finally {
-      await page.context().clearCookies();
-      await page.context().addCookies(lawyerCookies);
-      const freshCsrf = await readCsrf(page);
-      await deleteDocument(page, id, freshCsrf);
+      if (created) await deleteDocument(page, created.id, created.csrf);
+      await portalContext.close();
     }
   });
 });
