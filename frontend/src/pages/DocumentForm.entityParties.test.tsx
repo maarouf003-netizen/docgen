@@ -147,11 +147,11 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    expect(screen.getByLabelText('العنوان')).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('نوع العنوان'), 'يمثله');
+    expect(screen.getByLabelText('العنوان', { selector: '#borrowerAddress' })).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('نوع العنوان', { selector: '#borrowerAddressType' }), 'يمثله');
 
     expect(screen.getByLabelText('الوكيل القانوني')).toBeInTheDocument();
-    expect(screen.queryByLabelText('العنوان')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('العنوان', { selector: '#borrowerAddress' })).not.toBeInTheDocument();
   });
 
 
@@ -165,8 +165,8 @@ render(<DocumentForm />);
     expect(screen.getByLabelText('الشخص الاعتباري')).toBeInTheDocument();
     expect(screen.getByLabelText('رقم تسجيله')).toBeInTheDocument();
     expect(screen.getByLabelText('يمثلها')).toBeInTheDocument();
-    expect(screen.queryByLabelText('اسم الأب')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('الرقم الوطني')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('اسم الأب', { selector: '#borrowerFather' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('الرقم الوطني', { selector: '#borrowerNationalId' })).not.toBeInTheDocument();
   });
 
 

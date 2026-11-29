@@ -58,6 +58,7 @@ test.describe('accessibility (mobile detail)', () => {
         },
       ],
     });
+    const lawyerCookies = await page.context().cookies();
 
     try {
       // 3) المندوب يرى الملف داخل نطاقه.
@@ -74,8 +75,9 @@ test.describe('accessibility (mobile detail)', () => {
         await analyzeBlocking(page, `/portal/files/${id} (${label}, 375px)`);
       }
     } finally {
-      // 4) الحذف يتطلب جلسة المحامي (البوابة قراءة فقط).
-      await apiLogin(page, E2E_USERS.lawyer);
+      // 4) الحذف يتطلب جلسة المحامي (البوابة قراءة فقط) — نستعيد كوكيزه المحفوظة.
+      await page.context().clearCookies();
+      await page.context().addCookies(lawyerCookies);
       const freshCsrf = await readCsrf(page);
       await deleteDocument(page, id, freshCsrf);
     }

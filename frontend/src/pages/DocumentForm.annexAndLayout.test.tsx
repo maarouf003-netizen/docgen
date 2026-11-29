@@ -94,8 +94,8 @@ render(<DocumentForm />);
   it('يضع «نوع العنوان» قبل «العنوان/الوكيل» في قسمي المقترض والكفيل', () => {
     render(<DocumentForm />);
 
-    const typeSelect = screen.getByLabelText('نوع العنوان');
-    const addressInput = screen.getByLabelText('العنوان');
+    const typeSelect = screen.getByLabelText('نوع العنوان', { selector: '#borrowerAddressType' });
+    const addressInput = screen.getByLabelText('العنوان', { selector: '#borrowerAddress' });
     expect(typeSelect.compareDocumentPosition(addressInput) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;

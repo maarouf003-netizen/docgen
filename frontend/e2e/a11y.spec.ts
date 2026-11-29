@@ -166,6 +166,9 @@ test.describe('accessibility (axe)', () => {
         },
       ],
     });
+    // نحفظ جلسة المحامي بدل إعادة الدخول بعد جلسة البوابة: إعادة الدخول الثالثة في
+    // السياق نفسه تُرفض 403 (حارس أصل الطلب)، واستعادة الكوكيز أبسط وأحتمي.
+    const lawyerCookies = await page.context().cookies();
 
     try {
       await apiLogin(page, E2E_USERS.portalScope);
@@ -173,7 +176,8 @@ test.describe('accessibility (axe)', () => {
       await expect(page.getByRole('link', { name: /رجوع إلى الملفات التنفيذية/ })).toBeVisible();
       await analyzeBlocking(page, `/portal/files/${id}`);
     } finally {
-      await apiLogin(page, E2E_USERS.lawyer);
+      await page.context().clearCookies();
+      await page.context().addCookies(lawyerCookies);
       const freshCsrf = await readCsrf(page);
       await deleteDocument(page, id, freshCsrf);
     }

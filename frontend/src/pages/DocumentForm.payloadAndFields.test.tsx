@@ -40,7 +40,9 @@ describe('DocumentForm · الحقول والحمولات', () => {
     paramsMock.id = '1';
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: doc });
 render(<DocumentForm />);
-    return screen.findByRole('button', { name: 'حفظ التعديلات' }, { timeout: 5000 });
+    // `findByText` بدل `findByRole`: حساب الاسم القابل للوصول لشجرة فيها 49 بطاقة
+    // كفيل (بعد ربط الملصقات في P6-03e) مكلف جدًا في jsdom؛ نص الزر يكفي للانتظار.
+    return screen.findByText('حفظ التعديلات', {}, { timeout: 5000 });
   }
 
   it('يتحمل استجابة تعديل ناقصة المصفوفات دون انهيار (تطبيع حد الثقة)', async () => {
@@ -235,7 +237,7 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    await user.type(screen.getByLabelText('الاسم'), 'مقترض تجربة');
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
     await user.type(screen.getByLabelText('المبلغ المطالب به'), '1500');
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
 
@@ -249,7 +251,8 @@ render(<DocumentForm />);
   });
 
 
-  it('يحدّ عدد الكفلاء إلى 49 (50 مدينًا مع المقترض) ويعطّل الإضافة عند السقف', async () => {
+  // اختبار سقف ثقيل: يرسم 49 بطاقة كفيل كاملة (≈350 حقولًا موسومة)، فمهلته أوسع عمدًا.
+  it('يحدّ عدد الكفلاء إلى 49 (50 مدينًا مع المقترض) ويعطّل الإضافة عند السقف', { timeout: 45_000 }, async () => {
     const full: DocumentResponse = {
       ...mockDoc,
       guarantors: Array.from({ length: 49 }, (_, i) => ({
@@ -342,8 +345,8 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    await user.type(screen.getByLabelText('الاسم'), 'مقترض تجربة');
-    await user.type(screen.getByLabelText('العنوان'), 'المزة');
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
+    await user.type(screen.getByLabelText('العنوان', { selector: '#borrowerAddress' }), 'المزة');
     // تفعيل الممثل يضبط الصفة «ولي» فقط — بلا اسم لا يُحفظ فلا يُصفَّر العنوان.
     await user.click(screen.getAllByText('＋ إضافة ممثل شرعي')[0]);
     // حقل العنوان يبقى ظاهرًا بقيمته: الإخفاء يتبع الممثل المخزَّن لا التفعيل.
@@ -360,7 +363,7 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    await user.type(screen.getByLabelText('الاسم'), 'مقترض تجربة');
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     const boxes = within(card).getAllByRole('textbox');
     await user.type(boxes[0], 'سمير');
@@ -381,8 +384,8 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    await user.type(screen.getByLabelText('الاسم'), 'مقترض تجربة');
-    await user.type(screen.getByLabelText('العنوان'), 'المزة');
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
+    await user.type(screen.getByLabelText('العنوان', { selector: '#borrowerAddress' }), 'المزة');
     // صف وريث مضاف دون تعبئة اسمه: يُتجاهل في الحفظ فلا يُصفَّر العنوان.
     await user.click(screen.getAllByRole('button', { name: '＋ إضافة وريث' })[0]);
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
@@ -398,7 +401,7 @@ render(<DocumentForm />);
     const user = userEvent.setup();
     render(<DocumentForm />);
 
-    await user.type(screen.getByLabelText('الاسم'), 'مقترض تجربة');
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     const boxes = within(card).getAllByRole('textbox');
     await user.type(boxes[0], 'سمير');
@@ -737,8 +740,8 @@ render(<DocumentForm />);
     });
 
     // المقترض: الحقول تمر عبر makeFieldHelpers(form, set, readOnly = true)
-    expect(screen.getByLabelText('اسم الأب')).toHaveAttribute('readonly');
-    expect(screen.getByLabelText('الرقم الوطني')).toHaveAttribute('readonly');
+    expect(screen.getByLabelText('اسم الأب', { selector: '#borrowerFather' })).toHaveAttribute('readonly');
+    expect(screen.getByLabelText('الرقم الوطني', { selector: '#borrowerNationalId' })).toHaveAttribute('readonly');
     expect(screen.getAllByLabelText('نوع الطرف')[0]).toBeDisabled();
 
     // الكفيل: الحقول مقفلة ونوع الطرف معطّل وزر الحذف/الإضافة مخفيان
