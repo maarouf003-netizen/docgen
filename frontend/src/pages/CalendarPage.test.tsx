@@ -194,6 +194,24 @@ describe('CalendarPage — عقد P6-01g/13 (TanStack Query)', () => {
     expect((api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.length).toBe(getCallsBefore);
   });
 
+  it('نجاح إنجاز بعد فشل حذف يمسح خطأ الحذف السابق', async () => {
+    const user = userEvent.setup();
+    mockApi();
+    (api.delete as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('تعذر الحذف'));
+    (api.patch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    renderWithQueryClient(<CalendarPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'حذف' }));
+    await user.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
+    expect(await screen.findByText('تعذر الحذف')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'تم' }));
+
+    await vi.waitFor(() =>
+      expect(screen.queryByText('تعذر الحذف')).not.toBeInTheDocument(),
+    );
+  });
+
   it('نجاح حذف بعد فشل إنجاز يمسح خطأ الفعل السابق', async () => {
     const user = userEvent.setup();
     mockApi();
@@ -214,6 +232,8 @@ describe('CalendarPage — عقد P6-01g/13 (TanStack Query)', () => {
 
   it('إعادة محاولة قائمة فاشلة تُبقي القائمة الأخرى معروضة (لا تحجبها بحميل)', async () => {
     const user = userEvent.setup();
+    let appealsAttempts = 0;
+    let resolveRetry: (value: unknown) => void = () => {};
     (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
       if (url === '/reminders') {
         return Promise.resolve({
@@ -231,34 +251,22 @@ describe('CalendarPage — عقد P6-01g/13 (TanStack Query)', () => {
           ],
         });
       }
-      if (url === '/appeals/reminders') return Promise.reject(new Error('تعذر الاستئنافات'));
-      return Promise.resolve({
-        data: [
-          {
-            id: 7,
-            title: 'تذكير شخصي',
-            notes: null,
-            dueDate: '2026-08-08',
-            color: 'زمردي',
-            recurrence: 'يومي',
-            recurrenceEnd: null,
-            isArchived: false,
-            completedOccurrenceKeys: [],
-            createdAt: '2026-08-01',
-            version: 5,
-          },
-        ],
-      });
+      if (url === '/appeals/reminders') {
+        appealsAttempts += 1;
+        // الفشل الأول، ثم تعليق إعادة المحاولة — الطلب المعلّق هو قائمة الاستئنافات
+        // نفسها، فالاختبار يقيس الحارس فعلًا (لا طلبًا آخر يستهلك التعليق).
+        return appealsAttempts === 1
+          ? Promise.reject(new Error('تعذر الاستئنافات'))
+          : new Promise((resolve) => { resolveRetry = resolve; });
+      }
+      return Promise.resolve({ data: [] });
     });
     renderWithQueryClient(<CalendarPage />);
     expect(await screen.findByText('سامر محمد حسن')).toBeInTheDocument();
     expect(await screen.findByText('تعذر الاستئنافات')).toBeInTheDocument();
 
-    let resolveRetry: (value: unknown) => void = () => {};
-    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(
-      () => new Promise((resolve) => { resolveRetry = resolve; }),
-    );
     await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    await vi.waitFor(() => expect(appealsAttempts).toBe(2));
 
     // أثناء إعادة المحاولة تبقى القائمة الناجحة معروضة (لا «جارِ التحميل…»).
     expect(screen.getByText('سامر محمد حسن')).toBeInTheDocument();
@@ -266,6 +274,60 @@ describe('CalendarPage — عقد P6-01g/13 (TanStack Query)', () => {
 
     await act(async () => {
       resolveRetry({ data: [] });
+    });
+  });
+
+  it('إلغاء تذكير واحد لا يحذف بقية تذكيرات الملفات (عقد removeWhere)', async () => {
+    const user = userEvent.setup();
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/reminders') {
+        const base = {
+          documentId: 5,
+          borrowerName: 'سامر',
+          borrowerFather: 'محمد',
+          borrowerFamily: 'حسن',
+          actionText: 'مراجعة',
+          dueDate: '2026-08-08',
+          dueDateSuspect: false,
+        };
+        return Promise.resolve({
+          data: [
+            { ...base, actionId: 1 },
+            { ...base, actionId: 2, borrowerName: 'ليلى', borrowerFamily: 'ناصر' },
+          ],
+        });
+      }
+      return Promise.resolve({ data: [] });
+    });
+    (api.delete as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    const { queryClient } = renderWithQueryClient(<CalendarPage />);
+    expect(await screen.findByText('سامر محمد حسن')).toBeInTheDocument();
+    expect(screen.getByText('ليلى محمد ناصر')).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: 'إلغاء التذكير' })[0]);
+
+    await vi.waitFor(() =>
+      expect(screen.queryByText('سامر محمد حسن')).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText('ليلى محمد ناصر')).toBeInTheDocument();
+    expect(queryClient.getQueryData(['reminders'])).toHaveLength(1);
+  });
+
+  it('زر «تم» معطّل أثناء تنفيذ إنجازه وحده', async () => {
+    const user = userEvent.setup();
+    mockApi();
+    let resolvePatch: (value: unknown) => void = () => {};
+    (api.patch as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      () => new Promise((resolve) => { resolvePatch = resolve; }),
+    );
+    renderWithQueryClient(<CalendarPage />);
+
+    const done = await screen.findByRole('button', { name: 'تم' });
+    await user.click(done);
+    await vi.waitFor(() => expect(done).toBeDisabled());
+
+    await act(async () => {
+      resolvePatch({ data: {} });
     });
   });
 

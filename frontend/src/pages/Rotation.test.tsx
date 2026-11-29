@@ -314,6 +314,36 @@ describe('Rotation — عقد P6-01g/13 (TanStack Query)', () => {
     expect(screen.getByRole('textbox', { name: 'رقم أساس أحمد خالد الخطيب' })).toHaveValue('600');
   });
 
+  it('فشل إعادة جلب الصفحة المعروضة يُعطّل زرّي الترقيم', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: { ...page([row({})], 1, 20), totalCount: 60, totalPages: 3 },
+    });
+    const { queryClient } = renderWithQueryClient(<Rotation />);
+    await screen.findByRole('table');
+
+    (api.get as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('انقطع'));
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['documents', 'rotate', 1], exact: true });
+    });
+
+    expect(await screen.findByText('انقطع')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'التالي' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'السابق' })).toBeDisabled();
+  });
+
+  it('نجاح الحفظ يُفرغ الحقول المكتوبة', async () => {
+    const user = userEvent.setup();
+    (api.put as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    renderWithQueryClient(<Rotation />);
+    const input = await screen.findByRole('textbox', { name: 'رقم أساس أحمد خالد الخطيب' });
+    await user.type(input, '600');
+
+    await user.click(screen.getByRole('button', { name: 'حفظ أرقام الأساس' }));
+
+    expect(await screen.findByText('تم حفظ أرقام الأساس بنجاح')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'رقم أساس أحمد خالد الخطيب' })).toHaveValue('');
+  });
+
   it('نجاح الحفظ بعد فشل يمسح رسالة الخطأ السابقة', async () => {
     const user = userEvent.setup();
     (api.put as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('تعذر الحفظ'));

@@ -468,6 +468,55 @@ describe('Dashboard للمحامي', () => {
     expect(screen.queryByText('سامر محمد حسن')).not.toBeInTheDocument();
   });
 
+  it('لا يطلق طلب التذكيرات قبل جاهزية المستخدم', async () => {
+    useAuthMock.mockReturnValue({ user: null });
+    mockApi();
+
+    render(<Dashboard />);
+    await waitFor(() => expect(screen.queryByText('جارِ تحميل التذكيرات…')).not.toBeInTheDocument());
+
+    const urls = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.map(([url]) => url);
+    expect(urls).not.toContain('/reminders');
+    expect(urls).not.toContain('/personal-reminders');
+    expect(urls).not.toContain('/appeals/reminders');
+  });
+
+  it('إلغاء تذكير استئناف يزيله من قائمة الاستئنافات فقط', async () => {
+    const user = userEvent.setup();
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/appeals/reminders')
+        return Promise.resolve({
+          data: [
+            {
+              actionId: 4,
+              appealId: 2,
+              documentId: 5,
+              appealTitle: 'استئناف سامر',
+              actionText: 'مراجعة',
+              dueDate: inWeekIso(1),
+              dueDateSuspect: false,
+            },
+          ],
+        });
+      if (url === '/reminders') return Promise.resolve({ data: [] });
+      if (url === '/personal-reminders') return Promise.resolve({ data: [] });
+      if (url.endsWith('-count') || url.includes('unseen') || url.includes('pending-count'))
+        return Promise.resolve({ data: { count: 0 } });
+      return Promise.resolve({ data: [] });
+    });
+    (api.delete as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
+    render(<Dashboard />);
+
+    expect(await screen.findByText(/استئناف سامر/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'إلغاء التذكير' }));
+
+    // يُزال من قائمة الاستئنافات المعروضة ولا يظهر ادعاء فراغ للملفات (لا ملفات أصلًا).
+    await vi.waitFor(() =>
+      expect(screen.queryByText(/استئناف سامر/)).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText('لا توجد تذكيرات هذا الأسبوع')).toBeInTheDocument();
+  });
+
   it('يلغي التذكير ويستدعي النقطة المناسبة ويزيل العنصر من القائمة', async () => {
     const user = userEvent.setup();
     mockApi({

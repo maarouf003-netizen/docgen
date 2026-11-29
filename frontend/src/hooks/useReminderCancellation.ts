@@ -29,7 +29,7 @@ export function useReminderCancellation(
     setActionError('');
     try {
       await api.delete(`/documents/${r.documentId}/actions/${r.actionId}/reminder`);
-      reminders.removeWhere((x) => x.actionId !== r.actionId);
+      reminders.removeWhere((x) => x.actionId === r.actionId);
     } catch (err) {
       setActionError(getApiErrorMessage(err));
     } finally {
@@ -43,7 +43,7 @@ export function useReminderCancellation(
     setActionError('');
     try {
       await api.delete(`/appeals/${r.appealId}/actions/${r.actionId}/reminder`);
-      appealReminders.removeWhere((x) => x.actionId !== r.actionId);
+      appealReminders.removeWhere((x) => x.actionId === r.actionId);
     } catch (err) {
       setActionError(getApiErrorMessage(err));
     } finally {

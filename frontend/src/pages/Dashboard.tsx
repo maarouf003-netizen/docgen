@@ -71,10 +71,10 @@ export default function Dashboard() {
 
   const { cancellingKey, actionError, cancelReminder, cancelAppealReminder } =
     useReminderCancellation(
-      { removeWhere: (predicate) => remindersQuery.setData((prev) => (prev ?? []).filter(predicate)) },
+      { removeWhere: (predicate) => remindersQuery.setData((prev) => (prev ?? []).filter((item) => !predicate(item))) },
       {
         removeWhere: (predicate) =>
-          appealRemindersQuery.setData((prev) => (prev ?? []).filter(predicate)),
+          appealRemindersQuery.setData((prev) => (prev ?? []).filter((item) => !predicate(item))),
       },
     );
 

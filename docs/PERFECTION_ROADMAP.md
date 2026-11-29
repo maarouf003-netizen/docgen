@@ -1754,9 +1754,8 @@
     (`['reminders']`/`['appeals','reminders']`/`['personal-reminders']`، الشخصية بـ`useMutation`)
     و`Rotation` إلى `['documents','rotate',page]` مع `keepPreviousData` وحفظ بـ`useMutation`،
     وعقد `removeWhere` يفصل `useReminderCancellation` عن مصدر البيانات؛ لا فراغ كاذب، شارات
-    أعداد صادقة، وإعادة جلب خلفية لا تمحو أرقامًا مكتوبة. **2079/2079** (193 ملفًا؛ +15
-    للدفعة) وستّ طفرات قاتلة بعد المراجعة. التفاصيل:
-    `docs/audit/390-p6-01g13-calendar-rotation-query-20261129.md` والملحق `392`.
+    أعداد صادقة، وإعادة جلب خلفية لا تمحو أرقامًا مكتوبة. **2086/2086** (193 ملفًا؛ +22 شبكةً مع الإغلاقات) وتسع طفرات قاتلة موثقة. التفاصيل:
+    `docs/audit/390-p6-01g13-calendar-rotation-query-20261129.md` والملاحق `392`/`394`.
   - **متبقٍ:** الصفحات التي ما زالت على خطّاف `useCancellableRequest` المخصص
     (ليست `useEffect` خامًا) تُرحَّل عند الحاجة، وتوحيد حالات التحميل/الخطأ لكل صفحة،
     و`LCP/INP`.

@@ -78,14 +78,14 @@ export default function CalendarPage() {
       {
         removeWhere: (predicate) => {
           queryClient.setQueryData<ReminderDto[]>(['reminders'], (prev) =>
-            (prev ?? []).filter(predicate),
+            (prev ?? []).filter((item) => !predicate(item)),
           );
         },
       },
       {
         removeWhere: (predicate) => {
           queryClient.setQueryData<AppealReminderDto[]>(['appeals', 'reminders'], (prev) =>
-            (prev ?? []).filter(predicate),
+            (prev ?? []).filter((item) => !predicate(item)),
           );
         },
       },
@@ -285,7 +285,10 @@ function PersonalDefinitionsSection({
       <div className="flex items-center gap-2 px-4 sm:px-5 py-4 border-b border-gray-100">
         <span className="w-2 h-2 rounded-full bg-violet-500" aria-hidden="true" />
         <h3 className="font-bold text-gray-900">التذكيرات الشخصية</h3>
-        <span className="text-xs bg-emerald-100 text-emerald-800 rounded-full px-2 py-0.5 font-medium tabular-nums">
+        <span
+          aria-label="عدد التذكيرات الشخصية"
+          className="text-xs bg-emerald-100 text-emerald-800 rounded-full px-2 py-0.5 font-medium tabular-nums"
+        >
           {pending || loadError ? '—' : personal.length}
         </span>
       </div>
