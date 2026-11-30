@@ -16,6 +16,11 @@ function triple(...parts: Array<string | null | undefined>): string {
     .join(' ');
 }
 
+/** متوفى حلّ ورثته محله: «إضافة لتركة» مع ورثة فقط (مطابق لعرض أطراف الملف). */
+function isEstateOnly(p: { representationType?: string | null; heirs?: unknown[] | null }): boolean {
+  return (p.heirs?.length ?? 0) > 0 && p.representationType === 'إضافة لتركة';
+}
+
 /** المتدخلون وأوراثهم كأطراف استئناف (تُضاف لكل الاتجاهات كما في الخلفية). */
 function interventionOptions(doc: DocumentResponse): AppellantOption[] {
   return (doc.interventions ?? []).flatMap((i) => [
@@ -47,12 +52,12 @@ export function buildAllParties(doc: DocumentResponse): AppellantOption[] {
   if (executed) {
     const naturalPersons = doc.executedNaturalPersons ?? [];
     return [
-      ...(doc.executionApplicants ?? []).filter((a) => (a.heirs ?? []).length === 0).map((a) => ({
+      ...(doc.executionApplicants ?? []).filter((a) => !isEstateOnly(a)).map((a) => ({
         kind: 'execution-applicant',
         partyId: a.id ?? 0,
         name: triple(a.name, a.father, a.family) || a.legalRepresentative || '—',
       })),
-      ...naturalPersons.filter((p) => (p.heirs ?? []).length === 0).map((p) => ({
+      ...naturalPersons.filter((p) => !isEstateOnly(p)).map((p) => ({
         kind: 'executed-natural',
         partyId: p.id ?? 0,
         name: triple(p.name, p.father, p.family),
@@ -129,11 +134,19 @@ export function buildAppellantOptions(doc: DocumentResponse, direction: AppealDi
   if (direction === APPEAL_DIRECTION_APPELLANTS) {
     if (executed) {
       return [
-        ...(doc.executionApplicants ?? []).filter((a) => (a.heirs ?? []).length === 0).map((a) => ({
-          kind: 'execution-applicant',
-          partyId: a.id ?? 0,
-          name: triple(a.name, a.father, a.family) || a.legalRepresentative || '—',
-        })),
+        ...(doc.executionApplicants ?? []).flatMap((a) =>
+          isEstateOnly(a)
+            ? (a.heirs ?? []).map((h) => ({
+                kind: 'executed-heir',
+                partyId: h.id ?? 0,
+                name: triple(h.heirName, h.heirFather, h.heirFamily),
+              }))
+            : [{
+                kind: 'execution-applicant',
+                partyId: a.id ?? 0,
+                name: triple(a.name, a.father, a.family) || a.legalRepresentative || '—',
+              }],
+        ),
         ...interventionOptions(doc),
       ];
     }
@@ -158,7 +171,7 @@ export function buildAppellantOptions(doc: DocumentResponse, direction: AppealDi
       name: triple(h.heirName, h.heirFather, h.heirFamily),
     });
     return [
-      ...naturalPersons.filter((p) => (p.heirs ?? []).length === 0).map((p) => ({
+      ...naturalPersons.filter((p) => !isEstateOnly(p)).map((p) => ({
         kind: 'executed-natural',
         partyId: p.id ?? 0,
         name: triple(p.name, p.father, p.family),

@@ -43,11 +43,25 @@ describe('buildAppellantOptions', () => {
       ...makeDocument(),
       generalEntitySide: 'executed',
       executedNaturalPersons: [
-        { id: 21, name: 'سامر', father: 'نبيل', family: 'الحلبي', heirs: [{ id: 31, heirName: 'وريث سامر' }] },
+        {
+          id: 21,
+          name: 'سامر',
+          father: 'نبيل',
+          family: 'الحلبي',
+          representationType: 'إضافة لتركة',
+          heirs: [{ id: 31, heirName: 'وريث سامر' }],
+        },
       ],
       executedPublicEntities: [{ id: 41, entityName: 'شركة المياه' }],
       executionApplicants: [
-        { id: 61, name: 'طالب', father: 'تنفيذ', family: 'عام', heirs: [{ id: 71, heirName: 'وريث طالب' }] },
+        {
+          id: 61,
+          name: 'طالب',
+          father: 'تنفيذ',
+          family: 'عام',
+          representationType: 'إضافة لتركة',
+          heirs: [{ id: 71, heirName: 'وريث طالب' }],
+        },
       ],
     } as unknown as DocumentResponse;
 
@@ -58,6 +72,26 @@ describe('buildAppellantOptions', () => {
       'executed-heir',
     ]);
     expect(options.map((o) => o.partyId)).toEqual([41, 71, 31]);
+  });
+
+  it('يبقي من كان «أصالة وإضافة» كطرف حيّ حتى مع وجود ورثة', () => {
+    const doc = {
+      ...makeDocument(),
+      generalEntitySide: 'executed',
+      executedNaturalPersons: [
+        {
+          id: 21,
+          name: 'سامر',
+          father: 'نبيل',
+          family: 'الحلبي',
+          representationType: 'أصالة وإضافة',
+          heirs: [{ id: 31, heirName: 'وريث سامر' }],
+        },
+      ],
+    } as unknown as DocumentResponse;
+
+    const options = buildAppellantOptions(doc, APPEAL_DIRECTION_AGAINST_US);
+    expect(options.some((o) => o.kind === 'executed-natural' && o.partyId === 21)).toBe(true);
   });
 
   it('في وضع «منفذ عليه» ومستأنِفين: طالبو التنفيذ', () => {

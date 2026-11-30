@@ -30,8 +30,18 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
         {
             if (executedLike)
             {
-                foreach (var e in doc.ExecutionApplicants.Where(x => x.Heirs.Count == 0))
-                    options.Add(new PartyOption("execution-applicant", e.Id, TripleOr(e.Name, e.Father, e.Family, e.LegalRepresentative)));
+                foreach (var e in doc.ExecutionApplicants)
+                {
+                    if (IsEstateOnly(e.RepresentationType, e.Heirs.Count))
+                    {
+                        foreach (var h in e.Heirs)
+                            options.Add(new PartyOption("executed-heir", h.Id, TripleOr(h.HeirName, h.HeirFather, h.HeirFamily, null)));
+                    }
+                    else
+                    {
+                        options.Add(new PartyOption("execution-applicant", e.Id, TripleOr(e.Name, e.Father, e.Family, e.LegalRepresentative)));
+                    }
+                }
             }
             else
             {
@@ -41,7 +51,7 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
         }
         else if (executedLike)
         {
-            foreach (var p in doc.ExecutedNaturalPersons.Where(x => x.Heirs.Count == 0))
+            foreach (var p in doc.ExecutedNaturalPersons.Where(x => !IsEstateOnly(x.RepresentationType, x.Heirs.Count)))
                 options.Add(new PartyOption("executed-natural", p.Id, TripleOr(p.Name, p.Father, p.Family, null)));
             foreach (var e in doc.ExecutedPublicEntities)
                 options.Add(new PartyOption("executed-public", e.Id, Single(e.EntityName)));
@@ -63,6 +73,10 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
         AddInterventions(doc, options);
         return options;
     }
+
+    /// <summary>المتوفى الذي حلّ ورثته محله: فقط «إضافة لتركة» مع ورثة (مطابق لعرض الأطراف).</summary>
+    private static bool IsEstateOnly(string? representationType, int heirsCount)
+        => heirsCount > 0 && representationType == "إضافة لتركة";
 
     /// <summary>المتدخلون كأطراف استئناف + أوراث المتدخل المتوفى (إن وُجدوا).</summary>
     private static void AddInterventions(Document doc, List<PartyOption> options)
@@ -89,9 +103,9 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
 
         if (executedLike)
         {
-            foreach (var a in doc.ExecutionApplicants.Where(x => x.Heirs.Count == 0))
+            foreach (var a in doc.ExecutionApplicants.Where(x => !IsEstateOnly(x.RepresentationType, x.Heirs.Count)))
                 parties.Add(new PartyOption("execution-applicant", a.Id, TripleOr(a.Name, a.Father, a.Family, a.LegalRepresentative)));
-            foreach (var p in doc.ExecutedNaturalPersons.Where(x => x.Heirs.Count == 0))
+            foreach (var p in doc.ExecutedNaturalPersons.Where(x => !IsEstateOnly(x.RepresentationType, x.Heirs.Count)))
                 parties.Add(new PartyOption("executed-natural", p.Id, TripleOr(p.Name, p.Father, p.Family, null)));
             foreach (var h in doc.ExecutedHeirs)
                 parties.Add(new PartyOption("executed-heir", h.Id, TripleOr(h.HeirName, h.HeirFather, h.HeirFamily, null)));
