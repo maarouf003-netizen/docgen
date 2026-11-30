@@ -1808,9 +1808,16 @@
     `AppealRotationModal`، `DelegationFormModal`، `PendingRegistrationsPage`…)
     خارج نطاق `P6-01g`، مسجّلة كمتبقٍ منفصل. ما يبقى خارج البند أيضًا:
     `P6-06e` (nullability) وموجات `REVIEW_DEBT` — بقرار المالك/`staging`.
-  - **متبقٍ منفصل — `P6-01g/20` (لم يُنفَّذ):** نقل الجلب اليدوي المتبقي في
-    نوافذ/صفحات (المذكورة أعلاه) إلى `TanStack Query` بمفاتيح تحمل الهوية.
-    بند مستقل لا يدخل في ادعاء إغلاق `P6-01g`.
+  - **متبقٍ منفصل — `P6-01g/20` (المرحلة الأولى، 2026-11-30):** نُقل **18 سطحًا**
+    إلى `TanStack Query` بمفاتيح تحمل الهوية (المعلقات، مراجعة الجهات، اختيار/إفراغ
+    الدوائر، أرقام الأساس، تسجيل/اعتماد الإنابة، كتاب المطالعة، بحث المراسلات
+    ومستلميها، تفاصيل المطالعة/المراسلة، إجراءات الملف/الاستئناف، سجل التعديلات،
+    شجرة الجهات، عدّاد ملفات المالك، توحيد الأسماء). **2136/2136**.
+    **Remaining (المرحلة الثانية، غير مغلقة):** `UnifyNamesTab`،
+    `ParentSuggestionsTab` (أُعيد بعد فشل اختبار)، `MergeModal`،
+    `CorrespondenceBell`، `useBranchManagement`؛ و`AuthContext` يبقى عمدًا
+    خارج `TanStack Query`. بند مستقل لا يدخل في ادعاء إغلاق `P6-01g`.
+    التفاصيل: `docs/audit/424-p6-01g20-manual-fetch-migration-20261130.md`.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
     `265`/`266`).
 - **العمل:** TanStack Query بدل `useEffect` اليدوي؛ axios instance موحّد؛ error boundaries؛ retry/backoff للقراءات.
