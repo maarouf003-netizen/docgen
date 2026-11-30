@@ -269,7 +269,7 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 > المضيف النهائي مجهول بعد؛ `render.yaml` هدف مرجعي لا قيد. أي مضيف يُقبل إن حقق الشروط الأربعة: (1) قاعدة `Postgres` مدارة، (2) نسخ يومي + استعادة مختبَرة (§ النسخ أدناه)، (3) `TLS` كامل للتطبيق والقاعدة، (4) أسرار بيئية (`Jwt__Secret` + `Bootstrap__AdminPassword`) لا في المستودع أبدًا.
 
 - **قبل النافذة**: نسخة احتياطية + تسجيل الهجرات المطبقة حيًا (`SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY 1;`) + فحص `Postgres` قبل النشر (§ أدناه) + استعلامات الكشف المطلوبة للهجرات ذات ⚠️ (§ القائمة التراكمية).
-- **أثناء النافذة**: تطبيق السياقين (`database update` مزدوج — § أعلاه) + فحص الانحراف باتصال قراءة فقط (مقارنة سجل `__EFMigrationsHistory` الحي مع هجرات الحزمة — أي فرق = إيقاف وتحقيق قبل المتابعة).
+- **أثناء النافذة**: تطبيق السياق الوحيد `DocGeneratorPostgresDbContext` (`database update` واحد — § أعلاه) + فحص الانحراف باتصال قراءة فقط (مقارنة سجل `__EFMigrationsHistory` الحي مع هجرات الحزمة — أي فرق = إيقاف وتحقيق قبل المتابعة).
 - **بعد النافذة (فحص دخاني)**: دخول + بحث + فتح تفاصيل + توليد + `GET /healthz` — أي فشل = تراجع للنسخة.
 - **التراجع**: استعادة النسخة حصرًا (لا `Down` على الحي — § سلامة التراجع).
 
@@ -388,8 +388,13 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 
 ### تطبيق هجرات قاعدة البيانات عند النشر (إلزامي)
 
+- **حالة بيئة التشغيل (2026-11-30):** الهجرات العشر **مطبّقة جميعها** على بيئة `Render`
+  التجريبية الحية (`docgen-1-tt3j`): `__EFMigrationsHistory` = **10 صفوف**، والفهرس
+  `IX_Documents_CreatedAt_Id` موجود وصالح، و`pg_trgm` مفعّل. الدليل:
+  `docs/audit/436-migrations-applied-render-20261130.md`. القائمة أدناه تبقى مرجعًا لأي
+  **بيئة جديدة** تبدأ من الصفر.
 - **قائمة التحقق التشغيلية الكاملة:** `docs/runbooks/release-window-pending-migrations.md`
-  (النطاق الحالي: 9 ملفات معلّقة في 8 مجموعات → 10 صفوف في `__EFMigrationsHistory`).
+  (النطاق التاريخي: 9 ملفات معلّقة في 8 مجموعات → 10 صفوف في `__EFMigrationsHistory`).
 - بعد `P0-02` يوجد **Baseline واحد** (`20261114101737_InitialPostgresBaseline`). أي
   تغيير لاحق يضيف هجرة جديدة (`dotnet ef migrations add ...`) **لا يصل تلقائيًا** إلى
   القواعد الموجودة؛ الكود الجديد وحده لا يكفي.
@@ -581,29 +586,29 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 - [x] **2026-11-14 — `InitialPostgresBaseline`** — طُبِّق على القاعدة التجريبية بعد
   النسخة الاحتياطية. `__EFMigrationsHistory` = صف واحد، 51 جدولًا، 4 مشغّلات،
   وقيدا `CK_HeadAlerts_Kind_NotEmpty` و`CK_Documents_FileNumberRequiresCircuit`.
-- [ ] **2026-11-14 — `AddIdempotencyResponseMetadata` (`P0-04`)** — يضيف
+- [x] **2026-11-14 — `AddIdempotencyResponseMetadata` (`P0-04`)** — يضيف
   `StatusCode`/`ContentType`/`ResponseLocation` إلى `IdempotencyKeys` (إضافي وغير كاسر).
   **لم يُطبّق على أي بيئة بعد**؛ طبّقه قبل نشر نسخة `P0-04`:
   `dotnet ef database update --context DocGeneratorPostgresDbContext`.
-- [ ] **2026-11-14 — `P0_06_OptimisticConcurrency` (`P0-06`)** — يضيف عمود
+- [x] **2026-11-14 — `P0_06_OptimisticConcurrency` (`P0-06`)** — يضيف عمود
   `Version` (`bigint NOT NULL DEFAULT 0`) إلى 12 جدولًا قابلة للتعديل (Users، PublicEntities،
   PublicEntityGroups، Correspondences، Sections، Branches، ReviewLetters، ReviewLetterMessages،
   PersonalReminders، ForumMessages، ExecutionActions، DocumentInterventions) لتفعيل التزامن
   المتفائل. إضافي وغير كاسر، لكنه **إلزامي قبل نشر نسخة `P0-06`** (وإلا رفض الإقلاع في الإنتاج):
   `dotnet ef database update --context DocGeneratorPostgresDbContext`.
-- [ ] **2026-11-14 — `P0_07_SafeConstraints` (`P0-07`)** — قيود آمنة فقط: قيد
+- [x] **2026-11-14 — `P0_07_SafeConstraints` (`P0-07`)** — قيود آمنة فقط: قيد
   `[Version] >= 0` على 16 جدولًا يحمل عدّاد التزامن، وفهرس `(BranchId, SectionId)` على
   `Users`. لا يمسّ بيانات قائمة (كل النسخ الحالية ≥ 0). **إلزامي قبل نشر نسخة `P0-07`**:
   `dotnet ef database update --context DocGeneratorPostgresDbContext`.
   (القيود المؤجلة — وحدانية رقم الأساس والمبالغ والحالات — موثقة في
   `docs/audit/20-p0-07-safe-constraints-20261114.md`.)
-- [ ] **2026-11-14 — `P0_07b_AmountConstraints` (`P0-07b`)** — قيد
+- [x] **2026-11-14 — `P0_07b_AmountConstraints` (`P0-07b`)** — قيد
   `CHECK ([<AmountColumn>] >= 0)` على 15 عمودًا رقميًا في `Documents` (المبلغ، الإدراج،
   المحصل، المطلوب والمدفوع المنفذ). **تعتمد على البيانات**: شغّل
   `scripts/p0-07b-preflight.sql` على **مشروع الإنتاج الفعلي** قبل التطبيق؛ أي قيمة سالبة
   تُفشل الهجرة. الهجرة إلزامية قبل نشر نسخة `P0-07b`:
   `dotnet ef database update --context DocGeneratorPostgresDbContext`.
-- [ ] **2026-11-21 — `P3_02_PortalSearchIndexes` + `P3_02_PortalSearchIndex` (`P3-02`)** —
+- [x] **2026-11-21 — `P3_02_PortalSearchIndexes` + `P3_02_PortalSearchIndex` (`P3-02`)** —
   الأولى تفعّل إضافة `pg_trgm` (contrib قياسية في PostgreSQL)، والثانية تضيف فهرس
   `GIN ("SearchText" gin_trgm_ops)` جزئيًا (`SearchText IS NOT NULL AND NOT "IsDeleted"`)
   بـ`CREATE INDEX` داخل معاملة الهجرة (لا `CONCURRENTLY` لأن سكربت الهجرات الـidempotent
@@ -611,19 +616,19 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   تتوفر `pg_trgm` على الخادم (متوفرة في صورة `postgres:16` الرسمية و`PostgreSQL` الكامل).
   التطبيق: `dotnet ef database update --context DocGeneratorPostgresDbContext`. المرجع:
   `docs/audit/82-p3-02-portal-search-20261121.md`.
-- [ ] **2026-11-26 — `AddDataProtectionKeys` (`P6-01b`)** — جدول `DataProtectionKeys`
+- [x] **2026-11-26 — `AddDataProtectionKeys` (`P6-01b`)** — جدول `DataProtectionKeys`
   (`Id` identity، `FriendlyName`، `Xml`) لحفظ حلقة مفاتيح `Data Protection` في القاعدة
   بدل حاوية عابرة، فتبقى الجلسات صالحة بعد النشر/إعادة التشغيل. **إضافي وآمن** (لا يمسّ
   البيانات القائمة). إلزامي قبل نشر نسخة تُشغّل `DataProtection:PersistToDatabase=true`
   (الإنتاج): `dotnet ef database update --context DocGeneratorPostgresDbContext`.
   المرجع: `docs/audit/276-data-protection-keys-20261126.md`.
-- [ ] **2026-11-27 — `W1_DepositExecutedBackfill` (`W1/B1`)** — هجرة **بيانات فقط**:
+- [x] **2026-11-27 — `W1_DepositExecutedBackfill` (`W1/B1`)** — هجرة **بيانات فقط**:
   تضبط `WasDepositExecuted = TRUE` لصفوف `deposit` بحالة `منفذ` (كانت العلامة تُضبط في
   مسار تغيير الحالة وحده، فيسقط المبلغ من إحصاءات المدير بعد الإرجاع). آمنة/متكررة
   (`WHERE ... = FALSE`)، ولا تُرجع الصفوف التي أُرجعت سابقًا (تحتاج سجل الوقوعات).
   التطبيق: `dotnet ef database update --context DocGeneratorPostgresDbContext`.
   المرجع: `docs/audit/331-w1-money-state-concurrency-20261127.md`.
-- [ ] **2026-11-28 — `W8b_DocumentsCreatedAtIdIndex` (`W8b`)** — فهرس مركّب
+- [x] **2026-11-28 — `W8b_DocumentsCreatedAtIdIndex` (`W8b`)** — فهرس مركّب
   `IX_Documents_CreatedAt_Id` على `("CreatedAt", "Id")` يخدم ترتيب قوائم المستندات
   وحدود المؤشر (`keyset`) بلا فرز، ويبقى فهرس `CreatedAt` المفرد (expand-only:
   لا حذف/تعديل). يُنشأ بـ`CREATE INDEX CONCURRENTLY` خارج معاملة الهجرة لتفادي
