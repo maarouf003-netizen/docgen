@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -49,7 +50,15 @@ function selfTest() {
       "import { useCancellableRequest } from './useCancellableRequest';\n",
     );
     if (scan(dir).length !== 1) throw new Error('الحارس لم يكشف الاستيراد المهجور');
-    console.log('cancellable-guard: self-test نظيف');
+    // بوابة الخروج نفسها: تشغيل الحارس كعملية على مجلد مخالف يجب أن يُرجع 1
+    // (اختبار الدالة وحدها لا يثبت أن `process.exit(1)` يُنفَّذ).
+    const child = spawnSync(process.execPath, [fileURLToPath(import.meta.url), dir], {
+      encoding: 'utf8',
+    });
+    if (child.status !== 1) {
+      throw new Error(`الحارس خرج بالرمز ${child.status} بدل 1 على مجلد مخالف`);
+    }
+    console.log('cancellable-guard: self-test نظيف (بما فيه بوابة الخروج)');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

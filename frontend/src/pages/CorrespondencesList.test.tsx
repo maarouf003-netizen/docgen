@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import CorrespondencesList from './CorrespondencesList';
+import { renderWithQueryClient } from '../test/queryClient';
 import type { CorrespondenceListItemDto } from '../types';
 
 const useAuthMock = vi.hoisted(() => vi.fn());
@@ -67,7 +68,7 @@ const generalItem = (): CorrespondenceListItemDto => ({
 });
 
 function renderList(portal = false) {
-  return render(
+  return renderWithQueryClient(
     <MemoryRouter>
       <CorrespondencesList portal={portal} />
     </MemoryRouter>,

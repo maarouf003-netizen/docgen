@@ -250,10 +250,7 @@ export default function DocumentsList() {
       {data && (
         <>
           {isMobile ? (
-            <div
-              className="flex flex-col gap-4"
-              data-virtualize={items.length > 50 ? '' : undefined}
-            >
+            <div className="flex flex-col gap-4">
               {items.map((d) => (
                 <article
                   key={d.id}
@@ -392,10 +389,7 @@ export default function DocumentsList() {
                     <th className="px-4 py-3 align-top w-[14%]">الإجراءات والملاحظات</th>
                   </tr>
                 </thead>
-                <tbody
-                  className="divide-y divide-gray-100"
-                  data-virtualize={items.length > 50 ? '' : undefined}
-                >
+                <tbody className="divide-y divide-gray-100">
                   {items.map((d) => (
                     <tr
                       key={d.id}

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import ExecutionCircuitsPage from './ExecutionCircuitsPage';
 
@@ -43,7 +44,7 @@ describe('ExecutionCircuitsPage', () => {
 
   it('يعرض الجدول مع زر الإدخال ويُدخل دائرة جديدة', async () => {
     const user = userEvent.setup();
-    render(<ExecutionCircuitsPage />);
+    renderWithQueryClient(<ExecutionCircuitsPage />);
 
     expect(await screen.findByRole('heading', { name: 'إدارة دوائر التنفيذ' })).toBeInTheDocument();
     expect(await screen.findByText('دائرة أ')).toBeInTheDocument();
@@ -58,7 +59,7 @@ describe('ExecutionCircuitsPage', () => {
   });
 
   it('يعرض «إفراغ ونقل» للدائرة المشغولة و«حذف» للفارغة (تصميميًا لا زر حذف مع ملفات)', async () => {
-    render(<ExecutionCircuitsPage />);
+    renderWithQueryClient(<ExecutionCircuitsPage />);
     await screen.findByText('دائرة أ');
     expect(screen.getByRole('button', { name: 'إفراغ دائرة أ' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'حذف دائرة أ' })).not.toBeInTheDocument();
@@ -66,7 +67,7 @@ describe('ExecutionCircuitsPage', () => {
   });
 
   it('يعرض عدد محذوفات الدائرة بجانب عدّاد الملفات (شفافية قبل الحذف)', async () => {
-    render(<ExecutionCircuitsPage />);
+    renderWithQueryClient(<ExecutionCircuitsPage />);
     await screen.findByText('دائرة ب');
     expect(screen.getByText('(41 محذوف)')).toBeInTheDocument();
     expect(screen.getByText('(7 محذوف)')).toBeInTheDocument();
@@ -75,7 +76,7 @@ describe('ExecutionCircuitsPage', () => {
   it('تأكيد الحذف يصرّح بعدد الملفات القابلة للتطهير النهائي ويُلغي عند الرفض', async () => {
     const user = userEvent.setup();
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    render(<ExecutionCircuitsPage />);
+    renderWithQueryClient(<ExecutionCircuitsPage />);
     await screen.findByText('دائرة ب');
     await user.click(screen.getByRole('button', { name: 'حذف دائرة ب' }));
     expect(confirmSpy).toHaveBeenCalledWith(
@@ -87,7 +88,7 @@ describe('ExecutionCircuitsPage', () => {
 
   it('يعرض لرئيس القسم توضيح أن الإدخال لدوائر القسم فقط', async () => {
     const user = userEvent.setup();
-    render(<ExecutionCircuitsPage />);
+    renderWithQueryClient(<ExecutionCircuitsPage />);
     await screen.findByText('دائرة أ');
     await user.click(screen.getByRole('button', { name: '➕ إدخال دائرة' }));
     expect(screen.getByText(/أدخل دوائر القسم فقط/)).toBeInTheDocument();
@@ -96,7 +97,7 @@ describe('ExecutionCircuitsPage', () => {
   it('يعرض لرئيس الشعبة توضيح أن الإدخال لدوائر شعبتك فقط', async () => {
     useAuthMock.mockReturnValue({ isHead: false });
     const user = userEvent.setup();
-    render(<ExecutionCircuitsPage />);
+    renderWithQueryClient(<ExecutionCircuitsPage />);
     await screen.findByText('دائرة أ');
     await user.click(screen.getByRole('button', { name: '➕ إدخال دائرة' }));
     expect(screen.getByText(/أدخل دوائر شعبتك فقط/)).toBeInTheDocument();
@@ -104,7 +105,7 @@ describe('ExecutionCircuitsPage', () => {
 
   it('يعرض تنبيه فرادة الاسم داخل الفرع في نافذة إعادة التسمية', async () => {
     const user = userEvent.setup();
-    render(<ExecutionCircuitsPage />);
+    renderWithQueryClient(<ExecutionCircuitsPage />);
     await screen.findByText('دائرة أ');
     await user.click(screen.getByRole('button', { name: 'تعديل دائرة أ' }));
     expect(screen.getByText(/الاسم فريد داخل الفرع/)).toBeInTheDocument();

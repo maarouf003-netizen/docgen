@@ -50,12 +50,7 @@ export function AlertList({
   }
 
   return (
-    // `P6-01g/19`: قائمة طويلة (>50) تبقى في DOM كاملة (a11y/بحث) لكن صفوفها
-    // خارج الشاشة تُخرج من التخطيط/الرسم عبر `content-visibility` (انظر index.css).
-    <ul
-      className="divide-y divide-gray-100"
-      data-virtualize={alerts.length > 50 ? '' : undefined}
-    >
+    <ul className="divide-y divide-gray-100">
       {alerts.map((alert) => (
         <AlertRow
           key={alert.id}

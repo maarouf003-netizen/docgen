@@ -53,16 +53,31 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
   await page.addInitScript(() => {
-    const metrics = { lcp: 0, cls: 0 };
+    const metrics = { lcp: 0, lcpEntries: 0, cls: 0, events: [], interactions: 0 };
     window.__perfMetrics = metrics;
     new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) metrics.lcp = entry.startTime;
+      for (const entry of list.getEntries()) {
+        metrics.lcp = Math.max(metrics.lcp, entry.startTime);
+        metrics.lcpEntries += 1;
+      }
     }).observe({ type: 'largest-contentful-paint', buffered: true });
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         if (!entry.hadRecentInput) metrics.cls += entry.value;
       }
     }).observe({ type: 'layout-shift', buffered: true });
+    // Event Timing الافتراضي لا يُبلغ إلا >104ms. نخفض العتبة إلى 16ms عبر
+    // `durationThreshold`، وإلا بدا INP صفرًا دائمًا (خطأ قياس لا نتيجة).
+    for (const type of ['click', 'keydown', 'keyup', 'pointerup']) {
+      window.addEventListener(type, () => (metrics.interactions += 1), { capture: true });
+    }
+    try {
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) metrics.events.push(entry.duration);
+      }).observe({ type: 'event', buffered: true, durationThreshold: 16 });
+    } catch {
+      // متصفح لا يدعم `durationThreshold`: يبقى INP غير مقيس لا صفرًا كاذبًا.
+    }
   });
 
   await page.goto(URL, { waitUntil: 'networkidle' });
@@ -73,13 +88,30 @@ try {
   await page.keyboard.press('a');
   await page.waitForTimeout(300);
 
-  const { lcp, cls, inp, eventCount } = await page.evaluate(() => {
-    const metrics = window.__perfMetrics ?? { lcp: 0, cls: 0 };
-    const events = performance.getEntriesByType('event');
-    const inp = events.reduce((max, entry) => Math.max(max, entry.duration ?? 0), 0);
-    return { lcp: metrics.lcp, cls: metrics.cls, inp, eventCount: events.length };
+  const { lcp, lcpEntries, cls, inp, eventCount, interactions } = await page.evaluate(() => {
+    const metrics = window.__perfMetrics ?? {
+      lcp: 0,
+      lcpEntries: 0,
+      cls: 0,
+      events: [],
+      interactions: 0,
+    };
+    const events = metrics.events ?? [];
+    const inp = events.length > 0 ? Math.max(...events) : null;
+    return {
+      lcp: metrics.lcp,
+      lcpEntries: metrics.lcpEntries ?? 0,
+      cls: metrics.cls,
+      inp,
+      eventCount: events.length,
+      interactions: metrics.interactions ?? 0,
+    };
   });
 
+  if (lcpEntries === 0 || lcp <= 0) {
+    throw new Error('perf-budget: لم يُقس LCP (0 مدخلات) — القياس فاشل لا «ضمن الميزانية».');
+  }
+  const inpMs = inp === null ? null : Math.round(inp);
   const report = {
     measuredAt: new Date().toISOString(),
     url: URL,
@@ -87,18 +119,23 @@ try {
     metrics: {
       lcpMs: Math.round(lcp),
       cls: Number(cls.toFixed(4)),
-      inpMs: Math.round(inp),
+      inpMs,
     },
-    // Event Timing لا يُبلغ إلا التفاعلات التي تتجاوز ~16ms؛ صفرًا يعني «تحت العتبة».
+    // عتبة الإبلاغ 16ms؛ غياب دخول لا يعني صفرًا، بل «أقل من العتبة».
     inpNote:
-      eventCount === 0
-        ? 'لا تفاعل تجاوز عتبة Event Timing (~16ms) — أي INP تحت العتبة'
-        : `أُبلغ عن ${eventCount} تفاعلًا`,
-    withinBudget: lcp <= BUDGET.lcpMs && cls <= BUDGET.cls && inp <= BUDGET.inpMs,
+      inpMs === null
+        ? `لا تفاعل تجاوز 16ms (${interactions} تفاعلًا مرصودًا) — INP تحت العتبة، غير مقيس رقميًا`
+        : `أُبلغ عن ${eventCount} تفاعلًا فوق 16ms`,
+    withinBudget:
+      lcp > 0 &&
+      lcp <= BUDGET.lcpMs &&
+      cls <= BUDGET.cls &&
+      (inpMs === null || inpMs <= BUDGET.inpMs),
   };
   writeFileSync('dist/perf-report.json', `${JSON.stringify(report, null, 2)}\n`);
   console.log(
-    `perf-budget: LCP=${report.metrics.lcpMs}ms · CLS=${report.metrics.cls} · INP=${report.metrics.inpMs}ms ` +
+    `perf-budget: LCP=${report.metrics.lcpMs}ms · CLS=${report.metrics.cls} · ` +
+      `INP=${inpMs === null ? '<16ms (غير مقيس رقميًا)' : `${inpMs}ms`} ` +
       `(الميزانية ${BUDGET.lcpMs}ms / ${BUDGET.cls} / ${BUDGET.inpMs}ms) — ${
         report.withinBudget ? 'ضمن الميزانية' : 'تجاوز'
       }`,

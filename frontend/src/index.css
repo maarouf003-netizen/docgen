@@ -68,12 +68,3 @@ textarea {
   min-height: 44px;
 }
 
-/*
- * P6-01g/19: القوائم الطويلة (>50 صفًا) تبقى في DOM كاملة (لا تغيير سلوك/a11y)،
- * لكن الصفوف خارج الشاشة تُستبعد من التخطيط/الرسم. `contain-intrinsic-size`
- * يحجز ارتفاعًا تقديريًا يمنع قفز شريط التمرير.
- */
-[data-virtualize] > * {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 4rem;
-}
