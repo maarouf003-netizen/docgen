@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
 import { normalizeArabicDigits } from '../../utils/arabicDigits';
 import { formatDateTime } from '../../utils/dates';
@@ -45,10 +46,7 @@ const DECREE_KINDS = ['قرار', 'قانون', 'مرسوم'];
 export default function ParentSuggestionsTab() {
   const [status, setStatus] = useState<'' | ParentEditSuggestionStatus>('');
   const [page, setPage] = useState(1);
-  const [items, setItems] = useState<ParentEditSuggestionDto[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+
   const [success, setSuccess] = useState('');
 
   const [rejecting, setRejecting] = useState<ParentEditSuggestionDto | null>(null);
@@ -66,25 +64,24 @@ export default function ParentSuggestionsTab() {
 
   const perPage = 10;
 
+  // `P6-01g/20`: اقتراحات تعديل الهوية الأم بمفتاح يحمل الحالة/الصفحة.
+  const listQuery = useQuery({
+    queryKey: ['entity-registry', 'parent-edit-suggestions', status, page, perPage],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ParentEditSuggestionListResponse>(
+        '/entity-registry/parent-edit-suggestions',
+        { signal, params: { status: status || undefined, page, perPage } },
+      );
+      return data;
+    },
+  });
+  const items = listQuery.data?.items ?? [];
+  const total = listQuery.data?.total ?? 0;
+  const loading = listQuery.isFetching;
+  const error = listQuery.isError ? getApiErrorMessage(listQuery.error) : '';
   const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await api.get<ParentEditSuggestionListResponse>('/entity-registry/parent-edit-suggestions', {
-        params: { status: status || undefined, page, perPage },
-      });
-      setItems(res.data?.items ?? []);
-      setTotal(res.data?.total ?? 0);
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [status, page, perPage]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+    await listQuery.refetch();
+  }, [listQuery]);
 
   const pages = Math.max(1, Math.ceil(total / perPage));
 
@@ -239,7 +236,7 @@ export default function ParentSuggestionsTab() {
 
       {loading && <p className="text-sm text-gray-500">جارِ التحميل…</p>}
 
-      {!loading && items.length === 0 && (
+      {!loading && !error && items.length === 0 && (
         <p className="bg-white rounded-xl shadow p-10 text-center text-gray-400 text-sm">
           لا توجد اقتراحات بهذه الحالة
         </p>

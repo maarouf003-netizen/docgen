@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import { BranchManagementModal } from './BranchManagementModal';
 import type { PublicEntityEntryDto, ParentEditSuggestionDto } from '../../types';
@@ -102,7 +103,7 @@ beforeEach(() => {
 });
 
 const renderModal = () =>
-  render(<BranchManagementModal groupId={10} groupName="وزارة النقل" onClose={vi.fn()} onCommitted={vi.fn()} />);
+  renderWithQueryClient(<BranchManagementModal groupId={10} groupName="وزارة النقل" onClose={vi.fn()} onCommitted={vi.fn()} />);
 
 describe('BranchManagementModal', () => {
   it('يعرض بطاقة الجهة الأم للقراءة فقط وفروع المجموعة', async () => {

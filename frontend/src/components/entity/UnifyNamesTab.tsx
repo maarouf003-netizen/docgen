@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import type {
   PublicEntityGroupDto,
   PublicEntityGroupListResponse,
-  SimilarToItemDto,
   SimilarToResponse,
 } from '../../types';
 import { UnifyNamesModal } from './UnifyNamesModal';
@@ -31,66 +31,53 @@ export function UnifyNamesTab() {
 /* ── بطاقتا «كافة الجهات العامة» و«مشابهات الجهة المحددة» ─────────────── */
 
 function AllEntitiesPanel({ refreshKey, onCommitted }: { refreshKey: number; onCommitted: () => void }) {
-  const [groups, setGroups] = useState<PublicEntityGroupDto[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 300);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [selected, setSelected] = useState<PublicEntityGroupDto | null>(null);
-  const [suggestions, setSuggestions] = useState<SimilarToItemDto[]>([]);
-  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
-  const [suggestionError, setSuggestionError] = useState('');
   const [unifyTarget, setUnifyTarget] = useState<{ targetId: number; absorbedIds: number[] } | null>(null);
   const [success, setSuccess] = useState('');
-  const listSeq = useRef(0);
-  const suggestSeq = useRef(0);
 
-  const load = useCallback(() => {
-    const seq = ++listSeq.current;
-    setLoading(true);
-    setError('');
-    api
-      .get<PublicEntityGroupListResponse>('/entity-registry/groups', {
+  // `P6-01g/20`: قائمة الجهات بمفتاح يحمل البحث و`refreshKey` (بعد التوحيد).
+  const listQuery = useQuery({
+    queryKey: ['entity-registry', 'groups', 'all', debouncedQuery.trim(), refreshKey],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PublicEntityGroupListResponse>('/entity-registry/groups', {
+        signal,
         // البحث يُنفَّذ خادميًا (يطبّع ويطابق الأسماء البديلة)؛ 100 هو حد التقميم الفعلي للخادم.
         params: { perPage: 100, q: debouncedQuery.trim() || undefined },
-      })
-      .then((res) => {
-        if (seq === listSeq.current) {
-          setGroups(res.data.items ?? []);
-          setTotalCount(res.data.totalCount ?? 0);
-        }
-      })
-      .catch((err) => {
-        if (seq === listSeq.current) setError(getApiErrorMessage(err));
-      })
-      .finally(() => {
-        if (seq === listSeq.current) setLoading(false);
       });
-  }, [debouncedQuery]);
+      return data;
+    },
+  });
+  const groups = listQuery.data?.items ?? [];
+  const totalCount = listQuery.data?.totalCount ?? 0;
+  const loading = listQuery.isFetching;
+  const error = listQuery.isError ? getApiErrorMessage(listQuery.error) : '';
 
-  useEffect(() => {
-    load();
-  }, [load, refreshKey]);
+  // مشابهات الجهة المحددة — مفتاح يحمل معرّف الجهة، ولا طلب قبل الاختيار.
+  const similarQuery = useQuery({
+    queryKey: ['entity-registry', 'groups', selected?.groupId, 'similar-to'],
+    enabled: selected != null,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<SimilarToResponse>(
+        `/entity-registry/groups/${selected?.groupId}/similar-to`,
+        { signal, params: { threshold: 0.55 } },
+      );
+      return data.items ?? [];
+    },
+  });
+  const suggestions = selected == null ? [] : (similarQuery.data ?? []);
+  const loadingSuggestions = similarQuery.isFetching;
+  const suggestionError = similarQuery.isError
+    ? getApiErrorMessage(similarQuery.error)
+    : '';
 
-  const selectGroup = async (g: PublicEntityGroupDto) => {
-    const seq = ++suggestSeq.current;
+  const load = useCallback(() => {
+    void listQuery.refetch();
+  }, [listQuery]);
+
+  const selectGroup = (g: PublicEntityGroupDto) => {
     setSelected(g);
-    setLoadingSuggestions(true);
-    setSuggestionError('');
-    api
-      .get<SimilarToResponse>(`/entity-registry/groups/${g.groupId}/similar-to`, {
-        params: { threshold: 0.55 },
-      })
-      .then((res) => {
-        if (seq === suggestSeq.current) setSuggestions(res.data.items ?? []);
-      })
-      .catch((err) => {
-        if (seq === suggestSeq.current) setSuggestionError(getApiErrorMessage(err));
-      })
-      .finally(() => {
-        if (seq === suggestSeq.current) setLoadingSuggestions(false);
-      });
   };
 
   if (unifyTarget) {
@@ -103,7 +90,6 @@ function AllEntitiesPanel({ refreshKey, onCommitted }: { refreshKey: number; onC
           setSuccess(summary);
           setUnifyTarget(null);
           setSelected(null);
-          setSuggestions([]);
           onCommitted();
         }}
       />

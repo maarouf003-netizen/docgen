@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import ParentSuggestionsTab from './ParentSuggestionsTab';
 import type { ParentEditSuggestionDto } from '../../types';
@@ -56,7 +57,7 @@ beforeEach(() => {
 
 describe('ParentSuggestionsTab', () => {
   it('يعرض قائمة الاقتراحات مع حالة المعلّق واقتراح التسمية', async () => {
-    render(<ParentSuggestionsTab />);
+    renderWithQueryClient(<ParentSuggestionsTab />);
 
     expect(await screen.findByText('وزارة النقل')).toBeInTheDocument();
     expect(screen.getByText('المديرية العامة للنقل')).toBeInTheDocument();
@@ -66,7 +67,7 @@ describe('ParentSuggestionsTab', () => {
 
   it('قبول اقتراح اسم معتمد يتطلب مرسومًا ثم يُنفَّذ rename ثم يعتمد الاقتراح', async () => {
     const user = userEvent.setup();
-    render(<ParentSuggestionsTab />);
+    renderWithQueryClient(<ParentSuggestionsTab />);
 
     await screen.findByText('وزارة النقل');
     await user.click(screen.getByRole('button', { name: 'قبول' }));
@@ -101,7 +102,7 @@ describe('ParentSuggestionsTab', () => {
 
   it('رفض اقتراح يتطلب سببًا إلزاميًا ويُرسل review rejected', async () => {
     const user = userEvent.setup();
-    render(<ParentSuggestionsTab />);
+    renderWithQueryClient(<ParentSuggestionsTab />);
 
     await screen.findByText('وزارة النقل');
     await user.click(screen.getByRole('button', { name: 'رفض' }));
@@ -145,7 +146,7 @@ describe('ParentSuggestionsTab', () => {
       return Promise.resolve({ data: {} });
     });
 
-    render(<ParentSuggestionsTab />);
+    renderWithQueryClient(<ParentSuggestionsTab />);
 
     await screen.findByText('وزارة النقل');
     await user.click(screen.getByRole('button', { name: 'قبول' }));
@@ -177,7 +178,7 @@ describe('ParentSuggestionsTab', () => {
       return Promise.resolve({ data: {} });
     });
 
-    render(<ParentSuggestionsTab />);
+    renderWithQueryClient(<ParentSuggestionsTab />);
 
     await screen.findByText('وزارة النقل');
     await user.click(screen.getByRole('button', { name: 'قبول' }));
@@ -194,13 +195,39 @@ describe('ParentSuggestionsTab', () => {
     );
   });
 
+  it('تغيير مرشّح الحالة يعيد الجلب بالحالة المختارة (المفتاح يحمل status)', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(<ParentSuggestionsTab />);
+    await screen.findByText('وزارة النقل');
+
+    await user.click(screen.getByRole('button', { name: 'مرفوض' }));
+
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        '/entity-registry/parent-edit-suggestions',
+        expect.objectContaining({
+          params: expect.objectContaining({ status: 'rejected' }),
+        }),
+      ),
+    );
+  });
+
+  it('فشل جلب الاقتراحات يُعلن خطأً ولا يعرض «لا توجد اقتراحات»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+    renderWithQueryClient(<ParentSuggestionsTab />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('خطأ من الخادم');
+    expect(screen.queryByText(/لا توجد اقتراحات بهذه الحالة/)).not.toBeInTheDocument();
+  });
+
   it('كون الاقتراح مرفوضًا يعرض شارة الحالة بلا أزرار قرار', async () => {
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { items: [suggestion({ status: 'rejected', reviewReason: 'مكرر' })], total: 1 },
     });
-    render(<ParentSuggestionsTab />);
+    renderWithQueryClient(<ParentSuggestionsTab />);
 
-    expect(await screen.findByText('مرفوض')).toBeInTheDocument();
+    // ننتظر الصف نفسه (اسم الجهة) لا نص المرشّح، فلا يُقرأ زر الفلتر كصف.
+    expect(await screen.findByText('وزارة النقل')).toBeInTheDocument();
     expect(screen.getByText('مكرر')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'قبول' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'رفض' })).not.toBeInTheDocument();

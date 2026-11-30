@@ -2,10 +2,11 @@
 // vi.hoisted/vi.mock تُكرَّر عمدًا في كل ملف موزَّع — vitest يعزل الملفات وكذا تقلبات المحاكاة.
 // كتلة الاستيراد كاملة إلزامية (لا تختصرها — أي نقص يكسر tsc/oxlint):
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import DocumentForm from './DocumentForm';
+import { renderWithQueryClient } from '../test/queryClient';
 import { api } from '../api/client';
 import type { DocumentResponse } from '../types';
 import { mockDoc } from './test/documentFormFixtures'; // البيانات الخام المشتركة (§7.3)
@@ -39,13 +40,13 @@ describe('DocumentForm · الورثة والأصول', () => {
   async function renderEdit(doc: DocumentResponse = mockDoc) {
     paramsMock.id = '1';
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: doc });
-render(<DocumentForm />);
+renderWithQueryClient(<DocumentForm />);
     return screen.findByRole('button', { name: 'حفظ التعديلات' }, { timeout: 5000 });
   }
 
   it('يعرض زر «إضافة وريث» للمقترض ويُرسل ورثته عند الحفظ', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
     await user.click(screen.getAllByRole('button', { name: '＋ إضافة وريث' })[0]);
@@ -77,7 +78,7 @@ render(<DocumentForm />);
 
   it('يرسل ورثة الكفيل مع بيانات الكفيل عند الحفظ', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     const gName = Array.from(card.querySelectorAll('input')).find(
@@ -102,7 +103,7 @@ render(<DocumentForm />);
 
   it('يتجاهل ورثة بلا اسم ثلاثي عند الحفظ', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
     await user.click(screen.getAllByRole('button', { name: '＋ إضافة وريث' })[0]);
@@ -117,7 +118,7 @@ render(<DocumentForm />);
 
   it('يبدّل تسمية حقل الوريث بين «العنوان» و«الوكيل القانوني»', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.click(screen.getAllByRole('button', { name: '＋ إضافة وريث' })[0]);
 
@@ -162,7 +163,7 @@ render(<DocumentForm />);
 
   it('يعرض ورثة المقترض في قائمة مالكي العقار ويُرسل المختارين عند الحفظ', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
     await user.type(screen.getByLabelText('النسبة', { selector: '#borrowerFamily' }), 'الخطيب');
@@ -219,7 +220,7 @@ render(<DocumentForm />);
 
   it('يفرض «حصة سهمية» تلقائيًا عند اختيار أكثر من مالك ولا يرجعها عند النقص', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
     await user.type(screen.getByLabelText('النسبة', { selector: '#borrowerFamily' }), 'الخطيب');
@@ -263,7 +264,7 @@ render(<DocumentForm />);
 
   it('يسمح بإدخال تاريخ تسجيل المتجر وترخيص المتجر غير المسجل كنص حر مع تطبيع الأرقام', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
     await user.type(screen.getByLabelText('النسبة', { selector: '#borrowerFamily' }), 'الخطيب');
@@ -308,7 +309,7 @@ render(<DocumentForm />);
 
   it('يرتب حقول العقار والمركبة بالترتيب المعتمد وينهيها بتاريخ الحجز', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.click(screen.getByRole('button', { name: /🏡 إضافة عقار/ }));
     const estateCard = screen.getByText('عقار 1').closest('.rounded-xl') as HTMLElement;
@@ -344,7 +345,7 @@ render(<DocumentForm />);
 
   it('يرسل رقم المحضر ونوع الحق للعقار والمركبة مع الافتراضي «حق رقبة»', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
 
@@ -404,7 +405,7 @@ render(<DocumentForm />);
 
   it('يُظهر حقول «الممثل الشرعي» للمقترض ويخفي حقل عنوانه ويُرسل بياناته', async () => {
     const user = userEvent.setup();
-    const { container } = render(<DocumentForm />);
+    const { container } = renderWithQueryClient(<DocumentForm />);
 
     expect(container.querySelector('#borrowerAddress')).toBeTruthy();
 
@@ -439,7 +440,7 @@ render(<DocumentForm />);
 
   it('يُبقي حقل عنوان المقترض ظاهرًا مع صف وريث فارغ ويخفيه عند تسميته', async () => {
     const user = userEvent.setup();
-    const { container } = render(<DocumentForm />);
+    const { container } = renderWithQueryClient(<DocumentForm />);
 
     expect(container.querySelector('#borrowerAddress')).toBeTruthy();
 
@@ -456,7 +457,7 @@ render(<DocumentForm />);
 
   it('يُبقي حقل عنوان الكفيل ظاهرًا مع صف وريث فارغ ويخفيه عند تسميته', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
@@ -477,7 +478,7 @@ render(<DocumentForm />);
 
   it('يعرض قائمة «صفة الوريث» للوريث ويُرسل صفته عند الحفظ', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
     await user.click(screen.getAllByRole('button', { name: '＋ إضافة وريث' })[0]);
@@ -497,7 +498,7 @@ render(<DocumentForm />);
 
   it('يُرسل بيانات «الممثل الشرعي» للكفيل ويصفّر عنوان الكفيل', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     const gName = Array.from(card.querySelectorAll('input')).find(
@@ -527,7 +528,7 @@ render(<DocumentForm />);
 
   it('يدخل جهة عمل كفالة الرواتب نصًا حرًا ويُرسل النص دون مفاتيح الربط', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
     await user.type(screen.getByLabelText('النسبة', { selector: '#borrowerFamily' }), 'الخطيب');
@@ -613,7 +614,7 @@ describe('DocumentForm · قفل تاريخ القاء الحجز بعد الت�
   async function renderEditWith(doc: DocumentResponse, delegations: unknown, failDelegations = false) {
     paramsMock.id = '1';
     mockEditGets(doc, delegations, failDelegations);
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
     await screen.findByRole('button', { name: 'حفظ التعديلات' }, { timeout: 5000 });
   }
 

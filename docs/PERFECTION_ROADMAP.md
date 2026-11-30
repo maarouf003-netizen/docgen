@@ -1808,16 +1808,16 @@
     `AppealRotationModal`، `DelegationFormModal`، `PendingRegistrationsPage`…)
     خارج نطاق `P6-01g`، مسجّلة كمتبقٍ منفصل. ما يبقى خارج البند أيضًا:
     `P6-06e` (nullability) وموجات `REVIEW_DEBT` — بقرار المالك/`staging`.
-  - **متبقٍ منفصل — `P6-01g/20` (المرحلة الأولى، 2026-11-30):** نُقل **21 سطحًا**
-    إلى `TanStack Query` بمفاتيح تحمل الهوية (المعلقات، مراجعة الجهات، اختيار/إفراغ
+  - **`P6-01g/20` — مكتمل (2026-11-30):** نُقل **28 سطحًا** إلى `TanStack Query`
+    بمفاتيح تحمل الهوية: المرحلة الأولى (21) — المعلقات، مراجعة الجهات، اختيار/إفراغ
     الدوائر، أرقام الأساس، تسجيل/اعتماد الإنابة، كتاب المطالعة، بحث المراسلات
     ومستلميها، تفاصيل المطالعة/المراسلة، إجراءات الملف/الاستئناف، سجل التعديلات،
-    شجرة الجهات، عدّاد ملفات المالك، توحيد الأسماء). **2141/2141**.
-    **Remaining (المرحلة الثانية، غير مغلقة):** `UnifyNamesTab`،
-    `ParentSuggestionsTab` (أُعيد بعد فشل اختبار)، `MergeModal`،
-    `CorrespondenceBell`، `useBranchManagement`، `useDocumentReferences`؛ و`AuthContext` يبقى عمدًا
-    خارج `TanStack Query`. بند مستقل لا يدخل في ادعاء إغلاق `P6-01g`.
-    التفاصيل: `docs/audit/424-p6-01g20-manual-fetch-migration-20261130.md`.
+    شجرة الجهات، عدّاد ملفات المالك، توحيد الأسماء، تعديل الجهات؛ والمرحلة الثانية (7)
+    — `useDocumentReferences`، `useBranchManagement`، استطلاع `Layout`،
+    `CorrespondenceBell`، `UnifyNamesTab`، `ParentSuggestionsTab` (و`MergeModal`
+    كود ميت فحُذف) + `DocumentReviewLettersCard`. **2145/2145**. `AuthContext` يبقى عمدًا خارج `TanStack Query`
+    (تمهيد الهوية). التفاصيل:
+    `docs/audit/424-p6-01g20-manual-fetch-migration-20261130.md` و`428`.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
     `265`/`266`).
 - **العمل:** TanStack Query بدل `useEffect` اليدوي؛ axios instance موحّد؛ error boundaries؛ retry/backoff للقراءات.

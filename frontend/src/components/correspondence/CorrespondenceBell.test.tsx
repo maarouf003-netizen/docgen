@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import { MemoryRouter } from 'react-router-dom';
 import CorrespondenceBell from './CorrespondenceBell';
 
@@ -30,7 +31,7 @@ beforeEach(() => {
 });
 
 function renderBell(props: { portal?: boolean; count?: number } = {}) {
-  return render(
+  return renderWithQueryClient(
     <MemoryRouter>
       <CorrespondenceBell {...props} />
     </MemoryRouter>,
@@ -61,7 +62,7 @@ describe('CorrespondenceBell', () => {
     renderBell();
 
     await waitFor(() => {
-      expect(getMock()).toHaveBeenCalledWith('/correspondence/unseen-count');
+      expect(getMock()).toHaveBeenCalledWith('/correspondence/unseen-count', expect.anything());
     });
     expect(await screen.findByText('2')).toBeInTheDocument();
   });
@@ -72,7 +73,7 @@ describe('CorrespondenceBell', () => {
     renderBell({ portal: true });
 
     await waitFor(() => {
-      expect(getMock()).toHaveBeenCalledWith('/portal/correspondence/unseen-count');
+      expect(getMock()).toHaveBeenCalledWith('/portal/correspondence/unseen-count', expect.anything());
     });
     expect(await screen.findByRole('link', { name: /مراسلات غير مقروءة: 1/ })).toHaveAttribute(
       'href',

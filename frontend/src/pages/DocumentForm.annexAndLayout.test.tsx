@@ -2,10 +2,11 @@
 // vi.hoisted/vi.mock تُكرَّر عمدًا في كل ملف موزَّع — vitest يعزل الملفات وكذا تقلبات المحاكاة.
 // كتلة الاستيراد كاملة إلزامية (لا تختصرها — أي نقص يكسر tsc/oxlint):
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import DocumentForm from './DocumentForm';
+import { renderWithQueryClient } from '../test/queryClient';
 import { api } from '../api/client';
 import type { DocumentResponse } from '../types';
 import { mockDoc } from './test/documentFormFixtures'; // البيانات الخام المشتركة (§7.3)
@@ -39,12 +40,12 @@ describe('DocumentForm · ملحق العقد والتخطيط', () => {
   async function renderEdit(doc: DocumentResponse = mockDoc) {
     paramsMock.id = '1';
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: doc });
-render(<DocumentForm />);
+renderWithQueryClient(<DocumentForm />);
     return screen.findByRole('button', { name: 'حفظ التعديلات' }, { timeout: 5000 });
   }
 
   it('يوسّع حقل عنوان المقترض والكفيل عمودين ليستغلا الخلية الفارغة المجاورة', () => {
-    const { container } = render(<DocumentForm />);
+    const { container } = renderWithQueryClient(<DocumentForm />);
 
     const borrowerAddress = container.querySelector('#borrowerAddress') as HTMLElement;
     expect(borrowerAddress.closest('.md\\:col-span-2')).toBeTruthy();
@@ -58,7 +59,7 @@ render(<DocumentForm />);
 
 
   it('يحاذي زر «إضافة ممثل شرعي» إلى الجهة المقابلة (نهاية الصف) في قسمي المقترض والكفيل', () => {
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     const repButtons = screen.getAllByRole('button', { name: '＋ إضافة ممثل شرعي' });
     expect(repButtons.length).toBeGreaterThan(0);
@@ -70,7 +71,7 @@ render(<DocumentForm />);
 
 
   it('يعرض أسماء الحقول بخط عريض في الإدخال الجديد', () => {
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     ['الاسم', 'الرقم الوطني', 'نوع العنوان', 'العنوان', 'المبلغ المطالب به'].forEach((name) => {
       const labels = screen.getAllByText(name);
@@ -92,7 +93,7 @@ render(<DocumentForm />);
 
 
   it('يضع «نوع العنوان» قبل «العنوان/الوكيل» في قسمي المقترض والكفيل', () => {
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     const typeSelect = screen.getByLabelText('نوع العنوان', { selector: '#borrowerAddressType' });
     const addressInput = screen.getByLabelText('العنوان', { selector: '#borrowerAddress' });
@@ -108,7 +109,7 @@ render(<DocumentForm />);
 
 
   it('يعرض افتراضيات «مصرفي» مثل تطبيق سطح المكتب', () => {
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     expect(screen.getByLabelText('نوع السند')).toHaveValue('مصرفي');
     expect(screen.getByText('المبلغ المطالب به')).toBeInTheDocument();
@@ -127,7 +128,7 @@ render(<DocumentForm />);
 
   it('يضيف ملحق العقد للمصرفي ويرسله مع بيانات السند عند الحفظ', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.click(screen.getByRole('button', { name: 'إضافة ملحق' }));
     expect(screen.getByLabelText('نوع الملحق')).toBeInTheDocument();
@@ -154,7 +155,7 @@ render(<DocumentForm />);
 
   it('يضيف ملحقين للمصرفي ويرسلهما بالترتيب في نفس الملف', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.click(screen.getByRole('button', { name: 'إضافة ملحق' }));
     await user.type(screen.getByLabelText('نوع الملحق'), 'تعديل');
@@ -180,7 +181,7 @@ render(<DocumentForm />);
 
   it('يخفي زر «إضافة ملحق» للعقد العادي', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.selectOptions(screen.getByLabelText('نوع السند'), 'عادي');
     expect(screen.queryByRole('button', { name: 'إضافة ملحق' })).not.toBeInTheDocument();
@@ -234,7 +235,7 @@ render(<DocumentForm />);
 
 
   it('يخفي «فرع الملف» من النموذج (يُحفظ تلقائيًا) ويعرض «فرع الجهة» مع بقية حقول المعلومات الأساسية', () => {
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     expect(screen.queryByLabelText('فرع الملف')).not.toBeInTheDocument();
     expect(screen.getByLabelText('فرع الجهة 1')).toBeInTheDocument();
@@ -250,7 +251,7 @@ render(<DocumentForm />);
   it('يحفظ «فرع الملف» تلقائيًا من فرع المحامي دون إظهاره في النموذج', async () => {
     const user = userEvent.setup();
     useAuthMock.mockReturnValue({ user: { role: 'lawyer', branchName: 'الفرع الرئيسي - دمشق' } });
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     expect(screen.queryByLabelText('فرع الملف')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /حفظ/ }));

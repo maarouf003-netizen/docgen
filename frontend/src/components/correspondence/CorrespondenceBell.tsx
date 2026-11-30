@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useAuth } from '../../auth/useAuth';
 import { MessageBellIcon } from '../MessageBellIcon';
@@ -27,38 +28,38 @@ interface CorrespondenceBellProps {
  */
 export default function CorrespondenceBell({ portal = false, className = '', count: fedCount }: CorrespondenceBellProps) {
   const { user } = useAuth();
-  const [selfCount, setSelfCount] = useState(0);
-
   const canHaveUnseen =
     user?.role === 'lawyer' || user?.role === 'head' || user?.role === 'subhead' || user?.role === 'entitymanager';
   const base = portal ? '/portal/correspondence' : '/correspondence';
+  const selfPolling = canHaveUnseen && fedCount === undefined;
 
+  // `P6-01g/20`: العدّاد الذاتي عبر `useQuery` بنفس الإيقاع (60s) والحدث،
+  // ويبقى على آخر قيمة ناجحة عند فشل التحديث (مخزَّن الاستعلام لا يُمحى).
+  const countQuery = useQuery({
+    queryKey: ['correspondence', 'unseen-count', base],
+    enabled: selfPolling,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<{ count: number }>(
+        `${base}${CORRESPONDENCE_UNSEEN_COUNT_SUFFIX}`,
+        { signal },
+      );
+      return Number(data?.count) || 0;
+    },
+    refetchInterval: 60_000,
+  });
+  const { refetch } = countQuery;
   useEffect(() => {
-    if (!canHaveUnseen || fedCount !== undefined) return undefined;
-    let cancelled = false;
-    const fetchCount = () =>
-      api
-        .get<{ count: number }>(`${base}${CORRESPONDENCE_UNSEEN_COUNT_SUFFIX}`)
-        .then((r) => {
-          if (!cancelled) setSelfCount(r.data.count);
-        })
-        .catch(() => {
-          /* الجرس يبقى على آخر قيمة معروفة عند فشل التحديث */
-        });
-    void fetchCount();
-    const timer = window.setInterval(fetchCount, 60_000);
-    const onSeenChanged = () => fetchCount();
-    window.addEventListener(CORRESPONDENCE_UNSEEN_EVENT, onSeenChanged);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-      window.removeEventListener(CORRESPONDENCE_UNSEEN_EVENT, onSeenChanged);
+    if (!selfPolling) return undefined;
+    const onSeenChanged = () => {
+      void refetch();
     };
-  }, [canHaveUnseen, base, fedCount]);
+    window.addEventListener(CORRESPONDENCE_UNSEEN_EVENT, onSeenChanged);
+    return () => window.removeEventListener(CORRESPONDENCE_UNSEEN_EVENT, onSeenChanged);
+  }, [refetch, selfPolling]);
 
   if (!canHaveUnseen) return null;
 
-  const count = fedCount ?? selfCount;
+  const count = fedCount ?? countQuery.data ?? 0;
   const hasUnseen = count > 0;
   const to = portal ? '/portal/correspondence' : '/correspondence';
 

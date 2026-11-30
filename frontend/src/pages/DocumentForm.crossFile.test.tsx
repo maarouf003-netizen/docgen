@@ -4,10 +4,11 @@
 // يجب أن يرسل مال (ب) إلى معرف (ب) — لا مال (أ).
 // vi.hoisted/vi.mock تُكرَّر عمدًا (عزل vitest بين الملفات)، وكتلة الاستيراد كاملة إلزامية.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import DocumentForm from './DocumentForm';
+import { renderWithQueryClient, withQueryClient } from '../test/queryClient';
 import { api } from '../api/client';
 import type { DocumentResponse } from '../types';
 import { mockDoc } from './test/documentFormFixtures';
@@ -79,9 +80,9 @@ describe('DocumentForm · عدم تسرب المال بين ملفين', () => {
 
     // فتح ملف (أ) ثم الانتقال إلى (ب) قبل وصول أي استجابة.
     paramsMock.id = '1';
-    const { rerender } = render(<DocumentForm />);
+    const { rerender, queryClient } = renderWithQueryClient(<DocumentForm />);
     paramsMock.id = '2';
-    rerender(<DocumentForm />);
+    rerender(withQueryClient(queryClient, <DocumentForm />));
 
     // تصل استجابة (ب) أولًا: النموذج يعرض مال (ب).
     await act(async () => {
@@ -114,7 +115,7 @@ describe('DocumentForm · عدم تسرب المال بين ملفين', () => {
     });
 
     paramsMock.id = '1';
-    const { rerender } = render(<DocumentForm />);
+    const { rerender, queryClient } = renderWithQueryClient(<DocumentForm />);
     await act(async () => {
       fetchA.resolve({ data: docA });
     });
@@ -123,7 +124,7 @@ describe('DocumentForm · عدم تسرب المال بين ملفين', () => {
     // الانتقال إلى (ب) وما تزال استجابته معلقة: بوابة تحميل بدل النموذج —
     // فلا يُعرض مال (أ) ولا يوجد زر حفظ أصلًا ليُحفظ به.
     paramsMock.id = '2';
-    rerender(<DocumentForm />);
+    rerender(withQueryClient(queryClient, <DocumentForm />));
     expect(screen.getByText('جارِ تحميل بيانات الملف...')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'حفظ التعديلات' })).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue('5000')).not.toBeInTheDocument();

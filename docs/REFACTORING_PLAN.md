@@ -65,7 +65,7 @@
 
 ### R0-5 — صنف تمرير مشترك بدل 10 نسخ مضمّنة
 
-- **المواضع (10 مواضع مؤكدة بـ`grep` على `c44d75e` — لا يوجد حادي عشر):** `style={{ overscrollBehavior: 'contain' }}` في `UnifyNamesModal.tsx:163`، `ReviewActionModal.tsx:21`، `PublicEntityPickerModal.tsx:261`، `ProposeEditModal.tsx:67`، `ParentSuggestionsTab.tsx:455`، `MergeModal.tsx:112`، `ImportModal.tsx:110`، `BranchManagementModal.tsx:328`، `EntityDelegates.tsx:288`، `EntityRegistryReview.tsx:438`.
+- **المواضع (10 مواضع مؤكدة بـ`grep` على `c44d75e`؛ صارت 9 بعد حذف `MergeModal.tsx` ككود ميت):** `style={{ overscrollBehavior: 'contain' }}` في `UnifyNamesModal.tsx:163`، `ReviewActionModal.tsx:21`، `PublicEntityPickerModal.tsx:261`، `ProposeEditModal.tsx:67`، `ParentSuggestionsTab.tsx:455`، `ImportModal.tsx:110`، `BranchManagementModal.tsx:328`، `EntityDelegates.tsx:288`، `EntityRegistryReview.tsx:438`.
 - **الخطوات:** استبدالها بصنف `Tailwind` (`overscroll-contain` على العنصر نفسه)؛ إبقاء الحالات الديناميكية المبررة (`PortalStatsView.tsx:115,142` أبعاد محسوبة، `ReminderList.tsx:61,114` و`RichTextEditor.tsx:241` ألوان ديناميكية).
 - **التحقق:** `oxlint` + `tsc` + `vitest` + فحص جوال بصري لعينة مودال (لا تمرير مقصود ضائع).
 - **المخاطر:** صفر سلوك (خاصية `CSS` نفسها).

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
 import { formatDate } from '../../utils/dates';
 import type { ReviewLetterListItemDto } from '../../types';
@@ -21,40 +22,43 @@ export default function DocumentReviewLettersCard({
   documentTitle?: string;
   canCreate: boolean;
 }) {
-  const [items, setItems] = useState<ReviewLetterListItemDto[]>([]);
-  const [loading, setLoading] = useState(true);
   const [hidden, setHidden] = useState(false);
-  const [error, setError] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
 
-  const load = useCallback(
-    (signal: AbortSignal) =>
-      api
-        .get<ReviewLetterListItemDto[]>(`/review-letters/document/${documentId}`, { signal })
-        .then((r) => {
-          setItems(Array.isArray(r.data) ? r.data : []);
-          setError('');
-        })
-        .catch((err) => {
-          const status = err?.response?.status;
-          if (status === 403) {
-            setHidden(true);
-            return;
-          }
-          if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
-          setError(getApiErrorMessage(err));
-        })
-        .finally(() => setLoading(false)),
-    [documentId],
-  );
-
+  // `P6-01g/20`: كتب مطالعة الملف بمفتاح يحمل معرّفه؛ 403 تُخفي البطاقة بلا
+  // تنبيه داخلي، وبقية الأخطاء تُعلن مع إبقاء آخر بيانات ناجحة.
+  const listQuery = useQuery({
+    queryKey: ['review-letters', 'document', documentId],
+    queryFn: async ({ signal }) => {
+      try {
+        const { data } = await api.get<ReviewLetterListItemDto[]>(
+          `/review-letters/document/${documentId}`,
+          { signal },
+        );
+        return Array.isArray(data) ? data : [];
+      } catch (cause) {
+        const status = (cause as { response?: { status?: number } })?.response?.status;
+        if (status === 403) {
+          throw Object.assign(new Error('review-letters-forbidden'), { status });
+        }
+        throw cause;
+      }
+    },
+  });
+  const status = listQuery.isError
+    ? (listQuery.error as { status?: number })?.status
+    : undefined;
+  const forbidden = status === 403;
+  const items = listQuery.data ?? [];
+  const loading = listQuery.isLoading;
+  const error = listQuery.isError && !forbidden
+    ? getApiErrorMessage(listQuery.error)
+    : '';
   useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
+    if (forbidden) setHidden(true);
+  }, [forbidden]);
 
-  if (hidden) return null;
+  if (forbidden || hidden) return null;
 
   return (
     <section className="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4">
@@ -118,8 +122,7 @@ export default function DocumentReviewLettersCard({
           documentTitle={documentTitle}
           onClose={() => setCreateOpen(false)}
           onCreated={() => {
-            const controller = new AbortController();
-            void load(controller.signal);
+            void listQuery.refetch();
           }}
         />
       )}
