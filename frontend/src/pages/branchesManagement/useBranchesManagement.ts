@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useCallback, useRef, useState, type FormEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
-import { useCancellableRequest } from '../../hooks/useCancellableRequest';
 import type { BranchDto, CircuitStatsDto, HeadSuccessionDto, SectionDto } from '../../types';
 import { validateBranchFields } from './branchesManagementModel';
 
@@ -12,14 +12,22 @@ export type SubTab = 'sections' | 'transfer' | 'succession';
  * `BranchesManagement` الأربعة، والمنطق هنا.
  */
 export function useBranchesManagement() {
-  const branchesQuery = useCancellableRequest<BranchDto[]>(
-    (signal) => api.get('/branches', { signal }).then((r) => r.data),
-    [],
-  );
+  // `P6-01g/18`: قائمة الفروع مفتاح مشترك بين هذه الصفحة وأي مستهلك آخر
+  // (`['branches']`)، وإعادة الجلب بعد الأفعال إبطال دقيق لا تصفير يدوي.
+  const queryClient = useQueryClient();
+  const branchesQuery = useQuery({
+    queryKey: ['branches'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<BranchDto[]>('/branches', { signal });
+      return data;
+    },
+  });
   const branches = branchesQuery.data ?? [];
   const loading = branchesQuery.isLoading;
-  const fetchError = branchesQuery.error;
-  const load = branchesQuery.refetch;
+  const fetchError = branchesQuery.isError ? getApiErrorMessage(branchesQuery.error) : null;
+  const invalidateBranches = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ['branches'], exact: true });
+  }, [queryClient]);
 
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
@@ -272,7 +280,7 @@ export function useBranchesManagement() {
         governorate: governorate.trim(),
       });
       resetForm();
-      load();
+      invalidateBranches();
     } catch (err) {
       setFormError(getApiErrorMessage(err));
     } finally {
@@ -319,7 +327,7 @@ export function useBranchesManagement() {
         version: editing.version,
       });
       closeEdit();
-      load();
+      invalidateBranches();
     } catch (err) {
       setEditError(getApiErrorMessage(err));
     } finally {
@@ -334,7 +342,7 @@ export function useBranchesManagement() {
     try {
       await api.delete(`/branches/${editing.id}`);
       closeEdit();
-      load();
+      invalidateBranches();
     } catch (err) {
       setEditError(getApiErrorMessage(err));
       setConfirmingDelete(false);
@@ -347,7 +355,6 @@ export function useBranchesManagement() {
     branches,
     loading,
     fetchError,
-    load,
     showForm,
     setShowForm,
     name,

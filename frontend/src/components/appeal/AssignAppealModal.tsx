@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
 import { useAuth } from '../../auth/useAuth';
-import { useCancellableRequest } from '../../hooks/useCancellableRequest';
-import type { AppealDto, LawyerListItem } from '../../types';
+import { useBranchLawyers } from '../../hooks/useBranchLawyers';
+import type { AppealDto } from '../../types';
 
 /**
  * إسناد الاستئناف إلى محامي الفرع (أو نقله بينهم) — رئيس القسم:
@@ -21,38 +22,22 @@ export default function AssignAppealModal({
   onDone: (lawyerName: string) => void;
 }) {
   const { user } = useAuth();
-  const lawyersQuery = useCancellableRequest<LawyerListItem[]>(
-    (signal) =>
-      api
-        .get<LawyerListItem[]>('/users/lawyers', { signal, params: { mode: 'branch' } })
-        .then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [],
-  );
+  // `P6-01g/18`: مفتاح مشترك مع صفحة التنبيهات ونافذة النقل الجماعي.
+  const lawyersQuery = useBranchLawyers();
+  const queryClient = useQueryClient();
 
   const [targetId, setTargetId] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
 
   // رئيس القسم يختار من محامي فرعه فقط (الخلفية تتحقق أيضًا).
-  const options = (lawyersQuery.data ?? []).filter(
+  const options = lawyersQuery.lawyers.filter(
     (l) => l.isActive && l.branchId === user?.branchId && l.id !== appeal.assignedLawyerId,
   );
 
-  useEffect(() => {
-    if (!targetId && options.length > 0) {
-      setTargetId(String(options[0].id));
-    }
-  }, [options, targetId]);
-
-  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setError(null);
-    if (!targetId) {
-      setError('اختر المحامي المختص');
-      return;
-    }
-    setSaving(true);
-    try {
+  // الفعل عبر `useMutation`: إبطال دقيق لقائمة الاستئنافات وتفاصيل هذا الاستئناف
+  // بعد النجاح، وبلا جلب مكرر عند إعادة الفتح (`staleTime` المشترك للقائمة).
+  const assignMutation = useMutation({
+    mutationFn: async () => {
       const isTransfer = mode === 'transfer';
       const response = await api.post<AppealDto>(
         isTransfer ? `/appeals/${appeal.id}/transfer` : `/appeals/${appeal.id}/assign`,
@@ -60,12 +45,33 @@ export default function AssignAppealModal({
           ? { targetLawyerId: Number(targetId) }
           : { assignedLawyerId: Number(targetId) },
       );
-      onDone(response.data?.assignedLawyerName ?? 'المحامي المختص');
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-    } finally {
-      setSaving(false);
+      return response.data;
+    },
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ['appeals', 'list'] });
+      // بادئة التفاصيل لا `exact` بالمعرّف الرقمي: مفتاح صفحة الاستئناف يبني
+      // المعرّف نصًا من `useParams`، فالمطابقة الرقمية لا تصيب المخزَّن.
+      void queryClient.invalidateQueries({ queryKey: ['appeals', 'detail'] });
+      onDone(data?.assignedLawyerName ?? 'المحامي المختص');
+    },
+    onError: (cause) => setError(getApiErrorMessage(cause)),
+  });
+  const saving = assignMutation.isPending;
+
+  useEffect(() => {
+    if (!targetId && options.length > 0) {
+      setTargetId(String(options[0].id));
     }
+  }, [options, targetId]);
+
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError(null);
+    if (!targetId) {
+      setError('اختر المحامي المختص');
+      return;
+    }
+    assignMutation.mutate();
   };
 
   const fieldCls =
@@ -111,7 +117,18 @@ export default function AssignAppealModal({
               المحامي المختص للمتابعة
             </label>
             {lawyersQuery.isLoading ? (
-              <p className="text-gray-500 text-sm">جارِ التحميل...</p>
+              <p className="text-gray-500 text-sm" role="status">جارِ التحميل…</p>
+            ) : lawyersQuery.error ? (
+              <div className="space-y-2">
+                <p role="alert" className="text-sm text-red-700">{lawyersQuery.error}</p>
+                <button
+                  type="button"
+                  onClick={lawyersQuery.refetch}
+                  className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                >
+                  إعادة المحاولة
+                </button>
+              </div>
             ) : (
               <select id="assign-lawyer" value={targetId} onChange={(e) => setTargetId(e.target.value)} className={fieldCls}>
                 <option value="">اختر المحامي…</option>

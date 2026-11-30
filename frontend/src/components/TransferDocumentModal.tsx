@@ -1,8 +1,8 @@
 import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useTimeout } from '../hooks/useTimeout';
-import { useCancellableRequest } from '../hooks/useCancellableRequest';
-import type { LawyerListItem } from '../types';
+import { useBranchLawyers } from '../hooks/useBranchLawyers';
 
 export default function TransferDocumentModal({
   documentId,
@@ -16,42 +16,45 @@ export default function TransferDocumentModal({
   onTransferred?: () => void;
 }) {
   const [targetId, setTargetId] = useState<number | ''>('');
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
   useTimeout(onClose, success ? 700 : null);
 
-  const lawyersQuery = useCancellableRequest<LawyerListItem[]>(
-    (signal) =>
-      api
-        .get<LawyerListItem[]>('/users/lawyers', { signal, params: { mode: 'branch' } })
-        .then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [],
-  );
-  const lawyers = lawyersQuery.data ?? [];
+  // `P6-01g/18`: قائمة المحامين من المفتاح المشترك مع نوافذ الاستئناف/التنبيهات.
+  const lawyersQuery = useBranchLawyers();
+  const queryClient = useQueryClient();
   const loading = lawyersQuery.isLoading;
   const fetchError = lawyersQuery.error;
 
-  const eligible = lawyers.filter((l) => l.isActive && l.id !== currentOwnerId);
+  const eligible = lawyersQuery.lawyers.filter((l) => l.isActive && l.id !== currentOwnerId);
 
-  const submit = async () => {
+  const transferMutation = useMutation({
+    mutationFn: async (lawyerId: number) => {
+      await api.post(`/documents/${documentId}/transfer`, { targetLawyerId: lawyerId });
+    },
+    onSuccess: () => {
+      // ملكية الملف وقوائم المالك تغيّرت: إبطال تفاصيل الملف والقائمة، وبلا
+      // إبطال نطاق الإحصاءات/التنبيهات كله. الإبطال بادئة `detail` لا `exact`
+      // بالمعرّف الرقمي: مفتاح صفحة الملف يبني المعرّف نصًا من `useParams`،
+      // والمطابقة الرقمية لا تصيب المفتاح المخزَّن.
+      void queryClient.invalidateQueries({ queryKey: ['documents', 'detail'] });
+      void queryClient.invalidateQueries({ queryKey: ['documents', 'list'] });
+      setSuccess('تم نقل الملف بنجاح');
+      onTransferred?.();
+    },
+    onError: (cause) => setError(getApiErrorMessage(cause)),
+  });
+  const saving = transferMutation.isPending;
+
+  const submit = () => {
     if (targetId === '') {
       setError('اختر المحامي المستهدف');
       return;
     }
-    setSaving(true);
     setError('');
     setSuccess('');
-    try {
-      await api.post(`/documents/${documentId}/transfer`, { targetLawyerId: Number(targetId) });
-      setSuccess('تم نقل الملف بنجاح');
-      onTransferred?.();
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-    } finally {
-      setSaving(false);
-    }
+    transferMutation.mutate(Number(targetId));
   };
 
   return (
@@ -77,7 +80,8 @@ export default function TransferDocumentModal({
         <div className="px-5 py-4">
           {loading && <p className="text-gray-500">جارِ تحميل المحامين...</p>}
 
-          {!loading && eligible.length === 0 && (
+          {/* «لا يوجد محامون» لا تُقال عند فشل الجلب: الفشل حالة قراءة لا دليل فراغ. */}
+          {!loading && !fetchError && eligible.length === 0 && (
             <p className="text-gray-500">لا يوجد محامون مفعّلون آخرون في فرعك للنقل إليهم</p>
           )}
 
@@ -102,7 +106,18 @@ export default function TransferDocumentModal({
           )}
 
           {(error || fetchError) && (
-        <p className="text-red-600 text-sm mt-3" role="alert">{error || fetchError}</p>
+        <div className="mt-3 space-y-2">
+          <p className="text-red-600 text-sm" role="alert">{error || fetchError}</p>
+          {fetchError ? (
+            <button
+              type="button"
+              onClick={lawyersQuery.refetch}
+              className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            >
+              إعادة المحاولة
+            </button>
+          ) : null}
+        </div>
       )}
           {success && <p className="text-emerald-700 text-sm mt-3">{success}</p>}
 

@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { api } from '../../api/client';
+import { useQuery } from '@tanstack/react-query';
+import { api, getApiErrorMessage } from '../../api/client';
 import { readAlertDetail } from '../../api/alerts';
-import { useCancellableRequest } from '../../hooks/useCancellableRequest';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
-import type { HeadAlertDto } from '../../types';
 import { formatDateTime } from '../../utils/dates';
 import { alertKindLabel, isKnownAlertKind } from './alertKinds';
 
@@ -50,10 +49,16 @@ function AlertDetailsDialog({
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
 
-  const detailsQuery = useCancellableRequest<HeadAlertDto>(
-    (signal) => api.get(`/alerts/${alertId}`, { signal }).then((response) => readAlertDetail(response.data)),
-    [alertId],
-  );
+  // `P6-01g/18`: مفتاح يحمل المعرّف؛ فتح التنبيه نفسه مرة أخرى خلال `staleTime`
+  // لا يكرر الطلب، وفتح تنبيه آخر لا يعرض نص السابق (مفتاح مختلف).
+  const detailsQuery = useQuery({
+    queryKey: ['alerts', 'detail', alertId],
+    queryFn: async ({ signal }) => {
+      const response = await api.get(`/alerts/${alertId}`, { signal });
+      return readAlertDetail(response.data);
+    },
+  });
+  const detailsError = detailsQuery.isError ? getApiErrorMessage(detailsQuery.error) : null;
 
   // مخرج لوحة مفاتيح: `Escape` يغلق الحوار (قاعدة إمكانية الوصول).
   useEffect(() => {
@@ -121,14 +126,14 @@ function AlertDetailsDialog({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
-          {detailsQuery.error ? (
+          {detailsError ? (
             <div className="space-y-3">
               <p role="alert" className="text-sm text-red-700">
-                {detailsQuery.error}
+                {detailsError}
               </p>
               <button
                 type="button"
-                onClick={() => detailsQuery.refetch()}
+                onClick={() => { void detailsQuery.refetch(); }}
                 className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
               >
                 إعادة المحاولة

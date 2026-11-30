@@ -1783,10 +1783,15 @@
     و`useBadgeCount` إلى `useQuery` بنفس الاستطلاع وإيقاف الخفاء. **2127/2127**
     (196 ملفًا). التفاصيل: `docs/audit/411-p6-01g17-alerts-shared-hooks-20261129.md`
     والملاحق `412`/`413`/`414`.
-  - **متبقٍ:** نوافذ الأفعال (`AssignAppealModal`، `TransferAllAppealsModal`،
-    `AlertDetailsSheet`، `RecipientsModal`، `DelegationActivityStrip`،
-    `TransferDocumentModal`) و`useBranchesManagement`/`useDocumentsList` — دفعة 17،
-    ثم أداء `LCP/INP/CLS` وإغلاق `P6-01g` في دفعة 18.
+  - **`P6-01g/18` (2026-11-29):** نوافذ الأفعال وخطّافات الصفحات المتبقية إلى
+    `TanStack Query`: خطّاف مشترك `['users','lawyers','branch']` للنوافذ الثلاث،
+    ومفاتيح `['alerts','detail',id]`/`['alerts','recipients',id]`/
+    `['alerts','by-delegation',id]`، و`['branches']`، و`['documents','list',listKey]`
+    مع `keepPreviousData` ومرآة آخر صفحة ناجحة. الأفعال عبر `useMutation` وإبطال
+    دقيق، وأُزيل `useCancellableRequest` بعد آخر مستهلك. **2129/2129** (198 ملفًا).
+    التفاصيل: `docs/audit/415-p6-01g18-action-modals-pages-20261129.md` والملاحق `416`–`418`.
+  - **متبقٍ:** أداء `LCP/INP/CLS` وحارس إبطال الحفظ وحارس منع عودة الخطّاف المهجور،
+    وإغلاق `P6-01g` رسميًا في دفعة 18.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
     `265`/`266`).
 - **العمل:** TanStack Query بدل `useEffect` اليدوي؛ axios instance موحّد؛ error boundaries؛ retry/backoff للقراءات.

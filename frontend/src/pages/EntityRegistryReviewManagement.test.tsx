@@ -18,13 +18,6 @@ vi.mock('../api/client', () => ({
   getApiErrorMessage: () => 'خطأ من الخادم',
 }));
 
-vi.mock('../hooks/useCancellableRequest', () => ({
-  useCancellableRequest: () => ({
-    data: { items: [], page: 1, perPage: 20, totalCount: 0 },
-    error: '',
-  }),
-}));
-
 import { api } from '../api/client';
 
 function group(overrides: Partial<PublicEntityGroupDto> = {}): PublicEntityGroupDto {

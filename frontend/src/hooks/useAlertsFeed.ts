@@ -272,7 +272,7 @@ export function useAlertsFeed(url: string, { enabled }: { enabled: boolean }): A
     },
   });
 
-  // تعطيل النطاق أثناء الجلب يُبطل الطلب فعليًا (كما كان `useCancellableRequest`
+  // تعطيل النطاق أثناء الجلب يُبطل الطلب فعليًا (كما كان الخطّاف السابق
   // يفعل بإحباط المراقب): `enabled=false` وحده لا يوقف طلبًا جاريًا في TanStack.
   useEffect(() => {
     if (!enabled) void queryClient.cancelQueries({ queryKey, exact: true });

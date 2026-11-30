@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DelegationActivityStrip } from './DelegationActivityStrip';
+import { renderWithQueryClient, withQueryClient } from '../../test/queryClient';
 import { makeHeadAlertSummary } from '../../test/factories';
 
 vi.mock('../../api/client', () => ({
@@ -32,7 +33,7 @@ describe('DelegationActivityStrip', () => {
   it('يعرض آخر ثلاث معاينات ابتداءً من `PagedResult` (بلا نص كامل) مع زر كشف البقية', async () => {
     get.mockResolvedValue(pageBody([row(1), row(2), row(3), row(4)]));
 
-    render(<DelegationActivityStrip delegationId={9} />);
+    renderWithQueryClient(<DelegationActivityStrip delegationId={9} />);
 
     expect(await screen.findByText('معاينة 1')).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
@@ -47,7 +48,7 @@ describe('DelegationActivityStrip', () => {
     const items = Array.from({ length: 25 }, (_, index) => row(index + 1));
     get.mockResolvedValue(pageBody(items));
 
-    render(<DelegationActivityStrip delegationId={9} />);
+    renderWithQueryClient(<DelegationActivityStrip delegationId={9} />);
     await screen.findByText('معاينة 1');
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
 
@@ -64,7 +65,7 @@ describe('DelegationActivityStrip', () => {
   it('إجمالي يتجاوز الصفحة المحمّلة (سقف 100) مُعلَن نصًا لا مخفيًا', async () => {
     get.mockResolvedValue(pageBody([row(1), row(2)], 250));
 
-    render(<DelegationActivityStrip delegationId={9} />);
+    renderWithQueryClient(<DelegationActivityStrip delegationId={9} />);
 
     expect(
       await screen.findByText('أحدث 2 من أصل 250 — الأقدم غير معروض هنا'),
@@ -75,7 +76,7 @@ describe('DelegationActivityStrip', () => {
     const user = userEvent.setup();
     get.mockResolvedValue(pageBody(Array.from({ length: 5 }, (_, index) => row(index + 1))));
 
-    render(<DelegationActivityStrip delegationId={9} />);
+    renderWithQueryClient(<DelegationActivityStrip delegationId={9} />);
     await screen.findByText('معاينة 1');
 
     await user.click(screen.getByRole('button', { name: 'عرض المزيد' }));
@@ -89,7 +90,7 @@ describe('DelegationActivityStrip', () => {
     const user = userEvent.setup();
     get.mockResolvedValue(pageBody(Array.from({ length: 25 }, (_, index) => row(index + 1))));
 
-    render(<DelegationActivityStrip delegationId={9} />);
+    renderWithQueryClient(<DelegationActivityStrip delegationId={9} />);
     await screen.findByText('معاينة 1');
 
     const button = screen.getByRole('button', { name: 'عرض المزيد' });
@@ -101,7 +102,7 @@ describe('DelegationActivityStrip', () => {
 
   it('تغيير معرّف الإنابة لا يعرض بيانات الإنابة السابقة أثناء جلب الجديدة', async () => {
     get.mockResolvedValueOnce(pageBody([row(1)]));
-    const { rerender } = render(<DelegationActivityStrip delegationId={9} />);
+    const { rerender, queryClient } = renderWithQueryClient(<DelegationActivityStrip delegationId={9} />);
     await screen.findByText('معاينة 1');
 
     let resolveNext: ((value: unknown) => void) | undefined;
@@ -110,7 +111,7 @@ describe('DelegationActivityStrip', () => {
         resolveNext = resolve;
       }),
     );
-    rerender(<DelegationActivityStrip delegationId={10} />);
+    rerender(withQueryClient(queryClient, <DelegationActivityStrip delegationId={10} />));
 
     // بطاقة إعادة استخدامها للإنابة الأخرى: عرضُ السابقة تحت الجديدة كذبٌ بصري.
     await vi.waitFor(() => expect(screen.queryByText('معاينة 1')).not.toBeInTheDocument());
@@ -122,7 +123,7 @@ describe('DelegationActivityStrip', () => {
   it('الفراغ لا يعرض شيئًا (ملحق اختياري في البطاقة)', async () => {
     get.mockResolvedValue(pageBody([]));
 
-    const { container } = render(<DelegationActivityStrip delegationId={9} />);
+    const { container } = renderWithQueryClient(<DelegationActivityStrip delegationId={9} />);
 
     await vi.waitFor(() => expect(get).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
@@ -133,7 +134,7 @@ describe('DelegationActivityStrip', () => {
     get.mockRejectedValueOnce(new Error('تعذّر جلب تنبيهات الإنابة'));
     get.mockResolvedValueOnce(pageBody([row(1)]));
 
-    render(<DelegationActivityStrip delegationId={9} />);
+    renderWithQueryClient(<DelegationActivityStrip delegationId={9} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('تعذّر جلب تنبيهات الإنابة');
     await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
@@ -148,7 +149,7 @@ describe('DelegationActivityStrip', () => {
     // سابقًا كان يُترجم فراغًا صامتًا فيختفي الشريط كأن لا تنبيهات إنابة أصلًا.
     get.mockResolvedValueOnce({ data: [row(1)] });
 
-    const { container } = render(<DelegationActivityStrip delegationId={9} />);
+    const { container } = renderWithQueryClient(<DelegationActivityStrip delegationId={9} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('تعذّر قراءة قائمة التنبيهات');
     expect(container).not.toBeEmptyDOMElement();

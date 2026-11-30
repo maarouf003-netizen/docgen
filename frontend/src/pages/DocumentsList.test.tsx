@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, waitFor, fireEvent, act } from '@testing-library/react';
+import { screen, within, waitFor, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import DocumentsList from './DocumentsList';
+import { createTestQueryClient, renderWithQueryClient, withQueryClient } from '../test/queryClient';
 import type { DocumentResponse, PagedResult } from '../types';
 import { makeDocument } from '../test/factories';
 import { saveLastViewedDocumentId } from '../utils/listSession';
@@ -113,8 +114,8 @@ function expectExportRequestedWithStatus() {
   );
 }
 
-function renderList() {
-  return render(<DocumentsList />);
+function renderList(queryClient?: ReturnType<typeof createTestQueryClient>) {
+  return renderWithQueryClient(<DocumentsList />, queryClient);
 }
 
 function stubDesktop() {
@@ -1645,6 +1646,68 @@ describe('DocumentsList', () => {
     expect(screen.queryByText('انقطع الاتصال بالخادم')).not.toBeInTheDocument();
   });
 
+  it('العودة للقائمة تعيد جلب الصفحة الأولى حتى خلال `staleTime`', async () => {
+    mockPage([makeDocument({ id: 1 })]);
+    const first = renderList();
+    await screen.findByRole('link', { name: 'أحمد خالد الخطيب' });
+    const listCalls = () =>
+      vi.mocked(api.get).mock.calls.filter(([url]) => String(url).startsWith('/documents/list?')).length;
+    expect(listCalls()).toBe(1);
+
+    first.unmount();
+    renderList(first.queryClient);
+    await screen.findByRole('link', { name: 'أحمد خالد الخطيب' });
+    // القائمة تعكس ملكية/حالة قابلة للتغيّر من صفحة الملف؛ العودة تُعيد الجلب.
+    expect(listCalls()).toBe(2);
+  });
+
+  it('يُعلن «جارِ البحث…» ويُبقي الصفوف السابقة أثناء جلب فلتر جديد', async () => {
+    mockPage([makeDocument({ id: 1 })]);
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByRole('link', { name: 'أحمد خالد الخطيب' });
+
+    let resolveNext: ((value: unknown) => void) | undefined;
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.resolve({
+          data: {
+            applicants: [],
+            courts: [],
+            lawyers: [],
+            administrativeBranches: [],
+            branches: [],
+            publicEntityBranches: [],
+          },
+        });
+      }
+      if (url.includes('q=')) {
+        return new Promise((resolve) => {
+          resolveNext = resolve;
+        });
+      }
+      return Promise.resolve({
+        data: { page: 1, perPage: 20, totalCount: 1, totalPages: 1, items: [makeDocument({ id: 1 })] },
+      });
+    });
+
+    await user.type(screen.getByRole('searchbox', { name: 'بحث في الملفات التنفيذية' }), 'س');
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        expect.stringContaining('q='),
+        expect.anything(),
+      ),
+    );
+
+    // دلالة «isFetching»: التحميل يُعلن مع بقاء الصفحة السابقة، لا وميض ولا فراغ كاذب.
+    expect(screen.getByText('جارِ البحث…')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'أحمد خالد الخطيب' })).toBeInTheDocument();
+
+    resolveNext?.({
+      data: { page: 1, perPage: 20, totalCount: 0, totalPages: 0, items: [] },
+    });
+  });
+
   it('يُبقي الصفوف القديمة ويعرض تنبيه تحديث عند فشل تحديث خلفي، وتزيله إعادة محاولة ناجحة', async () => {
     const user = userEvent.setup();
     const get = api.get as unknown as ReturnType<typeof vi.fn>;
@@ -1757,11 +1820,11 @@ describe('DocumentsList — فلتر الحالة من الـ URL (تعمّق ا
     searchQueryMock.value = `status=${encodeURIComponent('متداول')}`;
     mockPage([makeDocument({ id: 1 })]);
 
-    const { rerender } = renderList();
+    const { rerender, queryClient } = renderList();
     await waitFor(() => expect(lastListStatus()).toBe('متداول'));
 
     searchQueryMock.value = `status=${encodeURIComponent('تريث')}`;
-    rerender(<DocumentsList />);
+    rerender(withQueryClient(queryClient, <DocumentsList />));
     await waitFor(() => expect(lastListStatus()).toBe('تريث'));
   });
 

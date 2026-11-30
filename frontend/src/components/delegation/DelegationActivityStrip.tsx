@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { api } from '../../api/client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { api, getApiErrorMessage } from '../../api/client';
 import { readAlertsPage } from '../../api/alerts';
-import { useCancellableRequest } from '../../hooks/useCancellableRequest';
-import type { HeadAlertSummaryDto, PagedResult } from '../../types';
 import { formatDateTime } from '../../utils/dates';
 
 /** عدد المعاينات الظاهرة ابتداءً — بقيّة الصفحة تُكشف عند الطلب لا تُخفى صامتة. */
@@ -38,16 +37,18 @@ const REVEAL_STEP = 20;
  * بلا أي إشارة (خلاف مبدأ «لا صمت»).
  */
 export function DelegationActivityStrip({ delegationId }: { delegationId: number }) {
-  const query = useCancellableRequest<PagedResult<HeadAlertSummaryDto>>(
-    (signal) =>
-      api
-        .get(`/alerts/by-delegation/${delegationId}`, { signal })
-        .then((r) => readAlertsPage(r.data)),
-    [delegationId],
-    // استعلام مفتاحه `delegationId` (كيان مفرد): بلا التصفير يبقى عرض إنابةٍ سابقة
-    // ظاهرًا تحت بطاقة إنابة أخرى أثناء جلب الجديدة — والبطاقة تُعاد استخدامها عند
-    // التنقّل بين الملفات بلا إعادة تركيب.
-    { resetOnDepsChange: true },
+  // `P6-01g/18`: المفتاح يحمل معرّف الإنابة (كيان مفرد)، فبطاقة تُعاد استخدامها
+  // لإنابة أخرى لا تعرض بيانات السابقة: مفتاح جديد بلا بيانات حتى تصل استجابته.
+  const query = useQuery({
+    queryKey: ['alerts', 'by-delegation', delegationId],
+    queryFn: async ({ signal }) => {
+      const response = await api.get(`/alerts/by-delegation/${delegationId}`, { signal });
+      return readAlertsPage(response.data);
+    },
+  });
+  const error = useMemo(
+    () => (query.isError ? getApiErrorMessage(query.error) : null),
+    [query.isError, query.error],
   );
 
   // معرّف إنابة آخر في البطاقة نفسها يبدأ من العدد الابتدائي، لا يورث كشفًا سابقًا.
@@ -65,16 +66,16 @@ export function DelegationActivityStrip({ delegationId }: { delegationId: number
     listRef.current?.focus();
   }, [visibleCount]);
 
-  if (query.error) {
+  if (error) {
     return (
       <div className="mt-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2">
         <span className="block text-[11px] font-bold text-red-800 mb-1">حالة الإنابة</span>
         <p role="alert" className="text-[11px] text-red-700">
-          {query.error}
+          {error}
         </p>
         <button
           type="button"
-          onClick={query.refetch}
+          onClick={() => { void query.refetch(); }}
           className="min-h-11 px-1 -mx-1 text-[11px] font-medium text-emerald-800 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
         >
           إعادة المحاولة

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import TransferDocumentModal from './TransferDocumentModal';
+import { createTestQueryClient, renderWithQueryClient } from '../test/queryClient';
 import type { LawyerListItem } from '../types';
 
 const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -43,7 +44,7 @@ beforeEach(() => {
 
 describe('TransferDocumentModal', () => {
   it('يعرض المحامين المفعلين فقط ويستثني المالك الحالي', async () => {
-    render(
+    renderWithQueryClient(
       <TransferDocumentModal
         documentId={5}
         currentOwnerId={2}
@@ -54,11 +55,29 @@ describe('TransferDocumentModal', () => {
     expect(await screen.findByText('لا يوجد محامون مفعّلون آخرون في فرعك للنقل إليهم')).toBeInTheDocument();
   });
 
+  it('فشل جلب المحامين يُعلن خطأً ولا يدّعي «لا يوجد محامون»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 500 },
+    });
+    renderWithQueryClient(
+      <TransferDocumentModal documentId={5} currentOwnerId={1} onClose={vi.fn()} />,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'تعذر الاتصال بالخادم. تحقق من الاتصال وأعد المحاولة',
+    );
+    expect(
+      screen.queryByText('لا يوجد محامون مفعّلون آخرون في فرعك للنقل إليهم'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إعادة المحاولة' })).toBeInTheDocument();
+  });
+
   it('ينقل الملف إلى المحامي المختار', async () => {
     const onClose = vi.fn();
     const onTransferred = vi.fn();
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <TransferDocumentModal
         documentId={5}
         currentOwnerId={1}
@@ -88,7 +107,7 @@ describe('TransferDocumentModal', () => {
     const onClose = vi.fn();
     const onTransferred = vi.fn();
     const user = userEvent.setup();
-    const { unmount } = render(
+    const { unmount } = renderWithQueryClient(
       <TransferDocumentModal
         documentId={5}
         currentOwnerId={1}
@@ -111,9 +130,27 @@ describe('TransferDocumentModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('النقل الناجح يُبطل تفاصيل الملف المخزَّنة بالمعرّف النصي (useParams)', async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(['documents', 'detail', '5'], { id: 5 });
+    (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
+    const user = userEvent.setup();
+    renderWithQueryClient(
+      <TransferDocumentModal documentId={5} currentOwnerId={1} onClose={vi.fn()} />,
+      queryClient,
+    );
+
+    await user.selectOptions(await screen.findByLabelText('المحامي المستهدف'), '2');
+    await user.click(screen.getByRole('button', { name: 'نقل الملف' }));
+
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['documents', 'detail', '5'])?.isInvalidated).toBe(true),
+    );
+  });
+
   it('يعرض رسالة تحقق عند محاولة النقل دون اختيار محامٍ', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <TransferDocumentModal
         documentId={5}
         currentOwnerId={1}
@@ -133,7 +170,7 @@ describe('TransferDocumentModal', () => {
       response: { status: 400, data: { message: 'لا يمكن نقل الملف إلى محامٍ من فرع آخر' } },
     });
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <TransferDocumentModal
         documentId={5}
         currentOwnerId={1}

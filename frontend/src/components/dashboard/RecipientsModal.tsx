@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
-import { api } from '../../api/client';
+import { useQuery } from '@tanstack/react-query';
+import { api, getApiErrorMessage } from '../../api/client';
 import { readAlertRecipients } from '../../api/alerts';
-import { useCancellableRequest } from '../../hooks/useCancellableRequest';
-import type { HeadAlertRecipientDto } from '../../types';
 import { ROLE_LABELS } from '../../auth/roleLabels';
 import { formatDateTime } from '../../utils/dates';
 
@@ -24,14 +23,19 @@ export function RecipientsModal({
   alertId: number | null;
   onClose: () => void;
 }) {
-  const recipientsQuery = useCancellableRequest<HeadAlertRecipientDto[]>(
-    (signal) =>
-      api
-        .get(`/alerts/${alertId}/recipients`, { signal })
-        .then((response) => readAlertRecipients(response.data)),
-    [alertId],
-    { enabled: alertId != null, resetOnDepsChange: true },
-  );
+  // `P6-01g/18`: مفتاح يحمل معرّف التنبيه؛ لا يُطلب شيء حين لا حوار (`enabled`)،
+  // وفتح تنبيه آخر لا يعرض مستلمي السابق (مفتاح جديد بلا بيانات).
+  const recipientsQuery = useQuery({
+    queryKey: ['alerts', 'recipients', alertId],
+    enabled: alertId != null,
+    queryFn: async ({ signal }) => {
+      const response = await api.get(`/alerts/${alertId}/recipients`, { signal });
+      return readAlertRecipients(response.data);
+    },
+  });
+  const recipientsError = recipientsQuery.isError
+    ? getApiErrorMessage(recipientsQuery.error)
+    : null;
 
   useEffect(() => {
     if (alertId == null) return;
@@ -61,7 +65,7 @@ export function RecipientsModal({
             <h2 id={headingId} className="text-base font-bold text-gray-900">
               مستلمو التنبيه
             </h2>
-            {!recipientsQuery.error && recipients.length > 0 ? (
+            {!recipientsError && recipients.length > 0 ? (
               <p className="mt-0.5 text-xs text-gray-500 tabular-nums">
                 غير مقروء: {unread} من {recipients.length}
               </p>
@@ -78,14 +82,14 @@ export function RecipientsModal({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          {recipientsQuery.error ? (
+          {recipientsError ? (
             <div className="space-y-3 px-4 py-4 sm:px-5">
               <p role="alert" className="text-sm text-red-700">
-                {recipientsQuery.error}
+                {recipientsError}
               </p>
               <button
                 type="button"
-                onClick={() => recipientsQuery.refetch()}
+                onClick={() => { void recipientsQuery.refetch(); }}
                 className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
               >
                 إعادة المحاولة

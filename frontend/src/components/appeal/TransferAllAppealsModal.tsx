@@ -1,7 +1,7 @@
 import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
-import { useCancellableRequest } from '../../hooks/useCancellableRequest';
-import type { LawyerListItem } from '../../types';
+import { useBranchLawyers } from '../../hooks/useBranchLawyers';
 
 /**
  * نقل كل استئنافات محامٍ إلى محامٍ آخر ضمن الفرع — رئيس القسم.
@@ -15,26 +15,56 @@ export default function TransferAllAppealsModal({
   onClose: () => void;
   onTransferred: (count: number) => void;
 }) {
-  const lawyersQuery = useCancellableRequest<LawyerListItem[]>(
-    (signal) =>
-      api
-        .get<LawyerListItem[]>('/users/lawyers', { signal, params: { mode: 'branch' } })
-        .then((r) => (Array.isArray(r.data) ? r.data : [])),
-    [],
-  );
+  // `P6-01g/18`: قائمة المحامين من المفتاح المشترك (لا طلب مكرر عند فتح النافذة
+  // بعد نافذة الإسناد/صفحة التنبيهات خلال `staleTime`).
+  const lawyersQuery = useBranchLawyers();
+  const queryClient = useQueryClient();
 
   const [sourceId, setSourceId] = useState('');
   const [targetId, setTargetId] = useState('');
   const [step, setStep] = useState<1 | 2>(1);
   const [count, setCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
-  const lawyers = (lawyersQuery.data ?? []).filter((l) => l.isActive);
+  const countMutation = useMutation({
+    mutationFn: async (source: string) => {
+      const response = await api.get<{ count: number }>(`/appeals/owner/${source}/count`);
+      return typeof response.data?.count === 'number' ? response.data.count : 0;
+    },
+    onSuccess: (value) => {
+      setCount(value);
+      setStep(2);
+    },
+    onError: (cause) => setError(getApiErrorMessage(cause)),
+  });
+
+  const transferMutation = useMutation({
+    mutationFn: async (payload: { source: number; target: number }) => {
+      const response = await api.post<{ transferredCount: number }>('/appeals/transfer-all', {
+        sourceLawyerId: payload.source,
+        targetLawyerId: payload.target,
+      });
+      return response.data?.transferredCount ?? 0;
+    },
+    onSuccess: (transferred) => {
+      // النقل الجماعي يغيّر مالك استئنافات كثيرة ومفاتيحها المرئية، فيُبطل نطاق
+      // القائمة (والشرائح المشتقة من التنبيهات) لا تفاصيل استئناف واحد.
+      void queryClient.invalidateQueries({ queryKey: ['appeals', 'list'] });
+      void queryClient.invalidateQueries({ queryKey: ['alerts', 'feed'] });
+      onTransferred(transferred);
+    },
+    onError: (cause) => {
+      setError(getApiErrorMessage(cause));
+      setStep(1);
+    },
+  });
+
+  const busy = countMutation.isPending || transferMutation.isPending;
+  const lawyers = lawyersQuery.lawyers.filter((l) => l.isActive);
   const sourceName = lawyers.find((l) => String(l.id) === sourceId)?.fullName ?? '';
   const targetName = lawyers.find((l) => String(l.id) === targetId)?.fullName ?? '';
 
-  const loadCount = async () => {
+  const loadCount = () => {
     setError(null);
     if (!sourceId || !targetId) {
       setError('اختر المحامي المصدر والمحامي المستهدف');
@@ -44,33 +74,12 @@ export default function TransferAllAppealsModal({
       setError('لا يمكن النقل إلى المحامي نفسه');
       return;
     }
-    setBusy(true);
-    try {
-      const r = await api.get<{ count: number }>(`/appeals/owner/${sourceId}/count`);
-      setCount(typeof r.data?.count === 'number' ? r.data.count : 0);
-      setStep(2);
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-    } finally {
-      setBusy(false);
-    }
+    countMutation.mutate(sourceId);
   };
 
-  const confirmTransfer = async () => {
-    setBusy(true);
+  const confirmTransfer = () => {
     setError(null);
-    try {
-      const r = await api.post<{ transferredCount: number }>('/appeals/transfer-all', {
-        sourceLawyerId: Number(sourceId),
-        targetLawyerId: Number(targetId),
-      });
-      onTransferred(r.data?.transferredCount ?? 0);
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-      setStep(1);
-    } finally {
-      setBusy(false);
-    }
+    transferMutation.mutate({ source: Number(sourceId), target: Number(targetId) });
   };
 
   const fieldCls =
@@ -106,7 +115,18 @@ export default function TransferAllAppealsModal({
             </div>
           )}
           {lawyersQuery.isLoading ? (
-            <p className="text-gray-500 text-sm">جارِ التحميل...</p>
+            <p className="text-gray-500 text-sm" role="status">جارِ التحميل…</p>
+          ) : lawyersQuery.error ? (
+            <div className="space-y-2">
+              <p role="alert" className="text-sm text-red-700">{lawyersQuery.error}</p>
+              <button
+                type="button"
+                onClick={lawyersQuery.refetch}
+                className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              >
+                إعادة المحاولة
+              </button>
+            </div>
           ) : (
             <>
               <div>
