@@ -138,6 +138,14 @@ describe('ExecutionActionsModal', () => {
       expect(api.delete).toHaveBeenCalledWith('/documents/7/actions/1');
     });
     expect(onChanged).toHaveBeenCalled();
+    // إعادة الجلب بعد الحذف فعلية: خط أساس 1 ثم ≥2.
+    await waitFor(() =>
+      expect(
+        (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
+          ([url]) => url === '/documents/7/actions',
+        ).length,
+      ).toBeGreaterThanOrEqual(2),
+    );
   });
 
   it('يفتح نموذج التعديل ويرسل PUT بلا حقول تذكير (تعديل النص/التاريخ فقط)', async () => {

@@ -60,6 +60,17 @@ describe('RegisterDelegationModal', () => {
     expect(screen.getByText('المحامي خالد')).toBeInTheDocument();
   });
 
+  it('الإنابة الداخلية لا تطلب دوائر التسجيل (enabled بالهوية)', () => {
+    renderWithQueryClient(
+      <RegisterDelegationModal delegation={assignedDelegation()} onClose={noop} onRegistered={noop} />,
+    );
+
+    expect(api.get).not.toHaveBeenCalledWith(
+      '/execution-circuits/for-delegation',
+      expect.anything(),
+    );
+  });
+
   it('يتطلب كل الحقول الثلاثة', async () => {
     const user = userEvent.setup();
     renderWithQueryClient(

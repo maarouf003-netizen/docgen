@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
-import { renderWithQueryClient } from '../../test/queryClient';
+import { renderWithQueryClient, withQueryClient } from '../../test/queryClient';
 import { api } from '../../api/client';
 import CreateCorrespondenceModal from './CreateCorrespondenceModal';
 
@@ -60,6 +60,34 @@ describe('CreateCorrespondenceModal', () => {
         expect.objectContaining({ params: { q: 'مندوب', documentId: 7 } }),
       );
     });
+  });
+
+  it('تبديل الملف يعيد البحث بمعرّف الملف الجديد (المفتاح يحمل الهوية)', async () => {
+    const { userEvent } = await import('@testing-library/user-event');
+    const user = userEvent.setup();
+    getMock().mockResolvedValue({ data: [] });
+    const first = renderModal({ documentId: 7, portal: true });
+
+    await user.type(screen.getByLabelText('الطرف المستلم (بالاسم)'), 'مندوب');
+    await waitFor(() =>
+      expect(getMock()).toHaveBeenCalledWith(
+        '/portal/correspondence/targets',
+        expect.objectContaining({ params: { q: 'مندوب', documentId: 7 } }),
+      ),
+    );
+
+    first.rerender(
+      withQueryClient(
+        first.queryClient,
+        <CreateCorrespondenceModal documentId={8} portal onClose={() => undefined} />,
+      ),
+    );
+    await waitFor(() =>
+      expect(getMock()).toHaveBeenCalledWith(
+        '/portal/correspondence/targets',
+        expect.objectContaining({ params: { q: 'مندوب', documentId: 8 } }),
+      ),
+    );
   });
 
   it('عند المراسلة العامة لا يمرّر documentId ويعرض نص الفراغ العام', async () => {

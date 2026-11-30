@@ -4,7 +4,7 @@
 > **الأساس:** `master` = `6745c1c1` (بعد `#426`).
 > **النطاق:** `frontend/` فقط. لا `API`/`DTO`/هجرة.
 
-## 1. ما نُقل (18 سطحًا)
+## 1. ما نُقل (21 سطحًا)
 
 | السطح | المفتاح | ملاحظات |
 |---|---|---|
@@ -28,6 +28,7 @@
 | `PublicEntityPickerModal` | `['entity-registry','search',q,gov,branch,tick]` | أساس المحافظة محفوظ. |
 | `TransferAllFilesModal` | `['documents','owner-count',id]` | — |
 | `UnifyNamesModal` | `['entity-registry','groups','unify',q,ids]` | القائمة مشتركة الشكل مع البحث. |
+| `EditEntityTab` | `['entity-registry','groups',q,excluded]` | بحث الهويات الأم في تبويب التعديل. |
 | النوافذ/الصفحات السابقة | — | `AssignAppealModal`/`RecipientsModal`/`AlertDetailsSheet`… من الدفعات 16–18. |
 
 ## 2. ما بقي (معلن — لا يُدّعى إغلاقه)
@@ -37,6 +38,7 @@
 - `MergeModal`: جلب الجهات النهائية للدمج.
 - `CorrespondenceBell`: استطلاع عدّاد غير المقروء (له مسار تغذية من الأب).
 - `useBranchManagement` (نافذة فروع الجهة): جلب داخلي.
+- `useDocumentReferences` (ثلاثة `useEffect + api.get` لمراجع نموذج الملف).
 - `AuthContext`: تمهيد الجلسة (`/auth/me`) — يبقى خارج `TanStack Query` عمدًا (مصدر الهوية نفسه).
 
 هذه البنود مسجّلة في `P6-01g/20` كمرحلة ثانية، ولا تُغلق البند رسميًا.
@@ -45,8 +47,11 @@
 
 | الملف | قبل | بعد |
 |---|---|---|
-| `CreateCorrespondenceModal.test.tsx` | 10 | **11** (لا بحث قبل الكتابة) |
-| الحزمة | 2135 | **2136** (199 ملفًا) |
+| `CreateCorrespondenceModal.test.tsx` | 10 | **13** (لا بحث قبل الكتابة + تبديل الملف) |
+| `RegisterDelegationModal.test.tsx` | 5 | **6** (الداخلية لا تطلب دوائر التسجيل) |
+| `ExecutionActionsModal.test.tsx` | 17 | 17 (إثبات إعادة الجلب بعد الحذف) |
+| `TransferAllFilesModal.test.tsx` | — | **1** (فشل العدّاد يُعلن) |
+| الحزمة | 2135 | **2139** (200 ملفًا) |
 
 ## 4. الطفرات
 
@@ -55,11 +60,13 @@
 | 1 | `enabled: true` لبحث المراسلات (بلا كتابة) | `CreateCorrespondenceModal` | **قُتلت** (الاختبار الجديد) |
 | 2 | إسقاط `refetch` بعد الإفراغ | `CircuitEmptyingWizard` | **قُتلت** |
 | 3 | `enabled: true` لبحث الجهات | `PublicEntityPickerModal` | **قُتلت** (اختباران) |
-| — | إسقاط `refetch` بعد حذف الإجراء | `ExecutionActionsModal` | **نجت** — لا اختبار يثبت إعادة الجلب (دين معلن) |
+| 4 | إسقاط `refetch` بعد حذف الإجراء | `ExecutionActionsModal` | **قُتلت** (اختبار خط الأساس ≥2) |
+| 5 | إسقاط `documentId` من مفتاح المرشحين | `CreateCorrespondenceModal` | **قُتلت** (اختبار تبديل الملف) |
+| 6 | `enabled: true` لدوائر التسجيل الداخلية | `RegisterDelegationModal` | **قُتلت** |
 
 ## 5. البوابات
 
-`oxlint src scripts e2e` ✅ · `tsc -b` ✅ · `vitest` **2136/2136** ✅ · `build` ✅ ·
+`oxlint src scripts e2e` ✅ · `tsc -b` ✅ · `vitest` **2139/2139** ✅ · `build` ✅ ·
 `guard` (96) ✅ · `budget` ✅ · `a11y-guard` (310) ✅ ·
 `module-size-guard` (0 > 600) ✅ · `cancellable-guard` ✅ · `merge-marker-guard` ✅.
 

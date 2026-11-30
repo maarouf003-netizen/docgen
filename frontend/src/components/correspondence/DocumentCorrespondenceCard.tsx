@@ -61,19 +61,22 @@ export default function DocumentCorrespondenceCard({
   });
   const items = listQuery.data ?? [];
   const loading = listQuery.isLoading;
-  const error = listQuery.isError ? getApiErrorMessage(listQuery.error) : '';
+  const status = listQuery.isError
+    ? (listQuery.error as { status?: number })?.status
+    : undefined;
+  const forbidden = status === 403 || status === 404;
+  // 403/404 ليست خطأ عرض: البطاقة تُخفى ويُبلَّغ الأب بتنبيہ العودة، فلا يُعرض
+  // تنبيه داخلي عام فوق صفحة تعرض تنبيه الصلاحية الصحيح.
+  const error = listQuery.isError && !forbidden
+    ? getApiErrorMessage(listQuery.error)
+    : '';
   useEffect(() => {
-    console.log('CARDERR', listQuery.isError, JSON.stringify(listQuery.error));
-    if (!listQuery.isError) return;
-    const status = (listQuery.error as { status?: number })?.status;
-    if (status === 403 || status === 404) {
-      // تُخفى البطاقة دائمًا؛ ومع `onAccessDenied` يُبلَّغ الأب أيضًا
-      // ليعرض تنبيهًا صريحًا مع رابط عودة (صفحات المراسلات المستقلة).
-      setHidden(true);
-      console.log('CALLDENY', typeof onAccessDeniedRef.current);
-      onAccessDeniedRef.current?.();
-    }
-  }, [listQuery.isError, listQuery.error]);
+    if (!forbidden) return;
+    // تُخفى البطاقة دائمًا؛ ومع `onAccessDenied` يُبلَّغ الأب أيضًا
+    // ليعرض تنبيهًا صريحًا مع رابط عودة (صفحات المراسلات المستقلة).
+    setHidden(true);
+    onAccessDeniedRef.current?.();
+  }, [forbidden]);
 
   if (hidden) return null;
 

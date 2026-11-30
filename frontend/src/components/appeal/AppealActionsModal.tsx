@@ -356,7 +356,7 @@ export default function AppealActionsModal({
           )}
 
           <div className="px-5 py-4">
-            {error && <p role="alert" className="text-red-600 text-sm">{error}</p>}
+            {displayError && <p role="alert" className="text-red-600 text-sm">{displayError}</p>}
             {loading && <p className="text-gray-500">جارِ التحميل...</p>}
             {!loading && !displayError && actions.length === 0 && (
               <p className="text-gray-400 text-sm text-center py-8">لا توجد إجراءات أو ملاحظات بعد</p>

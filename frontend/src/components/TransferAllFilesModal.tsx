@@ -160,7 +160,9 @@ export default function TransferAllFilesModal({
             </div>
           )}
 
-          {error && <p className="text-red-600 text-sm mt-3">{displayError}</p>}
+          {displayError && (
+            <p role="alert" className="text-red-600 text-sm mt-3">{displayError}</p>
+          )}
 
           {transferredCount === null && (
             <div className="mt-5 flex flex-wrap gap-2">
