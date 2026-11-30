@@ -53,7 +53,8 @@
 | `TransferAllFilesModal.test.tsx` | — | **1** (فشل العدّاد يُعلن) |
 | `AppealActionsModal.test.tsx` | 6 | **7** (فشل الجلب يُعلن) |
 | `ReviewDetail.test.tsx` | 1 | 1 (إعادة الجلب لا تكرر التعليم) |
-| الحزمة | 2135 | **2140** (200 ملفًا) |
+| `ExecutionActionsModal.test.tsx` | 17 | **18** (فشل الجلب يُعلن، لا فراغ كاذب) |
+| الحزمة | 2135 | **2141** (200 ملفًا) |
 
 ## 4. الطفرات
 
@@ -69,7 +70,7 @@
 
 ## 5. البوابات
 
-`oxlint src scripts e2e` ✅ · `tsc -b` ✅ · `vitest` **2140/2140** ✅ · `build` ✅ ·
+`oxlint src scripts e2e` ✅ · `tsc -b` ✅ · `vitest` **2141/2141** ✅ · `build` ✅ ·
 `guard` (96) ✅ · `budget` ✅ · `a11y-guard` (310) ✅ ·
 `module-size-guard` (0 > 600) ✅ · `cancellable-guard` ✅ · `merge-marker-guard` ✅.
 

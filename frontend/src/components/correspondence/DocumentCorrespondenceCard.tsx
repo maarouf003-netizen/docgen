@@ -65,7 +65,7 @@ export default function DocumentCorrespondenceCard({
     ? (listQuery.error as { status?: number })?.status
     : undefined;
   const forbidden = status === 403 || status === 404;
-  // 403/404 ليست خطأ عرض: البطاقة تُخفى ويُبلَّغ الأب بتنبيہ العودة، فلا يُعرض
+  // 403/404 ليست خطأ عرض: البطاقة تُخفى ويُبلَّغ الأب بتنبيه العودة، فلا يُعرض
   // تنبيه داخلي عام فوق صفحة تعرض تنبيه الصلاحية الصحيح.
   const error = listQuery.isError && !forbidden
     ? getApiErrorMessage(listQuery.error)

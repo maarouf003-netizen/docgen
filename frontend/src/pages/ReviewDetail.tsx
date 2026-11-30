@@ -106,7 +106,8 @@ export default function ReviewDetail() {
         void queryClient.invalidateQueries({ queryKey: ['review-letters', 'list'] });
       })
       .catch(() => {
-        /* إشعار الشارات ليس حرجًا؛ يُعاد الحساب لاحقًا */
+        /* فشل الإشعار لا يحرق الحارس: محاولة لاحقة تعيد التعليم بأمان. */
+        seenForRef.current = null;
       });
   }, [detailQuery.data, id, queryClient, user]);
 

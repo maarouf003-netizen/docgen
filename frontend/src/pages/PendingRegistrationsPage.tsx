@@ -147,7 +147,7 @@ export default function PendingRegistrationsPage() {
           {savedMessage}
         </div>
       )}
-      {pending.length === 0 ? (
+      {!error && pending.length === 0 ? (
         <p className="text-gray-500 py-8 text-center">لا توجد ملفات محالة حديثًا بانتظار تحديث بياناتها</p>
       ) : (
         <>

@@ -47,6 +47,14 @@ describe('ExecutionActionsModal', () => {
     expect(api.get).toHaveBeenCalledWith('/documents/7/actions', expect.anything());
   });
 
+  it('فشل جلب الإجراءات يُعلن خطأً ولا يعرض «لا توجد» كاذبة', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom');
+    expect(screen.queryByText(/لا توجد إجراءات/)).not.toBeInTheDocument();
+  });
+
   it('يعرض رسالة عدم وجود عناصر', async () => {
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 

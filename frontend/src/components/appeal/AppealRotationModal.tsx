@@ -183,7 +183,7 @@ export default function AppealRotationModal({
             <h4 className="text-sm font-semibold text-gray-600">أرقام الأساس السابقة</h4>
             {loading ? (
               <p className="text-gray-500 text-sm">جارِ التحميل...</p>
-            ) : history.length === 0 ? (
+            ) : displayError ? null : history.length === 0 ? (
               <p className="text-gray-400 text-sm">لا توجد أرقام مسجلة بعد.</p>
             ) : (
               <ul className="rounded-lg border border-gray-200 divide-y divide-gray-100">

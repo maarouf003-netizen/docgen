@@ -58,10 +58,18 @@ export default function CircuitEmptyingWizard({
   });
   const files = filesQuery.data ?? [];
   const totalCount = filesQuery.data ? files.length : null;
-  const lawyers = useBranchLawyers().lawyers;
+  const lawyersQuery = useBranchLawyers();
+  const lawyers = lawyersQuery.lawyers;
+  const lawyersError = lawyersQuery.error;
   useEffect(() => {
-    if (filesQuery.isError) setError('تعذّر تحميل ملفات الدائرة');
-  }, [filesQuery.isError]);
+    // يمسح خطأ القراءة عند نجاح إعادة الجلب، ولا يمسح خطأ فعل جارٍ.
+    const readError = filesQuery.isError
+      ? 'تعذّر تحميل ملفات الدائرة'
+      : lawyersError ?? '';
+    setError((prev) =>
+      prev === 'تعذّر تحميل ملفات الدائرة' || prev === lawyersError ? readError : prev,
+    );
+  }, [filesQuery.isError, lawyersError]);
 
   // S6.e: `Escape` يسلّح التراجع أولًا (إلغاء تسليح الحذف)، ثم يغلق المعالج.
   useEffect(() => {
