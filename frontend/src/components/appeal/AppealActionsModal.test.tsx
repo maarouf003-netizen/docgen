@@ -39,6 +39,14 @@ describe('AppealActionsModal', () => {
     expect(screen.queryByRole('button', { name: '+ إضافة إجراء أو ملاحظة' })).not.toBeInTheDocument();
   });
 
+  it('فشل جلب الإجراءات يُعلن خطأً ولا يعرض «لا توجد» كاذبة', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+    renderWithQueryClient(<AppealActionsModal appealId={7} onClose={noop} canWrite />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('حدث خطأ غير متوقع');
+    expect(screen.queryByText(/لا توجد إجراءات/)).not.toBeInTheDocument();
+  });
+
   it('الإجراء بلا تاريخ مرفوض مع تركيز الحقل وبلا إرسال', async () => {
     const user = userEvent.setup();
     renderWithQueryClient(<AppealActionsModal appealId={7} onClose={noop} canWrite />);

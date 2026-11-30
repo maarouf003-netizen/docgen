@@ -45,7 +45,11 @@ export function EditEntityTab() {
       return data.items ?? [];
     },
   });
-  const searchResults = searchQuery.data ?? [];
+  // استبعاد المختار من العرض فورًا: يمنع ظهور الاسم مرتين (نتيجة + بطاقة) أثناء
+  // نافذة تجدّد مفتاح البحث بعد الإضافة.
+  const searchResults = (searchQuery.data ?? []).filter(
+    (group) => !selected.some((pick) => pick.groupId === group.groupId),
+  );
   const searching = searchQuery.isFetching && debouncedQuery !== '';
   const searchError = searchQuery.isError ? getApiErrorMessage(searchQuery.error) : '';
   const displayError = error || searchError;

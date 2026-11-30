@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import ReviewDetail from './ReviewDetail';
 import { createTestQueryClient } from '../test/queryClient';
 import type { ReviewLetterDto } from '../types';
@@ -70,5 +70,12 @@ describe('ReviewDetail — P6-01g/4', () => {
     await waitFor(() =>
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['review-letters', 'list'] }),
     );
+
+    // إعادة جلب التفاصيل لا تُكرر تعليم «الرد مقروءًا» (حارس `seenForRef`).
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: ['review-letters', 'detail', '7'] });
+    });
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+    expect(api.post).toHaveBeenCalledTimes(1);
   });
 });

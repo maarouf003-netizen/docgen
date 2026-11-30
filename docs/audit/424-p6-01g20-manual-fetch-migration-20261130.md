@@ -47,11 +47,13 @@
 
 | الملف | قبل | بعد |
 |---|---|---|
-| `CreateCorrespondenceModal.test.tsx` | 10 | **13** (لا بحث قبل الكتابة + تبديل الملف) |
+| `CreateCorrespondenceModal.test.tsx` | 10 | **12** (لا بحث قبل الكتابة + تبديل الملف) |
 | `RegisterDelegationModal.test.tsx` | 5 | **6** (الداخلية لا تطلب دوائر التسجيل) |
 | `ExecutionActionsModal.test.tsx` | 17 | 17 (إثبات إعادة الجلب بعد الحذف) |
 | `TransferAllFilesModal.test.tsx` | — | **1** (فشل العدّاد يُعلن) |
-| الحزمة | 2135 | **2139** (200 ملفًا) |
+| `AppealActionsModal.test.tsx` | 6 | **7** (فشل الجلب يُعلن) |
+| `ReviewDetail.test.tsx` | 1 | 1 (إعادة الجلب لا تكرر التعليم) |
+| الحزمة | 2135 | **2140** (200 ملفًا) |
 
 ## 4. الطفرات
 
@@ -63,10 +65,11 @@
 | 4 | إسقاط `refetch` بعد حذف الإجراء | `ExecutionActionsModal` | **قُتلت** (اختبار خط الأساس ≥2) |
 | 5 | إسقاط `documentId` من مفتاح المرشحين | `CreateCorrespondenceModal` | **قُتلت** (اختبار تبديل الملف) |
 | 6 | `enabled: true` لدوائر التسجيل الداخلية | `RegisterDelegationModal` | **قُتلت** |
+| 7 | حذف حارس `seenForRef` في تفاصيل المطالعة | `ReviewDetail` | **قُتلت** |
 
 ## 5. البوابات
 
-`oxlint src scripts e2e` ✅ · `tsc -b` ✅ · `vitest` **2139/2139** ✅ · `build` ✅ ·
+`oxlint src scripts e2e` ✅ · `tsc -b` ✅ · `vitest` **2140/2140** ✅ · `build` ✅ ·
 `guard` (96) ✅ · `budget` ✅ · `a11y-guard` (310) ✅ ·
 `module-size-guard` (0 > 600) ✅ · `cancellable-guard` ✅ · `merge-marker-guard` ✅.
 

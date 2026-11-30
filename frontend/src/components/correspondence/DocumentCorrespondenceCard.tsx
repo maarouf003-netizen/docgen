@@ -78,7 +78,8 @@ export default function DocumentCorrespondenceCard({
     onAccessDeniedRef.current?.();
   }, [forbidden]);
 
-  if (hidden) return null;
+  // 403/404 تُخفي البطاقة في **نفس** الإطار (لا وميض «لا مراسلات» قبل أثر الحالة).
+  if (forbidden || hidden) return null;
 
   return (
     <section
