@@ -110,8 +110,7 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
         )}
         {canSeeGovernorate && governoratesQuery.isError && (
           <p className="text-sm text-red-700" role="alert">
-            {getApiErrorMessage(governoratesQuery.error)} — تعذّر تحميل المحافظات؛
-            لا تُعرض قائمة فارغة.
+            {getApiErrorMessage(governoratesQuery.error)} — لن تُعرض قائمة فارغة.
           </p>
         )}
         {canSeeGovernorate && governoratesQuery.isSuccess && (

@@ -1790,14 +1790,14 @@
     دقيق، وأُزيل `useCancellableRequest` بعد آخر مستهلك. **2129/2129** (198 ملفًا).
     التفاصيل: `docs/audit/415-p6-01g18-action-modals-pages-20261129.md` والملاحق `416`–`418`.
   - **`P6-01g/19` (2026-11-30):** ميزانية أداء على بناء الإنتاج
-    (`npm run perf`: LCP=920ms · CLS=0 · INP=56ms مقابل 2500ms/0.1/200ms،
+    (`npm run perf`: LCP≈464ms · CLS=0 · INP≤16ms مقابل 2500ms/0.1/200ms،
     وبوابة تفشل عند غياب قياس LCP)؛ **رُفض `content-visibility`** بعد قياس
     شجرة الوصولية (200 صف: 400 عقدة → 42) فلا تغيير a11y؛ ونُقلت آخر سطحين
     يدويين (`CorrespondencesList`/`ExecutionCircuitsPage`) إلى `useQuery`؛ وحارس
     سلوكي لإبطال `['documents','detail']` بعد `POST`/`PUT`، وحارس
     `cancellable-guard` (بقائمة استثناءات فارغة وبوابة خروج مُختبَرة) و`merge-marker-guard`
     في `CI/guards`.
-    **2133/2133** (199 ملفًا). التفاصيل:
+    **2135/2135** (199 ملفًا). التفاصيل:
     `docs/audit/419-p6-01g19-perf-guards-20261129.md` والملاحق `420`–`422`.
   - **إغلاق `P6-01g` (2026-11-30):** **مكتمل في نطاقه المعلن:** كل مستهلكي
     `useCancellableRequest` نُقلوا إلى `TanStack Query` بمفاتيح تحمل الهوية
@@ -1808,6 +1808,9 @@
     `AppealRotationModal`، `DelegationFormModal`، `PendingRegistrationsPage`…)
     خارج نطاق `P6-01g`، مسجّلة كمتبقٍ منفصل. ما يبقى خارج البند أيضًا:
     `P6-06e` (nullability) وموجات `REVIEW_DEBT` — بقرار المالك/`staging`.
+  - **متبقٍ منفصل — `P6-01g/20` (لم يُنفَّذ):** نقل الجلب اليدوي المتبقي في
+    نوافذ/صفحات (المذكورة أعلاه) إلى `TanStack Query` بمفاتيح تحمل الهوية.
+    بند مستقل لا يدخل في ادعاء إغلاق `P6-01g`.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
     `265`/`266`).
 - **العمل:** TanStack Query بدل `useEffect` اليدوي؛ axios instance موحّد؛ error boundaries؛ retry/backoff للقراءات.

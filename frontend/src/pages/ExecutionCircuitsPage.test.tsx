@@ -66,6 +66,16 @@ describe('ExecutionCircuitsPage', () => {
     );
   });
 
+  it('فشل جلب الدوائر يُعلن خطأً ولا يعرض «لا توجد دوائر»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce({
+      response: { data: { message: 'تعذر جلب الدوائر' } },
+    });
+    renderWithQueryClient(<ExecutionCircuitsPage />);
+
+    expect(await screen.findByText('تعذر جلب الدوائر')).toBeInTheDocument();
+    expect(screen.queryByText(/لا توجد دوائر مسجلة/)).not.toBeInTheDocument();
+  });
+
   it('يعرض «إفراغ ونقل» للدائرة المشغولة و«حذف» للفارغة (تصميميًا لا زر حذف مع ملفات)', async () => {
     renderWithQueryClient(<ExecutionCircuitsPage />);
     await screen.findByText('دائرة أ');

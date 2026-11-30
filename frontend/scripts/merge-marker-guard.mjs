@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +17,13 @@ import { fileURLToPath } from 'node:url';
  * في وثائق الخطة والكود. وُجد أثر فعلي في `PERFECTION_ROADMAP.md` من دمج سابق.
  */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const TARGETS = [join(ROOT, 'docs'), join(ROOT, 'frontend', 'src')];
+const TARGETS = [
+  join(ROOT, 'docs'),
+  join(ROOT, 'frontend', 'src'),
+  join(ROOT, 'frontend', 'scripts'),
+  join(ROOT, '.github'),
+  join(ROOT, 'backend', 'src'),
+].filter((path) => existsSync(path));
 const OPEN = /^<{7}(?: |$)/;
 const CLOSE = /^>{7}(?: |$)/;
 const SEPARATOR = /^={7}$/;
@@ -19,7 +33,7 @@ function walk(dir, files = []) {
     if (entry === 'node_modules' || entry === 'dist') continue;
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) walk(full, files);
-    else if (/\.(?:md|ts|tsx|css)$/.test(entry)) files.push(full);
+    else if (/\.(?:md|ts|tsx|css|cs|yml|yaml|json)$/.test(entry)) files.push(full);
   }
   return files;
 }

@@ -136,6 +136,19 @@ describe('CorrespondencesList', () => {
     expect(listCalls().length).toBe(0);
   });
 
+  it('فشل جلب القائمة يُعلن خطأً ولا يعرض «لا توجد مراسلات»', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'lawyer', id: 3 }, hasFullAccess: false, isHead: false });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 500, data: { message: 'تعذر جلب المراسلات' } },
+    });
+    renderList();
+
+    expect(await screen.findByText(/تعذر جلب المراسلات/)).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد مراسلات بعد')).not.toBeInTheDocument();
+    expect(screen.queryByText('لا توجد مراسلات مطابقة للبحث')).not.toBeInTheDocument();
+  });
+
   it('فشل خيارات المحافظة يُعلن خطأً ولا يعرض قائمة فارغة', async () => {
     useAuthMock.mockReturnValue({ user: { role: 'manager', id: 9 }, hasFullAccess: true, isHead: false });
     (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
