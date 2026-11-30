@@ -28,6 +28,12 @@ public class IdempotencyStore : IIdempotencyStore
         CancellationToken ct = default)
     {
         var now = _clock.GetUtcNow().UtcDateTime;
+        // W10-F6: نافذة ماضية كانت تُدرج صفًا منتهيًا فورًا («تذكرة شبح») فينفّذ
+        // الطلب بلا حماية. المسار الإنتاجي يمرّر now+72h، والقيمة الماضية خطأ برمجي
+        // يجب أن يفشل صراحةً بدل أن يمرّ صامتًا.
+        if (expiresAt <= now)
+            throw new ArgumentOutOfRangeException(
+                nameof(expiresAt), "Idempotency expiry must be in the future.");
 
         // محاولتان: الأولى قد تصطدم بحجز متزامن (قيد فريد)؛ الثانية تقرأ الفائز
         // وتطبّق عليه سياسة الإعادة/الانشغال/الاستيلاء قبل الاستسلام الآمن.
