@@ -16,6 +16,25 @@ function triple(...parts: Array<string | null | undefined>): string {
     .join(' ');
 }
 
+/** المتدخلون وأوراثهم كأطراف استئناف (تُضاف لكل الاتجاهات كما في الخلفية). */
+function interventionOptions(doc: DocumentResponse): AppellantOption[] {
+  return (doc.interventions ?? []).flatMap((i) => [
+    {
+      kind: 'intervention',
+      partyId: i.id ?? 0,
+      name:
+        i.nature === 'natural'
+          ? triple(i.name, i.father, i.family) || i.representativeName || '—'
+          : i.entityName ?? '—',
+    },
+    ...(i.heirs ?? []).map((h) => ({
+      kind: 'intervention-heir',
+      partyId: h.id ?? 0,
+      name: triple(h.name, h.father, h.family),
+    })),
+  ]);
+}
+
 /**
  * سجل كامل لأطراف الملف من الجهتين — أساس خانة «المستأنف عليهم»:
  * كل أطراف الملف ناقص المختارين ضمن المستأنف (مواجهة الجميع حكمًا).
@@ -55,6 +74,7 @@ export function buildAllParties(doc: DocumentResponse): AppellantOption[] {
         partyId: e.id ?? 0,
         name: e.entityName ?? '—',
       })),
+      ...interventionOptions(doc),
     ];
   }
   return [
@@ -81,6 +101,7 @@ export function buildAllParties(doc: DocumentResponse): AppellantOption[] {
       partyId: h.id ?? 0,
       name: triple(h.name, h.father, h.family),
     })),
+    ...interventionOptions(doc),
   ];
 }
 
@@ -94,17 +115,23 @@ export function buildAppellantOptions(doc: DocumentResponse, direction: AppealDi
   const executed = isExecutedLike(doc.generalEntitySide);
   if (direction === APPEAL_DIRECTION_APPELLANTS) {
     if (executed) {
-      return (doc.executionApplicants ?? []).map((a) => ({
-        kind: 'execution-applicant',
-        partyId: a.id ?? 0,
-        name: triple(a.name, a.father, a.family) || a.legalRepresentative || '—',
-      }));
+      return [
+        ...(doc.executionApplicants ?? []).map((a) => ({
+          kind: 'execution-applicant',
+          partyId: a.id ?? 0,
+          name: triple(a.name, a.father, a.family) || a.legalRepresentative || '—',
+        })),
+        ...interventionOptions(doc),
+      ];
     }
-    return (doc.applicantPublicEntities ?? []).map((e) => ({
-      kind: 'applicant-entity',
-      partyId: e.id ?? 0,
-      name: e.name ?? '—',
-    }));
+    return [
+      ...(doc.applicantPublicEntities ?? []).map((e) => ({
+        kind: 'applicant-entity',
+        partyId: e.id ?? 0,
+        name: e.name ?? '—',
+      })),
+      ...interventionOptions(doc),
+    ];
   }
   if (executed) {
     // ترتيب مرآة للخلفية: الطبيعيون ثم الجهات المنفذ عليها ثم كل الورثة
@@ -130,6 +157,7 @@ export function buildAppellantOptions(doc: DocumentResponse, direction: AppealDi
       })),
       ...applicants.flatMap((a) => (a.heirs ?? []).map(heirOption)),
       ...naturalPersons.flatMap((p) => (p.heirs ?? []).map(heirOption)),
+      ...interventionOptions(doc),
     ];
   }
   return [
@@ -151,5 +179,6 @@ export function buildAppellantOptions(doc: DocumentResponse, direction: AppealDi
       partyId: h.id ?? 0,
       name: triple(h.name, h.father, h.family),
     })),
+    ...interventionOptions(doc),
   ];
 }

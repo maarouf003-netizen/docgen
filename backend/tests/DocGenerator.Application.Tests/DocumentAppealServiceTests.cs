@@ -253,6 +253,41 @@ public class DocumentAppealServiceTests : PostgresDbTest
         Notes: null);
 
     [PostgresFact]
+    public async Task Create_AppellantsDirection_IntervenerAndHeirJoinAppellantsAndAppellees()
+    {
+        var doc = await CreateApplicantDocAsync();
+        var entities = await _db.ApplicantPublicEntities
+            .Where(e => e.DocumentId == doc.Id).OrderBy(e => e.Id).ToListAsync();
+
+        var intervention = new DocumentIntervention
+        {
+            DocumentId = doc.Id,
+            Nature = PartyNatureCatalog.Legal,
+            EntityName = "شركة المتدخلة",
+            CreatedById = _lawyer1.Id,
+        };
+        intervention.Heirs.Add(new DocumentInterventionHeir
+        {
+            HeirName = "وريث",
+            HeirFather = "المتدخل",
+            HeirFamily = "الأول",
+        });
+        _db.DocumentInterventions.Add(intervention);
+        await _db.SaveChangesAsync();
+
+        var dto = await _appealCreate.CreateAsync(doc.Id,
+            Request(AppealDirectionCatalog.Appellants,
+                new List<AppealPartySelectionDto> { new("intervention", intervention.Id) }),
+            _lawyer1.Id, "lawyer1");
+
+        Assert.Equal("شركة المتدخلة", Assert.Single(dto.Appellants).Name);
+        // غير المختار = كل أطراف الملف، ومنها المتدخل ووريثه.
+        Assert.Contains(dto.Appellees, p => p.Kind == "intervention-heir" && p.Name == "وريث المتدخل الأول");
+        Assert.Contains(dto.Appellees, p => p.Kind == "applicant-entity" && p.Name == "المؤسسة العامة للكهرباء");
+        Assert.DoesNotContain(dto.Appellees, p => p.Kind == "intervention");
+    }
+
+    [PostgresFact]
     public async Task Create_AppellantsDirection_BuildsSnapshotsAndAlertsHead()
     {
         var doc = await CreateApplicantDocAsync();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildAppellantOptions } from './appealOptions';
+import { buildAppellantOptions, buildAllParties } from './appealOptions';
 import { APPEAL_DIRECTION_AGAINST_US, APPEAL_DIRECTION_APPELLANTS } from '../../utils/appealStatus';
 import { makeDocument } from '../../test/factories';
 import type { DocumentResponse } from '../../types';
@@ -71,5 +71,38 @@ describe('buildAppellantOptions', () => {
     const options = buildAppellantOptions(doc, APPEAL_DIRECTION_APPELLANTS);
     expect(options.map((o) => o.kind)).toEqual(['execution-applicant']);
     expect(options[0].name).toBe('طالب تنفيذ عام');
+  });
+
+  it('يضيف المتدخلين وأوراثهم في الاتجاهين وفي قائمة المستأنف عليهم', () => {
+    const doc = {
+      ...makeDocument(),
+      generalEntitySide: 'executed',
+      executionApplicants: [{ id: 51, name: 'طالب', father: 'تنفيذ', family: 'عام' }],
+      interventions: [
+        {
+          id: 9,
+          nature: 'legal',
+          entityName: 'شركة المتدخلة',
+          heirs: [{ id: 8, name: 'وريث', father: 'المتدخل', family: 'الأول' }],
+        },
+      ],
+    } as unknown as DocumentResponse;
+
+    const appellants = buildAppellantOptions(doc, APPEAL_DIRECTION_APPELLANTS);
+    expect(appellants.map((o) => `${o.kind}:${o.partyId}`)).toEqual([
+      'execution-applicant:51',
+      'intervention:9',
+      'intervention-heir:8',
+    ]);
+    expect(appellants[1].name).toBe('شركة المتدخلة');
+
+    const againstUs = buildAppellantOptions(doc, APPEAL_DIRECTION_AGAINST_US);
+    expect(againstUs.some((o) => `${o.kind}:${o.partyId}` === 'intervention:9')).toBe(true);
+
+    const all = buildAllParties(doc);
+    expect(all).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: 'intervention', partyId: 9, name: 'شركة المتدخلة' }),
+      expect.objectContaining({ kind: 'intervention-heir', partyId: 8, name: 'وريث المتدخل الأول' }),
+    ]));
   });
 });

@@ -38,10 +38,8 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
                 foreach (var e in doc.ApplicantPublicEntities)
                     options.Add(new PartyOption("applicant-entity", e.Id, Single(e.Name)));
             }
-            return options;
         }
-
-        if (executedLike)
+        else if (executedLike)
         {
             foreach (var p in doc.ExecutedNaturalPersons)
                 options.Add(new PartyOption("executed-natural", p.Id, TripleOr(p.Name, p.Father, p.Family, null)));
@@ -58,7 +56,24 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
             foreach (var h in doc.Heirs)
                 options.Add(new PartyOption("heir", h.Id, TripleOr(h.HeirName, h.HeirFather, h.HeirFamily, null)));
         }
+
+        // المتدخلون (وأوراثهم إن وُجدوا) أطراف في الملف بكل الصفات والاتجاهات.
+        AddInterventions(doc, options);
         return options;
+    }
+
+    /// <summary>المتدخلون كأطراف استئناف + أوراث المتدخل المتوفى (إن وُجدوا).</summary>
+    private static void AddInterventions(Document doc, List<PartyOption> options)
+    {
+        foreach (var i in doc.Interventions)
+        {
+            var name = i.Nature == PartyNatureCatalog.Natural
+                ? TripleOr(i.Name, i.Father, i.Family, i.RepresentativeName)
+                : Single(i.EntityName);
+            options.Add(new PartyOption("intervention", i.Id, name));
+            foreach (var h in i.Heirs)
+                options.Add(new PartyOption("intervention-heir", h.Id, TripleOr(h.HeirName, h.HeirFather, h.HeirFamily, null)));
+        }
     }
 
     /// <summary>سجل كامل لأطراف الملف من الجهتين — أساس خانة «المستأنف عليهم»:
@@ -89,6 +104,8 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
             foreach (var h in doc.Heirs)
                 parties.Add(new PartyOption("heir", h.Id, TripleOr(h.HeirName, h.HeirFather, h.HeirFamily, null)));
         }
+
+        AddInterventions(doc, parties);
         return parties;
     }
 
