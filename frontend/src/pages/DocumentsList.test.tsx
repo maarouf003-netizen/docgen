@@ -1513,6 +1513,62 @@ describe('DocumentsList', () => {
     expect(screen.getAllByText('100 حقوق')).toHaveLength(1);
   });
 
+  it('إعادة التركيب تجلب سلسلة الاستعادة من جديد وتعرض الصفحة المحدَّثة', async () => {
+    const queryClient = createTestQueryClient();
+    sessionStorage.setItem(
+      'documentsListPosition',
+      JSON.stringify({
+        query: '',
+        status: '',
+        applicant: '',
+        court: '',
+        lawyer: '',
+        administrativeBranch: '',
+        executedEntity: '',
+        publicEntityBranch: '',
+        page: 1,
+        cursors: ['cursor-p2'],
+      }),
+    );
+    const get = api.get as unknown as ReturnType<typeof vi.fn>;
+    let phase: 'first' | 'changed' = 'first';
+    get.mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.resolve({
+          data: { applicants: [], courts: [], lawyers: [], administrativeBranches: [], branches: [], publicEntityBranches: [] },
+        });
+      }
+      if (String(url).includes('cursor=cursor-p2')) {
+        return Promise.resolve({
+          data: {
+            page: 1, perPage: 20, totalCount: 3, totalPages: 1, nextCursor: null,
+            items: [makeDocument({
+              id: phase === 'first' ? 2 : 3,
+              fileNumber: phase === 'first' ? '100' : '101',
+            })],
+          },
+        });
+      }
+      return Promise.resolve({
+        data: {
+          page: 1, perPage: 20, totalCount: 3, totalPages: 1, nextCursor: 'cursor-p2',
+          items: [makeDocument({ id: 1, fileNumber: '99' })],
+        },
+      });
+    });
+
+    const first = renderList(queryClient);
+    expect(await screen.findByText('100 حقوق')).toBeInTheDocument();
+    first.unmount();
+
+    phase = 'changed';
+    renderList(queryClient);
+    // الاستعادة أُعيد جلبها في التركيب الجديد (لا الاعتماد على مخزَّن قديم).
+    expect(await screen.findByText('101 حقوق')).toBeInTheDocument();
+    expect(screen.queryByText('100 حقوق')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(/عرض 2 من 3 نتيجة/)).toBeInTheDocument());
+  });
+
   it('استعادة الموضع تُحفظ مع سلسلة المؤشرات المستعادة عند فتح ملف', async () => {
     const user = userEvent.setup();
     sessionStorage.setItem(
