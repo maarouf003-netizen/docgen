@@ -146,6 +146,7 @@ public sealed class GlobalIdempotencyTests
         var json = BranchPayloadJson($"فرع راكد {Guid.NewGuid():N}"[..24], code);
         var fingerprint = IdempotencyGuard.FingerprintRaw(Encoding.UTF8.GetBytes(json));
 
+        var clockNow = ApiTestClock.UtcNow.UtcDateTime;
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<DocGeneratorDbContext>();
@@ -156,8 +157,8 @@ public sealed class GlobalIdempotencyTests
                 UserId = adminId,
                 Fingerprint = fingerprint,
                 ResponseBody = null,
-                CreatedAt = DateTime.UtcNow - IdempotencyGuard.ProcessingLease - TimeSpan.FromMinutes(1),
-                ExpiresAt = DateTime.UtcNow.AddHours(1),
+                CreatedAt = clockNow - IdempotencyGuard.ProcessingLease - TimeSpan.FromMinutes(1),
+                ExpiresAt = clockNow.AddHours(1),
             });
             await db.SaveChangesAsync();
         }
