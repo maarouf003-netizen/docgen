@@ -133,9 +133,9 @@ export default function ExecutionCircuitsPage() {
         </div>
       )}
 
-      {circuits.length === 0 ? (
+      {circuits.length === 0 && !queryError ? (
         <p className="text-gray-500 py-8 text-center">لا توجد دوائر مسجلة بعد — أدخل أول دائرة لفرعك</p>
-      ) : isMobile ? (
+      ) : circuits.length === 0 ? null : isMobile ? (
         <div className="grid grid-cols-1 gap-3">
           {circuits.map((c) => (
             <article key={c.id} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">

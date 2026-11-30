@@ -111,6 +111,10 @@ try {
   if (lcpEntries === 0 || lcp <= 0) {
     throw new Error('perf-budget: لم يُقس LCP (0 مدخلات) — القياس فاشل لا «ضمن الميزانية».');
   }
+  if (interactions === 0) {
+    // لا تفاعل مرصود يعني قياس INP بلا أساس؛ الفشل هنا يمنع «0 تفاعل = ضمن الميزانية».
+    throw new Error('perf-budget: لم يُرصد أي تفاعل — قياس INP فاشل.');
+  }
   const inpMs = inp === null ? null : Math.round(inp);
   const report = {
     measuredAt: new Date().toISOString(),

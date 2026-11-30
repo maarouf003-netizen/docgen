@@ -63,7 +63,8 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
   // الصفحة/البحث/الأهمية/المحافظة، والمدير بلا محافظة `enabled=false` بلا طلب.
   const listEnabled = !canSeeGovernorate || governorate.trim() !== '';
   const listQuery = useQuery({
-    queryKey: ['correspondence', 'list', base, q, importance, page, governorate],
+    // القيمة المطبَّعة في المفتاح: `"دمشق "` و`"دمشق"` طلب واحد لا مفتاحان.
+    queryKey: ['correspondence', 'list', base, q.trim(), importance, page, governorate.trim()],
     enabled: listEnabled,
     // كل تغيير صفحة/فلتر جلب فوري (سلوك الصفحة السابق)، والرجوع لمفتاح مخزَّن
     // يعيد الجلب لأن القائمة تتغيّر (رسائل/حالة مشاهدة).
@@ -109,7 +110,8 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
         )}
         {canSeeGovernorate && governoratesQuery.isError && (
           <p className="text-sm text-red-700" role="alert">
-            تعذّر تحميل المحافظات — لا تُعرض قائمة فارغة.
+            {getApiErrorMessage(governoratesQuery.error)} — تعذّر تحميل المحافظات؛
+            لا تُعرض قائمة فارغة.
           </p>
         )}
         {canSeeGovernorate && governoratesQuery.isSuccess && (
@@ -190,7 +192,7 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
         </div>
       ) : loading ? (
         <div className="text-gray-500 text-sm">جارِ التحميل…</div>
-      ) : items.length === 0 ? (
+      ) : !error && items.length === 0 ? (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 text-center">
           <p className="text-gray-500 text-sm">
             {q.trim() || importance ? 'لا توجد مراسلات مطابقة للبحث' : 'لا توجد مراسلات بعد'}

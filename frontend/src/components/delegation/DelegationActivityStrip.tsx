@@ -92,10 +92,6 @@ export function DelegationActivityStrip({ delegationId }: { delegationId: number
   const hidden = items.length - shown.length;
   // السقف الخادمي (100) لا يُخفى: الإجمالي قد يتجاوز الصفحة المحمّلة.
   const unfetched = Math.max(0, totalCount - items.length);
-  // قائمة موسّعة (>20 صفًا): `content-visibility` يُخرج الصفوف خارج الشاشة من
-  // التخطيط/الرسم. لا يُطبَّق على الحالة المطويّة (3 صفوف) كي لا يتغيّر سلوكها.
-  const dense = visibleCount > REVEAL_STEP;
-
   const revealMore = () => {
     const next = Math.min(visibleCount + REVEAL_STEP, items.length);
     focusListAfterReveal.current = next >= items.length;
@@ -114,9 +110,7 @@ export function DelegationActivityStrip({ delegationId }: { delegationId: number
         {shown.map((a) => (
           <li
             key={a.id}
-            className={`flex items-start justify-between gap-2 text-xs text-amber-900 ${
-              dense ? '[content-visibility:auto] [contain-intrinsic-size:auto_2.5rem]' : ''
-            }`}
+            className="flex items-start justify-between gap-2 text-xs text-amber-900"
           >
             <span className="min-w-0 break-words">{a.messagePreview}</span>
             <span className="shrink-0 text-[10px] text-amber-700 tabular-nums whitespace-nowrap">

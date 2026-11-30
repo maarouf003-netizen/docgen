@@ -121,6 +121,11 @@ jobs:
         run: node frontend/scripts/cancellable-guard.mjs --self-test
       - name: Frontend cancellable-request guard
         run: node frontend/scripts/cancellable-guard.mjs
+      # P6-01g/19: لا آثار تعارض دمج في الوثائق/الكود (وُجد أثر فعلي سابقًا).
+      - name: Self-test merge-marker guard
+        run: node frontend/scripts/merge-marker-guard.mjs --self-test
+      - name: Merge-marker guard
+        run: node frontend/scripts/merge-marker-guard.mjs
       # P7-02a: كل هجرة في MigrationsPostgres يجب أن تكون مسجّلة في RUN_GUIDE.md §9
       # وAGENTS.md؛ النسيان يعني رفض إقلاع في الإنتاج (AutoMigrate=false).
       - name: Migration watchlist guard

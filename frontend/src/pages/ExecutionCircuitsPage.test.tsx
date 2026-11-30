@@ -56,6 +56,14 @@ describe('ExecutionCircuitsPage', () => {
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith('/execution-circuits', { name: 'دائرة جديدة' }),
     );
+    // `load` بعد الفعل إعادة جلب فعلية (لا اكتفاء بالحالة المحلية).
+    await waitFor(() =>
+      expect(
+        (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
+          ([url]) => url === '/execution-circuits/mine',
+        ).length,
+      ).toBeGreaterThanOrEqual(2),
+    );
   });
 
   it('يعرض «إفراغ ونقل» للدائرة المشغولة و«حذف» للفارغة (تصميميًا لا زر حذف مع ملفات)', async () => {

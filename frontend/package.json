@@ -14,6 +14,7 @@
     "budget": "node scripts/bundle-budget.mjs",
     "perf": "node scripts/perf-budget.mjs",
     "guard:hooks": "node scripts/cancellable-guard.mjs",
+    "guard:markers": "node scripts/merge-marker-guard.mjs",
     "test": "vitest run",
     "test:ci": "vitest run --maxWorkers=4 --pool=forks",
     "generate:api": "openapi-typescript ../docs/openapi/docgen-v1.json -o src/api/generated.ts",

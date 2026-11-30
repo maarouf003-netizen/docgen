@@ -136,6 +136,25 @@ describe('CorrespondencesList', () => {
     expect(listCalls().length).toBe(0);
   });
 
+  it('فشل خيارات المحافظة يُعلن خطأً ولا يعرض قائمة فارغة', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'manager', id: 9 }, hasFullAccess: true, isHead: false });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url.includes('filter-options')) {
+        return Promise.reject({
+          isAxiosError: true,
+          response: { status: 500, data: { message: 'تعذر تحميل المحافظات' } },
+        });
+      }
+      return Promise.resolve({
+        data: { items: [], page: 1, perPage: 20, totalCount: 0 },
+      });
+    });
+    renderList();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('تعذر تحميل المحافظات');
+    expect(screen.queryByLabelText('فلتر المحافظة')).not.toBeInTheDocument();
+  });
+
   it('يطلب القائمة بالمحافظة بعد الاختيار ويعرضها (مدير)', async () => {
     const { userEvent } = await import('@testing-library/user-event');
     const user = userEvent.setup();

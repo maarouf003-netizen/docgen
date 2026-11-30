@@ -1795,14 +1795,19 @@
     شجرة الوصولية (200 صف: 400 عقدة → 42) فلا تغيير a11y؛ ونُقلت آخر سطحين
     يدويين (`CorrespondencesList`/`ExecutionCircuitsPage`) إلى `useQuery`؛ وحارس
     سلوكي لإبطال `['documents','detail']` بعد `POST`/`PUT`، وحارس
-    `cancellable-guard` (بقائمة استثناءات فارغة وبوابة خروج مُختبَرة) في `CI/guards`.
-    **2132/2132** (199 ملفًا). التفاصيل:
+    `cancellable-guard` (بقائمة استثناءات فارغة وبوابة خروج مُختبَرة) و`merge-marker-guard`
+    في `CI/guards`.
+    **2133/2133** (199 ملفًا). التفاصيل:
     `docs/audit/419-p6-01g19-perf-guards-20261129.md` والملاحق `420`–`422`.
-  - **إغلاق `P6-01g` (2026-11-30):** **مكتمل.** كل أسطح البيانات (صفحات، بطاقات،
-    نوافذ أفعال، شارات، تغذية keyset، قائمة المراسلات، دوائر التنفيذ) على
-    `TanStack Query` بمفاتيح تحمل الهوية، ولا مستهلك لـ`useCancellableRequest`
-    (الخطّاف واختباره محذوفان)، والبوابات والميزانيات خضراء. ما يبقى خارج البند:
-    بند `P6-06e` (nullability) وموجات `REVIEW_DEBT` — معلّقة بقرار المالك/`staging`.
+  - **إغلاق `P6-01g` (2026-11-30):** **مكتمل في نطاقه المعلن:** كل مستهلكي
+    `useCancellableRequest` نُقلوا إلى `TanStack Query` بمفاتيح تحمل الهوية
+    (الدفعات 11–18)، والخطّاف واختباره محذوفان، وآخر سطحين يدويين كانا يمنعان
+    إغلاق البند (`CorrespondencesList` و`ExecutionCircuitsPage`) نُقلا في 19.
+    **هذا لا يعني إزالة كل جلب يدوي في التطبيق:** تبقى أسطح `useEffect + api.get`
+    في صفحات/نوافذ أخرى (`CircuitPickerModal`، `BaseNumbersModal`،
+    `AppealRotationModal`، `DelegationFormModal`، `PendingRegistrationsPage`…)
+    خارج نطاق `P6-01g`، مسجّلة كمتبقٍ منفصل. ما يبقى خارج البند أيضًا:
+    `P6-06e` (nullability) وموجات `REVIEW_DEBT` — بقرار المالك/`staging`.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
     `265`/`266`).
 - **العمل:** TanStack Query بدل `useEffect` اليدوي؛ axios instance موحّد؛ error boundaries؛ retry/backoff للقراءات.
