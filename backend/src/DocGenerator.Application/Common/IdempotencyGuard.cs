@@ -38,6 +38,13 @@ public static class IdempotencyGuard
     public static readonly TimeSpan DefaultWindow = TimeSpan.FromHours(72);
 
     /// <summary>
+    /// مهلة «قيد المعالجة» قبل السماح باستيلاء محاولة لاحقة بنفس البصمة على حجز
+    /// تركه انهيار العملية (W1-F2). أطول من أي عملية كتابة معتادة، وأقصر بكثير من
+    /// نافذة 72 ساعة التي كانت تحجب المحاولات بعد crash.
+    /// </summary>
+    public static readonly TimeSpan ProcessingLease = TimeSpan.FromHours(1);
+
+    /// <summary>
     /// خيارات التسلسل مطابقة لمخرجات `MVC` حرفيًا: تسمية `camelCase` + إبقاء
     /// العربية دون هروب — فاللقطة المخزنة بايتًا هي جسم الاستجابة نفسه.
     /// (مُكتشَف باختبار: المسمّيات الجاهزة تخفي فروق الترميز؛ التثبيت الصريح وحده يطابق.

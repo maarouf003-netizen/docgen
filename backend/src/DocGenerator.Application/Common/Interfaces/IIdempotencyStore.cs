@@ -19,7 +19,8 @@ public sealed record IdempotencyBegin(
     string? ReplayLocation = null);
 
 /// <summary>حجز مفتاح محتفظ به — يُتمَّم بالنتيجة أو يُحرَّر عند الفشل.</summary>
-public sealed record IdempotencyTicket(string Key, string Operation, int UserId);
+/// <param name="ReservationId">هوية صف الحجز — تمنع إتمام/تحرير حجز استُبدل بعد استيلاء.</param>
+public sealed record IdempotencyTicket(string Key, string Operation, int UserId, int ReservationId);
 
 /// <summary>
 /// مخزن مفاتيح عدم التكرار (RF-011): حجز/إتمام/تحرير + كنس انتهازي للمنتهية.

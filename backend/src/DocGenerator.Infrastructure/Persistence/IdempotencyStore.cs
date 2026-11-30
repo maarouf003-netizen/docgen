@@ -1,3 +1,4 @@
+using DocGenerator.Application.Common;
 using DocGenerator.Application.Common.Interfaces;
 using DocGenerator.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -27,90 +28,106 @@ public class IdempotencyStore : IIdempotencyStore
         CancellationToken ct = default)
     {
         var now = _clock.GetUtcNow().UtcDateTime;
-        var existing = await _db.IdempotencyKeys
-            .AsNoTracking()
-            .FirstOrDefaultAsync(k => k.Key == key && k.Operation == operation && k.UserId == userId, ct);
 
-        if (existing is not null && existing.ExpiresAt > now)
+        // محاولتان: الأولى قد تصطدم بحجز متزامن (قيد فريد)؛ الثانية تقرأ الفائز
+        // وتطبّق عليه سياسة الإعادة/الانشغال/الاستيلاء قبل الاستسلام الآمن.
+        for (var attempt = 0; attempt < 2; attempt++)
         {
-            if (existing.ResponseBody is not null)
-            {
-                // مكتمل بنفس البصمة = تكرار يُعاد؛ ببصمة مختلفة = نية جديدة
-                // تُنفَّذ طازجة (يُستبدَل الصف أدناه).
-                if (string.Equals(existing.Fingerprint, fingerprint, StringComparison.Ordinal))
-                    return new IdempotencyBegin(
-                        null, existing.ResponseBody, false,
-                        existing.StatusCode, existing.ContentType, existing.ResponseLocation);
-            }
-            else if (string.Equals(existing.Fingerprint, fingerprint, StringComparison.Ordinal))
-            {
-                return new IdempotencyBegin(null, null, true);
-            }
-            // بصمة مختلفة = نية جديدة على مفتاح قديم: يُستأنَف الحجز طازجًا
-            // (فلا تُعاد نتيجة حمولة أخرى، ولا يُرفَض تصحيح-ثم-إعادة-إرسال).
-            await _db.IdempotencyKeys
-                .Where(k => k.Key == key && k.Operation == operation && k.UserId == userId)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(k => k.Fingerprint, fingerprint)
-                    .SetProperty(k => k.ResponseBody, (string?)null)
-                    .SetProperty(k => k.StatusCode, 200)
-                    .SetProperty(k => k.ContentType, (string?)null)
-                    .SetProperty(k => k.ResponseLocation, (string?)null)
-                    .SetProperty(k => k.CreatedAt, now)
-                    .SetProperty(k => k.ExpiresAt, expiresAt), ct);
-            await CleanupExpiredAsync(now, ct);
-            return new IdempotencyBegin(new IdempotencyTicket(key, operation, userId), null, false);
-        }
-
-        if (existing is not null)
-        {
-            await _db.IdempotencyKeys
-                .Where(k => k.Key == key && k.Operation == operation && k.UserId == userId)
-                .ExecuteDeleteAsync(ct);
-        }
-
-        // لحظة الحجز: الإدراج وحده متتبَّع، وقبل أي كتابة للعملية — فلا شيء آخر معلق.
-        _db.IdempotencyKeys.Add(new IdempotencyKey
-        {
-            Key = key,
-            Operation = operation,
-            UserId = userId,
-            Fingerprint = fingerprint,
-            ResponseBody = null,
-            CreatedAt = now,
-            ExpiresAt = expiresAt,
-        });
-        try
-        {
-            await _db.SaveChangesAsync(ct);
-        }
-        catch (Exception ex) when (_errors.IsUniqueViolation(ex))
-        {
-            // سباق حجز متزامن: الفائز التزم قبيلنا — نفضّل القراءة الطازجة له،
-            // ونفصل الكيان الفاشل فلا تُعاد محاولة إدراجه مع حفظ العملية لاحقًا.
-            foreach (var entry in _db.ChangeTracker.Entries<IdempotencyKey>())
-            {
-                if (entry.State == EntityState.Added)
-                    entry.State = EntityState.Detached;
-            }
-            var winner = await _db.IdempotencyKeys
+            var existing = await _db.IdempotencyKeys
                 .AsNoTracking()
                 .FirstOrDefaultAsync(k => k.Key == key && k.Operation == operation && k.UserId == userId, ct);
-            if (winner is not null && winner.ExpiresAt > now)
+
+            if (existing is not null && existing.ExpiresAt > now)
             {
-                if (winner.ResponseBody is not null)
-                    return new IdempotencyBegin(
-                        null, winner.ResponseBody, false,
-                        winner.StatusCode, winner.ContentType, winner.ResponseLocation);
-                return new IdempotencyBegin(null, null, true);
+                if (existing.ResponseBody is not null)
+                {
+                    // مكتمل بنفس البصمة = تكرار يُعاد. ببصمة مختلفة = نية جديدة
+                    // تُنفَّذ طازجة (قرار RF-011 القائم) — لكن بصف/تذكرة جديدين
+                    // حتى لا يُبطل إتمام الطلب القديم نيّة جديدة.
+                    if (string.Equals(existing.Fingerprint, fingerprint, StringComparison.Ordinal))
+                        return new IdempotencyBegin(
+                            null, existing.ResponseBody, false,
+                            existing.StatusCode, existing.ContentType, existing.ResponseLocation);
+                }
+                else if (string.Equals(existing.Fingerprint, fingerprint, StringComparison.Ordinal)
+                    && ExistingLeaseActive(existing, now))
+                {
+                    // قيد المعالجة بنفس البصمة وما زالت المهلة سارية.
+                    return new IdempotencyBegin(null, null, true);
+                }
+                // بصمة مختلفة (سارية أو راكدة) أو نفس البصمة بعد انتهاء مهلة المعالجة:
+                // استيلاء — يُحذف الصف ويُدرَج حجز جديد بهوية مختلفة (W1-F2)، فلا
+                // يستطيع إتمام/تحرير الطلب القديم مساس الحجز الجديد.
             }
-            // لا يُتصوَّر عمليًا (الفائز التزم للتو) — يُعامَل كانشغال آمن.
-            return new IdempotencyBegin(null, null, true);
+
+            if (existing is not null)
+            {
+                // حذف شرطي بلقطة الصف المقروءة: إن اكتمل الطلب الأصلي أو استُبدل بين
+                // القراءة والحذف، لا يُمسّ الصف المكتمل (F-1 من المراجعة 438) — نعيد
+                // القراءة في المحاولة التالية ونطبّق سياسة الإعادة/الانشغال الصحيحة.
+                var deleted = await _db.IdempotencyKeys
+                    .Where(k => k.Id == existing.Id
+                        && k.CreatedAt == existing.CreatedAt
+                        && k.Fingerprint == existing.Fingerprint
+                        && k.ResponseBody == existing.ResponseBody)
+                    .ExecuteDeleteAsync(ct);
+                if (deleted == 0)
+                    continue;
+            }
+
+            // لحظة الحجز: الإدراج وحده متتبَّع، وقبل أي كتابة للعملية — فلا شيء آخر معلق.
+            var entity = new IdempotencyKey
+            {
+                Key = key,
+                Operation = operation,
+                UserId = userId,
+                Fingerprint = fingerprint,
+                ResponseBody = null,
+                CreatedAt = now,
+                ExpiresAt = expiresAt,
+            };
+            _db.IdempotencyKeys.Add(entity);
+            try
+            {
+                await _db.SaveChangesAsync(ct);
+            }
+            catch (Exception ex) when (_errors.IsUniqueViolation(ex))
+            {
+                // سباق حجز متزامن: الفائز التزم قبيلنا — نفصل الكيان الفاشل ونعيد
+                // القراءة في المحاولة التالية ونطبّق عليها السياسة نفسها.
+                foreach (var entry in _db.ChangeTracker.Entries<IdempotencyKey>())
+                {
+                    if (entry.State == EntityState.Added)
+                        entry.State = EntityState.Detached;
+                }
+                continue;
+            }
+
+            await CleanupExpiredAsync(now, ct);
+            return new IdempotencyBegin(
+                new IdempotencyTicket(key, operation, userId, entity.Id), null, false);
         }
 
-        await CleanupExpiredAsync(now, ct);
-        return new IdempotencyBegin(new IdempotencyTicket(key, operation, userId), null, false);
+        // فشل الحجز مرتين متتاليتين بسبب سباق: نقرأ الفائز ونعيد ما يجوز فقط.
+        var winner = await _db.IdempotencyKeys
+            .AsNoTracking()
+            .FirstOrDefaultAsync(k => k.Key == key && k.Operation == operation && k.UserId == userId, ct);
+        if (winner is not null
+            && string.Equals(winner.Fingerprint, fingerprint, StringComparison.Ordinal))
+        {
+            if (winner.ResponseBody is not null)
+                return new IdempotencyBegin(
+                    null, winner.ResponseBody, false,
+                    winner.StatusCode, winner.ContentType, winner.ResponseLocation);
+            if (ExistingLeaseActive(winner, now))
+                return new IdempotencyBegin(null, null, true);
+        }
+        // غائب/منتهٍ/بصمة مختلفة بعد سباقين = انشغال آمن بدل تنفيذ مكرر محتمل.
+        return new IdempotencyBegin(null, null, true);
     }
+
+    private static bool ExistingLeaseActive(IdempotencyKey existing, DateTime now)
+        => existing.CreatedAt > now - IdempotencyGuard.ProcessingLease;
 
     public async Task CompleteAsync(
         IdempotencyTicket ticket,
@@ -121,7 +138,8 @@ public class IdempotencyStore : IIdempotencyStore
         CancellationToken ct = default)
     {
         await _db.IdempotencyKeys
-            .Where(k => k.Key == ticket.Key && k.Operation == ticket.Operation && k.UserId == ticket.UserId)
+            .Where(k => k.Id == ticket.ReservationId
+                && k.Key == ticket.Key && k.Operation == ticket.Operation && k.UserId == ticket.UserId)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(k => k.ResponseBody, responseBody)
                 .SetProperty(k => k.StatusCode, statusCode)
@@ -134,7 +152,8 @@ public class IdempotencyStore : IIdempotencyStore
         try
         {
             await _db.IdempotencyKeys
-                .Where(k => k.Key == ticket.Key && k.Operation == ticket.Operation && k.UserId == ticket.UserId)
+                .Where(k => k.Id == ticket.ReservationId
+                    && k.Key == ticket.Key && k.Operation == ticket.Operation && k.UserId == ticket.UserId)
                 .ExecuteDeleteAsync(ct);
         }
         catch (Exception)
