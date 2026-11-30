@@ -10,6 +10,7 @@
 | تراجع عن نسخة سيئة | [`rollback.md`](rollback.md) |
 | هجرات قاعدة البيانات | [`migrations.md`](migrations.md) |
 | نافذة نشر الهجرات المعلّقة (قائمة تحقق) | [`release-window-pending-migrations.md`](release-window-pending-migrations.md) |
+| بيئة staging على الطبقة المجانية (`P5-04`) | [`staging-free-tier.md`](staging-free-tier.md) |
 | قاعدة البيانات غير متاحة | [`database-down.md`](database-down.md) |
 | تعطّل الدخول/المصادقة | [`auth-outage.md`](auth-outage.md) |
 | تراكم/توقف صندوق الصادر | [`outbox-stuck.md`](outbox-stuck.md) |
