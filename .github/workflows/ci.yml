@@ -93,6 +93,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      # P6-01g/21: حارس AST يحتاج typescript من اعتماديات الواجهة.
+      - name: Install frontend dependencies (AST guard)
+        run: npm ci --prefix frontend --legacy-peer-deps
       - name: SubHead regression guards
         run: node scripts/subhead-guards.mjs
       # P1-02: ratchet يمنع إدخال DateTime.Now/Today أو Random غير محقون،
@@ -126,6 +129,11 @@ jobs:
         run: node frontend/scripts/merge-marker-guard.mjs --self-test
       - name: Merge-marker guard
         run: node frontend/scripts/merge-marker-guard.mjs
+      # P6-01g/20: منع عودة جلب البيانات عبر useEffect + api.get (فحص AST).
+      - name: Self-test use-effect fetch guard
+        run: node frontend/scripts/use-effect-fetch-guard.mjs --self-test
+      - name: Use-effect fetch guard
+        run: node frontend/scripts/use-effect-fetch-guard.mjs
       # P7-02a: كل هجرة في MigrationsPostgres يجب أن تكون مسجّلة في RUN_GUIDE.md §9
       # وAGENTS.md؛ النسيان يعني رفض إقلاع في الإنتاج (AutoMigrate=false).
       - name: Migration watchlist guard

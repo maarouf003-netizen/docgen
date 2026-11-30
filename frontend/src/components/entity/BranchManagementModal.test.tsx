@@ -143,6 +143,14 @@ describe('BranchManagementModal', () => {
         expect.objectContaining({ newBranchName: 'فرع دمشق الجديد' }),
       );
     });
+    // إعادة جلب القيود بعد الفعل فعلية (خط أساس 1 ثم ≥2).
+    await waitFor(() =>
+      expect(
+        (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
+          ([url]) => url === '/entity-registry/groups/10/entries',
+        ).length,
+      ).toBeGreaterThanOrEqual(2),
+    );
   });
 
   it('يكشف أخطاء المعاينة فيمنع التنفيذ', async () => {
