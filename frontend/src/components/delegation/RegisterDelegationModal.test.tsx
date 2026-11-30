@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import RegisterDelegationModal from './RegisterDelegationModal';
 import type { DelegationDto } from '../../types';
@@ -47,7 +48,7 @@ describe('RegisterDelegationModal', () => {
   });
 
   it('يعرض حقول التسجيل مع تفاصيل الإنابة', () => {
-    render(
+    renderWithQueryClient(
       <RegisterDelegationModal delegation={assignedDelegation()} onClose={noop} onRegistered={noop} />,
     );
 
@@ -61,7 +62,7 @@ describe('RegisterDelegationModal', () => {
 
   it('يتطلب كل الحقول الثلاثة', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <RegisterDelegationModal delegation={assignedDelegation()} onClose={noop} onRegistered={noop} />,
     );
 
@@ -82,7 +83,7 @@ describe('RegisterDelegationModal', () => {
     const user = userEvent.setup();
     const onRegistered = vi.fn();
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
-    render(
+    renderWithQueryClient(
       <RegisterDelegationModal
         delegation={assignedDelegation()}
         onClose={noop}
@@ -105,7 +106,7 @@ describe('RegisterDelegationModal', () => {
 
   it('يرفض سنة مستقبلية أماميًا ولا يرسل', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <RegisterDelegationModal delegation={assignedDelegation()} onClose={noop} onRegistered={noop} />,
     );
 
@@ -124,7 +125,7 @@ describe('RegisterDelegationModal', () => {
     (api.post as unknown as ReturnType<typeof vi.fn>).mockRejectedValue({
       response: { data: { message: 'لا يمكن تسجيل إنابة لم تُعتمد' } },
     });
-    render(
+    renderWithQueryClient(
       <RegisterDelegationModal delegation={assignedDelegation()} onClose={noop} onRegistered={noop} />,
     );
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import AssignDelegationModal from './AssignDelegationModal';
 import type { DelegationDto, LawyerListItem } from '../../types';
@@ -55,21 +56,21 @@ describe('AssignDelegationModal', () => {
   });
 
   it('يعرض تفاصيل الطلب وقائمة محامي الفرع ويحمّلها من النهاية', async () => {
-    render(
+    renderWithQueryClient(
       <AssignDelegationModal delegation={pendingDelegation()} onClose={noop} onAssigned={noop} />,
     );
 
     expect(screen.getByRole('dialog', { name: 'اعتماد الإنابة' })).toBeInTheDocument();
     expect(screen.getByText('أحمد خالد الخطيب')).toBeInTheDocument();
     expect(screen.getByText('دائرة تنفيذ حلب')).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledWith('/users/lawyers', { params: { mode: 'branch' } });
+    expect(api.get).toHaveBeenCalledWith('/users/lawyers', expect.objectContaining({ params: { mode: 'branch' } }));
     expect(
       await screen.findByRole('option', { name: 'المحامي أحمد' }),
     ).toBeInTheDocument();
   });
 
   it('يُظهر رسالة الفرع المناب للإنابة الخارجية', async () => {
-    render(
+    renderWithQueryClient(
       <AssignDelegationModal
         delegation={pendingDelegation({
           isExternal: true,
@@ -81,7 +82,7 @@ describe('AssignDelegationModal', () => {
     );
 
     // حدّ act للجلب التركيبي: يُفرغ setLawyers داخل نطاق مُنتظَر قبل التأكيدات المتزامنة.
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/users/lawyers', { params: { mode: 'branch' } }));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/users/lawyers', expect.objectContaining({ params: { mode: 'branch' } })));
 
     expect(
       screen.getByText(/إنابة خارجية — سيُنشأ الملف المناب في فرع اللاذقية/),
@@ -90,7 +91,7 @@ describe('AssignDelegationModal', () => {
 
   it('يمنع الاعتماد دون اختيار محامٍ', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <AssignDelegationModal delegation={pendingDelegation()} onClose={noop} onAssigned={noop} />,
     );
 
@@ -103,7 +104,7 @@ describe('AssignDelegationModal', () => {
     const user = userEvent.setup();
     const onAssigned = vi.fn();
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
-    render(
+    renderWithQueryClient(
       <AssignDelegationModal delegation={pendingDelegation()} onClose={noop} onAssigned={onAssigned} />,
     );
 
@@ -123,7 +124,7 @@ describe('AssignDelegationModal', () => {
     (api.post as unknown as ReturnType<typeof vi.fn>).mockRejectedValue({
       response: { data: { message: 'لا يمكنك اعتماد هذه الإنابة — ليست ضمن فرعك' } },
     });
-    render(
+    renderWithQueryClient(
       <AssignDelegationModal delegation={pendingDelegation()} onClose={noop} onAssigned={noop} />,
     );
 

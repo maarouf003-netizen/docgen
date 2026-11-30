@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import AppealActionsModal from './AppealActionsModal';
 
@@ -32,7 +33,7 @@ describe('AppealActionsModal', () => {
   });
 
   it('القارئ (canWrite=false): يرى القائمة بلا أي زر كتابة', async () => {
-    render(<AppealActionsModal appealId={7} onClose={noop} canWrite={false} />);
+    renderWithQueryClient(<AppealActionsModal appealId={7} onClose={noop} canWrite={false} />);
 
     expect(await screen.findByText('جلسة سابقة')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '+ إضافة إجراء أو ملاحظة' })).not.toBeInTheDocument();
@@ -40,7 +41,7 @@ describe('AppealActionsModal', () => {
 
   it('الإجراء بلا تاريخ مرفوض مع تركيز الحقل وبلا إرسال', async () => {
     const user = userEvent.setup();
-    render(<AppealActionsModal appealId={7} onClose={noop} canWrite />);
+    renderWithQueryClient(<AppealActionsModal appealId={7} onClose={noop} canWrite />);
 
     await user.click(await screen.findByRole('button', { name: '+ إضافة إجراء أو ملاحظة' }));
     await user.click(screen.getByLabelText('أدخل نص الإجراء أو الملاحظة...'));
@@ -54,7 +55,7 @@ describe('AppealActionsModal', () => {
 
   it('الملاحظة بلا تاريخ مسموحة والإجراء بتاريخ يُرسَل', async () => {
     const user = userEvent.setup();
-    render(<AppealActionsModal appealId={7} onClose={noop} canWrite />);
+    renderWithQueryClient(<AppealActionsModal appealId={7} onClose={noop} canWrite />);
 
     await user.click(await screen.findByRole('button', { name: '+ إضافة إجراء أو ملاحظة' }));
     await user.click(screen.getByLabelText('أدخل نص الإجراء أو الملاحظة...'));
@@ -71,7 +72,7 @@ describe('AppealActionsModal', () => {
 
   it('يرفض «ذكرني» بلا مدة/لون بلا أي إرسال', async () => {
     const user = userEvent.setup();
-    render(<AppealActionsModal appealId={7} onClose={noop} canWrite />);
+    renderWithQueryClient(<AppealActionsModal appealId={7} onClose={noop} canWrite />);
 
     await user.click(await screen.findByRole('button', { name: '+ إضافة إجراء أو ملاحظة' }));
     await user.click(screen.getByLabelText('أدخل نص الإجراء أو الملاحظة...'));
@@ -88,7 +89,7 @@ describe('AppealActionsModal', () => {
   it('تعديل الإجراء يُرسَل بلا حقول تذكير (العقد لا يحملها)', async () => {
     const user = userEvent.setup();
     (api.put as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
-    render(<AppealActionsModal appealId={7} onClose={noop} canWrite />);
+    renderWithQueryClient(<AppealActionsModal appealId={7} onClose={noop} canWrite />);
 
     await user.click(await screen.findByLabelText('تعديل الإجراء'));
     await user.click(screen.getByRole('button', { name: 'حفظ التعديل' }));
@@ -110,7 +111,7 @@ describe('AppealActionsModal', () => {
       data: [{ ...existingAction(), reminderDuration: '3 أيام', reminderColor: 'أحمر' }],
     });
     (api.put as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
-    render(<AppealActionsModal appealId={7} onClose={noop} canWrite />);
+    renderWithQueryClient(<AppealActionsModal appealId={7} onClose={noop} canWrite />);
 
     await user.click(await screen.findByLabelText('تعديل الإجراء'));
     await user.selectOptions(screen.getByLabelText('مدة التذكير'), 'أسبوع');

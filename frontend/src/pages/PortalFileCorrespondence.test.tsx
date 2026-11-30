@@ -95,7 +95,9 @@ describe('PortalFileCorrespondence', () => {
     });
     renderPage();
 
-    const alert = await screen.findByRole('alert');
+    const alert = (await screen.findByText('لا صلاحية لعرض مراسلات هذا الملف.')).closest(
+      '[role="alert"]',
+    ) as HTMLElement;
     expect(within(alert).getByText('لا صلاحية لعرض مراسلات هذا الملف.')).toBeInTheDocument();
     expect(within(alert).getByRole('link', { name: 'عودة إلى الملف' })).toHaveAttribute(
       'href',

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import { PublicEntityPickerModal, PROPOSAL_WARNING_TEXT } from './PublicEntityPickerModal';
 import type { PublicEntityEntryDto } from '../../types';
@@ -80,7 +81,7 @@ describe('PublicEntityPickerModal', () => {
     const onPick = vi.fn();
     const onClose = vi.fn();
     const user = userEvent.setup();
-    render(<PublicEntityPickerModal onClose={onClose} onPick={onPick} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={onClose} onPick={onPick} />);
 
     await user.type(screen.getByLabelText('بحث باسم الجهة'), 'وزارة');
     await user.click(await screen.findByRole('button', { name: /وزارة التعليم/ }));
@@ -92,7 +93,7 @@ describe('PublicEntityPickerModal', () => {
 
   it('يميّز قيد بانتظار المراجعة بشارة خاصة (د4/§5.3 — status=pending أو needsReview=true)', async () => {
     const user = userEvent.setup();
-    render(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
 
     await user.type(screen.getByLabelText('بحث باسم الجهة'), 'هيئة');
     expect(await screen.findByText('هيئة التخطيط')).toBeInTheDocument();
@@ -102,7 +103,7 @@ describe('PublicEntityPickerModal', () => {
 
   it('يميّز القيد المرخّص المخزّن نهائيًا لكنه بانتظار المراجعة (needsReview=true)', async () => {
     const user = userEvent.setup();
-    render(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
 
     await user.type(screen.getByLabelText('بحث باسم الجهة'), 'هيئة');
     await screen.findByText('هيئة التفتيش');
@@ -112,7 +113,7 @@ describe('PublicEntityPickerModal', () => {
 
   it('لا يعرض عدّاد ملفات في النتائج إطلاقًا (د9)', async () => {
     const user = userEvent.setup();
-    render(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
 
     await user.type(screen.getByLabelText('بحث باسم الجهة'), 'وزارة');
     await screen.findByText('وزارة التعليم');
@@ -124,7 +125,7 @@ describe('PublicEntityPickerModal', () => {
 
   it('يرسل المحافظة المختارة إلى الخادم عند تغييرها (فلترة الخادم), مع بقاء الجهة الأم', async () => {
     const user = userEvent.setup();
-    render(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
 
     await user.type(screen.getByLabelText('بحث باسم الجهة'), 'وزارة');
     await screen.findByText('وزارة التعليم');
@@ -145,7 +146,7 @@ describe('PublicEntityPickerModal', () => {
   it('الافتراضي للمحافظة هو محافظة فرع المحامي وتُرسل إلى الخادم', async () => {
     mockAuth.user = { role: 'lawyer', branchName: 'الفرع الرئيسي - دمشق' };
     const user = userEvent.setup();
-    render(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
 
     await user.type(screen.getByLabelText('بحث باسم الجهة'), 'هيئة');
     const select = await screen.findByLabelText('محافظة البحث');
@@ -164,7 +165,7 @@ describe('PublicEntityPickerModal', () => {
       entry({ id: 21, groupId: 5, canonicalName: 'المركزي', governorate: 'حلب', branchName: 'فرع حلب', isParentEntity: false }),
       entry({ id: 20, groupId: 5, canonicalName: 'المركزي', governorate: 'دمشق', branchName: 'الجهة الأم', isParentEntity: true }),
     ]);
-    render(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
 
     await user.type(screen.getByLabelText('بحث باسم الجهة'), 'مركزي');
     // الجهة الأم (المركزي) تظهر أولًا رغم أن قيدها في دمشق قبل فرع حلب بالترتيب الأصلي.
@@ -178,7 +179,7 @@ describe('PublicEntityPickerModal', () => {
 
   it('يعرض نموذج الإدخال بنص التحذير الحرفي والـplaceholder المعتمدين (د7)', async () => {
     const user = userEvent.setup();
-    render(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
 
     await user.click(await screen.findByRole('button', { name: /جهة غير موجودة؟ اقترح إضافة…/ }));
 
@@ -194,7 +195,7 @@ describe('PublicEntityPickerModal', () => {
   it('يدخل الجهة إلى السجل بانتظار مراجعة رئيس القسم (نموذج الحوكمة الجديد)', async () => {
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: CREATED_ENTRY });
     const user = userEvent.setup();
-    render(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
 
     await user.click(await screen.findByRole('button', { name: /جهة غير موجودة؟ اقترح إضافة…/ }));
     await user.type(screen.getByLabelText('اسم الجهة'), 'هيئة جديدة كلية');
@@ -217,7 +218,7 @@ describe('PublicEntityPickerModal', () => {
 
   it('يرفض تقديم الاقتراح دون محافظة برسالة واضحة', async () => {
     const user = userEvent.setup();
-    render(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
 
     await user.click(await screen.findByRole('button', { name: /جهة غير موجودة؟ اقترح إضافة…/ }));
     await user.type(screen.getByLabelText('اسم الجهة'), 'هيئة بلا محافظة');
@@ -230,7 +231,7 @@ describe('PublicEntityPickerModal', () => {
   it('يعيد تحميل نتائج البحث بعد إضافة جهة جديدة تتطابق مع نص البحث وتُثبَّت أعلى القائمة', async () => {
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: CREATED_ENTRY });
     const user = userEvent.setup();
-    render(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
 
     await user.type(screen.getByLabelText('بحث باسم الجهة'), 'هيئة جديدة كلية');
     await screen.findByText('وزارة التعليم');
@@ -259,7 +260,7 @@ describe('PublicEntityPickerModal', () => {
 
   it('لا يعرض أي اقتراح ولا يستدعي البحث قبل إدخال كلمة بحث ثم يجلب النتائج عند الكتابة', async () => {
     const user = userEvent.setup();
-    render(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
 
     // بلا كلمة بحث: رسالة إرشادية، ولا أي نتيجة، ولا استدعاء واجهة إطلاقًا.
     expect(screen.getByText('ابدأ بكتابة اسم الجهة للبحث…')).toBeInTheDocument();
@@ -281,7 +282,7 @@ describe('PublicEntityPickerModal', () => {
     mockSearch([]);
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: CREATED_ENTRY });
     const user = userEvent.setup();
-    render(<PublicEntityPickerModal onClose={vi.fn()} onPick={onPick} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={vi.fn()} onPick={onPick} />);
 
     await user.type(screen.getByLabelText('بحث باسم الجهة'), 'مصرف');
     expect(await screen.findByText('لا توجد جهات مطابقة في السجل')).toBeInTheDocument();
@@ -305,7 +306,7 @@ describe('PublicEntityPickerModal', () => {
       entry({ id: 40, groupId: 9, canonicalName: 'أمانة رئاسة مجلس الوزراء', entityType: 'general-secretariat', governorate: 'دمشق', branchName: 'الجهة الأم', isParentEntity: true }),
     ]);
     const user = userEvent.setup();
-    render(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={vi.fn()} onPick={vi.fn()} />);
 
     await user.type(screen.getByLabelText('بحث باسم الجهة'), 'أمانة');
     expect(await screen.findByText('أمانة رئاسة مجلس الوزراء')).toBeInTheDocument();
@@ -324,7 +325,7 @@ describe('PublicEntityPickerModal', () => {
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: CREATED_ENTRY });
     const onPick = vi.fn();
     const user = userEvent.setup();
-    render(<PublicEntityPickerModal onClose={vi.fn()} onPick={onPick} />);
+    renderWithQueryClient(<PublicEntityPickerModal onClose={vi.fn()} onPick={onPick} />);
 
     // نافذة فارغة: بلا أي كلمة بحث ولا رسائل نتائج.
     expect(screen.getByText('ابدأ بكتابة اسم الجهة للبحث…')).toBeInTheDocument();

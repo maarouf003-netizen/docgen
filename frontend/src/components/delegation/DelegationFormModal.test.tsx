@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import DelegationFormModal from './DelegationFormModal';
 import type { AssetDto, BranchDto, DelegationDto } from '../../types';
@@ -67,7 +68,7 @@ describe('DelegationFormModal', () => {
   });
 
   it('يعرض حقول النموذج مع الملف المنيب ويحمّل الفروع للاختيار الخارجي', async () => {
-    render(
+    renderWithQueryClient(
       <DelegationFormModal
         documentId={10}
         documentTitle="أحمد محمد خالد"
@@ -78,18 +79,18 @@ describe('DelegationFormModal', () => {
     );
 
     // حدّ act للجلب التركيبي: يُفرغ setBranches داخل نطاق مُنتظَر قبل التأكيدات المتزامنة.
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/branches'));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/branches', expect.anything()));
 
     expect(screen.getByRole('dialog', { name: 'تسطير إنابة' })).toBeInTheDocument();
     expect(screen.getByText('أحمد محمد خالد')).toBeInTheDocument();
     expect(screen.getByLabelText('الدائرة المنابة')).toBeInTheDocument();
     expect(screen.getByLabelText('تاريخ الإنابة')).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledWith('/branches');
+    expect(api.get).toHaveBeenCalledWith('/branches', expect.anything());
   });
 
   it('يرفض الإرسال دون الدائرة المنابة دون الاتصال بالخادم', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <DelegationFormModal
         documentId={10}
         assets={[vehicleAsset(1, '77')]}
@@ -105,7 +106,7 @@ describe('DelegationFormModal', () => {
 
   it('يرفض الإرسال دون تاريخ الإنابة', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <DelegationFormModal
         documentId={10}
         assets={[vehicleAsset(1, '77')]}
@@ -123,7 +124,7 @@ describe('DelegationFormModal', () => {
   it('يرسل إنابة داخلية بالأرقام الموحّدة (عربية→لاتينية) والأصول المختارة', async () => {
     const user = userEvent.setup();
     const onSaved = vi.fn();
-    render(
+    renderWithQueryClient(
       <DelegationFormModal
         documentId={10}
         assets={[vehicleAsset(1, '77'), vehicleAsset(2, '99')]}
@@ -156,7 +157,7 @@ describe('DelegationFormModal', () => {
 
   it('يفرض اختيار الفرع المناب للإنابة الخارجية ثم يرسله', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <DelegationFormModal
         documentId={10}
         assets={[vehicleAsset(1, '77')]}
@@ -189,7 +190,7 @@ describe('DelegationFormModal', () => {
 
   it('يرفض الإرسال دون اختيار الأموال موضوع الإنابة', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <DelegationFormModal
         documentId={10}
         assets={[vehicleAsset(1, '77')]}
@@ -208,7 +209,7 @@ describe('DelegationFormModal', () => {
   });
 
   it('يختار تلقائيًا الأموال المطابقة عند التعديل ويعرض غير المتاحة كتحذير', async () => {
-    render(
+    renderWithQueryClient(
       <DelegationFormModal
         documentId={10}
         assets={[vehicleAsset(1, '77')]}
@@ -219,7 +220,7 @@ describe('DelegationFormModal', () => {
     );
 
     // حدّ act للجلب التركيبي: يُفرغ setBranches داخل نطاق مُنتظَر قبل التأكيدات المتزامنة.
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/branches'));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/branches', expect.anything()));
 
     expect(screen.getByRole('dialog', { name: 'تعديل إنابة' })).toBeInTheDocument();
     expect(screen.getByLabelText('الدائرة المنابة')).toHaveValue('محكمة التنفيذ الأولى');
@@ -232,7 +233,7 @@ describe('DelegationFormModal', () => {
 
   it('يحدّث إنابة معلّقة عبر PUT مع تواريخ نصية حرة', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <DelegationFormModal
         documentId={10}
         assets={[vehicleAsset(1, '77')]}
@@ -264,7 +265,7 @@ describe('DelegationFormModal', () => {
   });
 
   it('يعرض رسالة الفراغ الأصلية عند غياب الأموال كليًا', () => {
-    render(
+    renderWithQueryClient(
       <DelegationFormModal documentId={10} assets={[]} onClose={noop} onSaved={noop} />,
     );
 
@@ -272,7 +273,7 @@ describe('DelegationFormModal', () => {
   });
 
   it('يعرض رسالة صادقة عند حجب كل الأموال — بلا كشف أسماء', () => {
-    render(
+    renderWithQueryClient(
       <DelegationFormModal
         documentId={10}
         assets={[]}

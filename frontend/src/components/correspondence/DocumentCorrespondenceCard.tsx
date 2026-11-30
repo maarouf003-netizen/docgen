@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api, getApiErrorMessage } from '../../api/client';
 import { formatDate } from '../../utils/dates';
@@ -29,10 +30,8 @@ export default function DocumentCorrespondenceCard({
   onAccessDenied?: () => void;
 }) {
   const detailBase = portal ? '/portal/correspondence' : '/correspondence';
-  const [items, setItems] = useState<CorrespondenceListItemDto[]>([]);
-  const [loading, setLoading] = useState(true);
+
   const [hidden, setHidden] = useState(false);
-  const [error, setError] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   // أحدث `onAccessDenied` دون إعادة بناء `load` عند تغيّر مرجع الدالة.
   const onAccessDeniedRef = useRef(onAccessDenied);
@@ -42,35 +41,39 @@ export default function DocumentCorrespondenceCard({
 
   const endpoint = portal ? `/portal/files/${documentId}/correspondence` : `/correspondence/document/${documentId}`;
 
-  const load = useCallback(
-    (signal: AbortSignal) =>
-      api
-        .get<CorrespondenceListItemDto[]>(endpoint, { signal })
-        .then((r) => {
-          setItems(Array.isArray(r.data) ? r.data : []);
-          setError('');
-        })
-        .catch((err) => {
-          const status = err?.response?.status;
-          if (status === 403 || status === 404) {
-            // تُخفى البطاقة دائمًا؛ ومع `onAccessDenied` يُبلَّغ الأب أيضًا
-            // ليعرض تنبيهًا صريحًا مع رابط عودة (صفحات المراسلات المستقلة).
-            setHidden(true);
-            onAccessDeniedRef.current?.();
-            return;
-          }
-          if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
-          setError(getApiErrorMessage(err));
-        })
-        .finally(() => setLoading(false)),
-    [endpoint],
-  );
-
+  // `P6-01g/20`: مراسلات الملف بمفتاح يحمل المسار؛ 403/404 تُخفي البطاقة وتُبلّغ
+  // الأب، وبقية الأخطاء تُعلن نصًا مع إبقاء آخر بيانات ناجحة (إن وُجدت).
+  const listQuery = useQuery({
+    queryKey: ['correspondence', 'document', endpoint],
+    queryFn: async ({ signal }) => {
+      try {
+        const { data } = await api.get<CorrespondenceListItemDto[]>(endpoint, { signal });
+        return Array.isArray(data) ? data : [];
+      } catch (cause) {
+        // تطبيع حالة الرفض (403/404) كي يقرأها أثر الإخفاء بلا الاعتماد على شكل الخطأ.
+        const status = (cause as { response?: { status?: number } })?.response?.status;
+        if (status === 403 || status === 404) {
+          throw Object.assign(new Error('correspondence-forbidden'), { status });
+        }
+        throw cause;
+      }
+    },
+  });
+  const items = listQuery.data ?? [];
+  const loading = listQuery.isLoading;
+  const error = listQuery.isError ? getApiErrorMessage(listQuery.error) : '';
   useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
+    console.log('CARDERR', listQuery.isError, JSON.stringify(listQuery.error));
+    if (!listQuery.isError) return;
+    const status = (listQuery.error as { status?: number })?.status;
+    if (status === 403 || status === 404) {
+      // تُخفى البطاقة دائمًا؛ ومع `onAccessDenied` يُبلَّغ الأب أيضًا
+      // ليعرض تنبيهًا صريحًا مع رابط عودة (صفحات المراسلات المستقلة).
+      setHidden(true);
+      console.log('CALLDENY', typeof onAccessDeniedRef.current);
+      onAccessDeniedRef.current?.();
+    }
+  }, [listQuery.isError, listQuery.error]);
 
   if (hidden) return null;
 
@@ -150,8 +153,7 @@ export default function DocumentCorrespondenceCard({
           portal={portal}
           onClose={() => setCreateOpen(false)}
           onCreated={() => {
-            const controller = new AbortController();
-            void load(controller.signal);
+            void listQuery.refetch();
           }}
         />
       )}

@@ -225,7 +225,7 @@ describe('PortalFileDetail المرآة القرائية', () => {
     );
 
     expect(await screen.findByRole('dialog', { name: 'سجل أرقام الأساس' })).toBeInTheDocument();
-    expect(apiMock.get).toHaveBeenCalledWith('/portal/files/1/base-numbers');
+    expect(apiMock.get).toHaveBeenCalledWith('/portal/files/1/base-numbers', expect.anything());
     expect(screen.getAllByText('55').length).toBeGreaterThan(0);
   });
 

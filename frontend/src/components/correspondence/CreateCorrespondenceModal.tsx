@@ -1,4 +1,6 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { api, getApiErrorMessage } from '../../api/client';
 import RichTextEditor from '../RichTextEditor';
 import type {
@@ -37,51 +39,38 @@ export default function CreateCorrespondenceModal({
   const [bodyHtml, setBodyHtml] = useState('');
   const [importance, setImportance] = useState<CorrespondenceImportance>('normal');
   const [query, setQuery] = useState('');
-  const [targets, setTargets] = useState<CorrespondenceTargetDto[]>([]);
   const [selectedTarget, setSelectedTarget] = useState<CorrespondenceTargetDto | null>(null);
-  const [targetsLoading, setTargetsLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const searchTimer = useRef<number | undefined>(undefined);
-  const searchSeq = useRef(0);
+  const debouncedQuery = useDebouncedValue(query.trim(), 300);
 
   // عدّاد الأحرف المرئية (المقياس نفسه في الخادم) — المنع المبكر هنا، والفرض هناك.
   const counterId = useId();
   const plainLen = useMemo(() => correspondencePlainText(bodyHtml).length, [bodyHtml]);
   const tooLong = plainLen > CORRESPONDENCE_MAX_BODY_CHARS;
 
-  // بحث المستلمين بالاسم مع تأخير منعًا لإغراق الخادم بكل ضغطة.
-  // عند وجود ملف تُقيَّد الأهلية بالخلفية تلقائيًا: مندوب←محامو الملف، محامٍ/رئيس←مناديب النطاق.
-  useEffect(() => {
-    window.clearTimeout(searchTimer.current);
-    // إبطال أي استجابة معلّقة من مصطلح/ملف سابق حتى لا تكتسح نتائج أحدث.
-    searchSeq.current += 1;
-    const term = query.trim();
-    if (!term) {
-      setTargets([]);
-      setTargetsLoading(false);
-      return undefined;
-    }
-    setTargetsLoading(true);
-    const seq = searchSeq.current;
-    searchTimer.current = window.setTimeout(() => {
-      const params: Record<string, unknown> = { q: term };
+  // `P6-01g/20`: بحث المستلمين مؤجَّل (300ms) عبر `useQuery` بمفتاح يحمل النص
+  // والملف؛ لا طلب قبل الكتابة، والفشل يُبقي قائمة فارغة كما كان.
+  const targetsQuery = useQuery({
+    queryKey: ['correspondence', 'targets', base, documentId ?? null, debouncedQuery],
+    // المسح الفوري يوقف الطلب/التحميل فورًا، لا بعد نافذة التأجيل.
+    enabled: query.trim() !== '' && debouncedQuery !== '',
+    queryFn: async ({ signal }) => {
+      const params: Record<string, unknown> = { q: debouncedQuery };
       if (documentId) params.documentId = documentId;
-      api
-        .get<CorrespondenceTargetDto[]>(`${base}/targets`, { params })
-        .then((r) => {
-          if (seq === searchSeq.current)
-            setTargets(Array.isArray(r.data) ? r.data : []);
-        })
-        .catch(() => {
-          if (seq === searchSeq.current) setTargets([]);
-        })
-        .finally(() => {
-          if (seq === searchSeq.current) setTargetsLoading(false);
-        });
-    }, 300);
-    return () => window.clearTimeout(searchTimer.current);
-  }, [query, base, documentId]);
+      const { data } = await api.get<CorrespondenceTargetDto[]>(`${base}/targets`, {
+        signal,
+        params,
+      });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const targets = targetsQuery.data ?? [];
+  // يبقى «جارِ البحث» ظاهرًا خلال نافذة التأجيل نفسها (كالسلوك السابق)، فلا
+  // تومض «لا توجد نتائج» قبل إرسال الطلب أصلًا.
+  const targetsLoading =
+    query.trim() !== '' &&
+    (debouncedQuery !== query.trim() || targetsQuery.isFetching);
 
   const submit = async () => {
     if (!selectedTarget) {
@@ -175,7 +164,6 @@ export default function CreateCorrespondenceModal({
                     aria-selected="false"
                     onClick={() => {
                       setSelectedTarget(t);
-                      setTargets([]);
                     }}
                     className="w-full text-right px-3 py-2.5 text-sm hover:bg-emerald-50 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
                   >

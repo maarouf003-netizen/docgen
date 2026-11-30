@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { idempotencyHeaders, newIdempotencyKey } from '../utils/idempotency';
 import type { LawyerListItem } from '../types';
@@ -14,8 +15,6 @@ export default function TransferAllFilesModal({
   onClose: () => void;
   onTransferred: (count: number) => void;
 }) {
-  const [fileCount, setFileCount] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
   const [step, setStep] = useState<1 | 2>(1);
   const [targetId, setTargetId] = useState<number | ''>('');
   const [saving, setSaving] = useState(false);
@@ -27,15 +26,21 @@ export default function TransferAllFilesModal({
   const eligible = lawyers.filter((l) => l.isActive && l.id !== sourceLawyer.id);
   const target = eligible.find((l) => l.id === targetId);
 
-  useEffect(() => {
-    setLoading(true);
-    setError('');
-    api
-      .get<{ count: number }>(`/documents/owner/${sourceLawyer.id}/count`)
-      .then((r) => setFileCount(r.data.count))
-      .catch((err) => setError(getApiErrorMessage(err)))
-      .finally(() => setLoading(false));
-  }, [sourceLawyer.id]);
+  // `P6-01g/20`: عدّاد ملفات المالك المصدر عبر `useQuery` بمفتاح يحمل معرّفه.
+  const countQuery = useQuery({
+    queryKey: ['documents', 'owner-count', sourceLawyer.id],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<{ count: number }>(
+        `/documents/owner/${sourceLawyer.id}/count`,
+        { signal },
+      );
+      return data.count;
+    },
+  });
+  const fileCount = countQuery.data ?? null;
+  const loading = countQuery.isFetching;
+  const queryError = countQuery.isError ? getApiErrorMessage(countQuery.error) : '';
+  const displayError = error || queryError;
 
   const goToConfirm = () => {
     if (targetId === '') {
@@ -155,7 +160,7 @@ export default function TransferAllFilesModal({
             </div>
           )}
 
-          {error && <p className="text-red-600 text-sm mt-3">{error}</p>}
+          {error && <p className="text-red-600 text-sm mt-3">{displayError}</p>}
 
           {transferredCount === null && (
             <div className="mt-5 flex flex-wrap gap-2">

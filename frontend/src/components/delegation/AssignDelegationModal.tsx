@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { api, getApiErrorMessage } from '../../api/client';
-import type { AssignDelegationRequest, DelegationDto, LawyerListItem } from '../../types';
+import { useBranchLawyers } from '../../hooks/useBranchLawyers';
+import type { AssignDelegationRequest, DelegationDto } from '../../types';
 import { DelegationDetails } from './DelegationDetails';
 
 /**
@@ -17,26 +18,13 @@ export default function AssignDelegationModal({
   onClose: () => void;
   onAssigned: (lawyerName: string) => void;
 }) {
-  const [lawyers, setLawyers] = useState<LawyerListItem[]>([]);
+  // `P6-01g/20`: محامو الفرع من المفتاح المشترك `['users','lawyers','branch']`.
+  const lawyersQuery = useBranchLawyers();
+  const lawyers = lawyersQuery.lawyers;
   const [selectedLawyerId, setSelectedLawyerId] = useState<number | ''>('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const lawyerRef = useRef<HTMLSelectElement>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .get<LawyerListItem[]>('/users/lawyers', { params: { mode: 'branch' } })
-      .then((r) => {
-        if (!cancelled) setLawyers(Array.isArray(r.data) ? r.data : []);
-      })
-      .catch(() => {
-        if (!cancelled) setLawyers([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

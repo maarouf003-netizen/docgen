@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import CircuitEmptyingWizard from './CircuitEmptyingWizard';
 import type { CircuitFileDto, ExecutionCircuitDto } from '../../types';
@@ -64,7 +65,7 @@ describe('CircuitEmptyingWizard', () => {
   });
 
   it('يعرض ملفًا بحالة منفذ إنابة ضمن القائمة (تكملة مسار الملفات المخصص)', async () => {
-    render(
+    renderWithQueryClient(
       <CircuitEmptyingWizard
         source={circuit(1, 'دائرة المصدر')}
         circuits={[circuit(1, 'دائرة المصدر'), circuit(2, 'دائرة الهدف')]}
@@ -74,7 +75,7 @@ describe('CircuitEmptyingWizard', () => {
     );
 
     // الملفان معًا ظاهران — أبرزهم المخفي عن فلتر البحث العام (العطل A).
-    expect(api.get).toHaveBeenCalledWith('/execution-circuits/1/files');
+    expect(api.get).toHaveBeenCalledWith('/execution-circuits/1/files', expect.anything());
     expect(await screen.findByText(/#12 · مقترض خفي/)).toBeInTheDocument();
     expect(screen.getByText(/#11 · مقترض/)).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: /إحالة ملف 12/ })).toBeInTheDocument();
@@ -85,7 +86,7 @@ describe('CircuitEmptyingWizard', () => {
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { referredCount: 1, skippedCount: 0, remainingCount: 0 },
     });
-    render(
+    renderWithQueryClient(
       <CircuitEmptyingWizard
         source={circuit(1, 'دائرة المصدر')}
         circuits={[circuit(1, 'دائرة المصدر'), circuit(2, 'دائرة الهدف')]}
@@ -109,7 +110,7 @@ describe('CircuitEmptyingWizard', () => {
       ),
     );
     // re-fetch بعد الإرسال: على المسار المخصص نفسه (وليس /documents).
-    await waitFor(() => expect(api.get).toHaveBeenNthCalledWith(3, '/execution-circuits/1/files'));
+    await waitFor(() => expect(api.get).toHaveBeenNthCalledWith(3, '/execution-circuits/1/files', expect.anything()));
     expect(
       await screen.findByText('لا تنسى نقل ملفات هذه الدائرة لمحامي أو محامين اخرين ان كان لذلك مقتضى'),
     ).toBeInTheDocument();
@@ -122,7 +123,7 @@ describe('CircuitEmptyingWizard', () => {
       data: { referredCount: 1, skippedCount: 0, remainingCount: 0 },
     });
     const onDone = vi.fn();
-    render(
+    renderWithQueryClient(
       <CircuitEmptyingWizard
         source={circuit(1, 'دائرة المصدر')}
         circuits={[circuit(1, 'دائرة المصدر'), circuit(2, 'دائرة الهدف')]}
@@ -154,7 +155,7 @@ describe('CircuitEmptyingWizard', () => {
       data: { referredCount: 1, skippedCount: 0, remainingCount: 0 },
     });
     const onCancel = vi.fn();
-    render(
+    renderWithQueryClient(
       <CircuitEmptyingWizard
         source={circuit(1, 'دائرة المصدر')}
         circuits={[circuit(1, 'دائرة المصدر'), circuit(2, 'دائرة الهدف')]}
@@ -186,7 +187,7 @@ describe('CircuitEmptyingWizard', () => {
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { referredCount: 1, skippedCount: 0, remainingCount: 0 },
     });
-    render(
+    renderWithQueryClient(
       <CircuitEmptyingWizard
         source={circuit(1, 'دائرة المصدر', true, 1, 9)}
         circuits={[circuit(1, 'دائرة المصدر', true, 1, 9), circuit(2, 'دائرة الهدف')]}
@@ -209,7 +210,7 @@ describe('CircuitEmptyingWizard', () => {
   });
 
   it('يعرض «أنشئ دائرة بديلة أولًا» عند غياب هدف متاح', async () => {
-    render(
+    renderWithQueryClient(
       <CircuitEmptyingWizard
         source={circuit(1, 'دائرة المصدر')}
         circuits={[circuit(1, 'دائرة المصدر')]}

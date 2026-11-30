@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import DocumentChangesModal from './DocumentChangesModal';
 import type { DocumentChangeGroupDto } from '../../types';
 
@@ -36,7 +37,7 @@ describe('DocumentChangesModal', () => {
       data: { items: [group()], page: 1, perPage: 10, totalCount: 1 },
     });
 
-    render(<DocumentChangesModal documentId={7} onClose={() => {}} />);
+    renderWithQueryClient(<DocumentChangesModal documentId={7} onClose={() => {}} />);
 
     await screen.findByText('تعديل بيانات الملف');
     expect(screen.getByText('المحامي الأول')).toBeInTheDocument();
@@ -54,7 +55,7 @@ describe('DocumentChangesModal', () => {
       data: { items: [], page: 1, perPage: 10, totalCount: 0 },
     });
 
-    render(<DocumentChangesModal documentId={7} onClose={() => {}} />);
+    renderWithQueryClient(<DocumentChangesModal documentId={7} onClose={() => {}} />);
 
     await screen.findByText(/لا توجد تعديلات مسجلة/);
     await waitFor(() => expect(screen.queryByText('تعديل بيانات الملف')).not.toBeInTheDocument());

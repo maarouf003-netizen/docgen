@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import { api } from '../../api/client';
 import CreateCorrespondenceModal from './CreateCorrespondenceModal';
 
@@ -27,12 +28,22 @@ function renderModal(props: {
   documentTitle?: string;
   portal?: boolean;
 } = {}) {
-  return render(<CreateCorrespondenceModal onClose={() => undefined} {...props} />);
+  return renderWithQueryClient(<CreateCorrespondenceModal onClose={() => undefined} {...props} />);
 }
 
 describe('CreateCorrespondenceModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('لا يطلب بحث المرشحين قبل كتابة اسم', () => {
+    getMock().mockResolvedValue({ data: [] });
+    renderModal();
+
+    expect(getMock()).not.toHaveBeenCalledWith(
+      expect.stringContaining('/targets'),
+      expect.anything(),
+    );
   });
 
   it('عند الربط بملف يمرّر documentId في بحث المرشحين', async () => {
@@ -44,9 +55,10 @@ describe('CreateCorrespondenceModal', () => {
     await user.type(screen.getByLabelText('الطرف المستلم (بالاسم)'), 'مندوب');
 
     await waitFor(() => {
-      expect(getMock()).toHaveBeenCalledWith('/portal/correspondence/targets', {
-        params: { q: 'مندوب', documentId: 7 },
-      });
+      expect(getMock()).toHaveBeenCalledWith(
+        '/portal/correspondence/targets',
+        expect.objectContaining({ params: { q: 'مندوب', documentId: 7 } }),
+      );
     });
   });
 
@@ -59,9 +71,10 @@ describe('CreateCorrespondenceModal', () => {
     await user.type(screen.getByLabelText('الطرف المستلم (بالاسم)'), 'محام');
 
     expect(await screen.findByText('لا توجد نتائج مطابقة للبحث')).toBeInTheDocument();
-    expect(getMock()).toHaveBeenCalledWith('/correspondence/targets', {
-      params: { q: 'محام' },
-    });
+    expect(getMock()).toHaveBeenCalledWith(
+      '/correspondence/targets',
+      expect.objectContaining({ params: { q: 'محام' } }),
+    );
   });
 
   it('عند الربط بملف دون مستلم مؤهل يعرض رسالة الأهلية', async () => {

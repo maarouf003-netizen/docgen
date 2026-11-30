@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { getNumberReuseWarning, type NumberReuseWarning } from '../api/numberWarning';
 import NumberReuseWarningModal from '../components/NumberReuseWarningModal';
@@ -6,6 +7,8 @@ import { normalizeArabicDigits } from '../utils/arabicDigits';
 import { useCurrentYear } from '../hooks/useCurrentYear';
 import { FUTURE_FILE_YEAR_MESSAGE, isFutureFileYear } from '../components/form/documentFormConstants';
 import type { PendingRegistrationDto } from '../types';
+
+const EMPTY_PENDING: PendingRegistrationDto[] = [];
 
 interface RowState {
   fileNumber: string;
@@ -20,9 +23,7 @@ interface RowState {
  * المعالج يفرّق بصريًا: «المعروض حاليًا (قديم): X — أدخل الجديد».
  */
 export default function PendingRegistrationsPage() {
-  const [pending, setPending] = useState<PendingRegistrationDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [rows, setRows] = useState<Record<number, RowState>>({});
   const [saving, setSaving] = useState(false);
   const [savedMessage, setSavedMessage] = useState('');
@@ -30,35 +31,43 @@ export default function PendingRegistrationsPage() {
   // سنة اليوم المعتمدة من الخادم — سقف سنوات إعادة القيد (المستقبل مرفوض خلفيةً أيضًا).
   const { currentYear } = useCurrentYear();
 
+  // `P6-01g/20`: قائمة المعلقات عبر `useQuery` بمفتاح ثابت (مشترك مع بطاقة اللوحة).
+  const listQuery = useQuery({
+    queryKey: ['documents', 'my-pending-registrations'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PendingRegistrationDto[]>(
+        '/documents/my-pending-registrations',
+        { signal },
+      );
+      return data ?? [];
+    },
+  });
+  const pending = listQuery.data ?? EMPTY_PENDING;
+  const loading = listQuery.isLoading;
+  const queryError = listQuery.isError ? getApiErrorMessage(listQuery.error) : '';
+  const error = actionError || queryError;
+  const { refetch } = listQuery;
   const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const r = await api.get<PendingRegistrationDto[]>('/documents/my-pending-registrations');
-      const items = r.data ?? [];
-      setPending(items);
-      setRows((prev) => {
-        const next: Record<number, RowState> = {};
-        for (const p of items) {
-          next[p.documentId] = prev[p.documentId] ?? {
-            fileNumber: '',
-            fileType: p.oldFileType ?? '',
-            fileYear: p.oldFileYear ?? '',
-            error: '',
-          };
-        }
-        return next;
-      });
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    setActionError('');
+    await refetch();
+  }, [refetch]);
 
+  // مزامنة حقول الصفوف مع القائمة الواردة (تحفظ ما أدخله المستخدم لنفس الملف).
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!listQuery.data) return;
+    setRows((prev) => {
+      const next: Record<number, RowState> = {};
+      for (const p of listQuery.data) {
+        next[p.documentId] = prev[p.documentId] ?? {
+          fileNumber: '',
+          fileType: p.oldFileType ?? '',
+          fileYear: p.oldFileYear ?? '',
+          error: '',
+        };
+      }
+      return next;
+    });
+  }, [listQuery.data]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, PendingRegistrationDto[]>();
@@ -75,7 +84,7 @@ export default function PendingRegistrationsPage() {
   };
 
   const save = async (warningToken?: string) => {
-    setError('');
+    setActionError('');
     setSavedMessage('');
     const entries = pending.map((p) => {
       const row = rows[p.documentId] ?? { fileNumber: '', fileType: '', fileYear: '', error: '' };
@@ -114,7 +123,7 @@ export default function PendingRegistrationsPage() {
     } catch (err) {
       const reuse = getNumberReuseWarning(err);
       if (reuse) setNumberWarning(reuse);
-      else setError(getApiErrorMessage(err));
+      else setActionError(getApiErrorMessage(err));
     } finally {
       setSaving(false);
     }

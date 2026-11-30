@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import { renderWithQueryClient } from '../test/queryClient';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import CorrespondenceDetail from './CorrespondenceDetail';
 import { CORRESPONDENCE_UNSEEN_EVENT } from '../components/correspondence/correspondenceDisplay';
@@ -67,7 +68,7 @@ const detail = (overrides: Partial<CorrespondenceDto> = {}): CorrespondenceDto =
 });
 
 function renderDetail() {
-  return render(
+  return renderWithQueryClient(
     <MemoryRouter initialEntries={['/correspondence/1']}>
       <Routes>
         <Route path="/correspondence/:id" element={<CorrespondenceDetail />} />

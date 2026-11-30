@@ -99,7 +99,8 @@ describe('EntityRegistryReviewManagement', () => {
     await user.click(resultButton);
 
     expect(await screen.findByRole('heading', { name: /الجهات المختارة/ })).toBeInTheDocument();
-    expect(screen.getByText('وزارة التعليم')).toBeInTheDocument();
+    // تظهر في بطاقة الاختيار وربما في نتيجة البحث حتى يتجدّد مفتاح الاستعلام.
+    expect(screen.getAllByText('وزارة التعليم').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('button', { name: /تعديل/ })).toBeEnabled();
   });
 

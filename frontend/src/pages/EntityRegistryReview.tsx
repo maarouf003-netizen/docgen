@@ -1,4 +1,5 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { isHeadOrSubHeadRole } from '../auth/roles';
@@ -28,8 +29,6 @@ export default function EntityRegistryReview() {
   const { user } = useAuth();
   const isHeadOrSubHead = isHeadOrSubHeadRole(user?.role);
 
-  const [items, setItems] = useState<PublicEntityEntryDto[] | null>(null);
-  const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null);
   const [successMsg, setSuccessMsg] = useState('');
@@ -56,63 +55,51 @@ export default function EntityRegistryReview() {
   // إدارة فروع جهة عامة (رئيس القسم: محافظته فقط) + سجل تغييرات محافظتي.
   const [branchManagerOpen, setBranchManagerOpen] = useState(false);
   const [groupQuery, setGroupQuery] = useState('');
-  const [groupResults, setGroupResults] = useState<PublicEntityGroupDto[]>([]);
-  const [groupSearching, setGroupSearching] = useState(false);
-  const [groupError, setGroupError] = useState('');
   const [branchGroup, setBranchGroup] = useState<PublicEntityGroupDto | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   const [manualSuccess, setManualSuccess] = useState('');
 
   const debouncedGroupQuery = useDebouncedValue(groupQuery.trim(), 300);
 
-  useEffect(() => {
-    if (!branchManagerOpen) return;
-    if (!debouncedGroupQuery) {
-      setGroupResults([]);
-      setGroupSearching(false);
-      setGroupError('');
-      return;
-    }
-    let cancelled = false;
-    setGroupSearching(true);
-    setGroupError('');
-    api
-      .get<PublicEntityGroupListResponse>('/entity-registry/groups', {
+  // `P6-01g/20`: بحث الجهات في نافذة إدارة الفروع — مفتاح يحمل نص البحث،
+  // ولا طلب قبل فتح النافذة أو قبل نص (enabled)، وفشل البحث لا يُعلن فراغًا.
+  const groupQueryResult = useQuery({
+    queryKey: ['entity-registry', 'groups', debouncedGroupQuery],
+    enabled: branchManagerOpen && debouncedGroupQuery !== '',
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PublicEntityGroupListResponse>('/entity-registry/groups', {
+        signal,
         params: { q: debouncedGroupQuery, perPage: 20 },
-      })
-      .then((res) => {
-        if (!cancelled) setGroupResults(res.data?.items ?? []);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        // لا نُعلن «لا توجد جهات مطابقة» عند فشل الشبكة — الخطأ يُعرض صراحة.
-        setGroupResults([]);
-        setGroupError(getApiErrorMessage(err));
-      })
-      .finally(() => {
-        if (!cancelled) setGroupSearching(false);
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [branchManagerOpen, debouncedGroupQuery]);
+      return data?.items ?? [];
+    },
+  });
+  const groupResults = groupQueryResult.data ?? [];
+  const groupSearching = groupQueryResult.isFetching;
+  const groupError = groupQueryResult.isError
+    ? getApiErrorMessage(groupQueryResult.error)
+    : '';
 
+  // `P6-01g/20`: قائمة المراجعة عبر `useQuery` بمفتاح ثابت.
+  const listQuery = useQuery({
+    queryKey: ['entity-registry', 'pending-review'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PublicEntityEntryDto[]>(
+        '/entity-registry/pending-review',
+        { signal },
+      );
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const items = listQuery.data ?? null;
+  const loading = listQuery.isLoading;
+  const queryListError = listQuery.isError ? getApiErrorMessage(listQuery.error) : '';
+  const displayListError = listError || queryListError;
+  const { refetch } = listQuery;
   const load = useCallback(async () => {
-    setLoading(true);
     setListError('');
-    try {
-      const res = await api.get<PublicEntityEntryDto[]>('/entity-registry/pending-review');
-      setItems(Array.isArray(res.data) ? res.data : []);
-    } catch (err) {
-      setListError(getApiErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+    await refetch();
+  }, [refetch]);
 
   const approve = async (entry: PublicEntityEntryDto) => {
     setBusyId(entry.id);
@@ -310,9 +297,9 @@ export default function EntityRegistryReview() {
           {successMsg}
         </p>
       )}
-      {listError && (
+      {displayListError && (
         <div role="alert" className="mb-4 bg-red-50 border border-red-100 rounded-lg p-3 text-sm text-red-700 flex items-center justify-between gap-3">
-          <span>{listError}</span>
+          <span>{displayListError}</span>
           <button onClick={() => void load()} className="text-sky-700 hover:bg-sky-50 rounded-lg px-3 py-1.5 min-h-11">
             إعادة المحاولة
           </button>

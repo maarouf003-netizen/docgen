@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
-import { useDebouncedCallback } from '../../hooks/useDebouncedCallback';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useFloatingMenu } from '../../hooks/useFloatingMenu';
 import type {
   PublicEntityGroupDto,
@@ -22,51 +23,35 @@ const PICK_PAGE_SIZE = 50;
  */
 export function EditEntityTab() {
   const [query, setQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<PublicEntityGroupDto[]>([]);
-  const [searching, setSearching] = useState(false);
   const [selected, setSelected] = useState<GroupPick[]>([]);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const editMenu = useFloatingMenu();
-  // تسلسل البحث: استجابة قديمة لا تطمس نتائج استعلام أحدث.
-  const searchSeq = useRef(0);
+  const debouncedQuery = useDebouncedValue(query.trim(), 300);
+  const excludedIds = selected.map((s) => s.groupId).join(',');
+  // `P6-01g/20`: بحث الهويات الأم بمفتاح يحمل النص والمستثنى؛ لا طلب قبل الكتابة.
+  const searchQuery = useQuery({
+    queryKey: ['entity-registry', 'groups', debouncedQuery, excludedIds, PICK_PAGE_SIZE],
+    enabled: debouncedQuery !== '',
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PublicEntityGroupListResponse>('/entity-registry/groups', {
+        signal,
+        params: {
+          q: debouncedQuery,
+          perPage: PICK_PAGE_SIZE,
+          excludeIds: excludedIds || undefined,
+        },
+      });
+      return data.items ?? [];
+    },
+  });
+  const searchResults = searchQuery.data ?? [];
+  const searching = searchQuery.isFetching && debouncedQuery !== '';
+  const searchError = searchQuery.isError ? getApiErrorMessage(searchQuery.error) : '';
+  const displayError = error || searchError;
 
   // حالة الأفعال
   const [modal, setModal] = useState<'rename' | 'merge' | 'abolish' | null>(null);
-
-  const doSearch = async (q: string) => {
-    const seq = ++searchSeq.current;
-    if (!q.trim()) {
-      setSearchResults([]);
-      setSearching(false);
-      setError('');
-      return;
-    }
-    setSearching(true);
-    setError('');
-    try {
-      const res = await api.get<PublicEntityGroupListResponse>('/entity-registry/groups', {
-        params: {
-          q: q.trim(),
-          perPage: PICK_PAGE_SIZE,
-          excludeIds: selected.map((s) => s.groupId).join(',') || undefined,
-        },
-      });
-      if (seq !== searchSeq.current) return;
-      setSearchResults(res.data.items ?? []);
-    } catch (err) {
-      if (seq !== searchSeq.current) return;
-      setError(getApiErrorMessage(err));
-    } finally {
-      if (seq === searchSeq.current) setSearching(false);
-    }
-  };
-
-  const debouncedSearch = useDebouncedCallback(doSearch, 300);
-
-  useEffect(() => {
-    debouncedSearch(query);
-  }, [query, debouncedSearch, selected]);
 
   const addPick = (g: PublicEntityGroupDto) => {
     setSelected((prev) =>
@@ -82,7 +67,7 @@ export function EditEntityTab() {
             },
           ],
     );
-    setSearchResults([]);
+    
     setQuery('');
     setError('');
   };
@@ -233,9 +218,9 @@ export function EditEntityTab() {
         )}
       </div>
 
-      {error && (
+      {displayError && (
         <p role="alert" className="text-red-600 text-sm mb-4">
-          {error}
+          {displayError}
         </p>
       )}
 

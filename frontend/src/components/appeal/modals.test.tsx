@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import DecideAppealModal from './DecideAppealModal';
 import AppealRotationModal from './AppealRotationModal';
@@ -45,7 +46,7 @@ describe('DecideAppealModal', () => {
     const onSaved = vi.fn();
     apiMock.post.mockResolvedValueOnce({ data: { ...makeAppeal(), status: 'decided' } });
     const user = userEvent.setup();
-    render(<DecideAppealModal appeal={makeAppeal()} onClose={vi.fn()} onSaved={onSaved} />);
+    renderWithQueryClient(<DecideAppealModal appeal={makeAppeal()} onClose={vi.fn()} onSaved={onSaved} />);
 
     await user.click(screen.getByRole('button', { name: 'حفظ الحسم' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('رقم قرار الحسم مطلوب');
@@ -77,7 +78,7 @@ describe('AppealRotationModal', () => {
     apiMock.put.mockResolvedValueOnce({ data: null });
     const onSaved = vi.fn();
     const user = userEvent.setup();
-    render(<AppealRotationModal appeal={makeAppeal()} onClose={vi.fn()} onSaved={onSaved} />);
+    renderWithQueryClient(<AppealRotationModal appeal={makeAppeal()} onClose={vi.fn()} onSaved={onSaved} />);
 
     expect(await screen.findByText('900')).toBeInTheDocument();
     expect(screen.getByText('770')).toBeInTheDocument();
@@ -104,7 +105,7 @@ describe('AppealRotationModal', () => {
   it('زر الرجوع يعيد الإدخال مع بقاء القيمة', async () => {
     apiMock.get.mockResolvedValueOnce({ data: [] });
     const user = userEvent.setup();
-    render(<AppealRotationModal appeal={makeAppeal()} onClose={vi.fn()} onSaved={vi.fn()} />);
+    renderWithQueryClient(<AppealRotationModal appeal={makeAppeal()} onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await screen.findByText('لا توجد أرقام مسجلة بعد.');
     await user.type(
@@ -130,7 +131,7 @@ describe('AppealRotationModal', () => {
     apiMock.put.mockResolvedValueOnce({ data: null });
     const onCorrected = vi.fn();
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <AppealRotationModal
         appeal={{ ...makeAppeal(), needsRotation: false, currentBaseNumber: '200/2026', currentBaseYear: String(currentYear) }}
         onClose={vi.fn()}
@@ -159,7 +160,7 @@ describe('AppealRotationModal', () => {
   it('يمنع الحفظ دون إدخال رقم', async () => {
     apiMock.get.mockResolvedValueOnce({ data: [] });
     const user = userEvent.setup();
-    render(<AppealRotationModal appeal={makeAppeal()} onClose={vi.fn()} onSaved={vi.fn()} />);
+    renderWithQueryClient(<AppealRotationModal appeal={makeAppeal()} onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await screen.findByText('لا توجد أرقام مسجلة بعد.');
     await user.click(screen.getByRole('button', { name: 'حفظ التدوير' }));
@@ -174,7 +175,7 @@ describe('AppealRotationModal', () => {
     });
     apiMock.put.mockResolvedValueOnce({ data: null });
     const user = userEvent.setup();
-    render(<AppealRotationModal appeal={makeAppeal()} onClose={vi.fn()} onSaved={vi.fn()} />);
+    renderWithQueryClient(<AppealRotationModal appeal={makeAppeal()} onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await user.click(
       await screen.findByRole('button', { name: `تصحيح رقم الأساس لسنة ${previousYear}` }),
@@ -200,7 +201,7 @@ describe('AppealRegistrationModal', () => {
     apiMock.put.mockResolvedValueOnce({ data: makeAppeal() });
     const onSaved = vi.fn();
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <AppealRegistrationModal
         appeal={{
           ...makeAppeal(),
@@ -229,7 +230,7 @@ describe('AppealRegistrationModal', () => {
   it('يرفض سنة مستقبلية قبل الإرسال', async () => {
     const currentYear = new Date().getFullYear();
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <AppealRegistrationModal
         appeal={{ ...makeAppeal(), currentBaseNumber: '1450', currentBaseYear: String(currentYear) }}
         onClose={vi.fn()}
@@ -247,7 +248,7 @@ describe('AppealRegistrationModal', () => {
   });
 
   it('يهيّئ «لعام» من الهوية الحالية فقط — لا يُعيد إرسال النص القديم غير الرقمي', () => {
-    render(
+    renderWithQueryClient(
       <AppealRegistrationModal
         appeal={{
           ...makeAppeal(),
@@ -267,7 +268,7 @@ describe('AppealRegistrationModal', () => {
 
   it('لا يسمح بإفراغ رقم الأساس المسجّل (لا مسار حذف)', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithQueryClient(
       <AppealRegistrationModal
         appeal={{ ...makeAppeal(), currentBaseNumber: '1450', currentBaseYear: String(new Date().getFullYear()) }}
         onClose={vi.fn()}

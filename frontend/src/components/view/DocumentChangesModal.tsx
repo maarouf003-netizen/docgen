@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
 import { formatDateTime } from '../../utils/dates';
 import type { DocumentChangeGroupDto, PagedResult } from '../../types';
@@ -33,35 +34,23 @@ export default function DocumentChangesModal({
   documentId: number;
   onClose: () => void;
 }) {
-  const [groups, setGroups] = useState<DocumentChangeGroupDto[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    api
-      .get<PagedResult<DocumentChangeGroupDto>>(
+  // `P6-01g/20`: سجل التعديلات بمفتاح يحمل الملف والصفحة.
+  const changesQuery = useQuery({
+    queryKey: ['documents', documentId, 'changes', page],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PagedResult<DocumentChangeGroupDto>>(
         `/documents/${documentId}/changes?page=${page}&perPage=${PER_PAGE}`,
-        { signal: controller.signal },
-      )
-      .then((r) => r.data)
-      .then((data) => {
-        setGroups(data.items);
-        setTotalCount(data.totalCount);
-      })
-      .catch((err) => {
-        if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
-        setError(getApiErrorMessage(err));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [documentId, page]);
+        { signal },
+      );
+      return data;
+    },
+  });
+  const groups = changesQuery.data?.items ?? [];
+  const totalCount = changesQuery.data?.totalCount ?? 0;
+  const loading = changesQuery.isFetching;
+  const error = changesQuery.isError ? getApiErrorMessage(changesQuery.error) : '';
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PER_PAGE));
 

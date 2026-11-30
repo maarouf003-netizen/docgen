@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
 import { useCurrentYear } from '../../hooks/useCurrentYear';
 import { normalizeArabicDigits } from '../../utils/arabicDigits';
@@ -28,9 +29,7 @@ export default function AppealRotationModal({
   // سنة التدوير الاستئنافية المعتمدة من الخادم — لا من عداد المتصفح.
   const currentYear = useCurrentYear().currentYear;
   const rotationMode = appeal.needsRotation;
-  const [history, setHistory] = useState<AppealBaseNumberHistoryDto[]>([]);
   const [value, setValue] = useState('');
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // خطوة التأكيد المسبق للتدوير: تعرض القيمة والسنة والسجل قبل الحفظ.
@@ -43,33 +42,28 @@ export default function AppealRotationModal({
   const [correctValue, setCorrectValue] = useState('');
   const [correctionError, setCorrectionError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    api
-      .get<AppealBaseNumberHistoryDto[]>(`/appeals/${appeal.id}/base-numbers`)
-      .then((r) => {
-        if (!alive) return;
-        setHistory(Array.isArray(r.data) ? r.data : []);
-      })
-      .catch((err) => {
-        if (alive) setError(getApiErrorMessage(err));
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [appeal.id]);
+  // `P6-01g/20`: سجل أرقام الأساس بمفتاح يحمل معرّف الاستئناف.
+  const historyQuery = useQuery({
+    queryKey: ['appeals', 'base-numbers', appeal.id],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<AppealBaseNumberHistoryDto[]>(
+        `/appeals/${appeal.id}/base-numbers`,
+        { signal },
+      );
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const history = historyQuery.data ?? [];
+  const loading = historyQuery.isLoading;
+  const queryError = historyQuery.isError ? getApiErrorMessage(historyQuery.error) : null;
+  const displayError = error ?? queryError;
 
   useEffect(() => {
     if (confirming) confirmTitleRef.current?.focus();
   }, [confirming]);
 
   const reloadHistory = async () => {
-    const r = await api.get<AppealBaseNumberHistoryDto[]>(`/appeals/${appeal.id}/base-numbers`);
-    setHistory(Array.isArray(r.data) ? r.data : []);
+    await historyQuery.refetch();
   };
 
   const submitRotation = (e: FormEvent<HTMLFormElement>) => {
@@ -179,9 +173,9 @@ export default function AppealRotationModal({
         </div>
 
         <div className="px-5 py-4 space-y-4">
-          {error && (
+          {displayError && (
             <div role="alert" className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
-              {error}
+              {displayError}
             </div>
           )}
 

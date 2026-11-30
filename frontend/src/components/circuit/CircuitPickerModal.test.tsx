@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import CircuitPickerModal from './CircuitPickerModal';
 
@@ -26,11 +27,16 @@ describe('CircuitPickerModal', () => {
       ],
     });
     const onSelect = vi.fn();
-    render(
+    renderWithQueryClient(
       <CircuitPickerModal fetchUrl="/execution-circuits/for-lawyer" onSelect={onSelect} onClose={noop} />,
     );
 
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/execution-circuits/for-lawyer'));
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        '/execution-circuits/for-lawyer',
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      ),
+    );
     expect(await screen.findByText('دائرة دمشق الأولى')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('البحث باسم الدائرة'), 'الثانية');
@@ -49,7 +55,7 @@ describe('CircuitPickerModal', () => {
         { id: 2, branchId: 1, name: 'دائرة دمشق الثانية', isActive: true, fileCount: 0, pendingCount: 0, version: 0 },
       ],
     });
-    render(
+    renderWithQueryClient(
       <CircuitPickerModal fetchUrl="/execution-circuits/for-lawyer" onSelect={noop} onClose={noop} />,
     );
     await screen.findByText('دائرة دمشق الأولى');
@@ -70,7 +76,7 @@ describe('CircuitPickerModal', () => {
     const user = userEvent.setup();
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
     const onClose = vi.fn();
-    render(
+    renderWithQueryClient(
       <CircuitPickerModal fetchUrl="/execution-circuits/for-lawyer" onSelect={noop} onClose={onClose} />,
     );
     await screen.findByText(/لا توجد دوائر مسجلة بعد/);
@@ -81,7 +87,7 @@ describe('CircuitPickerModal', () => {
 
   it('يعرض رسالة صادقة عند فراغ السجل', async () => {
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
-    render(
+    renderWithQueryClient(
       <CircuitPickerModal fetchUrl="/execution-circuits/for-lawyer" onSelect={noop} onClose={noop} />,
     );
     expect(await screen.findByText(/لا توجد دوائر مسجلة بعد/)).toBeInTheDocument();

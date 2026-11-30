@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useBranchLawyers } from '../../hooks/useBranchLawyers';
 import { api, getApiErrorMessage } from '../../api/client';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { idempotencyHeaders, newIdempotencyKey } from '../../utils/idempotency';
@@ -23,11 +25,10 @@ export default function CircuitEmptyingWizard({
   onCancel: () => void;
 }) {
   const [targetId, setTargetId] = useState<number | ''>('');
-  const [files, setFiles] = useState<CircuitFileDto[]>([]);
-  const [totalCount, setTotalCount] = useState<number | null>(null);
+
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [targetLawyerId, setTargetLawyerId] = useState<number | ''>('');
-  const [lawyers, setLawyers] = useState<Array<{ id: number; fullName: string; isActive?: boolean }>>([]);
+
   const [step, setStep] = useState<1 | 2>(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -43,32 +44,24 @@ export default function CircuitEmptyingWizard({
     [circuits, source.id],
   );
 
+  // `P6-01g/20`: ملفات الدائرة الملغاة (المسار المخصص، بلا ترقيم) عبر `useQuery`،
+  // وقائمة المحامين من المفتاح المشترك `['users','lawyers','branch']`.
+  const filesQuery = useQuery({
+    queryKey: ['execution-circuits', source.id, 'files'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<CircuitFileDto[]>(
+        `/execution-circuits/${source.id}/files`,
+        { signal },
+      );
+      return data ?? [];
+    },
+  });
+  const files = filesQuery.data ?? [];
+  const totalCount = filesQuery.data ? files.length : null;
+  const lawyers = useBranchLawyers().lawyers;
   useEffect(() => {
-    let cancelled = false;
-    // ملفات الدائرة الملغاة: المسار المخصص (كل الحالات — المخفية عن القوائم شاملة)
-    // بلا فلتر بحث ولا حدّ صفحات (حزمة A من خطة الإفراغ).
-    api
-      .get<CircuitFileDto[]>(`/execution-circuits/${source.id}/files`)
-      .then((r) => {
-        if (cancelled) return;
-        setFiles(r.data ?? []);
-        setTotalCount((r.data ?? []).length);
-      })
-      .catch(() => {
-        if (!cancelled) setError('تعذّر تحميل ملفات الدائرة');
-      });
-    api
-      .get<Array<{ id: number; fullName: string; isActive?: boolean }>>('/users/lawyers', { params: { mode: 'branch' } })
-      .then((r) => {
-        if (!cancelled) setLawyers(r.data ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setLawyers([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [source.id]);
+    if (filesQuery.isError) setError('تعذّر تحميل ملفات الدائرة');
+  }, [filesQuery.isError]);
 
   // S6.e: `Escape` يسلّح التراجع أولًا (إلغاء تسليح الحذف)، ثم يغلق المعالج.
   useEffect(() => {
@@ -115,10 +108,7 @@ export default function CircuitEmptyingWizard({
       setResult(data);
       setSelected(new Set());
       // تُعاد القائمة بالمتبقي حتى الصفر (المسار المخصص — كل الحالات).
-      const remaining = await api.get<CircuitFileDto[]>(`/execution-circuits/${source.id}/files`);
-      const items = remaining.data ?? [];
-      setFiles(items);
-      setTotalCount(items.length);
+      await filesQuery.refetch();
       if (data.remainingCount === 0) setStep(2);
     } catch (err) {
       setError(getApiErrorMessage(err));

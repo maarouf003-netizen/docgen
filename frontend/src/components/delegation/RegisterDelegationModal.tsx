@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
 import { getNumberReuseWarning, type NumberReuseWarning } from '../../api/numberWarning';
 import NumberReuseWarningModal from '../NumberReuseWarningModal';
 import { normalizeArabicDigits } from '../../utils/arabicDigits';
 import { useCurrentYear } from '../../hooks/useCurrentYear';
 import { FUTURE_FILE_YEAR_MESSAGE, isFutureFileYear } from '../form/documentFormConstants';
+
+const EMPTY_CIRCUITS: ExecutionCircuitDto[] = [];
 import type { DelegationDto, ExecutionCircuitDto, RegisterDelegationRequest } from '../../types';
 import { DelegationDetails } from './DelegationDetails';
 
@@ -28,7 +31,6 @@ export default function RegisterDelegationModal({
   const [fileRegistrationDate, setFileRegistrationDate] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
-  const [circuits, setCircuits] = useState<ExecutionCircuitDto[]>([]);
   const [circuitId, setCircuitId] = useState('');
   const [warning, setWarning] = useState<NumberReuseWarning | null>(null);
   const numberRef = useRef<HTMLInputElement>(null);
@@ -38,21 +40,18 @@ export default function RegisterDelegationModal({
   const { currentYear } = useCurrentYear();
 
   // الإنابة الخارجية: الملف المناب بلا دائرة، فتختار دائرة الإدخال هنا (V-18).
-  useEffect(() => {
-    if (!delegation.isExternal) return;
-    let alive = true;
-    api
-      .get<ExecutionCircuitDto[]>('/execution-circuits/for-delegation')
-      .then((r) => {
-        if (alive) setCircuits(Array.isArray(r.data) ? r.data : []);
-      })
-      .catch(() => {
-        if (alive) setCircuits([]);
+  // `P6-01g/20`: عبر `useQuery` بمفتاح مشترك، ولا طلب لغير الخارجية.
+  const circuitsQuery = useQuery({
+    queryKey: ['execution-circuits', 'for-delegation'],
+    enabled: delegation.isExternal,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ExecutionCircuitDto[]>('/execution-circuits/for-delegation', {
+        signal,
       });
-    return () => {
-      alive = false;
-    };
-  }, [delegation.isExternal]);
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const circuits = circuitsQuery.data ?? EMPTY_CIRCUITS;
 
   const validate = (): { message: string; ref: HTMLInputElement | null } => {
     if (delegation.isExternal && !circuitId)

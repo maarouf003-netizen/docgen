@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
 import { idempotencyHeaders, newIdempotencyKey } from '../../utils/idempotency';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import type {
   AbsorbedGroupUnifyPreviewDto,
   EntryFoldPreviewDto,
-  PublicEntityGroupDto,
   PublicEntityGroupListResponse,
   UnifyPreviewResponse,
   UnifyResponse,
@@ -25,50 +25,38 @@ interface UnifyNamesModalProps {
  * يجد الجهة، ويُزامَن النص الموحّد في كل الملفات.
  */
 export function UnifyNamesModal({ onClose, onCommitted, initialGroupId, initialAbsorbedIds }: UnifyNamesModalProps) {
-  const [groups, setGroups] = useState<PublicEntityGroupDto[]>([]);
   const [targetId, setTargetId] = useState<number | ''>(initialGroupId ?? '');
   const [absorbedIds, setAbsorbedIds] = useState<Set<number>>(new Set());
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 300);
   const [preview, setPreview] = useState<UnifyPreviewResponse | null>(null);
-  const [loadingGroups, setLoadingGroups] = useState(true);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [committing, setCommitting] = useState(false);
   const [error, setError] = useState('');
   // مفتاح عدم التكرار (RF-011): واحد لكل فتح نافذة — التوحيد المزدوج يُعاد مخزنًا.
   const [idempotencyKey] = useState(newIdempotencyKey);
   const initializedAbsorbed = useRef(false);
-  const requestSeq = useRef(0);
 
   const absorbedKey = (initialAbsorbedIds ?? []).join(',');
-
-  useEffect(() => {
-    let active = true;
-    const seq = ++requestSeq.current;
-    setLoadingGroups(true);
-    api
-      .get<PublicEntityGroupListResponse>('/entity-registry/groups', {
+  // `P6-01g/20`: قائمة الهويات بمفتاح يحمل نص البحث والمعرّفات المضمونة.
+  const groupsQuery = useQuery({
+    queryKey: ['entity-registry', 'groups', 'unify', debouncedQuery.trim(), initialGroupId, absorbedKey],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PublicEntityGroupListResponse>('/entity-registry/groups', {
+        signal,
         params: {
           perPage: 100,
           q: debouncedQuery.trim() || undefined,
           // ضمان تواجد الهوية الهدف والممتصة السابقة الاختيار في القائمة مهما كان ترتيبها/صفحتها
           ...((initialGroupId != null || absorbedKey) ? { includeIds: [initialGroupId, ...(initialAbsorbedIds ?? [])].filter((x): x is number => x != null).join(',') } : {}),
         },
-      })
-      .then((res) => {
-        if (active && seq === requestSeq.current) setGroups(res.data.items ?? []);
-      })
-      .catch((err) => {
-        if (active && seq === requestSeq.current) setError(getApiErrorMessage(err));
-      })
-      .finally(() => {
-        if (active && seq === requestSeq.current) setLoadingGroups(false);
       });
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQuery, initialGroupId, absorbedKey]);
+      return data.items ?? [];
+    },
+  });
+  const groups = useMemo(() => groupsQuery.data ?? [], [groupsQuery.data]);
+  const loadingGroups = groupsQuery.isFetching;
+  const groupsError = groupsQuery.isError ? getApiErrorMessage(groupsQuery.error) : '';
 
   // مزامنة initialGroupId عند تغيّره أو عند تحميل المجموعات
   useEffect(() => {
@@ -197,8 +185,8 @@ export function UnifyNamesModal({ onClose, onCommitted, initialGroupId, initialA
           </div>
 
           {loadingGroups && <p className="text-sm text-gray-500">جارِ تحميل الهويات…</p>}
-          {!loadingGroups && error && !preview && (
-            <p role="alert" className="text-red-600 text-sm mb-3">{error}</p>
+          {!loadingGroups && groupsError && !preview && (
+            <p role="alert" className="text-red-600 text-sm mb-3">{groupsError}</p>
           )}
 
           {!loadingGroups && groups.length > 0 && (

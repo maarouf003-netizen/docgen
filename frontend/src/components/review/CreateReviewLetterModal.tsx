@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
 import { useAuth } from '../../auth/useAuth';
 import RichTextEditor from '../RichTextEditor';
@@ -26,18 +27,23 @@ export default function CreateReviewLetterModal({
   const [bodyHtml, setBodyHtml] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [sections, setSections] = useState<SectionDto[]>([]);
   const [recipientSectionId, setRecipientSectionId] = useState<number | ''>('');
 
   const isGeneral = documentId == null;
 
-  useEffect(() => {
-    if (!isGeneral || user?.branchId == null) return;
-    api
-      .get<SectionDto[]>('/sections', { params: { branchId: user.branchId } })
-      .then((r) => setSections(Array.isArray(r.data) ? r.data.filter((s) => s.isActive && s.headName) : []))
-      .catch(() => setSections([]));
-  }, [isGeneral, user?.branchId]);
+  // `P6-01g/20`: شعب الفرع عبر `useQuery`؛ لا طلب إلا لكتاب عام ولرئيس له فرع.
+  const sectionsQuery = useQuery({
+    queryKey: ['sections', 'branch', user?.branchId],
+    enabled: isGeneral && user?.branchId != null,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<SectionDto[]>('/sections', {
+        signal,
+        params: { branchId: user?.branchId },
+      });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const sections = (sectionsQuery.data ?? []).filter((s) => s.isActive && s.headName);
 
   const submit = async () => {
     setSaving(true);
@@ -94,18 +100,22 @@ export default function CreateReviewLetterModal({
               <label htmlFor="review-recipient" className="block text-sm font-medium text-gray-700 mb-1.5">
                 المستلم (رئيس القسم افتراضيًا)
               </label>
-              <select
-                id="review-recipient"
-                name="review-recipient"
-                value={recipientSectionId}
-                onChange={(e) => setRecipientSectionId(e.target.value ? Number(e.target.value) : '')}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-              >
-                <option value="">رئيس القسم</option>
-                {sections.map((s) => (
-                  <option key={s.id} value={s.id}>شعبة {s.name}</option>
-                ))}
-              </select>
+              {sectionsQuery.isLoading ? (
+                <p className="text-sm text-gray-500" role="status">جارِ تحميل الشعب…</p>
+              ) : (
+                <select
+                  id="review-recipient"
+                  name="review-recipient"
+                  value={recipientSectionId}
+                  onChange={(e) => setRecipientSectionId(e.target.value ? Number(e.target.value) : '')}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                >
+                  <option value="">رئيس القسم</option>
+                  {sections.map((s) => (
+                    <option key={s.id} value={s.id}>شعبة {s.name}</option>
+                  ))}
+                </select>
+              )}
             </div>
           )}
 

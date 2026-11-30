@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { sanitizeRichText, richToPlainText } from '../utils/richText';
@@ -32,8 +33,6 @@ export default function ExecutionActionsModal({
   const { user } = useAuth();
   const isLawyer = user?.role === 'lawyer';
 
-  const [actions, setActions] = useState<ExecutionActionDto[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [type, setType] = useState<'action' | 'note'>('action');
@@ -54,20 +53,24 @@ export default function ExecutionActionsModal({
   // فلا يُرسل طلب تذكير في تعديل نص/تاريخ فقط (حقول التذكير خارج عقد تعديل الإجراء).
   const [loadedReminder, setLoadedReminder] = useState<LoadedReminder | null>(null);
 
+  // `P6-01g/20`: إجراءات الملف بمفتاح يحمل معرّفه؛ `load` بعد الأفعال إعادة جلب.
+  const actionsQuery = useQuery({
+    queryKey: ['documents', documentId, 'actions'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ExecutionActionDto[]>(`/documents/${documentId}/actions`, {
+        signal,
+      });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const actions = actionsQuery.data ?? [];
+  const loading = actionsQuery.isFetching;
+  const queryError = actionsQuery.isError ? getApiErrorMessage(actionsQuery.error) : '';
+  const displayError = error || queryError;
   const load = () => {
-    setLoading(true);
     setError('');
-    api
-      .get<ExecutionActionDto[]>(`/documents/${documentId}/actions`)
-      .then((r) => setActions(Array.isArray(r.data) ? r.data : []))
-      .catch((err) => setError(getApiErrorMessage(err)))
-      .finally(() => setLoading(false));
+    void actionsQuery.refetch();
   };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentId]);
 
   const resetForm = () => {
     setType('action');
@@ -342,9 +345,9 @@ export default function ExecutionActionsModal({
           )}
 
           <div className="px-5 py-4">
-            {error && <p className="text-red-600 text-sm">{error}</p>}
+            {displayError && <p className="text-red-600 text-sm">{displayError}</p>}
             {loading && <p className="text-gray-500">جارِ التحميل...</p>}
-            {!loading && !error && actions.length === 0 && (
+            {!loading && !displayError && actions.length === 0 && (
               <p className="text-gray-400 text-sm text-center py-8">لا توجد إجراءات أو ملاحظات بعد</p>
             )}
             {actions.map((a) => (
