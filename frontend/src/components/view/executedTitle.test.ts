@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeDocument } from '../../test/factories';
-import { executedTitle } from './viewFormat';
+import { executedTitle } from './viewTitle';
 
 function executedDoc(overrides: Parameters<typeof makeDocument>[0] = {}) {
   return makeDocument({
