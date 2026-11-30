@@ -1,5 +1,6 @@
 using DocGenerator.Application.Common;
 using DocGenerator.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
 
 namespace DocGenerator.Application.Tests;
@@ -21,6 +22,15 @@ public sealed class IdempotencyStoreTests : PostgresDbTest
         _store = new IdempotencyStore(_db, _clock);
     }
 
+
+    [PostgresFact]
+    public async Task BeginAsync_PastExpiry_ThrowsBeforeInsert()
+    {
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => _store.BeginAsync(
+            "k1", "op", 7, "fp", _clock.GetUtcNow().UtcDateTime.AddMinutes(-1)));
+
+        Assert.Equal(0, await _db.IdempotencyKeys.CountAsync());
+    }
 
     [PostgresFact]
     public async Task BeginAsync_FreshKey_ReturnsTicket()
