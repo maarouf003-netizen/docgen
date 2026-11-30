@@ -253,6 +253,110 @@ public class DocumentAppealServiceTests : PostgresDbTest
         Notes: null);
 
     [PostgresFact]
+    public async Task Create_AppellantsDirection_IntervenerAndHeirJoinAppellantsAndAppellees()
+    {
+        var doc = await CreateApplicantDocAsync();
+        var entities = await _db.ApplicantPublicEntities
+            .Where(e => e.DocumentId == doc.Id).OrderBy(e => e.Id).ToListAsync();
+
+        var plainIntervention = new DocumentIntervention
+        {
+            DocumentId = doc.Id,
+            Nature = PartyNatureCatalog.Legal,
+            EntityName = "شركة المتدخلة",
+            CreatedById = _lawyer1.Id,
+        };
+        var deceasedIntervention = new DocumentIntervention
+        {
+            DocumentId = doc.Id,
+            Nature = PartyNatureCatalog.Natural,
+            Name = "متدخل",
+            Father = "متوفى",
+            Family = "الأول",
+            CreatedById = _lawyer1.Id,
+        };
+        deceasedIntervention.Heirs.Add(new DocumentInterventionHeir
+        {
+            HeirName = "وريث",
+            HeirFather = "المتدخل",
+            HeirFamily = "الأول",
+        });
+        _db.DocumentInterventions.AddRange(plainIntervention, deceasedIntervention);
+        await _db.SaveChangesAsync();
+
+        var dto = await _appealCreate.CreateAsync(doc.Id,
+            Request(AppealDirectionCatalog.Appellants,
+                new List<AppealPartySelectionDto> { new("intervention", plainIntervention.Id) }),
+            _lawyer1.Id, "lawyer1");
+
+        Assert.Equal("شركة المتدخلة", Assert.Single(dto.Appellants).Name);
+        // المتدخل المتوفى لا يظهر؛ ورثته هم من يحلّون محله، وهم في «المستأنف عليهم».
+        Assert.Contains(dto.Appellees, p => p.Kind == "intervention-heir" && p.Name == "وريث المتدخل الأول");
+        Assert.Contains(dto.Appellees, p => p.Kind == "applicant-entity" && p.Name == "المؤسسة العامة للكهرباء");
+        Assert.DoesNotContain(dto.Appellees, p => p.Kind == "intervention");
+    }
+
+    [PostgresFact]
+    public async Task Create_AppellantsDirection_DeceasedApplicantIsReplacedByHeirOptions()
+    {
+        var doc = await CreateExecutedDocAsync();
+        var applicant = new ExecutionApplicant
+        {
+            DocumentId = doc.Id,
+            Name = "طالب",
+            Father = "متوفى",
+            Family = "الأول",
+            RepresentationType = "إضافة لتركة",
+        };
+        applicant.Heirs.Add(new ExecutedHeir
+        {
+            DocumentId = doc.Id,
+            HeirName = "وريث",
+            HeirFather = "طالب",
+            HeirFamily = "الأول",
+        });
+        _db.ExecutionApplicants.Add(applicant);
+        await _db.SaveChangesAsync();
+        var heirId = applicant.Heirs.Single().Id;
+
+        var dto = await _appealCreate.CreateAsync(doc.Id,
+            Request(AppealDirectionCatalog.Appellants,
+                new List<AppealPartySelectionDto> { new("executed-heir", heirId) }),
+            _lawyer1.Id, "lawyer1");
+
+        Assert.Equal("وريث طالب الأول", Assert.Single(dto.Appellants).Name);
+    }
+
+    [PostgresFact]
+    public async Task Create_AgainstUs_DeceasedBorrowerWithHeirs_IsReplacedByHeirs()
+    {
+        var doc = await CreateApplicantDocAsync();
+        var heir = new Heir
+        {
+            DocumentId = doc.Id,
+            HeirName = "وريث",
+            HeirFather = "أحمد",
+            HeirFamily = "الخطيب",
+        };
+        _db.Heirs.Add(heir);
+        await _db.SaveChangesAsync();
+
+        // المقترض المتوفى لم يعد طرفًا؛ ورثته حلّوا محله.
+        await Assert.ThrowsAsync<ArgumentException>(() => _appealCreate.CreateAsync(doc.Id,
+            Request(AppealDirectionCatalog.AgainstUs,
+                new List<AppealPartySelectionDto> { new("borrower", doc.Id) }),
+            _lawyer1.Id, "lawyer1"));
+
+        var dto = await _appealCreate.CreateAsync(doc.Id,
+            Request(AppealDirectionCatalog.AgainstUs,
+                new List<AppealPartySelectionDto> { new("heir", heir.Id) }),
+            _lawyer1.Id, "lawyer1");
+        Assert.Equal("وريث أحمد الخطيب", Assert.Single(dto.Appellants).Name);
+        // «الباقي» لا يعيد المقترض المتوفى (M-6): الوريث هو الطرف.
+        Assert.DoesNotContain(dto.Appellees, p => p.Kind == "borrower");
+    }
+
+    [PostgresFact]
     public async Task Create_AppellantsDirection_BuildsSnapshotsAndAlertsHead()
     {
         var doc = await CreateApplicantDocAsync();

@@ -31,19 +31,27 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
             if (executedLike)
             {
                 foreach (var e in doc.ExecutionApplicants)
-                    options.Add(new PartyOption("execution-applicant", e.Id, TripleOr(e.Name, e.Father, e.Family, e.LegalRepresentative)));
+                {
+                    if (IsEstateOnly(e.RepresentationType, e.Heirs.Count))
+                    {
+                        foreach (var h in e.Heirs)
+                            options.Add(new PartyOption("executed-heir", h.Id, TripleOr(h.HeirName, h.HeirFather, h.HeirFamily, null)));
+                    }
+                    else
+                    {
+                        options.Add(new PartyOption("execution-applicant", e.Id, TripleOr(e.Name, e.Father, e.Family, e.LegalRepresentative)));
+                    }
+                }
             }
             else
             {
                 foreach (var e in doc.ApplicantPublicEntities)
                     options.Add(new PartyOption("applicant-entity", e.Id, Single(e.Name)));
             }
-            return options;
         }
-
-        if (executedLike)
+        else if (executedLike)
         {
-            foreach (var p in doc.ExecutedNaturalPersons)
+            foreach (var p in doc.ExecutedNaturalPersons.Where(x => !IsEstateOnly(x.RepresentationType, x.Heirs.Count)))
                 options.Add(new PartyOption("executed-natural", p.Id, TripleOr(p.Name, p.Father, p.Family, null)));
             foreach (var e in doc.ExecutedPublicEntities)
                 options.Add(new PartyOption("executed-public", e.Id, Single(e.EntityName)));
@@ -52,13 +60,38 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
         }
         else
         {
-            options.Add(new PartyOption("borrower", doc.Id, TripleOr(doc.BorrowerName, doc.BorrowerFather, doc.BorrowerFamily, doc.BorrowerRepresentativeName)));
-            foreach (var g in doc.Guarantors)
+            var borrowerHasHeirs = doc.Heirs.Any(h => h.GuarantorNumber is null);
+            if (!borrowerHasHeirs)
+                options.Add(new PartyOption("borrower", doc.Id, TripleOr(doc.BorrowerName, doc.BorrowerFather, doc.BorrowerFamily, doc.BorrowerRepresentativeName)));
+            foreach (var g in doc.Guarantors.Where(g => doc.Heirs.All(h => h.GuarantorNumber != g.GuarantorNumber)))
                 options.Add(new PartyOption("guarantor", g.Id, TripleOr(g.GuarantorName, g.GuarantorFather, g.GuarantorFamily, null)));
             foreach (var h in doc.Heirs)
                 options.Add(new PartyOption("heir", h.Id, TripleOr(h.HeirName, h.HeirFather, h.HeirFamily, null)));
         }
+
+        // المتدخلون (وأوراثهم إن وُجدوا) أطراف في الملف بكل الصفات والاتجاهات.
+        AddInterventions(doc, options);
         return options;
+    }
+
+    /// <summary>المتوفى الذي حلّ ورثته محله: فقط «إضافة لتركة» مع ورثة (مطابق لعرض الأطراف).</summary>
+    private static bool IsEstateOnly(string? representationType, int heirsCount)
+        => heirsCount > 0 && representationType == "إضافة لتركة";
+
+    /// <summary>المتدخلون كأطراف استئناف + أوراث المتدخل المتوفى (إن وُجدوا).</summary>
+    private static void AddInterventions(Document doc, List<PartyOption> options)
+    {
+        foreach (var i in doc.Interventions)
+        {
+            var name = i.Nature == PartyNatureCatalog.Natural
+                ? TripleOr(i.Name, i.Father, i.Family, i.RepresentativeName)
+                : Single(i.EntityName);
+            // المتدخل المتوفى يُستبدل بورثته (لا يظهر اسمه كطرف مستقل).
+            if (i.Heirs.Count == 0)
+                options.Add(new PartyOption(AppealSnapshotSerializer.KindIntervention, i.Id, name));
+            foreach (var h in i.Heirs)
+                options.Add(new PartyOption(AppealSnapshotSerializer.KindInterventionHeir, h.Id, TripleOr(h.HeirName, h.HeirFather, h.HeirFamily, null)));
+        }
     }
 
     /// <summary>سجل كامل لأطراف الملف من الجهتين — أساس خانة «المستأنف عليهم»:
@@ -70,9 +103,9 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
 
         if (executedLike)
         {
-            foreach (var a in doc.ExecutionApplicants)
+            foreach (var a in doc.ExecutionApplicants.Where(x => !IsEstateOnly(x.RepresentationType, x.Heirs.Count)))
                 parties.Add(new PartyOption("execution-applicant", a.Id, TripleOr(a.Name, a.Father, a.Family, a.LegalRepresentative)));
-            foreach (var p in doc.ExecutedNaturalPersons)
+            foreach (var p in doc.ExecutedNaturalPersons.Where(x => !IsEstateOnly(x.RepresentationType, x.Heirs.Count)))
                 parties.Add(new PartyOption("executed-natural", p.Id, TripleOr(p.Name, p.Father, p.Family, null)));
             foreach (var h in doc.ExecutedHeirs)
                 parties.Add(new PartyOption("executed-heir", h.Id, TripleOr(h.HeirName, h.HeirFather, h.HeirFamily, null)));
@@ -83,12 +116,15 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
         {
             foreach (var e in doc.ApplicantPublicEntities)
                 parties.Add(new PartyOption("applicant-entity", e.Id, Single(e.Name)));
-            parties.Add(new PartyOption("borrower", doc.Id, TripleOr(doc.BorrowerName, doc.BorrowerFather, doc.BorrowerFamily, doc.BorrowerRepresentativeName)));
-            foreach (var g in doc.Guarantors)
+            if (!doc.Heirs.Any(h => h.GuarantorNumber is null))
+                parties.Add(new PartyOption("borrower", doc.Id, TripleOr(doc.BorrowerName, doc.BorrowerFather, doc.BorrowerFamily, doc.BorrowerRepresentativeName)));
+            foreach (var g in doc.Guarantors.Where(g => doc.Heirs.All(h => h.GuarantorNumber != g.GuarantorNumber)))
                 parties.Add(new PartyOption("guarantor", g.Id, TripleOr(g.GuarantorName, g.GuarantorFather, g.GuarantorFamily, null)));
             foreach (var h in doc.Heirs)
                 parties.Add(new PartyOption("heir", h.Id, TripleOr(h.HeirName, h.HeirFather, h.HeirFamily, null)));
         }
+
+        AddInterventions(doc, parties);
         return parties;
     }
 

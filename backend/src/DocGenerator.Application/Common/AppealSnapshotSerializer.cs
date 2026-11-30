@@ -28,6 +28,12 @@ public static class AppealSnapshotSerializer
     /// <summary>نوع الطرف المرجعي لطالب التنفيذ الاعتباري (الجهة العامة) في وضع «منفذ عليه».</summary>
     public const string KindExecutionApplicant = "execution-applicant";
 
+    /// <summary>متدخل في الملف (طبيعي/اعتباري/عام) كطرف استئناف.</summary>
+    public const string KindIntervention = "intervention";
+
+    /// <summary>وريث متدخل متوفى كطرف استئناف.</summary>
+    public const string KindInterventionHeir = "intervention-heir";
+
     /// <summary>
     /// فكٌّ مع وسم الجودة (المدخل الوحيد للفكّ — لا متغيّر صامت يعيد قائمة فارغة
     /// نظيفة للتالف): تالف عندما يكون الحمل غير فارغ ولا يُنتج أطرافًا (JSON مكسور أو
