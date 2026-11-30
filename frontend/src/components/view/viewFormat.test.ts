@@ -23,8 +23,7 @@ function occurrence(overrides: Partial<DocumentOccurrenceDto>): DocumentOccurren
   return { id: 1, occurrenceType: 'recovered', occurrenceTypeLabel: 'استرداد', ...overrides };
 }
 
-describe('buildStatusSummary (فروع L5 للملف المناب)', () => {
-  it('يقدّم «تريث تبعًا للملف المنيب» مع اسم المنيب وكتاب التريث', () => {
+describe('buildStatusSummary (فروع L5 للملف المناب)', () => {  it('يقدّم «تريث تبعًا للملف المنيب» مع اسم المنيب وكتاب التريث', () => {
     const summary = buildStatusSummary(
       targetDoc({ execStatus: 'تريث', tarithNumber: '77', tarithDate: '1/8/2026' }),
       { sourceLabel: 'أحمد محمد خالد' },

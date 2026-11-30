@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { FloatingFocusManager } from '@floating-ui/react';
 import { Link } from 'react-router-dom';
 import { useFloatingMenu } from '../../hooks/useFloatingMenu';
-import { executedTitle, identityFileNumber } from '../../components/view/viewFormat';
+import { executedTitle } from '../../components/view/viewTitle';
+import { identityFileNumber } from '../../components/view/viewFormat';
 import type { AppealDirection, DocumentResponse } from '../../types';
 
 /** حقل هوية أخضر مضغوط للجوال: القيمة وحدها مع تسمية مخفية لقارئ الشاشة. */
@@ -129,7 +130,7 @@ export function DocumentViewHeader({
             {statusBadge.text}
           </span>
           <span className="min-w-0 truncate">
-            {isExecuted ? executedTitle(doc) : debtorFullName || doc.documentType || `مستند #${doc.id}`}
+            {isExecuted ? executedTitle(doc, true) : debtorFullName || doc.documentType || `مستند #${doc.id}`}
           </span>
         </h2>
         <div className="flex gap-2 flex-wrap">

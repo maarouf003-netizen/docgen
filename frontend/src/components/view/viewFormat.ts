@@ -290,16 +290,6 @@ export function applicantNaturalRows(a: {
   return rows;
 }
 
-/** عنوان ملف عائلة وضع «منفذ عليه»: أول منفذ عليه (طبيعي/جهة)، ثم طالب التنفيذ/العرض، ثم الصفة. */
-export function executedTitle(doc: DocumentResponse): string {
-  const person = doc.executedNaturalPersons?.[0];
-  const personName = person ? fullName(person) : '';
-  const entity = doc.executedPublicEntities[0]?.entityName ?? '';
-  const applicantName = doc.executionApplicants[0] ? fullName(doc.executionApplicants[0]) : '';
-  const applicant = applicantName || (doc.applicant ?? '');
-  return personName || entity || applicant || doc.generalEntitySideLabel || `مستند #${doc.id}`;
-}
-
 /** المبالغ المحصَّلة (حتى ثلاثة بعملاتها) مجتمعةً. */
 export function formatCollectedAmounts(doc: DocumentResponse): string {
   return combineAmountSlots([

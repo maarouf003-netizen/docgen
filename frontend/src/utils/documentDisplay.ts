@@ -12,15 +12,17 @@ export function fileNumberLabel(number: string | null | undefined, type: string 
 }
 
 /**
- * اسم أول منفذٍ عليه في وضع «منفذ عليه»: الشخص الطبيعي الأول (اسم ثلاثي)،
- * ثم أول جهة عامة، ثم طالب التنفيذ — ويُستخدم لعرض عمود «المنفذ عليه».
+ * اسم الجهة/الشخص المنفَّذ عليه في وضع «منفذ عليه»: الجهة العامة أولًا (فهي الطرف
+ * الأساسي في صفة «الجهة العامة منفذ عليها»)، ثم أي جهة مسجّلة، ثم الشخص الطبيعي الأول،
+ * ثم طالب التنفيذ — ويُستخدم لعرض عمود «المنفذ عليه».
  */
 export function executedFullName(d: DocumentListItemDto): string {
+  const entities = d.executedPublicEntities ?? [];
+  const entity = (entities.find((e) => e.nature === 'public') ?? entities[0])?.entityName ?? '';
   const person = d.executedNaturalPersons?.[0];
   const personName = person ? tripleName(person.name, person.father, person.family) : '';
-  const entity = d.executedPublicEntities?.[0]?.entityName ?? '';
   const applicant = d.applicant ?? '';
-  return personName || entity || applicant || '';
+  return entity || personName || applicant || '';
 }
 
 /** هل الملف من عائلة وضع «منفذ عليه» (executed أو deposit)؟ */

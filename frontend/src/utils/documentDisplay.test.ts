@@ -56,6 +56,26 @@ describe('documentDisplay', () => {
       expect(executedFullName(d)).toBe('المصرف العقاري');
       expect(executedFullName(makeDocument())).toBe('المدعي');
     });
+
+    it('يفضل الجهة العامة على الشخص الطبيعي عند وجودهما في «الجهة العامة منفذ عليها»', () => {
+      const d = makeDocument({
+        generalEntitySide: 'executed',
+        executedPublicEntities: [{ id: 1, entityName: 'المصرف العقاري', entityBranch: '', nature: 'public' }],
+        executedNaturalPersons: [{ id: 1, name: 'سامر', father: 'حسن', family: 'علي' }],
+      });
+      expect(executedFullName(d)).toBe('المصرف العقاري');
+    });
+
+    it('يفضل الجهة العامة على الشخص الاعتباري حتى لو تأخر ترتيبها', () => {
+      const d = makeDocument({
+        generalEntitySide: 'executed',
+        executedPublicEntities: [
+          { id: 1, entityName: 'شركة الهدى', entityBranch: '', nature: 'legal' },
+          { id: 2, entityName: 'المصرف العقاري', entityBranch: '', nature: 'public' },
+        ],
+      });
+      expect(executedFullName(d)).toBe('المصرف العقاري');
+    });
   });
 
   describe('applicantName', () => {
