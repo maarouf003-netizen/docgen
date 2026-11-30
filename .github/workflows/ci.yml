@@ -95,7 +95,7 @@ jobs:
           node-version: 24
       # P6-01g/21: حارس AST يحتاج typescript من اعتماديات الواجهة.
       - name: Install frontend dependencies (AST guard)
-        run: npm ci --prefix frontend
+        run: npm ci --prefix frontend --legacy-peer-deps
       - name: SubHead regression guards
         run: node scripts/subhead-guards.mjs
       # P1-02: ratchet يمنع إدخال DateTime.Now/Today أو Random غير محقون،

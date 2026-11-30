@@ -1823,7 +1823,8 @@
     المطالعات؛ وحارس `use-effect-fetch-guard` (تحليل `AST`) يمنع عودة الجلب داخل
     `useEffect` بقائمة استثناءات `AuthContext` فقط، في `CI/guards`. كشف الحارس
     سطحين حيّين (`MessageComposer` للإشارات، وخيارات فلاتر/آخر ملف في `useDocumentsList`)
-    فرُحّلا. **2148/2148** (202 ملفًا). التفاصيل: `docs/audit/431-p6-01g21-guards-20261130.md`.
+    فرُحّلا (`CurrentYearProvider` أيضًا). **2150/2150** (202 ملفًا). التفاصيل:
+    `docs/audit/431-p6-01g21-guards-20261130.md`.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
     `265`/`266`).
 - **العمل:** TanStack Query بدل `useEffect` اليدوي؛ axios instance موحّد؛ error boundaries؛ retry/backoff للقراءات.

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../test/queryClient';
 import CurrentYearBanner from '../components/CurrentYearBanner';
 import CurrentYearProvider from '../components/CurrentYearProvider';
 import { useCurrentYear } from './useCurrentYear';
@@ -25,7 +26,7 @@ beforeEach(() => {
 
 describe('useCurrentYear', () => {
   it('خارج الموفر يعيد سنة المتصفح كاحتياطي بلا أي جلب', () => {
-    render(<Probe />);
+    renderWithQueryClient(<Probe />);
 
     expect(screen.getByTestId('year').textContent).toBe(String(new Date().getFullYear()));
     expect(screen.getByTestId('loading').textContent).toBe('false');
@@ -35,28 +36,28 @@ describe('useCurrentYear', () => {
   it('داخل الموفر يتبنى سنة النظام المجلوبة من الخادم', async () => {
     (api.get as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { currentYear: 2031 } });
 
-    render(
+    renderWithQueryClient(
       <CurrentYearProvider>
         <Probe />
       </CurrentYearProvider>,
     );
 
-    expect(await screen.findByTestId('year')).toHaveTextContent('2031');
-    expect(screen.getByTestId('loading').textContent).toBe('false');
-    expect(api.get).toHaveBeenCalledWith('/meta/current-year');
+    await waitFor(() => expect(screen.getByTestId('year')).toHaveTextContent('2031'));
+    await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'));
+    expect(api.get).toHaveBeenCalledWith('/meta/current-year', expect.anything());
   });
 
   it('عند فشل الجلب يبقى على القيمة الاحتياطية', async () => {
     (api.get as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('network'));
 
-    render(
+    renderWithQueryClient(
       <CurrentYearProvider>
         <Probe />
       </CurrentYearProvider>,
     );
 
-    expect(await screen.findByTestId('year')).toHaveTextContent(String(new Date().getFullYear()));
-    expect(screen.getByTestId('loading').textContent).toBe('false');
+    await waitFor(() => expect(screen.getByTestId('loading').textContent).toBe('false'));
+    expect(screen.getByTestId('year')).toHaveTextContent(String(new Date().getFullYear()));
   });
 });
 
@@ -69,7 +70,7 @@ describe('CurrentYearBanner', () => {
       }),
     );
 
-    render(
+    renderWithQueryClient(
       <CurrentYearProvider>
         <CurrentYearBanner />
       </CurrentYearProvider>,

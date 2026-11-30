@@ -1982,6 +1982,99 @@ describe('DocumentsList — فلتر الحالة من الـ URL (تعمّق ا
     expect(screen.queryByText('لا توجد نتائج')).not.toBeInTheDocument();
   });
 
+  it('يبقي خيارات الفلاتر معروضة أثناء جلب مفتاح فلتر جديد', async () => {
+    const user = userEvent.setup();
+    const get = api.get as unknown as ReturnType<typeof vi.fn>;
+    let resolveStatus: ((value: unknown) => void) | undefined;
+    const options = {
+      applicants: ['المدعي'],
+      courts: ['دمشق'],
+      lawyers: [],
+      administrativeBranches: [],
+      executedEntities: [],
+      publicEntityBranches: [],
+    };
+    get.mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        if (url.includes('status=')) {
+          return new Promise((resolve) => {
+            resolveStatus = resolve;
+          });
+        }
+        return Promise.resolve({ data: options });
+      }
+      if (url === '/execution-circuits/stats') return Promise.resolve({ data: [] });
+      return Promise.resolve({
+        data: { page: 1, perPage: 20, totalCount: 0, totalPages: 0, items: [] },
+      });
+    });
+
+    renderList();
+    const table = await screen.findByRole('table');
+
+    await user.click(within(table).getByRole('button', { name: 'فلترة طالب التنفيذ' }));
+    expect(
+      within(screen.getByRole('menu', { name: 'فلترة طالب التنفيذ' })).getByRole('menuitem', {
+        name: 'المدعي',
+      }),
+    ).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.click(within(table).getByRole('button', { name: 'فلترة الحالة' }));
+    await user.click(
+      within(screen.getByRole('menu', { name: 'فلترة الحالة' })).getByRole('menuitem', {
+        name: 'متداول',
+      }),
+    );
+
+    // مفتاح فلتر جديد معلّق: القوائم القديمة تبقى (لا تُفرَّغ).
+    await user.click(within(table).getByRole('button', { name: 'فلترة طالب التنفيذ' }));
+    expect(
+      within(screen.getByRole('menu', { name: 'فلترة طالب التنفيذ' })).getByRole('menuitem', {
+        name: 'المدعي',
+      }),
+    ).toBeInTheDocument();
+
+    resolveStatus?.({ data: options });
+  });
+
+  it('يزيل تكرار أسماء دوائر الإحصاءات في فلتر دائرة التنفيذ', async () => {
+    const user = userEvent.setup();
+    const get = api.get as unknown as ReturnType<typeof vi.fn>;
+    get.mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.resolve({
+          data: {
+            applicants: [],
+            courts: [],
+            lawyers: [],
+            administrativeBranches: [],
+            executedEntities: [],
+            publicEntityBranches: [],
+          },
+        });
+      }
+      if (url === '/execution-circuits/stats') {
+        return Promise.resolve({
+          data: [
+            { circuitName: 'دائرة أ' },
+            { circuitName: 'دائرة أ' },
+            { circuitName: 'دائرة ب' },
+          ],
+        });
+      }
+      return Promise.resolve({
+        data: { page: 1, perPage: 20, totalCount: 0, totalPages: 0, items: [] },
+      });
+    });
+
+    renderList();
+    const table = await screen.findByRole('table');
+    await user.click(within(table).getByRole('button', { name: 'فلترة دائرة التنفيذ' }));
+    const menu = screen.getByRole('menu', { name: 'فلترة دائرة التنفيذ' });
+    expect(within(menu).getAllByRole('menuitem', { name: 'دائرة أ' })).toHaveLength(1);
+  });
+
   it('يرفض totalPages المخالف لـ totalCount/perPage بدل إعادة حسابه صامتة', async () => {
     const get = api.get as unknown as ReturnType<typeof vi.fn>;
     get.mockImplementation((url: string) => {

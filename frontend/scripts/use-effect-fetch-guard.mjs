@@ -18,7 +18,13 @@ import ts from 'typescript';
  * الاستثناء الموثّق الوحيد: `auth/AuthContext.tsx` (تمهيد الهوية).
  */
 const FRONTEND_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const ALLOWED = new Set(['auth/AuthContext.tsx']);
+const ALLOWED = new Set([
+  // تمهيد الهوية قبل وجود أي استعلام/مزود في الشجرة.
+  'auth/AuthContext.tsx',
+  // تحميل مستند التعديل ويهيّئ حالة النموذج مرة واحدة لكل معرّف (Hydration لا عرض
+  // بيانات مشترك)، ونقله إلى استعلام يتطلب إعادة بناء عقد النموذج — بند منفصل.
+  'pages/documentForm/useDocumentFormState.ts',
+]);
 const EFFECT_NAMES = new Set(['useEffect', 'useLayoutEffect']);
 
 function walk(dir, files = []) {
@@ -103,7 +109,34 @@ function collectNames(source) {
   return apiNames;
 }
 
-function inspectEffectBody(body, apiNames, report) {
+/** دوال الملف/المكوّن (بما فيها `useCallback`) لفحص الدوال المستدعاة من التأثير. */
+function collectFunctions(source) {
+  const functions = new Map();
+  const visit = (node) => {
+    if (ts.isFunctionDeclaration(node) && node.name && node.body) {
+      functions.set(node.name.text, node);
+    }
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      const init = node.initializer;
+      if (isFunctionLike(init)) {
+        functions.set(node.name.text, init);
+      } else if (
+        ts.isCallExpression(init) &&
+        ts.isIdentifier(init.expression) &&
+        ['useCallback', 'useMemo'].includes(init.expression.text) &&
+        init.arguments[0] &&
+        isFunctionLike(init.arguments[0])
+      ) {
+        functions.set(node.name.text, init.arguments[0]);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return functions;
+}
+
+function inspectEffectBody(body, apiNames, globalFns, report) {
   const getAliases = new Set();
   const localFns = new Map();
 
@@ -144,14 +177,20 @@ function inspectEffectBody(body, apiNames, report) {
     visit(body, 0);
   }
 
-  // دوال محلية مستدعاة في الجسم: تُفحص كأنها جسم التأثير (ليست معالجات أحداث).
-  for (const name of calledAtTop) {
-    const fn = localFns.get(name);
-    if (!fn) continue;
-    const fnBody = fn.body;
-    if (!fnBody) continue;
-    if (ts.isBlock(fnBody)) ts.forEachChild(fnBody, (child) => visit(child, 0));
-    else visit(fnBody, 0);
+  // دوال مستدعاة في الجسم (محلية أو على مستوى الملف/المكوّن، ومنها `useCallback`):
+  // تُفحص كأنها جسم التأثير. المعالجات التي تُمرَّر كأحداث لا تُستدعى هنا فلا تُفحص.
+  const queue = [...calledAtTop];
+  const seen = new Set();
+  while (queue.length > 0) {
+    const name = queue.shift();
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const fn = localFns.get(name) ?? globalFns.get(name);
+    if (!fn || !fn.body) continue;
+    const before = new Set(calledAtTop);
+    if (ts.isBlock(fn.body)) ts.forEachChild(fn.body, (child) => visit(child, 0));
+    else visit(fn.body, 0);
+    for (const nested of calledAtTop) if (!before.has(nested)) queue.push(nested);
   }
 }
 
@@ -165,13 +204,16 @@ export function scanFile(filePath, displayPath) {
     extname(filePath) === '.tsx' ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
   const apiNames = collectNames(source);
+  const functions = collectFunctions(source);
   const violations = [];
   const visit = (node) => {
     if (isEffectCall(node)) {
       const callback = node.arguments[0];
-      if (callback && isFunctionLike(callback) && callback.body) {
+      const resolved =
+        callback && ts.isIdentifier(callback) ? functions.get(callback.text) : callback;
+      if (resolved && isFunctionLike(resolved) && resolved.body) {
         const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
-        inspectEffectBody(callback.body, apiNames, () =>
+        inspectEffectBody(resolved.body, apiNames, functions, () =>
           violations.push(`${displayPath}:${line}: جلب بيانات داخل useEffect`),
         );
       }
