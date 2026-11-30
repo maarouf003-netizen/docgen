@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { isHeadOrSubHeadRole } from '../auth/roles';
@@ -29,19 +30,14 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
   const isHeadOrSubHead = isHeadOrSubHeadRole(user?.role);
   const base = portal ? '/portal/correspondence' : '/correspondence';
   const detailBase = portal ? '/portal/correspondence' : '/correspondence';
-  const [items, setItems] = useState<CorrespondenceListItemDto[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
   const [importance, setImportance] = useState('');
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
+  const queryClient = useQueryClient();
 
   const canSeeGovernorate = hasFullAccess && !portal;
   const [governorate, setGovernorate] = useState('');
-  const [governorates, setGovernorates] = useState<string[]>([]);
 
   // الكتابة: محامٍ/رئيس قسم أو شعبة في المسار الرئيسي، ومندوب الجهة في البوابة حصرًا —
   // تطابق CanCreateCorrespondences في الخلفية (المدير/المشرف قراءة فقط).
@@ -49,60 +45,48 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
     ? user?.role === 'entitymanager'
     : user?.role === 'lawyer' || user?.role === 'head' || user?.role === 'subhead';
 
-  // جلب خيارات فلتر المحافظة — مرة واحدة فقط للمدير/المشرف.
-  useEffect(() => {
-    if (!canSeeGovernorate) return;
-    const controller = new AbortController();
-    api
-      .get<{ governorates: string[] }>('/correspondence/filter-options', {
-        signal: controller.signal,
-      })
-      .then((r) => r.data)
-      .then((data) => {
-        setGovernorates(Array.isArray(data.governorates) ? data.governorates : []);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [canSeeGovernorate]);
+  // `P6-01g/19`: خيارات فلتر المحافظة عبر `useQuery` (مفتاح مشترك، لا جلب متكرر).
+  const governoratesQuery = useQuery({
+    queryKey: ['correspondence', 'filter-options'],
+    enabled: canSeeGovernorate,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<{ governorates: string[] }>(
+        '/correspondence/filter-options',
+        { signal },
+      );
+      return Array.isArray(data.governorates) ? data.governorates : [];
+    },
+  });
+  const governorates = governoratesQuery.data ?? [];
 
-  // جلب القائمة — لا يُستدعى قبل اختيار المحافظة للمدير/المشرف.
-  useEffect(() => {
-    const controller = new AbortController();
-
-    if (canSeeGovernorate && !governorate.trim()) {
-      setItems([]);
-      setTotalCount(0);
-      setLoading(false);
-      setError('');
-      return () => controller.abort();
-    }
-
-    setLoading(true);
-    setError('');
-    const params = new URLSearchParams();
-    if (q.trim()) params.set('q', q.trim());
-    if (governorate.trim()) params.set('governorate', governorate.trim());
-    if (importance) params.set('importance', importance);
-    params.set('page', String(page));
-    params.set('perPage', String(PER_PAGE));
-    api
-      .get<PagedResult<CorrespondenceListItemDto>>(`${base}?${params.toString()}`, {
-        signal: controller.signal,
-      })
-      .then((r) => r.data)
-      .then((data) => {
-        setItems(data.items);
-        setTotalCount(data.totalCount);
-      })
-      .catch((err) => {
-        if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
-        setError(getApiErrorMessage(err));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [page, q, importance, refreshKey, governorate, canSeeGovernorate, base]);
+  // جلب القائمة — لا يُستدعى قبل اختيار المحافظة للمدير/المشرف. المفتاح يحمل
+  // الصفحة/البحث/الأهمية/المحافظة، والمدير بلا محافظة `enabled=false` بلا طلب.
+  const listEnabled = !canSeeGovernorate || governorate.trim() !== '';
+  const listQuery = useQuery({
+    // القيمة المطبَّعة في المفتاح: `"دمشق "` و`"دمشق"` طلب واحد لا مفتاحان.
+    queryKey: ['correspondence', 'list', base, q.trim(), importance, page, governorate.trim()],
+    enabled: listEnabled,
+    // كل تغيير صفحة/فلتر جلب فوري (سلوك الصفحة السابق)، والرجوع لمفتاح مخزَّن
+    // يعيد الجلب لأن القائمة تتغيّر (رسائل/حالة مشاهدة).
+    staleTime: 0,
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams();
+      if (q.trim()) params.set('q', q.trim());
+      if (governorate.trim()) params.set('governorate', governorate.trim());
+      if (importance) params.set('importance', importance);
+      params.set('page', String(page));
+      params.set('perPage', String(PER_PAGE));
+      const { data } = await api.get<PagedResult<CorrespondenceListItemDto>>(
+        `${base}?${params.toString()}`,
+        { signal },
+      );
+      return data;
+    },
+  });
+  const items = listQuery.data?.items ?? [];
+  const totalCount = listQuery.data?.totalCount ?? 0;
+  const loading = listQuery.isFetching;
+  const error = listQuery.isError ? getApiErrorMessage(listQuery.error) : '';
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PER_PAGE));
 
@@ -121,7 +105,15 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
       </div>
 
       <div className="bg-white rounded-xl shadow p-4 mb-6 space-y-3">
-        {canSeeGovernorate && (
+        {canSeeGovernorate && governoratesQuery.isLoading && (
+          <p className="text-sm text-gray-500" role="status">جارِ تحميل المحافظات…</p>
+        )}
+        {canSeeGovernorate && governoratesQuery.isError && (
+          <p className="text-sm text-red-700" role="alert">
+            {getApiErrorMessage(governoratesQuery.error)} — لن تُعرض قائمة فارغة.
+          </p>
+        )}
+        {canSeeGovernorate && governoratesQuery.isSuccess && (
           <div>
             <label htmlFor="correspondence-governorate-filter" className="block text-xs font-medium text-gray-500 mb-1">
               المحافظة
@@ -199,7 +191,7 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
         </div>
       ) : loading ? (
         <div className="text-gray-500 text-sm">جارِ التحميل…</div>
-      ) : items.length === 0 ? (
+      ) : !error && items.length === 0 ? (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 text-center">
           <p className="text-gray-500 text-sm">
             {q.trim() || importance ? 'لا توجد مراسلات مطابقة للبحث' : 'لا توجد مراسلات بعد'}
@@ -287,7 +279,10 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
           onClose={() => setCreateOpen(false)}
           onCreated={() => {
             setPage(1);
-            setRefreshKey((k) => k + 1);
+            // إبطال نطاق قوائم المسار نفسه فقط (البوابة والمكتبي لا يتبادلان مفاتيح).
+            void queryClient.invalidateQueries({
+              queryKey: ['correspondence', 'list', base],
+            });
           }}
         />
       )}

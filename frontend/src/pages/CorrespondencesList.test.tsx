@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import CorrespondencesList from './CorrespondencesList';
+import { renderWithQueryClient } from '../test/queryClient';
 import type { CorrespondenceListItemDto } from '../types';
 
 const useAuthMock = vi.hoisted(() => vi.fn());
@@ -67,7 +68,7 @@ const generalItem = (): CorrespondenceListItemDto => ({
 });
 
 function renderList(portal = false) {
-  return render(
+  return renderWithQueryClient(
     <MemoryRouter>
       <CorrespondencesList portal={portal} />
     </MemoryRouter>,
@@ -133,6 +134,38 @@ describe('CorrespondencesList', () => {
     expect(await screen.findByText(/اختر المحافظة لعرض المراسلات/)).toBeInTheDocument();
     expect(screen.queryByText(/لا توجد مراسلات/)).not.toBeInTheDocument();
     expect(listCalls().length).toBe(0);
+  });
+
+  it('فشل جلب القائمة يُعلن خطأً ولا يعرض «لا توجد مراسلات»', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'lawyer', id: 3 }, hasFullAccess: false, isHead: false });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 500, data: { message: 'تعذر جلب المراسلات' } },
+    });
+    renderList();
+
+    expect(await screen.findByText(/تعذر جلب المراسلات/)).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد مراسلات بعد')).not.toBeInTheDocument();
+    expect(screen.queryByText('لا توجد مراسلات مطابقة للبحث')).not.toBeInTheDocument();
+  });
+
+  it('فشل خيارات المحافظة يُعلن خطأً ولا يعرض قائمة فارغة', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'manager', id: 9 }, hasFullAccess: true, isHead: false });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url.includes('filter-options')) {
+        return Promise.reject({
+          isAxiosError: true,
+          response: { status: 500, data: { message: 'تعذر تحميل المحافظات' } },
+        });
+      }
+      return Promise.resolve({
+        data: { items: [], page: 1, perPage: 20, totalCount: 0 },
+      });
+    });
+    renderList();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('تعذر تحميل المحافظات');
+    expect(screen.queryByLabelText('فلتر المحافظة')).not.toBeInTheDocument();
   });
 
   it('يطلب القائمة بالمحافظة بعد الاختيار ويعرضها (مدير)', async () => {

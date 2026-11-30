@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
 import { useIsMobile } from '../hooks/useMediaQuery';
@@ -14,8 +15,6 @@ import CircuitEmptyingWizard from '../components/circuit/CircuitEmptyingWizard';
 export default function ExecutionCircuitsPage() {
   const isMobile = useIsMobile();
   const { isHead } = useAuth();
-  const [circuits, setCircuits] = useState<ExecutionCircuitDto[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [createName, setCreateName] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
@@ -25,22 +24,24 @@ export default function ExecutionCircuitsPage() {
   const [editBusy, setEditBusy] = useState(false);
   const [emptying, setEmptying] = useState<ExecutionCircuitDto | null>(null);
 
+  // `P6-01g/19`: قائمة دوائر الفاعل عبر `useQuery`؛ `load` يبقى واجهة إعادة جلب
+  // بعد الأفعال (refetch فعلي)، والخطأ المحلي (أفعال) منفصل عن خطأ القراءة.
+  const listQuery = useQuery({
+    queryKey: ['execution-circuits', 'mine'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ExecutionCircuitDto[]>('/execution-circuits/mine', { signal });
+      return data ?? [];
+    },
+  });
+  const circuits = listQuery.data ?? [];
+  const loading = listQuery.isFetching;
+  const queryError = listQuery.isError ? getApiErrorMessage(listQuery.error) : '';
+  const displayError = error || queryError;
+  const { refetch } = listQuery;
   const load = useCallback(async () => {
-    setLoading(true);
     setError('');
-    try {
-      const r = await api.get<ExecutionCircuitDto[]>('/execution-circuits/mine');
-      setCircuits(r.data ?? []);
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+    await refetch();
+  }, [refetch]);
 
   const create = async () => {
     const name = createName.trim();
@@ -126,15 +127,15 @@ export default function ExecutionCircuitsPage() {
         </button>
       </div>
 
-      {error && (
+      {displayError && (
         <div className="bg-red-50 text-red-700 border border-red-200 rounded-lg p-3 mb-4" role="alert">
-          {error}
+          {displayError}
         </div>
       )}
 
-      {circuits.length === 0 ? (
+      {circuits.length === 0 && !queryError ? (
         <p className="text-gray-500 py-8 text-center">لا توجد دوائر مسجلة بعد — أدخل أول دائرة لفرعك</p>
-      ) : isMobile ? (
+      ) : circuits.length === 0 ? null : isMobile ? (
         <div className="grid grid-cols-1 gap-3">
           {circuits.map((c) => (
             <article key={c.id} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
