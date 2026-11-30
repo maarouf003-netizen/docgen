@@ -20,7 +20,7 @@ describe('buildAppellantOptions', () => {
     expect(options[0].name).toBe('جهة أ');
   });
 
-  it('في وضع «طالبة تنفيذ» ومستأنف علينا: المقترض والكفلاء وورثته', () => {
+  it('في وضع «طالبة تنفيذ» ومستأنف علينا: الكفيل وورثة المقترض (المقترض المتوفى لا يظهر)', () => {
     const doc = {
       ...makeDocument({
         borrowerName: 'أحمد',
@@ -33,12 +33,12 @@ describe('buildAppellantOptions', () => {
     } as unknown as DocumentResponse;
 
     const options = buildAppellantOptions(doc, APPEAL_DIRECTION_AGAINST_US);
-    expect(options.map((o) => o.kind)).toEqual(['borrower', 'guarantor', 'heir']);
-    expect(options[0].name).toBe('أحمد خالد الخطيب');
-    expect(options[0].partyId).toBe(doc.id);
+    expect(options.map((o) => o.kind)).toEqual(['guarantor', 'heir']);
+    expect(options[0].name).toBe('كفيل أ ب');
+    expect(options[1].name).toBe('وارث أحمد الخطيب');
   });
 
-  it('في وضع «منفذ عليه»: الطبيعيون ثم الجهات ثم كل الورثة (من الطبيعيين وطالبي التنفيذ)', () => {
+  it('في وضع «منفذ عليه»: الجهات ثم كل الورثة (المتوفى صاحب الورثة لا يظهر كطرف)', () => {
     const doc = {
       ...makeDocument(),
       generalEntitySide: 'executed',
@@ -53,12 +53,11 @@ describe('buildAppellantOptions', () => {
 
     const options = buildAppellantOptions(doc, APPEAL_DIRECTION_AGAINST_US);
     expect(options.map((o) => o.kind)).toEqual([
-      'executed-natural',
       'executed-public',
       'executed-heir',
       'executed-heir',
     ]);
-    expect(options.map((o) => o.partyId)).toEqual([21, 41, 71, 31]);
+    expect(options.map((o) => o.partyId)).toEqual([41, 71, 31]);
   });
 
   it('في وضع «منفذ عليه» ومستأنِفين: طالبو التنفيذ', () => {
@@ -79,10 +78,13 @@ describe('buildAppellantOptions', () => {
       generalEntitySide: 'executed',
       executionApplicants: [{ id: 51, name: 'طالب', father: 'تنفيذ', family: 'عام' }],
       interventions: [
+        { id: 9, nature: 'legal', entityName: 'شركة المتدخلة' },
         {
-          id: 9,
-          nature: 'legal',
-          entityName: 'شركة المتدخلة',
+          id: 10,
+          nature: 'natural',
+          name: 'متدخل',
+          father: 'متوفى',
+          family: 'الأول',
           heirs: [{ id: 8, name: 'وريث', father: 'المتدخل', family: 'الأول' }],
         },
       ],
@@ -95,6 +97,7 @@ describe('buildAppellantOptions', () => {
       'intervention-heir:8',
     ]);
     expect(appellants[1].name).toBe('شركة المتدخلة');
+    expect(appellants.some((o) => o.kind === 'intervention' && o.partyId === 10)).toBe(false);
 
     const againstUs = buildAppellantOptions(doc, APPEAL_DIRECTION_AGAINST_US);
     expect(againstUs.some((o) => `${o.kind}:${o.partyId}` === 'intervention:9')).toBe(true);
@@ -103,6 +106,25 @@ describe('buildAppellantOptions', () => {
     expect(all).toEqual(expect.arrayContaining([
       expect.objectContaining({ kind: 'intervention', partyId: 9, name: 'شركة المتدخلة' }),
       expect.objectContaining({ kind: 'intervention-heir', partyId: 8, name: 'وريث المتدخل الأول' }),
+    ]));
+  });
+
+  it('يستبدل المقترض/الكفيل المتوفى بورثته في أطراف الاستئناف', () => {
+    const doc = {
+      ...makeDocument(),
+      generalEntitySide: 'applicant',
+      borrowerHeirs: [{ id: 81, name: 'وريث المقترض', father: 'أحمد', family: 'الخطيب' }],
+      guarantors: [
+        { id: 5, name: 'كفيل', father: 'أ', family: 'ب', heirs: [{ id: 91, name: 'وريث الكفيل' }] },
+      ],
+    } as unknown as DocumentResponse;
+
+    const all = buildAllParties(doc);
+    expect(all.some((o) => o.kind === 'borrower')).toBe(false);
+    expect(all.some((o) => o.kind === 'guarantor')).toBe(false);
+    expect(all).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: 'heir', partyId: 81, name: 'وريث المقترض أحمد الخطيب' }),
+      expect.objectContaining({ kind: 'heir', partyId: 91, name: 'وريث الكفيل' }),
     ]));
   });
 });
