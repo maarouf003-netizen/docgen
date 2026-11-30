@@ -6,23 +6,31 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 /**
- * `P6-01g/20` — يمنع عودة جلب البيانات عبر `useEffect + api.get` بعد إغلاق البند.
+ * `P6-01g/20-21` — يمنع عودة جلب البيانات عبر `useEffect + api.get`.
  *
- * الفحص **بنيوي** (`TypeScript AST`) لا نصي: يُقبل `api.get` داخل مستمع حدث أو
- * دالة متداخلة (معالج)، ويُرفض فقط عندما يكون النداء في **جسم `useEffect` نفسه**
- * (المستوى الأعلى)، وهو نمط «جلب عند التركيب» الذي استُبدل بـ`TanStack Query`.
+ * الفحص بنيوي (`TypeScript AST`) ويكشف:
+ * - النداء المباشر `api.get` / `api['get']` / `api.request` في جسم التأثير.
+ * - الاستيراد المستعار (`import { api as client }`) وتفكيك الدالة (`const { get } = api`).
+ * - `React.useEffect` / `useLayoutEffect`، وجسم التأثير التعبيري.
+ * - الدالة المحلية المستدعاة فورًا في التأثير (`const load = () => api.get(...); load();`)
+ *   و`IIFE` — مع قبول المعالجات التي تُمرَّر كأحداث (لا تُستدعى في الجسم).
  *
- * الاستثناءات الموثقة: `auth/AuthContext.tsx` (تمهيد الهوية قبل وجود أي استعلام).
+ * الاستثناء الموثّق الوحيد: `auth/AuthContext.tsx` (تمهيد الهوية).
  */
 const FRONTEND_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ALLOWED = new Set(['auth/AuthContext.tsx']);
+const EFFECT_NAMES = new Set(['useEffect', 'useLayoutEffect']);
 
 function walk(dir, files = []) {
   for (const entry of readdirSync(dir)) {
     if (entry === 'node_modules' || entry === 'dist') continue;
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) walk(full, files);
-    else if (/\.(?:ts|tsx)$/.test(entry) && !full.endsWith('.test.ts') && !full.endsWith('.test.tsx'))
+    else if (
+      /\.(?:ts|tsx)$/.test(entry) &&
+      !full.endsWith('.test.ts') &&
+      !full.endsWith('.test.tsx')
+    )
       files.push(full);
   }
   return files;
@@ -37,27 +45,113 @@ function isFunctionLike(node) {
   );
 }
 
-/** يفحص جسم تأثير واحد: يرفض `api.get` على العمق 0 فقط. */
-function inspectEffectBody(body, report) {
-  const visit = (node, depth) => {
-    if (ts.isCallExpression(node)) {
-      const callee = node.expression;
-      if (
-        depth === 0 &&
-        ts.isPropertyAccessExpression(callee) &&
-        ts.isIdentifier(callee.expression) &&
-        callee.expression.text === 'api' &&
-        (callee.name.text === 'get' || callee.name.text === 'request')
-      ) {
-        report(node);
+function isEffectCall(node) {
+  if (!ts.isCallExpression(node)) return false;
+  const callee = node.expression;
+  if (ts.isIdentifier(callee)) return EFFECT_NAMES.has(callee.text);
+  return (
+    ts.isPropertyAccessExpression(callee) &&
+    ts.isIdentifier(callee.expression) &&
+    EFFECT_NAMES.has(callee.name.text)
+  );
+}
+
+/** هل الاستدعاء دالةً منجزة فورًا (IIFE)؟ */
+function isImmediatelyInvoked(fn) {
+  const parent = fn.parent;
+  if (ts.isParenthesizedExpression(parent)) {
+    return ts.isCallExpression(parent.parent) && parent.parent.expression === parent;
+  }
+  return ts.isCallExpression(parent) && parent.expression === fn;
+}
+
+function isApiObject(node, apiNames) {
+  return ts.isIdentifier(node) && apiNames.has(node.text);
+}
+
+function isApiGetCall(node, apiNames, getAliases) {
+  if (!ts.isCallExpression(node)) return false;
+  const callee = node.expression;
+  if (ts.isIdentifier(callee) && getAliases.has(callee.text)) return true;
+  if (
+    ts.isPropertyAccessExpression(callee) &&
+    isApiObject(callee.expression, apiNames) &&
+    ['get', 'request'].includes(callee.name.text)
+  )
+    return true;
+  if (
+    ts.isElementAccessExpression(callee) &&
+    isApiObject(callee.expression, apiNames) &&
+    ts.isStringLiteralLike(callee.argumentExpression) &&
+    ['get', 'request'].includes(callee.argumentExpression.text)
+  )
+    return true;
+  return false;
+}
+
+/** يجمع أسماء `api` من الاستيرادات، وأسماء `get` المفككة، وأسماء الدوال المحلية. */
+function collectNames(source) {
+  const apiNames = new Set(['api']);
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement) || !statement.importClause) continue;
+    const bindings = statement.importClause.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    for (const element of bindings.elements) {
+      if ((element.propertyName ?? element.name).text === 'api') apiNames.add(element.name.text);
+    }
+  }
+  return apiNames;
+}
+
+function inspectEffectBody(body, apiNames, report) {
+  const getAliases = new Set();
+  const localFns = new Map();
+
+  const collect = (node, depth) => {
+    if (ts.isVariableDeclaration(node) && node.initializer) {
+      if (ts.isObjectBindingPattern(node.name) && isApiObject(node.initializer, apiNames)) {
+        for (const element of node.name.elements) {
+          const prop = (element.propertyName ?? element.name).getText();
+          if (['get', 'request'].includes(prop) && ts.isIdentifier(element.name))
+            getAliases.add(element.name.text);
+        }
+      }
+      if (ts.isFunctionLike(node.initializer) && ts.isIdentifier(node.name)) {
+        localFns.set(node.name.text, node.initializer);
       }
     }
+    if (ts.isFunctionDeclaration(node) && node.name) localFns.set(node.name.text, node);
     const nextDepth = isFunctionLike(node) ? depth + 1 : depth;
+    ts.forEachChild(node, (child) => collect(child, nextDepth));
+  };
+  collect(body, 0);
+
+  const calledAtTop = new Set();
+  const visit = (node, depth) => {
+    if (isApiGetCall(node, apiNames, getAliases) && depth === 0) report(node);
+    if (ts.isCallExpression(node) && depth === 0 && ts.isIdentifier(node.expression)) {
+      calledAtTop.add(node.expression.text);
+    }
+    // الدالة المنجزة فورًا (IIFE) ليست «معالجًا»: تُفحص كجسم التأثير نفسه.
+    const nextDepth =
+      isFunctionLike(node) && !isImmediatelyInvoked(node) ? depth + 1 : depth;
     ts.forEachChild(node, (child) => visit(child, nextDepth));
   };
-  // لا نعدّ دالة التأثير نفسها دالة متداخلة.
-  if (body && isFunctionLike(body.parent)) {
+
+  if (ts.isBlock(body)) {
     ts.forEachChild(body, (child) => visit(child, 0));
+  } else {
+    visit(body, 0);
+  }
+
+  // دوال محلية مستدعاة في الجسم: تُفحص كأنها جسم التأثير (ليست معالجات أحداث).
+  for (const name of calledAtTop) {
+    const fn = localFns.get(name);
+    if (!fn) continue;
+    const fnBody = fn.body;
+    if (!fnBody) continue;
+    if (ts.isBlock(fnBody)) ts.forEachChild(fnBody, (child) => visit(child, 0));
+    else visit(fnBody, 0);
   }
 }
 
@@ -70,14 +164,15 @@ export function scanFile(filePath, displayPath) {
     true,
     extname(filePath) === '.tsx' ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
+  const apiNames = collectNames(source);
   const violations = [];
   const visit = (node) => {
-    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'useEffect') {
+    if (isEffectCall(node)) {
       const callback = node.arguments[0];
       if (callback && isFunctionLike(callback) && callback.body) {
         const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
-        inspectEffectBody(callback.body, () =>
-          violations.push(`${displayPath}:${line}: api.get داخل useEffect`),
+        inspectEffectBody(callback.body, apiNames, () =>
+          violations.push(`${displayPath}:${line}: جلب بيانات داخل useEffect`),
         );
       }
     }
@@ -100,14 +195,17 @@ export function scan(directory) {
 function selfTest() {
   const dir = mkdtempSync(join(tmpdir(), 'use-effect-fetch-guard-'));
   try {
+    const header = [
+      "import { useEffect } from 'react';",
+      "import { api as client } from './api';",
+    ].join('\n');
     writeFileSync(
       join(dir, 'ok.tsx'),
       [
-        "import { useEffect } from 'react';",
-        "import { api } from './api';",
+        header,
         'export function Ok() {',
         '  useEffect(() => {',
-        "    const on = () => { void api.get('/ok'); };",
+        "    const on = () => { void client.get('/ok'); };",
         "    window.addEventListener('x', on);",
         '  }, []);',
         '  return null;',
@@ -117,25 +215,49 @@ function selfTest() {
     writeFileSync(
       join(dir, 'bad.tsx'),
       [
-        "import { useEffect } from 'react';",
-        "import { api } from './api';",
+        header,
         'export function Bad() {',
         '  useEffect(() => {',
-        "    void api.get('/bad');",
+        "    const load = async () => { await client.get('/bad'); };",
+        '    void load();',
         '  }, []);',
         '  return null;',
         '}',
       ].join('\n'),
     );
+    writeFileSync(
+      join(dir, 'bad-iife.tsx'),
+      [
+        header,
+        'export function BadIife() {',
+        "  useEffect(() => { void (async () => { await client['get']('/x'); })(); }, []);",
+        '  return null;',
+        '}',
+      ].join('\n'),
+    );
+    writeFileSync(
+      join(dir, 'bad-react.tsx'),
+      [
+        "import React from 'react';",
+        "import { api as client } from './api';",
+        'export function BadReact() {',
+        "  React.useLayoutEffect(() => { const { get } = client; void get('/x'); }, []);",
+        '  return null;',
+        '}',
+      ].join('\n'),
+    );
     const found = scan(dir);
-    if (found.length !== 1 || !found[0].startsWith('bad.tsx')) {
+    if (
+      found.length !== 3 ||
+      !found.every((v) => v.startsWith('bad'))
+    ) {
       throw new Error(`الحارس لم يميّز الجيد من السيئ: ${JSON.stringify(found)}`);
     }
     const child = spawnSync(process.execPath, [fileURLToPath(import.meta.url), dir], {
       encoding: 'utf8',
     });
     if (child.status !== 1) throw new Error(`بوابة الخروج خرجت ${child.status} بدل 1`);
-    console.log('use-effect-fetch-guard: self-test نظيف (يميّز المعالج من الجلب)');
+    console.log('use-effect-fetch-guard: self-test نظيف (مباشر/دالة محلية/IIFE/استيراد مستعار)');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { api, getApiErrorMessage, getDownloadErrorMessage } from '../../api/client';
 import { readDocumentListPage } from '../../api/documents';
@@ -27,8 +27,18 @@ import type { DocumentListItemDto, DocumentResponse, PagedResult } from '../../t
  */
 const EMPTY_OPTIONS: string[] = [];
 
+interface DocumentFilterOptions {
+  applicants: string[];
+  courts: string[];
+  lawyers: string[];
+  administrativeBranches: string[];
+  executedEntities: string[];
+  publicEntityBranches: string[];
+}
+
 export function useDocumentsList() {
   const { hasFullAccess, user } = useAuth();
+  const queryClient = useQueryClient();
   const isHeadOrSubHead = isHeadOrSubHeadRole(user?.role);
   const isMobile = useIsMobile();
   // استعادة موضع القائمة (البحث/الفلاتر/الصفحة) وملف «آخر ما فُتح» من جلسة المتصفح عند العودة
@@ -228,9 +238,17 @@ export function useDocumentsList() {
       for (const savedCursor of (saved.cursors ?? []).slice(0, 20)) {
         if (cancelled || listGeneration.current !== restoreGeneration || !cursor || cursor !== savedCursor)
           break;
-        const response = await api.get<PagedResult<DocumentListItemDto>>(
-          `/documents/list?${buildListParams(savedCursor).toString()}`);
-        const page = readDocumentListPage(response.data);
+        const url = `/documents/list?${buildListParams(savedCursor).toString()}`;
+        // عبر مخزَّن الاستعلام لا `api.get` مباشرًا: نفس العقد/المفتاح، ويمنع
+        // الحارس عودة نمط الجلب اليدوي داخل التأثير.
+        const page = await queryClient.fetchQuery({
+          queryKey: ['documents', 'list', url.split('?')[1] ?? ''],
+          staleTime: 0,
+          queryFn: async ({ signal }) => {
+            const response = await api.get<PagedResult<DocumentListItemDto>>(url, { signal });
+            return readDocumentListPage(response.data);
+          },
+        });
         restored.push(...page.items);
         used.push(savedCursor);
         cursor = page.nextCursor ?? null;
@@ -245,7 +263,7 @@ export function useDocumentsList() {
       // فشل استعادة الموضع لا يمسّ الصفحة الأولى المعروضة.
     });
     return () => { cancelled = true; };
-  }, [data, restoreAttempted, saved, listQuery.isLoading, buildListParams,
+  }, [data, restoreAttempted, saved, listQuery.isLoading, buildListParams, queryClient,
     query, debouncedQuery, persistedStatus, applicant, court, lawyer, administrativeBranch, executedEntity, publicEntityBranch]);
 
   // «تحميل المزيد»: يجلب الصفحة التالية بالمؤشر ويُلحقها بلا إزاحة (P3-05b).
@@ -337,6 +355,8 @@ export function useDocumentsList() {
     // كل تغيير فلتر يعيد جلب الخيارات (المصدر يتغيّر بحسب الفلاتر)، والرجوع
     // لمفتاح مخزَّن يعيد الجلب أيضًا كما كان في الأثر السابق.
     staleTime: 0,
+    // إبقاء آخر خيارات ناجحة أثناء جلب مفتاح فلتر جديد (لا تفريغ القوائم).
+    placeholderData: keepPreviousData,
     queryFn: async ({ signal }) => {
       // دوائر السجل أولًا (B24) ثم خيارات الفلاتر (تبقى آخر نداء للتوافق مع
       // ترتيب الواجهة السابق)، واحتياطي `courts` الحية عند فراغ السجل.
@@ -347,7 +367,8 @@ export function useDocumentsList() {
             '/execution-circuits/stats',
             { signal },
           );
-          circuitNames = (stats.data ?? []).map((c) => c.circuitName).filter(Boolean);
+          const names = (stats.data ?? []).map((c) => c.circuitName).filter(Boolean);
+          circuitNames = [...new Set(names)];
         } else {
           const circuits = await api.get<Array<{ id: number; name: string }>>(
             '/execution-circuits/for-lawyer',
@@ -384,7 +405,15 @@ export function useDocumentsList() {
       };
     },
   });
-  const filterOptions = filterOptionsQuery.data;
+  // مرآة آخر خيارات ناجحة: فشل مفتاح فلتر جديد لا يفرّغ القوائم (الدرس 3).
+  const lastGoodFilterOptions = useRef<DocumentFilterOptions | null>(null);
+  useEffect(() => {
+    if (filterOptionsQuery.data && !filterOptionsQuery.isError) {
+      lastGoodFilterOptions.current = filterOptionsQuery.data;
+    }
+  }, [filterOptionsQuery.data, filterOptionsQuery.isError]);
+  const filterOptions = filterOptionsQuery.data
+    ?? (filterOptionsQuery.isError ? lastGoodFilterOptions.current : undefined);
   const applicants = filterOptions?.applicants ?? EMPTY_OPTIONS;
   const courts = filterOptions?.courts ?? EMPTY_OPTIONS;
   const lawyers = filterOptions?.lawyers ?? EMPTY_OPTIONS;
