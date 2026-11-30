@@ -113,7 +113,7 @@ public sealed class IdempotencyStoreTests : PostgresDbTest
     [PostgresFact]
     public async Task BeginAsync_StalePending_SameFingerprint_TakesOverWithNewReservation()
     {
-        var expires = _clock.GetUtcNow().UtcDateTime.AddMinutes(30);
+        var expires = _clock.GetUtcNow().UtcDateTime.AddHours(4);
         var first = await _store.BeginAsync("k1", "op", 7, "fp", expires);
         Assert.NotNull(first.Ticket);
 
@@ -129,7 +129,7 @@ public sealed class IdempotencyStoreTests : PostgresDbTest
     [PostgresFact]
     public async Task CompleteAsync_OldTicketAfterTakeover_DoesNotOverwriteNewReservation()
     {
-        var expires = _clock.GetUtcNow().UtcDateTime.AddMinutes(30);
+        var expires = _clock.GetUtcNow().UtcDateTime.AddHours(4);
         var first = await _store.BeginAsync("k1", "op", 7, "fp", expires);
         Assert.NotNull(first.Ticket);
 
@@ -151,7 +151,7 @@ public sealed class IdempotencyStoreTests : PostgresDbTest
     [PostgresFact]
     public async Task ReleaseAsync_OldTicketAfterTakeover_DoesNotDeleteNewReservation()
     {
-        var expires = _clock.GetUtcNow().UtcDateTime.AddMinutes(30);
+        var expires = _clock.GetUtcNow().UtcDateTime.AddHours(4);
         var first = await _store.BeginAsync("k1", "op", 7, "fp", expires);
         Assert.NotNull(first.Ticket);
 
