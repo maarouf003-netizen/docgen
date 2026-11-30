@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
 import { sanitizeRichText, richToPlainText } from '../../utils/richText';
 import { normalizeArabicDigits } from '../../utils/arabicDigits';
@@ -35,8 +36,6 @@ export default function AppealActionsModal({
   onChanged?: () => void;
   canWrite: boolean;
 }) {
-  const [actions, setActions] = useState<AppealActionDto[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [type, setType] = useState<'action' | 'note'>('action');
@@ -53,20 +52,22 @@ export default function AppealActionsModal({
   // حالة التذكير المحمّلة عند بدء التعديل — لا طلب تذكير في تعديل نص/تاريخ فقط.
   const [loadedReminder, setLoadedReminder] = useState<LoadedReminder | null>(null);
 
+  // `P6-01g/20`: إجراءات الاستئناف بمفتاح يحمل معرّفه؛ `load` إعادة جلب فعلية.
+  const actionsQuery = useQuery({
+    queryKey: ['appeals', appealId, 'actions'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<AppealActionDto[]>(`/appeals/${appealId}/actions`, { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const actions = actionsQuery.data ?? [];
+  const loading = actionsQuery.isFetching;
+  const queryError = actionsQuery.isError ? getApiErrorMessage(actionsQuery.error) : '';
+  const displayError = error || queryError;
   const load = () => {
-    setLoading(true);
     setError('');
-    api
-      .get<AppealActionDto[]>(`/appeals/${appealId}/actions`)
-      .then((r) => setActions(Array.isArray(r.data) ? r.data : []))
-      .catch((err) => setError(getApiErrorMessage(err)))
-      .finally(() => setLoading(false));
+    void actionsQuery.refetch();
   };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appealId]);
 
   const resetForm = () => {
     setType('action');
@@ -355,9 +356,9 @@ export default function AppealActionsModal({
           )}
 
           <div className="px-5 py-4">
-            {error && <p role="alert" className="text-red-600 text-sm">{error}</p>}
+            {displayError && <p role="alert" className="text-red-600 text-sm">{displayError}</p>}
             {loading && <p className="text-gray-500">جارِ التحميل...</p>}
-            {!loading && !error && actions.length === 0 && (
+            {!loading && !displayError && actions.length === 0 && (
               <p className="text-gray-400 text-sm text-center py-8">لا توجد إجراءات أو ملاحظات بعد</p>
             )}
             {actions.map((a) => (

@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { api, getApiErrorMessage } from '../api/client';
 import { useAuth } from '../auth/useAuth';
@@ -79,46 +80,33 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
   const base = portal ? '/portal/correspondence' : '/correspondence';
   const backTo = portal ? '/portal/correspondence' : '/correspondence';
   const backLabel = 'عودة إلى المراسلات';
-  const [letter, setLetter] = useState<CorrespondenceDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [composerKind, setComposerKind] = useState<'addendum' | 'reply' | null>(null);
   const [draftHtml, setDraftHtml] = useState('');
   const [sending, setSending] = useState(false);
   const [markingSeen, setMarkingSeen] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [actionError, setActionError] = useState('');
 
   // عدّاد الأحرف المرئية للصياغة (المقياس نفسه في الخادم) — المنع المبكر هنا، والفرض هناك.
   const counterId = useId();
   const plainLen = useMemo(() => correspondencePlainText(draftHtml).length, [draftHtml]);
   const tooLong = plainLen > CORRESPONDENCE_MAX_BODY_CHARS;
 
-  // تصفير الكتاب عند تبديل الهوية فقط (لا عند التحديث بعد إرسال — فلا وميض):
-  // بوابة `loading && !letter` لا تحجب بيانات سابقة، فيُرى كتاب قديم تحت
-  // عنوان جديد أثناء التحميل.
-  const prevLetterIdRef = useRef(id);
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    if (prevLetterIdRef.current !== id) {
-      prevLetterIdRef.current = id;
-      setLetter(null);
-    }
-    api
-      .get<CorrespondenceDto>(`${base}/${id}`, { signal: controller.signal })
-      .then((r) => {
-        setLetter(r.data);
-      })
-      .catch((err) => {
-        if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
-        setError(getApiErrorMessage(err));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [id, base, refreshKey]);
+  // `P6-01g/20`: تفاصيل المراسلة بمفتاح يحمل المسار والمعرّف؛ التبديل لا يعرض
+  // مراسلة سابقة، وإعادة الجلب بعد الأفعال تُبقي المعروض بلا وميض.
+  const detailQuery = useQuery({
+    queryKey: ['correspondence', 'detail', base, id],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<CorrespondenceDto>(`${base}/${id}`, { signal });
+      return data;
+    },
+  });
+  const letter = detailQuery.data ?? null;
+  const loading = detailQuery.isFetching;
+  const error = detailQuery.isError ? getApiErrorMessage(detailQuery.error) : '';
+  const displayError = actionError || error;
+  const reloadDetail = async () => {
+    await detailQuery.refetch();
+  };
 
   const canAddAddendum = letter !== null && user != null && letter.creatorId === user.id;
   // حقّ الرد قرار خادم يُقرأ من `canReply` لا من مقارنة المعرّفات هنا.
@@ -130,7 +118,7 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
   const send = async () => {
     if (!composerKind || !letter) return;
     setSending(true);
-    setError('');
+    setActionError('');
     try {
       if (composerKind === 'addendum') {
         await api.post(`${base}/${letter.id}/addenda`, { bodyHtml: draftHtml });
@@ -141,9 +129,9 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
       }
       setComposerKind(null);
       setDraftHtml('');
-      setRefreshKey((k) => k + 1);
+      await reloadDetail();
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      setActionError(getApiErrorMessage(err));
     } finally {
       setSending(false);
     }
@@ -152,23 +140,23 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
   const markSeen = async () => {
     if (!letter) return;
     setMarkingSeen(true);
-    setError('');
+    setActionError('');
     try {
       await api.post(`${base}/${letter.id}/mark-seen`);
-      setRefreshKey((k) => k + 1);
+      await reloadDetail();
       window.dispatchEvent(new Event(CORRESPONDENCE_UNSEEN_EVENT));
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      setActionError(getApiErrorMessage(err));
     } finally {
       setMarkingSeen(false);
     }
   };
 
   if (loading && !letter) return <div className="text-gray-500 text-sm">جارِ التحميل…</div>;
-  if (error && !letter)
+  if (displayError && !letter)
     return (
       <div className="space-y-4">
-        <p className="text-red-600 text-sm">{error}</p>
+        <p className="text-red-600 text-sm">{displayError}</p>
         <Link to={backTo} className="text-emerald-800 hover:underline text-sm min-h-11 inline-flex items-center">
           ↩ {backLabel}
         </Link>
@@ -277,7 +265,7 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
             <button
               onClick={() => {
                 setComposerKind('addendum');
-                setError('');
+                setActionError('');
               }}
               className="bg-sky-800 hover:bg-sky-700 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
             >
@@ -288,7 +276,7 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
             <button
               onClick={() => {
                 setComposerKind('reply');
-                setError('');
+                setActionError('');
               }}
               className="bg-[#800000] hover:bg-[#9e0e0e] text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#800000]"
             >
@@ -298,9 +286,9 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
         </div>
       </header>
 
-      {error && (
+      {displayError && (
         <p className="text-red-600 text-sm mb-4" role="alert">
-          {error}
+          {displayError}
         </p>
       )}
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import type { ExecutionCircuitDto } from '../../types';
@@ -8,6 +9,8 @@ import type { ExecutionCircuitDto } from '../../types';
  * حقل مقفل + زر اختيار من سجل + شارة ارتباط. تُستخدم في نموذج الملف
  * (دوائر الفرع) وفي تسطير الإنابة (دوائر المحافظة).
  */
+const EMPTY_CIRCUITS: ExecutionCircuitDto[] = [];
+
 export default function CircuitPickerModal({
   title = 'اختيار دائرة التنفيذ',
   fetchUrl,
@@ -21,31 +24,23 @@ export default function CircuitPickerModal({
   onSelect: (circuit: ExecutionCircuitDto) => void;
   onClose: () => void;
 }) {
-  const [circuits, setCircuits] = useState<ExecutionCircuitDto[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [loadError, setLoadError] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const dialogRef = useFocusTrap<HTMLDivElement>();
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      setLoadError('');
-      try {
-        const r = await api.get<ExecutionCircuitDto[]>(fetchUrl);
-        if (!cancelled) setCircuits(r?.data ?? []);
-      } catch {
-        if (!cancelled) setLoadError('تعذّر تحميل قائمة الدوائر — حاول لاحقًا');
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchUrl]);
+  // `P6-01g/20`: قائمة الدوائر بمفتاح يحمل الرابط (فرع المحامي/المحافظة).
+  const circuitsQuery = useQuery({
+    queryKey: ['execution-circuits', 'picker', fetchUrl],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ExecutionCircuitDto[]>(fetchUrl, { signal });
+      return data ?? [];
+    },
+  });
+  const circuits = circuitsQuery.data ?? EMPTY_CIRCUITS;
+  const loading = circuitsQuery.isLoading;
+  const loadError = circuitsQuery.isError
+    ? 'تعذّر تحميل قائمة الدوائر — حاول لاحقًا'
+    : '';
 
   useEffect(() => {
     searchRef.current?.focus();

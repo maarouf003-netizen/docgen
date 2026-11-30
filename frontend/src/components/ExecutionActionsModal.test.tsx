@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import ExecutionActionsModal from './ExecutionActionsModal';
 
@@ -36,20 +37,28 @@ describe('ExecutionActionsModal', () => {
       ],
     });
 
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
 
     expect(await screen.findByText('إشعار أول')).toBeInTheDocument();
     expect(screen.getByText('ملاحظة ثانية')).toBeInTheDocument();
     expect(screen.getByText('2/8/2026')).toBeInTheDocument();
     expect(screen.getAllByText('إجراء').length).toBeGreaterThan(0);
     expect(screen.getAllByText('ملاحظة').length).toBeGreaterThan(0);
-    expect(api.get).toHaveBeenCalledWith('/documents/7/actions');
+    expect(api.get).toHaveBeenCalledWith('/documents/7/actions', expect.anything());
+  });
+
+  it('فشل جلب الإجراءات يُعلن خطأً ولا يعرض «لا توجد» كاذبة', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom');
+    expect(screen.queryByText(/لا توجد إجراءات/)).not.toBeInTheDocument();
   });
 
   it('يعرض رسالة عدم وجود عناصر', async () => {
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
 
     expect(await screen.findByText('لا توجد إجراءات أو ملاحظات بعد')).toBeInTheDocument();
   });
@@ -60,7 +69,7 @@ describe('ExecutionActionsModal', () => {
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
     const onChanged = vi.fn();
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} onChanged={onChanged} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} onChanged={onChanged} />);
 
     await screen.findByText('لا توجد إجراءات أو ملاحظات بعد');
     await user.click(screen.getByText('+ إضافة إجراء أو ملاحظة'));
@@ -85,7 +94,7 @@ describe('ExecutionActionsModal', () => {
     const user = userEvent.setup();
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
 
     await screen.findByText('لا توجد إجراءات أو ملاحظات بعد');
     await user.click(screen.getByText('+ إضافة إجراء أو ملاحظة'));
@@ -100,7 +109,7 @@ describe('ExecutionActionsModal', () => {
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
     const onChanged = vi.fn();
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} onChanged={onChanged} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} onChanged={onChanged} />);
 
     await screen.findByText('لا توجد إجراءات أو ملاحظات بعد');
     await user.click(screen.getByText('+ إضافة إجراء أو ملاحظة'));
@@ -128,7 +137,7 @@ describe('ExecutionActionsModal', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     const onChanged = vi.fn();
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} onChanged={onChanged} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} onChanged={onChanged} />);
 
     await screen.findByText('إجراء للحذف');
     await user.click(screen.getByLabelText('حذف'));
@@ -137,6 +146,14 @@ describe('ExecutionActionsModal', () => {
       expect(api.delete).toHaveBeenCalledWith('/documents/7/actions/1');
     });
     expect(onChanged).toHaveBeenCalled();
+    // إعادة الجلب بعد الحذف فعلية: خط أساس 1 ثم ≥2.
+    await waitFor(() =>
+      expect(
+        (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
+          ([url]) => url === '/documents/7/actions',
+        ).length,
+      ).toBeGreaterThanOrEqual(2),
+    );
   });
 
   it('يفتح نموذج التعديل ويرسل PUT بلا حقول تذكير (تعديل النص/التاريخ فقط)', async () => {
@@ -147,7 +164,7 @@ describe('ExecutionActionsModal', () => {
     (api.put as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
     const onChanged = vi.fn();
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} onChanged={onChanged} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} onChanged={onChanged} />);
 
     await screen.findByText('إجراء قديم');
     await user.click(screen.getByLabelText('تعديل'));
@@ -184,7 +201,7 @@ describe('ExecutionActionsModal', () => {
     });
     (api.put as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
 
     await screen.findByText('إجراء بتذكير');
     await user.click(screen.getByLabelText('تعديل'));
@@ -226,7 +243,7 @@ describe('ExecutionActionsModal', () => {
     (api.put as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
     (api.delete as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
 
     await screen.findByText('إجراء بتذكير');
     await user.click(screen.getByLabelText('تعديل'));
@@ -256,7 +273,7 @@ describe('ExecutionActionsModal', () => {
       .mockResolvedValueOnce({})                                     // حفظ الإجراء ينجح
       .mockRejectedValueOnce(new Error('فشل شبكي'));                 // حفظ التذكير يفشل
 
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
 
     await screen.findByText('إجراء بتذكير');
     await user.click(screen.getByLabelText('تعديل'));
@@ -271,7 +288,7 @@ describe('ExecutionActionsModal', () => {
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
     const onClose = vi.fn();
-    render(<ExecutionActionsModal documentId={7} onClose={onClose} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={onClose} />);
 
     await screen.findByText('لا توجد إجراءات أو ملاحظات بعد');
     await user.click(screen.getByLabelText('إغلاق'));
@@ -284,7 +301,7 @@ describe('ExecutionActionsModal', () => {
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
 
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
 
     await screen.findByText('لا توجد إجراءات أو ملاحظات بعد');
     await user.click(screen.getByText('+ إضافة إجراء أو ملاحظة'));
@@ -312,7 +329,7 @@ describe('ExecutionActionsModal', () => {
     const user = userEvent.setup();
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
 
     await screen.findByText('لا توجد إجراءات أو ملاحظات بعد');
     await user.click(screen.getByText('+ إضافة إجراء أو ملاحظة'));
@@ -330,7 +347,7 @@ describe('ExecutionActionsModal', () => {
     const user = userEvent.setup();
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
 
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
 
     await screen.findByText('لا توجد إجراءات أو ملاحظات بعد');
     await user.click(screen.getByText('+ إضافة إجراء أو ملاحظة'));
@@ -350,7 +367,7 @@ describe('ExecutionActionsModal', () => {
       data: [{ id: 1, type: 'action', text: 'إجراء قديم', actionDate: '1/1/2026', createdAt: '2026-08-01' }],
     });
 
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
 
     await screen.findByText('إجراء قديم');
     await user.click(screen.getByLabelText('تعديل'));
@@ -378,7 +395,7 @@ describe('ExecutionActionsModal', () => {
       ],
     });
 
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
 
     expect(await screen.findByText('🔔 تذكير: أسبوعين')).toBeInTheDocument();
   });
@@ -399,7 +416,7 @@ describe('ExecutionActionsModal', () => {
       ],
     });
 
-    render(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
+    renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
 
     await screen.findByText('إجراء قديم');
     await user.click(screen.getByLabelText('تعديل'));

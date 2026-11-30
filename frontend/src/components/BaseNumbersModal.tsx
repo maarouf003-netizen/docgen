@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import { getNumberReuseWarning, type NumberReuseWarning } from '../api/numberWarning';
 import { useCurrentYear } from '../hooks/useCurrentYear';
@@ -45,7 +46,6 @@ export default function BaseNumbersModal({
 }) {
   const { currentYear } = useCurrentYear();
   const readOnly = Boolean(fetchUrl);
-  const [entries, setEntries] = useState<BaseNumberHistoryDto[] | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [correcting, setCorrecting] = useState<BaseNumberHistoryDto | null>(null);
@@ -54,29 +54,23 @@ export default function BaseNumbersModal({
   const [undoTarget, setUndoTarget] = useState<BaseNumberHistoryDto | null>(null);
   const [warning, setWarning] = useState<NumberReuseWarning | null>(null);
 
+  // `P6-01g/20`: سجل أرقام الأساس بمفتاح يحمل الملف/الرابط (كيان مفرد).
+  const historyUrl = fetchUrl ?? `/documents/${documentId}/base-numbers`;
+  const historyQuery = useQuery({
+    queryKey: ['base-numbers', historyUrl],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<BaseNumberHistoryDto[]>(historyUrl, { signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const entries = historyQuery.data ?? null;
+  const queryError = historyQuery.isError ? getApiErrorMessage(historyQuery.error) : '';
+  const displayError = error || queryError;
+  const { refetch } = historyQuery;
   const load = useCallback(async () => {
-    const response = await api.get<BaseNumberHistoryDto[]>(
-      fetchUrl ?? `/documents/${documentId}/base-numbers`,
-    );
-    setEntries(Array.isArray(response.data) ? response.data : []);
-  }, [documentId, fetchUrl]);
-
-  useEffect(() => {
-    let cancelled = false;
-    setEntries(null);
     setError('');
-    api
-      .get<BaseNumberHistoryDto[]>(fetchUrl ?? `/documents/${documentId}/base-numbers`)
-      .then((r) => {
-        if (!cancelled) setEntries(Array.isArray(r.data) ? r.data : []);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(getApiErrorMessage(err));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [documentId, fetchUrl]);
+    await refetch();
+  }, [refetch]);
 
   const startCorrection = (entry: BaseNumberHistoryDto) => {
     if (entry.isVoided) return;
@@ -162,9 +156,9 @@ export default function BaseNumbersModal({
             </p>
           </div>
 
-          {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
-          {entries === null && !error && <p className="text-gray-500">جارِ التحميل…</p>}
-          {entries !== null && entries.length === 0 && !error && (
+          {displayError && <p className="mb-3 text-sm text-red-600">{displayError}</p>}
+          {entries === null && !displayError && <p className="text-gray-500">جارِ التحميل…</p>}
+          {entries !== null && entries.length === 0 && !displayError && (
             <p className="text-sm text-gray-400">لا توجد أرقام أساس مسجلة لهذا الملف</p>
           )}
 

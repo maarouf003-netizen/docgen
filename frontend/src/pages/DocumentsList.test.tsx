@@ -644,7 +644,7 @@ describe('DocumentsList', () => {
     await user.click(within(table).getAllByText('لا توجد إجراءات أو ملاحظات')[0]);
 
     expect((await screen.findAllByText('الإجراءات والملاحظات')).length).toBeGreaterThan(0);
-    expect(api.get).toHaveBeenCalledWith('/documents/5/actions');
+    expect(api.get).toHaveBeenCalledWith('/documents/5/actions', expect.anything());
   });
 
   it('يعرض بطاقات على شاشة الموبايل بدلاً من الجدول', async () => {

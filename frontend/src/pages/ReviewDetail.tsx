@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
@@ -63,61 +64,56 @@ export default function ReviewDetail() {
   const { user, hasFullAccess } = useAuth();
   const queryClient = useQueryClient();
   const isHeadOrSubHead = isHeadOrSubHeadRole(user?.role);
-  const [letter, setLetter] = useState<ReviewLetterDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [composerKind, setComposerKind] = useState<'addendum' | 'reply' | null>(null);
   const [draftHtml, setDraftHtml] = useState('');
   const [sending, setSending] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [sendError, setSendError] = useState('');
 
-  // الجلب مرتبط بالمعرّف والمستخدم ومفتاح التحديث بعد كل إرسال.
+  // `P6-01g/20`: تفاصيل كتاب المطالعة بمفتاح يحمل المعرّف؛ تغيير الهوية لا
+  // يعرض كتابًا سابقًا (مفتاح جديد بلا بيانات)، وإعادة الجلب بعد الإرسال
+  // (`refetch`) تُبقي الكتاب معروضًا بلا وميض.
+  const detailQuery = useQuery({
+    queryKey: ['review-letters', 'detail', id],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ReviewLetterDto>(`/review-letters/${id}`, { signal });
+      return data;
+    },
+  });
+  const letter = detailQuery.data ?? null;
+  const loading = detailQuery.isFetching;
+  const error = detailQuery.isError ? getApiErrorMessage(detailQuery.error) : '';
+  const displayError = sendError || error;
   // عند فتح المحامي صاحب الكتاب ووجود ردّ غير مطّلع عليه: يُعلَّم مقروءًا فورًا
-  // فيُطفأ شارة «رد جديد» ويُحدَّث عدّاد بند المطالعات عبر حدث عام.
-  // تصفير الكتاب عند تبديل الهوية فقط (لا عند التحديث بعد إرسال — فلا وميض):
-  // بوابة `loading && !letter` لا تحجب بيانات سابقة، فيُرى كتاب قديم تحت
-  // عنوان جديد أثناء التحميل.
-  const prevLetterIdRef = useRef(id);
+  // فيُطفأ شارة «رد جديد» ويُحدَّث عدّاد بند المطالعات عبر حدث عام. حارس
+  // `seenForRef` يمنع تكرار النداء عند كل إعادة رسم للبيانات نفسها.
+  const seenForRef = useRef<number | null>(null);
   useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError('');
-    if (prevLetterIdRef.current !== id) {
-      prevLetterIdRef.current = id;
-      setLetter(null);
-    }
+    const data = detailQuery.data;
+    if (!data || seenForRef.current === data.id) return;
+    const ownerId = data.messages.find((m) => m.kind === 'letter')?.authorId;
+    if (!(user?.role === 'lawyer' && user.id === ownerId && data.hasUnseenReply)) return;
+    seenForRef.current = data.id;
     api
-      .get<ReviewLetterDto>(`/review-letters/${id}`, { signal: controller.signal })
-      .then((r) => {
-        setLetter(r.data);
-        const data = r.data;
-        const ownerId = data.messages.find((m) => m.kind === 'letter')?.authorId;
-        if (user?.role === 'lawyer' && user.id === ownerId && data.hasUnseenReply) {
-          api
-            .post(`/review-letters/${data.id}/mark-replies-seen`)
-            .then(() => {
-              setLetter((prev) =>
-                prev && prev.id === data.id ? { ...prev, hasUnseenReply: false } : prev,
-              );
-              window.dispatchEvent(new Event(REVIEWS_UNSEEN_EVENT));
-              // P6-01g/4: القائمة المخزَّنة (`ReviewsList`) تحمل شارة «رد جديد»؛
-              // إبطالها هنا يضمن اختفاءها عند العودة بلا انتظار `staleTime`.
-              void queryClient.invalidateQueries({ queryKey: ['review-letters', 'list'] });
-            })
-            .catch(() => {
-              /* إشعار الشارات ليس حرجًا؛ يُعاد الحساب لاحقًا */
-            });
-        }
+      .post(`/review-letters/${data.id}/mark-replies-seen`)
+      .then(() => {
+        queryClient.setQueryData<ReviewLetterDto>(
+          ['review-letters', 'detail', id],
+          (prev) => (prev && prev.id === data.id ? { ...prev, hasUnseenReply: false } : prev),
+        );
+        window.dispatchEvent(new Event(REVIEWS_UNSEEN_EVENT));
+        // P6-01g/4: القائمة المخزَّنة (`ReviewsList`) تحمل شارة «رد جديد»؛
+        // إبطالها هنا يضمن اختفاءها عند العودة بلا انتظار `staleTime`.
+        void queryClient.invalidateQueries({ queryKey: ['review-letters', 'list'] });
       })
-      .catch((err) => {
-        if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
-        setError(getApiErrorMessage(err));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+      .catch(() => {
+        /* فشل الإشعار لا يحرق الحارس: محاولة لاحقة تعيد التعليم بأمان. */
+        seenForRef.current = null;
       });
-    return () => controller.abort();
-  }, [id, user, refreshKey, queryClient]);
+  }, [detailQuery.data, id, queryClient, user]);
+
+  const reloadDetail = async () => {
+    await detailQuery.refetch();
+  };
 
   const originalAuthorId = letter?.messages.find((m) => m.kind === 'letter')?.authorId;
   const canAddAddendum = user?.role === 'lawyer' && letter !== null && originalAuthorId === user?.id;
@@ -134,19 +130,19 @@ export default function ReviewDetail() {
       }
       setComposerKind(null);
       setDraftHtml('');
-      setRefreshKey((k) => k + 1);
+      await reloadDetail();
     } catch (err) {
-      setError(getApiErrorMessage(err));
+      setSendError(getApiErrorMessage(err));
     } finally {
       setSending(false);
     }
   };
 
   if (loading && !letter) return <div className="text-gray-500 text-sm">جارِ التحميل…</div>;
-  if (error && !letter)
+  if (displayError && !letter)
     return (
       <div className="space-y-4">
-        <p className="text-red-600 text-sm">{error}</p>
+        <p className="text-red-600 text-sm">{displayError}</p>
         <Link to="/reviews" className="text-emerald-800 hover:underline text-sm min-h-11 inline-flex items-center">
           ↩ عودة إلى المطالعات
         </Link>
@@ -200,7 +196,7 @@ export default function ReviewDetail() {
             <button
               onClick={() => {
                 setComposerKind('addendum');
-                setError('');
+                setSendError('');
               }}
               className="bg-sky-800 hover:bg-sky-700 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
             >
@@ -211,7 +207,7 @@ export default function ReviewDetail() {
             <button
               onClick={() => {
                 setComposerKind('reply');
-                setError('');
+                setSendError('');
               }}
               className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
             >
@@ -221,9 +217,9 @@ export default function ReviewDetail() {
         </div>
       </header>
 
-      {error && (
+      {displayError && (
         <p className="text-red-600 text-sm mb-4" role="alert">
-          {error}
+          {displayError}
         </p>
       )}
 

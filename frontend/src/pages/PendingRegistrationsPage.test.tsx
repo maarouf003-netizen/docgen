@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import PendingRegistrationsPage from './PendingRegistrationsPage';
 
@@ -30,7 +31,7 @@ describe('PendingRegistrationsPage', () => {
 
   it('يعرض «المعروض حاليًا (قديم)» ويحفظ ذريًا بالأرقام المطبّعة', async () => {
     const user = userEvent.setup();
-    render(<PendingRegistrationsPage />);
+    renderWithQueryClient(<PendingRegistrationsPage />);
 
     expect(await screen.findByText('دائرة: دائرة الهدف')).toBeInTheDocument();
     expect(screen.getByText(/100 صلح 2025/)).toBeInTheDocument();
@@ -49,7 +50,7 @@ describe('PendingRegistrationsPage', () => {
   });
 
   it('يعرض عنوان «ملفات محالة حديثًا» مع سطر التحديث', async () => {
-    render(<PendingRegistrationsPage />);
+    renderWithQueryClient(<PendingRegistrationsPage />);
 
     expect(await screen.findByRole('heading', { name: 'ملفات محالة حديثًا' })).toBeInTheDocument();
     expect(screen.getByText('بانتظار تحديث بياناتها في الدوائر المُحال إليها')).toBeInTheDocument();
@@ -57,14 +58,14 @@ describe('PendingRegistrationsPage', () => {
 
   it('يعرض نص الفراغ الجديد عند عدم وجود محالات', async () => {
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: [] });
-    render(<PendingRegistrationsPage />);
+    renderWithQueryClient(<PendingRegistrationsPage />);
 
     expect(await screen.findByText('لا توجد ملفات محالة حديثًا بانتظار تحديث بياناتها')).toBeInTheDocument();
   });
 
   it('يرفض الرقم الفارغ أماميًا مع تركيز أول خطأ', async () => {
     const user = userEvent.setup();
-    render(<PendingRegistrationsPage />);
+    renderWithQueryClient(<PendingRegistrationsPage />);
     await screen.findByText('دائرة: دائرة الهدف');
     await user.click(screen.getByRole('button', { name: 'حفظ الكل (ذري)' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('الرقم الجديد إلزامي');
@@ -73,7 +74,7 @@ describe('PendingRegistrationsPage', () => {
 
   it('يرفض سنة مستقبلية أماميًا ولا يرسل (تشمل الأرقام العربية)', async () => {
     const user = userEvent.setup();
-    render(<PendingRegistrationsPage />);
+    renderWithQueryClient(<PendingRegistrationsPage />);
     await screen.findByText('دائرة: دائرة الهدف');
     const futureYear = new Date().getFullYear() + 1;
     await user.type(screen.getByLabelText('الرقم الجديد للملف 7'), '123');

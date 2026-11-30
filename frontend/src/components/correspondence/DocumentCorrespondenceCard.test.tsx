@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import { MemoryRouter } from 'react-router-dom';
 import DocumentCorrespondenceCard from './DocumentCorrespondenceCard';
 import { stubMobile } from '../../test/stubMobile';
@@ -57,7 +58,7 @@ const pendingUnseenItem = (): CorrespondenceListItemDto => ({
 });
 
 function renderCard(portal = false) {
-  return render(
+  return renderWithQueryClient(
     <MemoryRouter>
       <DocumentCorrespondenceCard documentId={7} canCreate={false} portal={portal} />
     </MemoryRouter>,
@@ -127,7 +128,7 @@ describe('DocumentCorrespondenceCard', () => {
   it('يستدعي onAccessDenied مع الإخفاء عند تزويدها (403) — لصفحات المراسلات المستقلة', async () => {
     getMock().mockRejectedValue({ response: { status: 403 } });
     const onAccessDenied = vi.fn();
-    const { container } = render(
+    const { container } = renderWithQueryClient(
       <MemoryRouter>
         <DocumentCorrespondenceCard documentId={7} canCreate={false} onAccessDenied={onAccessDenied} />
       </MemoryRouter>,

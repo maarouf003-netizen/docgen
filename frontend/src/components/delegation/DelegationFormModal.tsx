@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
 import { normalizeArabicDigits } from '../../utils/arabicDigits';
 import { assetDisplayName } from '../../utils/assetDisplay';
@@ -50,47 +51,35 @@ export default function DelegationFormModal({
   const [unmatchedAssets] = useState<DelegationDto['assets']>(() =>
     matchDelegationAssets(initial?.assets ?? [], assets).unmatched,
   );
-  const [branches, setBranches] = useState<BranchDto[]>([]);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
-  // انتقالي: قائمة المنابة من السجل؛ فرع بلا سجل (أو فشل تحميل كبيئة الاختبارات)
-  // يُبقي النص الحر حتى يُعبَّأ السجل.
-  const [registryCircuits, setRegistryCircuits] = useState<ExecutionCircuitDto[] | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const r = await api.get<ExecutionCircuitDto[]>('/execution-circuits/for-delegation');
-        if (!cancelled) setRegistryCircuits(r?.data ?? []);
-      } catch {
-        if (!cancelled) setRegistryCircuits(null);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // انتقالي: قائمة المنابة من السجل؛ فرع بلا سجل (أو فشل تحميل كبيئة الاختبارات)
+  // يُبقي النص الحر حتى يُعبَّأ السجل. `P6-01g/20`: عبر `useQuery`.
+  const circuitsQuery = useQuery({
+    queryKey: ['execution-circuits', 'for-delegation'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ExecutionCircuitDto[]>(
+        '/execution-circuits/for-delegation',
+        { signal },
+      );
+      return data ?? [];
+    },
+    retry: false,
+  });
+  const registryCircuits = circuitsQuery.isError ? null : (circuitsQuery.data ?? null);
+  const branchesQuery = useQuery({
+    queryKey: ['branches'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<BranchDto[]>('/branches', { signal });
+      return data ?? [];
+    },
+  });
+  const branches = branchesQuery.data ?? [];
 
   const courtRef = useRef<HTMLInputElement>(null);
   const branchRef = useRef<HTMLSelectElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .get<BranchDto[]>('/branches')
-      .then((r) => {
-        if (!cancelled) setBranches(r.data ?? []);
-      })
-      .catch(() => {
-        // فشل تحميل الفروع لا يمنع تسطير إنابة داخلية؛ يظهر الفرع فارغًا عند الاختيار الخارجي.
-        if (!cancelled) setBranches([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const toggleAsset = (id: number) => {
     setSelectedAssetIds((prev) => {

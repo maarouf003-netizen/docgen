@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import { UnifyNamesTab } from './UnifyNamesTab';
 
@@ -78,7 +79,7 @@ beforeEach(() => {
 
 describe('UnifyNamesTab', () => {
   it('يعرض بطاقتي كافة الجهات والمشابهات مباشرة دون تبويبات فرعية', async () => {
-    render(<UnifyNamesTab />);
+    renderWithQueryClient(<UnifyNamesTab />);
 
     expect(screen.getByRole('heading', { name: 'كافة الجهات العامة' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'أقرب المشابهات' })).toBeInTheDocument();
@@ -98,7 +99,7 @@ describe('UnifyNamesTab', () => {
     (api.get as unknown as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce(groupsResponse)
       .mockResolvedValueOnce(similarToResponse);
-    render(<UnifyNamesTab />);
+    renderWithQueryClient(<UnifyNamesTab />);
 
     await screen.findByText('هيئة الاستثمار');
 
@@ -130,7 +131,7 @@ describe('UnifyNamesTab', () => {
       .mockImplementationOnce(() => firstSimilar.promise)
       .mockImplementationOnce(() => secondSimilar.promise);
 
-    render(<UnifyNamesTab />);
+    renderWithQueryClient(<UnifyNamesTab />);
 
     await screen.findByText('هيئة الاستثمار');
 
@@ -165,14 +166,14 @@ describe('UnifyNamesTab', () => {
         totalPages: 2,
       },
     });
-    render(<UnifyNamesTab />);
+    renderWithQueryClient(<UnifyNamesTab />);
 
     await screen.findByText('هيئة الاستثمار');
     expect(screen.getByText(/تُعرض أول ١ من أصل ١٥٠ — جرّب بحثًا أدقّ/)).toBeInTheDocument();
   });
 
   it('لا يعرض إشعار القطع عندما تساوي النتيجة الإجمالية ما عُرض', async () => {
-    render(<UnifyNamesTab />);
+    renderWithQueryClient(<UnifyNamesTab />);
 
     await screen.findByText('هيئة الاستثمار');
     expect(screen.queryByText(/تُعرض أول/)).not.toBeInTheDocument();
@@ -181,7 +182,7 @@ describe('UnifyNamesTab', () => {
   it('زر التحديث في بطاقة كافة الجهات يعيد جلب القائمة دون تحديث الصفحة', async () => {
     const user = userEvent.setup();
     const get = api.get as unknown as ReturnType<typeof vi.fn>;
-    render(<UnifyNamesTab />);
+    renderWithQueryClient(<UnifyNamesTab />);
 
     await screen.findByText('هيئة الاستثمار');
     expect(get).toHaveBeenCalledTimes(1);
@@ -204,7 +205,7 @@ describe('UnifyNamesTab', () => {
     post.mockImplementation((url: unknown) =>
       String(url).includes('unify-preview') ? Promise.resolve(unifyPreviewResponse) : Promise.resolve(unifyCommitResponse),
     );
-    render(<UnifyNamesTab />);
+    renderWithQueryClient(<UnifyNamesTab />);
 
     await screen.findByText('هيئة الاستثمار');
     await user.click(screen.getAllByRole('button', { name: /هيئة الاستثمار/ })[0]);

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import CreateReviewLetterModal from './CreateReviewLetterModal';
 
@@ -32,7 +33,7 @@ describe('CreateReviewLetterModal — مستلم الكتاب العام (§10.2
   });
 
   it('الكتاب العام يعرض منسدل المستلم بافتراضي القسم (الشعب ذات الرئيس فقط)', async () => {
-    render(<CreateReviewLetterModal onClose={noop} />);
+    renderWithQueryClient(<CreateReviewLetterModal onClose={noop} />);
 
     const select = await screen.findByLabelText(/المستلم/) as HTMLSelectElement;
     expect(select.value).toBe('');
@@ -44,7 +45,7 @@ describe('CreateReviewLetterModal — مستلم الكتاب العام (§10.2
 
   it('الافتراضي يُرسَل null (رئيس القسم) والشعبة تُرسَل بمعرفها', async () => {
     const user = userEvent.setup();
-    render(<CreateReviewLetterModal onClose={noop} />);
+    renderWithQueryClient(<CreateReviewLetterModal onClose={noop} />);
 
     await user.click(await screen.findByRole('button', { name: 'حفظ وإرسال' }));
     expect(api.post).toHaveBeenCalledWith('/review-letters', expect.objectContaining({
@@ -60,7 +61,7 @@ describe('CreateReviewLetterModal — مستلم الكتاب العام (§10.2
   });
 
   it('المرتبط بملف بلا منسدل (تلقائي لمالك الدائرة)', async () => {
-    render(<CreateReviewLetterModal documentId={10} documentTitle="ملف 10" onClose={noop} />);
+    renderWithQueryClient(<CreateReviewLetterModal documentId={10} documentTitle="ملف 10" onClose={noop} />);
 
     expect(screen.queryByLabelText(/المستلم/)).not.toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();

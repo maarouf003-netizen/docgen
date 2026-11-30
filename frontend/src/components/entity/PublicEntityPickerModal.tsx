@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
 import { useAuth } from '../../auth/useAuth';
 import { ProposeEditModal } from './ProposeEditModal';
@@ -49,15 +50,15 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
   const [query, setQuery] = useState('');
   const [governorateFilter, setGovernorateFilter] = useState(defaultGovernorate);
   const [branchFilter, setBranchFilter] = useState('');
-  const [items, setItems] = useState<PublicEntityEntryDto[] | null>(null);
+
   // نتيجة المحافظة الأساسية (غير مضيّقة بالفرع) للمحافظة المختارة — تُبقي خيارات الفرع ثابتة.
   const [governorateItems, setGovernorateItems] = useState<PublicEntityEntryDto[] | null>(null);
   // لا يُبدأ بحث تلقائيًا عند الفتح: بلا كلمة بحث لا نتائج إطلاقًا (حراسة query.trim() أدناه).
-  const [loading, setLoading] = useState<boolean>(() => query.trim().length > 0);
+
   // القيد الذي أضافه المستخدم للتو عبر «اقترح إضافة…»: يُثبَّت أعلى القائمة ليُختار مباشرة.
   const [newlyAddedEntry, setNewlyAddedEntry] = useState<PublicEntityEntryDto | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
-  const [error, setError] = useState('');
+
   const [proposeEditEntry, setProposeEditEntry] = useState<PublicEntityEntryDto | null>(null);
   const [proposeSuccess, setProposeSuccess] = useState('');
 
@@ -87,45 +88,34 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
     prevScope.current = scope;
   }, [governorateFilter, query, branchFilter]);
 
-  useEffect(() => {
-    // حراسة البحث الفارغ: بلا كلمة بحث لا استدعاء للخادم ولا نتائج إطلاقًا قبل كتابة المستخدم.
-    if (!query.trim()) {
-      setItems(null);
-      setGovernorateItems(null);
-      setLoading(false);
-      setError('');
-      return;
-    }
-    let active = true;
-    setLoading(true);
-    // فلترة الخادم: المحافظة إلزامية (تُفلتر الفروع)، والفرع المختار (عند توضيحه) يُفلتر برمز
-    // فرع دقيق. الجهة الأم تبقى ظاهرة دائمًا مهما كان فلتر المحافظة أو الفرع (تغطي كل المحافظات).
-    api
-      .get<PublicEntityListResponse>('/entity-registry/search', {
+  // `P6-01g/20`: بحث الجهات عبر `useQuery`؛ حراسة البحث الفارغ `enabled` (لا طلب
+  // قبل الكتابة)، والفرع المختار يضيّق النتائج دون فقد أساس المحافظة.
+  const searchQuery = useQuery({
+    queryKey: ['entity-registry', 'search', query.trim(), governorateFilter, branchFilter, reloadTick],
+    enabled: query.trim() !== '',
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PublicEntityListResponse>('/entity-registry/search', {
+        signal,
         params: {
           q: query.trim(),
           governorate: governorateFilter || undefined,
           branchName: branchFilter || undefined,
         },
-      })
-      .then((res) => {
-        if (!active) return;
-        const list = Array.isArray(res.data?.items) ? res.data.items : [];
-        setItems(list);
-        // عند عدم تضييق الفرع تُعتبر النتيجة هي أساس محافظة الفرع أيضًا.
-        if (!branchFilter) setGovernorateItems(list);
-        setError('');
-      })
-      .catch((err) => {
-        if (active) setError(getApiErrorMessage(err));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
       });
-    return () => {
-      active = false;
-    };
-  }, [query, governorateFilter, branchFilter, reloadTick]);
+      return Array.isArray(data?.items) ? data.items : [];
+    },
+  });
+  const items = query.trim() === '' ? null : (searchQuery.data ?? null);
+  const loading = query.trim() !== '' && searchQuery.isFetching;
+  const error = searchQuery.isError ? getApiErrorMessage(searchQuery.error) : '';
+  useEffect(() => {
+    if (!query.trim() || !searchQuery.data) {
+      if (!query.trim()) setGovernorateItems(null);
+      return;
+    }
+    // عند عدم تضييق الفرع تُعتبر النتيجة هي أساس محافظة الفرع أيضًا.
+    if (!branchFilter) setGovernorateItems(searchQuery.data);
+  }, [query, branchFilter, searchQuery.data]);
 
   // فروع الجهات المطابقة (الخطوة الثانية) تُستخلص من نتيجة المحافظة الأساسية كي تبقى الخيارات
   // ثابتة مهما ضُيّق الفرع المعروض، مع بقاء «الجهة الأم» خيارًا مستقلًا.

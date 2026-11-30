@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import { UnifyNamesModal } from './UnifyNamesModal';
 
@@ -36,7 +37,7 @@ beforeEach(() => {
 
 describe('UnifyNamesModal', () => {
   it('يعرض قائمة المجموعات ويحمّلها من GET groups', async () => {
-    render(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} />);
+    renderWithQueryClient(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} />);
 
     expect(await screen.findByText('وزارة النقل')).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith('/entity-registry/groups', expect.objectContaining({ params: expect.objectContaining({ perPage: 100 }) }));
@@ -58,7 +59,7 @@ describe('UnifyNamesModal', () => {
       .mockImplementationOnce(() => stale.promise)
       .mockImplementationOnce(() => latest.promise);
 
-    render(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} />);
+    renderWithQueryClient(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} />);
     const input = screen.getByLabelText('بحث باسم الجهة');
 
     await user.type(input, 'و');
@@ -86,7 +87,7 @@ describe('UnifyNamesModal', () => {
   });
 
   it('يحدّد الهوية الهدف مسبقًا عند تمرير initialGroupId', async () => {
-    render(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} initialGroupId={2} />);
+    renderWithQueryClient(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} initialGroupId={2} />);
 
     await screen.findByText('وزارة النقل');
     const select = screen.getByLabelText('الهوية الهدف (يبقى اسمها)') as HTMLSelectElement;
@@ -94,7 +95,7 @@ describe('UnifyNamesModal', () => {
   });
 
   it('يرسل includeIds للهوية الهدف السابقة الاختيار ليضمن حضورها مهما كان ترتيبها', async () => {
-    render(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} initialGroupId={99} />);
+    renderWithQueryClient(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} initialGroupId={99} />);
 
     await screen.findByText('وزارة النقل');
     expect(api.get).toHaveBeenCalledWith(
@@ -105,7 +106,7 @@ describe('UnifyNamesModal', () => {
 
   it('يعرض زر المعاينة بعد اختيار الهدف والممتصة', async () => {
     const user = userEvent.setup();
-    render(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} />);
+    renderWithQueryClient(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} />);
 
     await screen.findByText('وزارة النقل');
     await user.selectOptions(screen.getByLabelText('الهوية الهدف (يبقى اسمها)'), '1');
@@ -121,7 +122,7 @@ describe('UnifyNamesModal', () => {
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
       data: { targetName: 'وزارة النقل', absorbedGroups: [{ groupId: 2, name: 'وزاره النقل', entryCount: 1, governorates: ['حمص'] }], totalEntriesToMove: 1, totalEntriesFolded: 0, foldsToApply: [], warnings: [] },
     });
-    render(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} />);
+    renderWithQueryClient(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} />);
 
     await screen.findByText('وزارة النقل');
     await user.selectOptions(screen.getByLabelText('الهوية الهدف (يبقى اسمها)'), '1');
@@ -146,7 +147,7 @@ describe('UnifyNamesModal', () => {
         data: { targetGroupId: 1, canonicalName: 'وزارة النقل', groupsUnified: 1, entriesMoved: 1, entriesFolded: 0, changeEventId: 99 },
       });
 
-    render(<UnifyNamesModal onClose={onCommitted} onCommitted={onCommitted} />);
+    renderWithQueryClient(<UnifyNamesModal onClose={onCommitted} onCommitted={onCommitted} />);
 
     await screen.findByText('وزارة النقل');
     await user.selectOptions(screen.getByLabelText('الهوية الهدف (يبقى اسمها)'), '1');
@@ -167,7 +168,7 @@ describe('UnifyNamesModal', () => {
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
       data: { targetName: 'وزارة النقل', absorbedGroups: [{ groupId: 2, name: 'وزاره النقل', entryCount: 1, governorates: ['حمص'] }], totalEntriesToMove: 1, totalEntriesFolded: 0, foldsToApply: [], warnings: [] },
     });
-    render(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} />);
+    renderWithQueryClient(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} />);
 
     await screen.findByText('وزارة النقل');
     await user.selectOptions(screen.getByLabelText('الهوية الهدف (يبقى اسمها)'), '1');
@@ -178,7 +179,7 @@ describe('UnifyNamesModal', () => {
   });
 
   it('يحدّد الممتصة مسبقًا عند تمرير initialAbsorbedIds ويستبعد الغائبة والهدف', async () => {
-    render(
+    renderWithQueryClient(
       <UnifyNamesModal
         onClose={vi.fn()}
         onCommitted={vi.fn()}
@@ -201,7 +202,7 @@ describe('UnifyNamesModal', () => {
   });
 
   it('يرسل includeIds يشمل الممتصة المسبقة لضمان حضورها في القائمة', async () => {
-    render(
+    renderWithQueryClient(
       <UnifyNamesModal
         onClose={vi.fn()}
         onCommitted={vi.fn()}
@@ -219,7 +220,7 @@ describe('UnifyNamesModal', () => {
 
   it('يستبعد المجموعات الممتصة من قائمة الهوية الهدف (يمنع توحيد هوية مع نفسها)', async () => {
     const user = userEvent.setup();
-    render(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} />);
+    renderWithQueryClient(<UnifyNamesModal onClose={vi.fn()} onCommitted={vi.fn()} />);
 
     await screen.findByText('وزارة النقل');
     let targetSelect = screen.getByLabelText('الهوية الهدف (يبقى اسمها)') as HTMLSelectElement;
@@ -257,7 +258,7 @@ describe('UnifyNamesModal', () => {
         data: { targetGroupId: 1, canonicalName: 'وزارة النقل', groupsUnified: 1, entriesMoved: 0, entriesFolded: 1, changeEventId: 99 },
       });
 
-    render(<UnifyNamesModal onClose={vi.fn()} onCommitted={onCommitted} />);
+    renderWithQueryClient(<UnifyNamesModal onClose={vi.fn()} onCommitted={onCommitted} />);
 
     await screen.findByText('وزارة النقل');
     await user.selectOptions(screen.getByLabelText('الهوية الهدف (يبقى اسمها)'), '1');

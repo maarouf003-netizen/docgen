@@ -2,7 +2,8 @@
 // vi.hoisted/vi.mock تُكرَّر عمدًا في كل ملف موزَّع — vitest يعزل الملفات وكذا تقلبات المحاكاة.
 // كتلة الاستيراد كاملة إلزامية (لا تختصرها — أي نقص يكسر tsc/oxlint):
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { screen, within, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import DocumentForm from './DocumentForm';
@@ -39,14 +40,14 @@ describe('DocumentForm · ربط الأطراف بالسجل', () => {
   async function renderEdit(doc: DocumentResponse = mockDoc) {
     paramsMock.id = '1';
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: doc });
-render(<DocumentForm />);
+renderWithQueryClient(<DocumentForm />);
     return screen.findByRole('button', { name: 'حفظ التعديلات' }, { timeout: 5000 });
   }
 
   async function renderExecutedEdit(doc: Partial<DocumentResponse>) {
     paramsMock.id = '1';
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { ...mockDoc, ...doc } });
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
     return screen.findByText('📋 حالة الملف', {}, { timeout: 5000 });
   }
 
@@ -145,7 +146,7 @@ render(<DocumentForm />);
 
   it('يحوّل تسمية حقل عنوان المقترض إلى «الوكيل القانوني» عند اختيار «وكيله القانوني»', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     expect(screen.getByLabelText('العنوان', { selector: '#borrowerAddress' })).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('نوع العنوان', { selector: '#borrowerAddressType' }), 'يمثله');
@@ -157,7 +158,7 @@ render(<DocumentForm />);
 
   it('يبدّل المقترض إلى «شخص اعتباري» فيعرض حقوله ويخفي الهوية الطبيعية', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     // قائمة «نوع الطرف» للمقترض تظهر أولًا في DOM (قبل بطاقة الكفيل الأولى).
     await user.selectOptions(screen.getAllByLabelText('نوع الطرف')[0], 'legal');
@@ -172,7 +173,7 @@ render(<DocumentForm />);
 
   it('يضيف كفيلًا اعتباريًا عبر زر «إضافة كفيل (شخص اعتباري)» ويعرض حقوله', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.click(screen.getByRole('button', { name: '➕ إضافة كفيل (شخص اعتباري)' }));
 
