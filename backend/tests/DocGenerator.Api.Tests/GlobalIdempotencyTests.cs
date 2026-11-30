@@ -4,6 +4,7 @@ using System.Text.Json;
 using DocGenerator.Api.Tests.TestHelpers;
 using DocGenerator.Application.Common;
 using DocGenerator.Application.Common.Interfaces;
+using DocGenerator.Domain.Entities;
 using DocGenerator.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -132,6 +133,41 @@ public sealed class GlobalIdempotencyTests
         var db = scope.ServiceProvider.GetRequiredService<DocGeneratorDbContext>();
         Assert.Equal(1, await db.Branches.CountAsync(b => b.Code == code1));
         Assert.Equal(1, await db.Branches.CountAsync(b => b.Code == code2));
+    }
+
+    [PostgresFact]
+    public async Task StalePendingReservation_SameFingerprint_ExecutesInsteadOfConflict()
+    {
+        // W1-F2: انهيار العملية كان يترك الحجز «قيد المعالجة» 72 ساعة. بعد مهلة
+        // `ProcessingLease` تُقبل المحاولة اللاحقة بنفس البصمة وتُنفَّذ طازجة.
+        var adminId = await _factory.UserIdAsync("admin");
+        var key = Guid.NewGuid().ToString();
+        var code = $"ID_{Guid.NewGuid():N}"[..12].ToUpperInvariant();
+        var json = BranchPayloadJson($"فرع راكد {Guid.NewGuid():N}"[..24], code);
+        var fingerprint = IdempotencyGuard.FingerprintRaw(Encoding.UTF8.GetBytes(json));
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<DocGeneratorDbContext>();
+            db.IdempotencyKeys.Add(new IdempotencyKey
+            {
+                Key = key,
+                Operation = "POST api/branches",
+                UserId = adminId,
+                Fingerprint = fingerprint,
+                ResponseBody = null,
+                CreatedAt = DateTime.UtcNow - IdempotencyGuard.ProcessingLease - TimeSpan.FromMinutes(1),
+                ExpiresAt = DateTime.UtcNow.AddHours(1),
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var response = await PostJsonAsync(_factory.AuthorizedClient("admin"), "/api/branches", json, key);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var verify = _factory.Services.CreateScope();
+        var verifyDb = verify.ServiceProvider.GetRequiredService<DocGeneratorDbContext>();
+        Assert.Equal(1, await verifyDb.Branches.CountAsync(b => b.Code == code));
     }
 
     [PostgresFact]

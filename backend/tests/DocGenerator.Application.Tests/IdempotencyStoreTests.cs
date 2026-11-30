@@ -1,3 +1,4 @@
+using DocGenerator.Application.Common;
 using DocGenerator.Infrastructure.Persistence;
 using Microsoft.Extensions.Time.Testing;
 
@@ -107,5 +108,61 @@ public sealed class IdempotencyStoreTests : PostgresDbTest
         Assert.Equal(200, second.ReplayStatusCode);
         Assert.Null(second.ReplayContentType);
         Assert.Null(second.ReplayLocation);
+    }
+
+    [PostgresFact]
+    public async Task BeginAsync_StalePending_SameFingerprint_TakesOverWithNewReservation()
+    {
+        var expires = _clock.GetUtcNow().UtcDateTime.AddMinutes(30);
+        var first = await _store.BeginAsync("k1", "op", 7, "fp", expires);
+        Assert.NotNull(first.Ticket);
+
+        _clock.Advance(IdempotencyGuard.ProcessingLease + TimeSpan.FromMinutes(1));
+
+        var second = await _store.BeginAsync("k1", "op", 7, "fp", expires);
+
+        Assert.NotNull(second.Ticket);
+        Assert.False(second.Busy);
+        Assert.NotEqual(first.Ticket!.ReservationId, second.Ticket!.ReservationId);
+    }
+
+    [PostgresFact]
+    public async Task CompleteAsync_OldTicketAfterTakeover_DoesNotOverwriteNewReservation()
+    {
+        var expires = _clock.GetUtcNow().UtcDateTime.AddMinutes(30);
+        var first = await _store.BeginAsync("k1", "op", 7, "fp", expires);
+        Assert.NotNull(first.Ticket);
+
+        _clock.Advance(IdempotencyGuard.ProcessingLease + TimeSpan.FromMinutes(1));
+        var takeover = await _store.BeginAsync("k1", "op", 7, "fp", expires);
+        Assert.NotNull(takeover.Ticket);
+
+        // الطلب القديم يصل متأخرًا: لا يجوز أن يكتب نتيجة الحجز الجديد.
+        await _store.CompleteAsync(first.Ticket!, "{\"old\":true}");
+        var pending = await _store.BeginAsync("k1", "op", 7, "fp", expires);
+        Assert.Null(pending.ReplayBody);
+        Assert.True(pending.Busy);
+
+        await _store.CompleteAsync(takeover.Ticket!, "{\"new\":true}");
+        var replay = await _store.BeginAsync("k1", "op", 7, "fp", expires);
+        Assert.Equal("{\"new\":true}", replay.ReplayBody);
+    }
+
+    [PostgresFact]
+    public async Task ReleaseAsync_OldTicketAfterTakeover_DoesNotDeleteNewReservation()
+    {
+        var expires = _clock.GetUtcNow().UtcDateTime.AddMinutes(30);
+        var first = await _store.BeginAsync("k1", "op", 7, "fp", expires);
+        Assert.NotNull(first.Ticket);
+
+        _clock.Advance(IdempotencyGuard.ProcessingLease + TimeSpan.FromMinutes(1));
+        var takeover = await _store.BeginAsync("k1", "op", 7, "fp", expires);
+        Assert.NotNull(takeover.Ticket);
+
+        await _store.ReleaseAsync(first.Ticket!);
+
+        var stillHeld = await _store.BeginAsync("k1", "op", 7, "fp", expires);
+        Assert.True(stillHeld.Busy);
+        Assert.Null(stillHeld.Ticket);
     }
 }

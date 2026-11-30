@@ -14,7 +14,7 @@ public sealed class IdempotencyGuardCompletionTests
     public async Task CompleteAsync_UsesNonCancelableToken()
     {
         var store = new RecordingStore();
-        var ticket = new IdempotencyTicket("key-1", "POST /api/documents", 7);
+        var ticket = new IdempotencyTicket("key-1", "POST /api/documents", 7, 1);
 
         await IdempotencyGuard.CompleteAsync(store, ticket, "{\"id\":1}");
 
@@ -27,7 +27,7 @@ public sealed class IdempotencyGuardCompletionTests
     public async Task ReleaseAsync_UsesNonCancelableToken()
     {
         var store = new RecordingStore();
-        var ticket = new IdempotencyTicket("key-2", "POST /api/documents", 7);
+        var ticket = new IdempotencyTicket("key-2", "POST /api/documents", 7, 2);
 
         await IdempotencyGuard.ReleaseAsync(store, ticket);
 
@@ -39,7 +39,7 @@ public sealed class IdempotencyGuardCompletionTests
     public async Task CompleteAsync_SwallowsStoreFailure()
     {
         var store = new RecordingStore { Fail = true };
-        var ticket = new IdempotencyTicket("key-3", "POST /api/documents", 7);
+        var ticket = new IdempotencyTicket("key-3", "POST /api/documents", 7, 3);
 
         // لا يُفشل العملية الناجحة بسبب تعذّر تخزين لقطة الإعادة.
         await IdempotencyGuard.CompleteAsync(store, ticket, "{}");
@@ -55,7 +55,7 @@ public sealed class IdempotencyGuardCompletionTests
         public Task<IdempotencyBegin> BeginAsync(
             string key, string operation, int userId, string fingerprint, DateTime expiresAt,
             CancellationToken ct = default)
-            => Task.FromResult(new IdempotencyBegin(new IdempotencyTicket(key, operation, userId), null, false));
+            => Task.FromResult(new IdempotencyBegin(new IdempotencyTicket(key, operation, userId, 4), null, false));
 
         public Task CompleteAsync(
             IdempotencyTicket ticket,
