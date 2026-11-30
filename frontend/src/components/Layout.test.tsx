@@ -112,6 +112,34 @@ describe('Layout', () => {
     await waitFor(() => expect(unseenCalls()).toBeGreaterThan(before));
   });
 
+  it('يستطلع عدّاد المراسلات كل 60 ثانية', async () => {
+    vi.useFakeTimers();
+    try {
+      stubMatchMedia(false);
+      apiGet.mockResolvedValue({ data: { count: 1 } });
+      renderWithQueryClient(<Layout />);
+
+      const unseenCalls = () =>
+        apiGet.mock.calls.filter(([url]) => url === '/correspondence/unseen-count').length;
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(unseenCalls()).toBeGreaterThan(0);
+      const before = unseenCalls();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60_000);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(unseenCalls()).toBeGreaterThan(before);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('يعرض الشريط الجانبي على الشاشة المكتبية دون زر القائمة', () => {
     stubMatchMedia(false);
     renderWithQueryClient(<Layout />);
