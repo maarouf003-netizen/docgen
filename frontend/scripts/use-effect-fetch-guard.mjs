@@ -14,16 +14,29 @@ import ts from 'typescript';
  * - `React.useEffect` / `useLayoutEffect`، وجسم التأثير التعبيري.
  * - الدالة المحلية المستدعاة فورًا في التأثير (`const load = () => api.get(...); load();`)
  *   و`IIFE` — مع قبول المعالجات التي تُمرَّر كأحداث (لا تُستدعى في الجسم).
+ * - الدوال المعرّفة خارج جسم التأثير (ملف/مكوّن/`useCallback`/`useMemo`) مع تتبّع سلسلة
+ *   الاستدعاء؛ تُفحص **كل** التعريفات التي تحمل الاسم نفسه (لا سلبية كاذبة)، ما قد ينتج
+ *   إيجابية كاذبة نادرة عند تصادم اسمين في نطاقين — الاتجاه الآمن (يمنع التجاوز).
  *
- * الاستثناء الموثّق الوحيد: `auth/AuthContext.tsx` (تمهيد الهوية).
+ * الاستثناءات الموثّقة:
+ * - `auth/AuthContext.tsx` كاملًا: تمهيد الهوية قبل وجود مزوّدات الاستعلام.
+ * - `pages/documentForm/useDocumentFormState.ts` سطر `useEffect` المحدد فقط:
+ *   Hydration نموذج التعديل مرة واحدة لكل معرّف (نقله يستلزم إعادة بناء عقد النموذج).
+ *
+ * حدّ معلن: دالة في ملف آخر (`helpers.load()`) أو عبر `ref` لا يتتبّعها الفحص الساكن.
  */
 const FRONTEND_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ALLOWED = new Set([
   // تمهيد الهوية قبل وجود أي استعلام/مزود في الشجرة.
   'auth/AuthContext.tsx',
-  // تحميل مستند التعديل ويهيّئ حالة النموذج مرة واحدة لكل معرّف (Hydration لا عرض
-  // بيانات مشترك)، ونقله إلى استعلام يتطلب إعادة بناء عقد النموذج — بند منفصل.
-  'pages/documentForm/useDocumentFormState.ts',
+]);
+/**
+ * استثناءات أثر محددة (لا ملف كامل): تحميل مستند التعديل يهيّئ حالة النموذج مرة
+ * واحدة لكل معرّف (Hydration لا عرض بيانات مشترك)؛ نقله يستلزم إعادة بناء عقد
+ * النموذج — بند منفصل.
+ */
+const ALLOWED_EFFECT_LINES = new Map([
+  ['pages/documentForm/useDocumentFormState.ts', new Set([147])],
 ]);
 const EFFECT_NAMES = new Set(['useEffect', 'useLayoutEffect']);
 
@@ -111,15 +124,21 @@ function collectNames(source) {
 
 /** دوال الملف/المكوّن (بما فيها `useCallback`) لفحص الدوال المستدعاة من التأثير. */
 function collectFunctions(source) {
+  /** الاسم ← كل التعريفات به (قد يتكرر الاسم في نطاقات مختلفة). */
   const functions = new Map();
+  const push = (name, fn) => {
+    const list = functions.get(name) ?? [];
+    list.push(fn);
+    functions.set(name, list);
+  };
   const visit = (node) => {
     if (ts.isFunctionDeclaration(node) && node.name && node.body) {
-      functions.set(node.name.text, node);
+      push(node.name.text, node);
     }
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
       const init = node.initializer;
       if (isFunctionLike(init)) {
-        functions.set(node.name.text, init);
+        push(node.name.text, init);
       } else if (
         ts.isCallExpression(init) &&
         ts.isIdentifier(init.expression) &&
@@ -127,7 +146,7 @@ function collectFunctions(source) {
         init.arguments[0] &&
         isFunctionLike(init.arguments[0])
       ) {
-        functions.set(node.name.text, init.arguments[0]);
+        push(node.name.text, init.arguments[0]);
       }
     }
     ts.forEachChild(node, visit);
@@ -185,12 +204,16 @@ function inspectEffectBody(body, apiNames, globalFns, report) {
     const name = queue.shift();
     if (seen.has(name)) continue;
     seen.add(name);
-    const fn = localFns.get(name) ?? globalFns.get(name);
-    if (!fn || !fn.body) continue;
-    const before = new Set(calledAtTop);
-    if (ts.isBlock(fn.body)) ts.forEachChild(fn.body, (child) => visit(child, 0));
-    else visit(fn.body, 0);
-    for (const nested of calledAtTop) if (!before.has(nested)) queue.push(nested);
+    const candidates = localFns.has(name)
+      ? [localFns.get(name)]
+      : (globalFns.get(name) ?? []);
+    for (const fn of candidates) {
+      if (!fn || !fn.body) continue;
+      const before = new Set(calledAtTop);
+      if (ts.isBlock(fn.body)) ts.forEachChild(fn.body, (child) => visit(child, 0));
+      else visit(fn.body, 0);
+      for (const nested of calledAtTop) if (!before.has(nested)) queue.push(nested);
+    }
   }
 }
 
@@ -209,13 +232,21 @@ export function scanFile(filePath, displayPath) {
   const visit = (node) => {
     if (isEffectCall(node)) {
       const callback = node.arguments[0];
-      const resolved =
-        callback && ts.isIdentifier(callback) ? functions.get(callback.text) : callback;
-      if (resolved && isFunctionLike(resolved) && resolved.body) {
-        const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
-        inspectEffectBody(resolved.body, apiNames, functions, () =>
-          violations.push(`${displayPath}:${line}: جلب بيانات داخل useEffect`),
-        );
+      const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+      const allowedLines = ALLOWED_EFFECT_LINES.get(displayPath);
+      if (!allowedLines?.has(line)) {
+        const resolvedList =
+          callback && ts.isIdentifier(callback)
+            ? (functions.get(callback.text) ?? [])
+            : callback
+              ? [callback]
+              : [];
+        for (const resolved of resolvedList) {
+          if (!resolved || !isFunctionLike(resolved) || !resolved.body) continue;
+          inspectEffectBody(resolved.body, apiNames, functions, () =>
+            violations.push(`${displayPath}:${line}: جلب بيانات داخل useEffect`),
+          );
+        }
       }
     }
     ts.forEachChild(node, visit);
@@ -288,9 +319,32 @@ function selfTest() {
         '}',
       ].join('\n'),
     );
+    writeFileSync(
+      join(dir, 'bad-file-level.tsx'),
+      [
+        header,
+        "const load = async () => { await client.get('/x'); };",
+        'export function BadFileLevel() {',
+        '  useEffect(() => { void load(); }, []);',
+        '  return null;',
+        '}',
+      ].join('\n'),
+    );
+    writeFileSync(
+      join(dir, 'bad-usecallback.tsx'),
+      [
+        "import { useCallback, useEffect } from 'react';",
+        "import { api as client } from './api';",
+        'export function BadCallback() {',
+        "  const load = useCallback(async () => { await client.get('/x'); }, []);",
+        '  useEffect(() => { void load(); }, [load]);',
+        '  return null;',
+        '}',
+      ].join('\n'),
+    );
     const found = scan(dir);
     if (
-      found.length !== 3 ||
+      found.length !== 5 ||
       !found.every((v) => v.startsWith('bad'))
     ) {
       throw new Error(`الحارس لم يميّز الجيد من السيئ: ${JSON.stringify(found)}`);
@@ -299,7 +353,9 @@ function selfTest() {
       encoding: 'utf8',
     });
     if (child.status !== 1) throw new Error(`بوابة الخروج خرجت ${child.status} بدل 1`);
-    console.log('use-effect-fetch-guard: self-test نظيف (مباشر/دالة محلية/IIFE/استيراد مستعار)');
+    console.log(
+      'use-effect-fetch-guard: self-test نظيف (5 مخالفات: مباشر/دالة محلية/IIFE/دالة ملف/useCallback)',
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
