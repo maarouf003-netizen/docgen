@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { api, getApiErrorMessage, getDownloadErrorMessage } from '../../api/client';
 import { readDocumentListPage } from '../../api/documents';
@@ -26,6 +26,16 @@ import type { DocumentListItemDto, DocumentResponse, PagedResult } from '../../t
  * في `P6-02e` بلا تغيير سلوكي.
  */
 const EMPTY_OPTIONS: string[] = [];
+const EMPTY_CURSORS: string[] = [];
+
+/** ناتج استعادة سلسلة المؤشرات المحفوظة: الصفحات المضافة والمؤشر التالي. */
+interface RestoredListPages {
+  items: DocumentListItemDto[];
+  cursors: string[];
+  nextCursor: string | null;
+}
+
+const EMPTY_RESTORED_PAGES: RestoredListPages = { items: [], cursors: [], nextCursor: null };
 
 interface DocumentFilterOptions {
   applicants: string[];
@@ -38,7 +48,6 @@ interface DocumentFilterOptions {
 
 export function useDocumentsList() {
   const { hasFullAccess, user } = useAuth();
-  const queryClient = useQueryClient();
   const isHeadOrSubHead = isHeadOrSubHeadRole(user?.role);
   const isMobile = useIsMobile();
   // استعادة موضع القائمة (البحث/الفلاتر/الصفحة) وملف «آخر ما فُتح» من جلسة المتصفح عند العودة
@@ -188,9 +197,80 @@ export function useDocumentsList() {
 
   const data = listQuery.data;
   const loading = listQuery.isLoading;
-  // الصفحة الأولى من الشبكة + الصفحات المضافة بمؤشر «تحميل المزيد» (P3-05b).
-  const items = data ? [...data.items, ...extraItems] : [];
-  const effectiveNextCursor = extraCursors.length === 0 ? (data?.nextCursor ?? null) : nextCursor;
+
+  // مطابقة الفلاتر الحالية للموضع المحفوظ: الاستعادة لا تصلح لفلتر آخر، ولا تبدأ قبل
+  // استقرار البحث المؤجّل لأن `buildListParams(savedCursor)` يقرأ `debouncedQuery`؛ فلو
+  // استُعيدت أثناء نافذة التأخير لأُرسل `cursor` بسلسلة `q` مختلفة فتُلحق صفوف فلتر آخر.
+  const savedCursors = saved?.cursors ?? EMPTY_CURSORS;
+  const savedStatus = saved?.status && isStatusOption(saved.status) ? saved.status : '';
+  const filtersMatchSaved = saved != null
+    && query === saved.query && persistedStatus === savedStatus && applicant === saved.applicant
+    && court === saved.court && lawyer === saved.lawyer
+    && administrativeBranch === saved.administrativeBranch && executedEntity === saved.executedEntity
+    && publicEntityBranch === saved.publicEntityBranch;
+  const restoreReady = data != null && !loading && query === debouncedQuery;
+  // السلسلة تبدأ من مؤشر الصفحة الأولى نفسه؛ أي اختلاف يعني أن القائمة تغيّرت فلا استعادة.
+  const canRestoreChain = restoreReady && filtersMatchSaved && extraCursors.length === 0
+    && savedCursors.length > 0 && data?.nextCursor != null && data.nextCursor === savedCursors[0];
+
+  // استعادة مؤشرات الصفحات كمصدر بيانات (`useQuery`) لا كجلب داخل `useEffect`:
+  // المفتاح يحمل الفلتر الحالي وسلسلة المؤشرات المحفوظة، فأي تغيير فلتر يغيّر المفتاح فلا
+  // تُقرأ نتيجة قديمة، و`signal` يُمرَّر لكل طلب ليُلغى عند إلغاء الاستعلام. وأي فشل يُبقي
+  // الصفحة الأولى سليمة.
+  const restoreQuery = useQuery({
+    // `data.nextCursor` جزء من المفتاح: مخزَّن سلسلة يخص مؤشر صفحة أولى مختلفًا لا يصلح
+    // لقائمة تغيّرت (إضافة/حذف/تغيير حالة)، فلا يُعاد استخدامه بعد إعادة التركيب.
+    queryKey: ['documents', 'list-restore', listKey, data?.nextCursor ?? null, savedCursors],
+    enabled: !restoreAttempted && canRestoreChain,
+    // مطابقة السلوك السابق: العودة إلى الفلتر المحفوظ تعيد تشغيل السلسلة لا تعيد استخدام
+    // نتيجة قديمة (كان `fetchQuery` بـ`staleTime: 0`).
+    staleTime: 0,
+    retry: false,
+    queryFn: async ({ signal }): Promise<RestoredListPages> => {
+      let cursor = data?.nextCursor ?? null;
+      const restored: DocumentListItemDto[] = [];
+      const used: string[] = [];
+      for (const savedCursor of savedCursors.slice(0, 20)) {
+        if (signal.aborted || !cursor || cursor !== savedCursor) break;
+        const url = `/documents/list?${buildListParams(savedCursor).toString()}`;
+        const response = await api.get<PagedResult<DocumentListItemDto>>(url, { signal });
+        const page = readDocumentListPage(response.data);
+        restored.push(...page.items);
+        used.push(savedCursor);
+        cursor = page.nextCursor ?? null;
+      }
+      return { items: restored, cursors: used, nextCursor: cursor };
+    },
+  });
+
+  // إغلاق قرار الاستعادة مرة واحدة: إما انتهت السلسلة (نجاح/فشل) أو تعذّرت (فلتر مختلف،
+  // مؤشر أول غير مطابق، أو صفحات أضافها المستخدم). أثره الوحيد حارس حفظ الموضع أدناه.
+  useEffect(() => {
+    if (restoreAttempted || !restoreReady) return;
+    if (!canRestoreChain) {
+      setRestoreAttempted(true);
+      return;
+    }
+    if (!restoreQuery.isFetching && (restoreQuery.isSuccess || restoreQuery.isError))
+      setRestoreAttempted(true);
+  }, [restoreAttempted, restoreReady, canRestoreChain, restoreQuery.isFetching, restoreQuery.isSuccess, restoreQuery.isError]);
+
+  // لا تُعرض/تُحفظ صفحات مستعادة إلا إذا اكتملت استعادة **هذا التركيب** بنجاح: مخزَّن
+  // قديم بعد إعادة التركيب (أو قائمة تغيّر مؤشرها) قد يكرر أو يفقد صفوفًا. دمج المفتاح
+  // بالمؤشر يمنع مخزَّن مؤشر آخر، وهذا الحارس يمنع عرض مخزَّن لم يُتحقق منه الآن.
+  const restoreApplied = restoreAttempted && !restoreQuery.isFetching
+    && restoreQuery.isSuccess && restoreQuery.isFetchedAfterMount;
+  const restoredPages = restoreApplied
+    ? (restoreQuery.data ?? EMPTY_RESTORED_PAGES)
+    : EMPTY_RESTORED_PAGES;
+  // الصفحة الأولى من الشبكة + الصفحات المضافة بمؤشر «تحميل المزيد» أو المستعادة.
+  const appendedItems = extraItems.length > 0 ? extraItems : restoredPages.items;
+  // سلسلة المؤشرات المعروضة: المضافة يدويًا إن وُجدت، وإلا المستعادة.
+  const appendedCursors = extraCursors.length > 0 ? extraCursors : restoredPages.cursors;
+  const items = data ? [...data.items, ...appendedItems] : [];
+  const effectiveNextCursor = appendedCursors.length > 0
+    ? (extraCursors.length > 0 ? nextCursor : restoredPages.nextCursor)
+    : (data?.nextCursor ?? null);
 
   // يُحفظ الموضع الحالي (والفلاتر وسلسلة المؤشرات) كي تُستعاد القائمة في مكانها عند العودة من صفحة ملف.
   // (الحالة القادمة من `URL` لا تُحفَظ حتى تُلمَس — انظر `persistedStatus`.)
@@ -201,70 +281,9 @@ export function useDocumentsList() {
     saveDocumentsListPosition({
       query, status: persistedStatus, applicant, court, lawyer, administrativeBranch,
       executedEntity, publicEntityBranch, page: 1,
-      ...(extraCursors.length > 0 ? { cursors: extraCursors } : {}),
+      ...(appendedCursors.length > 0 ? { cursors: appendedCursors } : {}),
     });
-  }, [query, persistedStatus, applicant, court, lawyer, administrativeBranch, executedEntity, publicEntityBranch, extraCursors, restoreAttempted, saved]);
-
-  // استعادة الصفحات المضافة عند العودة: يُعاد تشغيل سلسلة المؤشرات المحفوظة (بحد أقصى
-  // طول السلسلة نفسها) ما دامت الفلاتر مطابقة؛ وأي فشل يُبقي الصفحة الأولى سليمة.
-  useEffect(() => {
-    if (restoreAttempted || !data || !saved?.cursors?.length || listQuery.isLoading)
-      return;
-    // لا تستعيد سلسلة المؤشرات قبل استقرار البحث المؤجّل: المؤشر نفسه محفوظ مع فلتر
-    // قديم، و`buildListParams(savedCursor)` يقرأ `debouncedQuery`؛ فلو استُعيدت أثناء
-    // نافذة التأخير لأُرسل `cursor` بسلسلة `q` **مختلفة** فتُلحق صفوف فلتر آخر
-    // بالقائمة (أو يُحرق `restoreAttempted` فيُفقد الموضع).
-    if (query !== debouncedQuery)
-      return;
-
-    const savedStatus = saved.status && isStatusOption(saved.status) ? saved.status : '';
-    const matchesSavedFilters =
-      query === saved.query && persistedStatus === savedStatus && applicant === saved.applicant
-      && court === saved.court && lawyer === saved.lawyer
-      && administrativeBranch === saved.administrativeBranch && executedEntity === saved.executedEntity
-      && publicEntityBranch === saved.publicEntityBranch;
-
-    setRestoreAttempted(true);
-    if (!matchesSavedFilters)
-      return;
-
-    let cancelled = false;
-    // جيل القائمة: تغيير أي فلتر أثناء الاستعادة يُبطل ما بُني لفلتر آخر (مثل `loadMore`).
-    const restoreGeneration = listGeneration.current;
-    const restore = async () => {
-      let cursor = data.nextCursor ?? null;
-      const restored: DocumentListItemDto[] = [];
-      const used: string[] = [];
-      for (const savedCursor of (saved.cursors ?? []).slice(0, 20)) {
-        if (cancelled || listGeneration.current !== restoreGeneration || !cursor || cursor !== savedCursor)
-          break;
-        const url = `/documents/list?${buildListParams(savedCursor).toString()}`;
-        // عبر مخزَّن الاستعلام لا `api.get` مباشرًا: نفس العقد/المفتاح، ويمنع
-        // الحارس عودة نمط الجلب اليدوي داخل التأثير.
-        const page = await queryClient.fetchQuery({
-          queryKey: ['documents', 'list', url.split('?')[1] ?? ''],
-          staleTime: 0,
-          queryFn: async ({ signal }) => {
-            const response = await api.get<PagedResult<DocumentListItemDto>>(url, { signal });
-            return readDocumentListPage(response.data);
-          },
-        });
-        restored.push(...page.items);
-        used.push(savedCursor);
-        cursor = page.nextCursor ?? null;
-      }
-      if (!cancelled && listGeneration.current === restoreGeneration) {
-        setExtraItems(restored);
-        setExtraCursors(used);
-        setNextCursor(cursor);
-      }
-    };
-    void restore().catch(() => {
-      // فشل استعادة الموضع لا يمسّ الصفحة الأولى المعروضة.
-    });
-    return () => { cancelled = true; };
-  }, [data, restoreAttempted, saved, listQuery.isLoading, buildListParams, queryClient,
-    query, debouncedQuery, persistedStatus, applicant, court, lawyer, administrativeBranch, executedEntity, publicEntityBranch]);
+  }, [query, persistedStatus, applicant, court, lawyer, administrativeBranch, executedEntity, publicEntityBranch, appendedCursors, restoreAttempted, saved]);
 
   // «تحميل المزيد»: يجلب الصفحة التالية بالمؤشر ويُلحقها بلا إزاحة (P3-05b).
   const loadMore = async () => {
@@ -282,8 +301,15 @@ export function useDocumentsList() {
       // الفلتر تغيّر أثناء الطلب: لا نلحق صفحة تنتمي لقائمة أخرى.
       if (listKeyRef.current !== requestKey || listGeneration.current !== requestGeneration) return;
       const page = readDocumentListPage(response.data);
-      setExtraItems((previous) => [...previous, ...page.items]);
-      setExtraCursors((previous) => [...previous, cursor]);
+      // أول «تحميل المزيد» بعد استعادة يبدأ من الصفحات المستعادة لا من فراغ.
+      setExtraItems((previous) => [
+        ...(previous.length > 0 ? previous : restoredPages.items),
+        ...page.items,
+      ]);
+      setExtraCursors((previous) => [
+        ...(previous.length > 0 ? previous : restoredPages.cursors),
+        cursor,
+      ]);
       setNextCursor(page.nextCursor ?? null);
     } catch (err) {
       if (listKeyRef.current !== requestKey || listGeneration.current !== requestGeneration) return;
@@ -298,7 +324,7 @@ export function useDocumentsList() {
     saveDocumentsListPosition({
       query, status: persistedStatus, applicant, court, lawyer, administrativeBranch,
       executedEntity, publicEntityBranch, page: 1,
-      ...(extraCursors.length > 0 ? { cursors: extraCursors } : {}),
+      ...(appendedCursors.length > 0 ? { cursors: appendedCursors } : {}),
     });
     saveLastViewedDocumentId(id, user?.id ?? null);
   };

@@ -388,6 +388,8 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 
 ### تطبيق هجرات قاعدة البيانات عند النشر (إلزامي)
 
+- **قائمة التحقق التشغيلية الكاملة:** `docs/runbooks/release-window-pending-migrations.md`
+  (النطاق الحالي: 9 ملفات معلّقة في 8 مجموعات → 10 صفوف في `__EFMigrationsHistory`).
 - بعد `P0-02` يوجد **Baseline واحد** (`20261114101737_InitialPostgresBaseline`). أي
   تغيير لاحق يضيف هجرة جديدة (`dotnet ef migrations add ...`) **لا يصل تلقائيًا** إلى
   القواعد الموجودة؛ الكود الجديد وحده لا يكفي.
