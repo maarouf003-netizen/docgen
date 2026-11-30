@@ -94,6 +94,30 @@ describe('UnifyNamesTab', () => {
     expect(api.get).not.toHaveBeenCalledWith('/entity-registry/groups/similar-groups');
   });
 
+  it('تغيير نص البحث يعيد الجلب بنص جديد (المفتاح يحمل q)', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(<UnifyNamesTab />);
+    await screen.findByText('هيئة الاستثمار');
+
+    const search = screen.getByLabelText('بحث باسم الجهة');
+    await user.type(search, 'استثمار');
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        '/entity-registry/groups',
+        expect.objectContaining({ params: expect.objectContaining({ q: 'استثمار' }) }),
+      ),
+    );
+
+    await user.clear(search);
+    await user.type(search, 'تجارة');
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        '/entity-registry/groups',
+        expect.objectContaining({ params: expect.objectContaining({ q: 'تجارة' }) }),
+      ),
+    );
+  });
+
   it('يعرض قائمة الجهات ويحمّل الاقتراحات بالاسم الجديد لزر التوحيد عند اختيار جهة', async () => {
     const user = userEvent.setup();
     (api.get as unknown as ReturnType<typeof vi.fn>)

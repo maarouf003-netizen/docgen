@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../auth/useAuth';
@@ -46,38 +47,36 @@ export default function Layout() {
   // رئيس القسم يجلب عدّاده من لوحته (بطاقة المراسلات) — هذا الاستطلاع للمحامي والمندوب فقط.
   const canHaveCorrespondenceUnseen =
     user?.role === 'lawyer' || user?.role === 'entitymanager';
-  const [unseenCorrespondence, setUnseenCorrespondence] = useState(0);
+  const correspondenceBase =
+    user?.role === 'entitymanager' ? '/portal/correspondence' : '/correspondence';
 
   // عدّاد المراسلات غير المؤكَّدة المشاهدة (بأي أهمية) — الاستطلاع الوحيد: يغذّي
   // شارة بند المراسلات والأجراس معًا (تُمرَّر count للأجراس فلا تستطلع بنفسها)،
   // يُحدَّث كل دقيقة وفورًا عند تأكيد المشاهدة أو الرد (حدث
-  // correspondence:unseen-changed). المندوب يُغذَّى من مسار البوابة، وغيره من
-  // المسار الرئيسي.
+  // correspondence:unseen-changed). `P6-01g/20`: عبر `useQuery` بمفتاح مشترك
+  // مع جرس المراسلات، ويبقى على آخر قيمة ناجحة عند فشل التحديث.
+  const unseenQuery = useQuery({
+    queryKey: ['correspondence', 'unseen-count', correspondenceBase],
+    enabled: canHaveCorrespondenceUnseen,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<{ count: number }>(
+        `${correspondenceBase}${CORRESPONDENCE_UNSEEN_COUNT_SUFFIX}`,
+        { signal },
+      );
+      return Number(data?.count) || 0;
+    },
+    refetchInterval: 60_000,
+  });
+  const { refetch: refetchUnseen } = unseenQuery;
   useEffect(() => {
     if (!canHaveCorrespondenceUnseen) return undefined;
-    const endpoint =
-      (user?.role === 'entitymanager' ? '/portal/correspondence' : '/correspondence') +
-      CORRESPONDENCE_UNSEEN_COUNT_SUFFIX;
-    let cancelled = false;
-    const fetchCount = () =>
-      api
-        .get<{ count: number }>(endpoint)
-        .then((r) => {
-          if (!cancelled) setUnseenCorrespondence(r.data.count);
-        })
-        .catch(() => {
-          /* الشارة تبقى على آخر قيمة معروفة عند فشل التحديث */
-        });
-    void fetchCount();
-    const timer = window.setInterval(fetchCount, 60_000);
-    const onSeenChanged = () => fetchCount();
-    window.addEventListener(CORRESPONDENCE_UNSEEN_EVENT, onSeenChanged);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-      window.removeEventListener(CORRESPONDENCE_UNSEEN_EVENT, onSeenChanged);
+    const onSeenChanged = () => {
+      void refetchUnseen();
     };
-  }, [canHaveCorrespondenceUnseen, user?.role]);
+    window.addEventListener(CORRESPONDENCE_UNSEEN_EVENT, onSeenChanged);
+    return () => window.removeEventListener(CORRESPONDENCE_UNSEEN_EVENT, onSeenChanged);
+  }, [canHaveCorrespondenceUnseen, refetchUnseen]);
+  const unseenCorrespondence = unseenQuery.data ?? 0;
 
   // نمط WAI-ARIA Dialog: Escape يغلق، والتركيز محصور داخل الدرج أثناء فتحه،
   // ويعاد إلى زر الفتح عند الإغلاق — دورة تركيز كاملة لمستخدمي لوحة المفاتيح.

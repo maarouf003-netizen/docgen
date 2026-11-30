@@ -195,6 +195,23 @@ describe('ParentSuggestionsTab', () => {
     );
   });
 
+  it('تغيير مرشّح الحالة يعيد الجلب بالحالة المختارة (المفتاح يحمل status)', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(<ParentSuggestionsTab />);
+    await screen.findByText('وزارة النقل');
+
+    await user.click(screen.getByRole('button', { name: 'مرفوض' }));
+
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith(
+        '/entity-registry/parent-edit-suggestions',
+        expect.objectContaining({
+          params: expect.objectContaining({ status: 'rejected' }),
+        }),
+      ),
+    );
+  });
+
   it('كون الاقتراح مرفوضًا يعرض شارة الحالة بلا أزرار قرار', async () => {
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { items: [suggestion({ status: 'rejected', reviewReason: 'مكرر' })], total: 1 },

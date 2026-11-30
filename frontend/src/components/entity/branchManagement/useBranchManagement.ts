@@ -98,7 +98,10 @@ export function useBranchManagement({
     ? getApiErrorMessage(entriesQuery.error)
     : '';
   const displayError = error || entriesError;
-  const pendingSuggestion = suggestionQuery.data ?? null;
+  // فشل إعادة الجلب لا يُبقي اقتراحًا قديمًا معروضًا كأنه حالي (سلوك ما قبل الترحيل).
+  const pendingSuggestion = suggestionQuery.isError
+    ? null
+    : (suggestionQuery.data ?? null);
   const suggestionError = suggestionQuery.isError
     ? getApiErrorMessage(suggestionQuery.error)
     : '';

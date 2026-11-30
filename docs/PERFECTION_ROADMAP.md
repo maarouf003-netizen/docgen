@@ -1813,9 +1813,10 @@
     الدوائر، أرقام الأساس، تسجيل/اعتماد الإنابة، كتاب المطالعة، بحث المراسلات
     ومستلميها، تفاصيل المطالعة/المراسلة، إجراءات الملف/الاستئناف، سجل التعديلات،
     شجرة الجهات، عدّاد ملفات المالك، توحيد الأسماء، تعديل الجهات؛ والمرحلة الثانية (6)
-    — `useDocumentReferences`، `useBranchManagement`، `MergeModal`،
-    `CorrespondenceBell`، `UnifyNamesTab`، `ParentSuggestionsTab`. **2141/2141**.
-    `AuthContext` يبقى عمدًا خارج `TanStack Query` (تمهيد الهوية). التفاصيل:
+    — `useDocumentReferences`، `useBranchManagement`، استطلاع `Layout`،
+    `CorrespondenceBell`، `UnifyNamesTab`، `ParentSuggestionsTab` (و`MergeModal`
+    كود ميت فحُذف). **2143/2143**. `AuthContext` يبقى عمدًا خارج `TanStack Query`
+    (تمهيد الهوية). التفاصيل:
     `docs/audit/424-p6-01g20-manual-fetch-migration-20261130.md` و`428`.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
     `265`/`266`).

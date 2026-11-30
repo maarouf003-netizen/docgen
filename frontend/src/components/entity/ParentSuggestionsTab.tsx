@@ -236,7 +236,7 @@ export default function ParentSuggestionsTab() {
 
       {loading && <p className="text-sm text-gray-500">جارِ التحميل…</p>}
 
-      {!loading && items.length === 0 && (
+      {!loading && !error && items.length === 0 && (
         <p className="bg-white rounded-xl shadow p-10 text-center text-gray-400 text-sm">
           لا توجد اقتراحات بهذه الحالة
         </p>
