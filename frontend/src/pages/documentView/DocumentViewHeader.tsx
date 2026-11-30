@@ -129,7 +129,7 @@ export function DocumentViewHeader({
             {statusBadge.text}
           </span>
           <span className="min-w-0 truncate">
-            {isExecuted ? executedTitle(doc) : debtorFullName || doc.documentType || `مستند #${doc.id}`}
+            {isExecuted ? executedTitle(doc, true) : debtorFullName || doc.documentType || `مستند #${doc.id}`}
           </span>
         </h2>
         <div className="flex gap-2 flex-wrap">
