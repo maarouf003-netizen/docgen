@@ -1,0 +1,52 @@
+# تعريف بيئة staging المجانية على Render (P5-04)
+#
+# ملاحظات ملزمة:
+# - خدمة منفصلة تمامًا عن الإنتاج: اسم مختلف (`docgen-staging`)، فرع `staging`،
+#   قاعدة PostgreSQL منفصلة (Supabase free مشروع مستقل)، وأسرار جديدة — لا تُعاد
+#   أسرار الإنتاج هنا أبدًا.
+# - الطبقة المجانية: `plan: free` (تنام بعد ~15 دقيقة خمول، إقلاع بارد 30–60 ثانية،
+#   قرص مؤقت، 512MB RAM، وتُحسب من ساعات 750/الشهر المشتركة للمساحة).
+# - `Database:AutoMigrate=false` عمدًا لمحاكاة الإنتاج: طبّق الهجرات على قاعدة staging
+#   قبل النشر (`dotnet ef database update --context DocGeneratorPostgresDbContext`).
+#   هذا يمارس نفس ترتيب نافذة الإنتاج ويحمي من مفاجآت `AutoMigrate`.
+# - لا يُنشئ هذا الملف خدمة بذاته: يُستورد كـBlueprint من لوحة Render (أو تُنشأ الخدمة
+#   يدويًا بنفس القيم). لا تكلفة قبل الإنشاء.
+# - الخطوات والحدود وتمرين التراجع: `docs/runbooks/staging-free-tier.md`.
+
+services:
+  - type: web
+    name: docgen-staging
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: staging
+    autoDeploy: true
+    healthCheckPath: /readyz
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    envVars:
+      # أسرار staging المنفصلة — تُضبط يدويًا في اللوحة (لا في المستودع).
+      - key: DATABASE_URL
+        sync: false
+      - key: Jwt__Secret
+        sync: false
+      - key: Bootstrap__AdminPassword
+        sync: false
+      # وضع الإنتاج المصغّر (نفس حرّاس P2-03) مع نطاق staging الفعلي.
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__AutoMigrate
+        value: "false"
+      - key: AllowedHosts
+        sync: false
+      - key: Security__HstsEnabled
+        value: "true"
+      - key: Security__HttpsRedirectionEnabled
+        value: "true"
+      - key: Security__CspReportOnly
+        value: "false"
+      # عنوان/شبكة بروكسي Render (نفس قيمة الإنتاج المعتمدة) أو بديل موثّق.
+      - key: Security__KnownProxies__0
+        sync: false
+      - key: Swagger__Enabled
+        value: "false"
