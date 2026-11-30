@@ -1333,6 +1333,128 @@ describe('DocumentsList', () => {
     expect(screen.getByRole('searchbox', { name: 'بحث في الملفات التنفيذية' })).toHaveValue('محمود');
   });
 
+  it('«تحميل المزيد» بعد استعادة الموضع يبدأ من الصفحات المستعادة ولا يفقدها', async () => {
+    const user = userEvent.setup();
+    sessionStorage.setItem(
+      'documentsListPosition',
+      JSON.stringify({
+        query: '',
+        status: '',
+        applicant: '',
+        court: '',
+        lawyer: '',
+        administrativeBranch: '',
+        executedEntity: '',
+        publicEntityBranch: '',
+        page: 1,
+        cursors: ['cursor-p2'],
+      }),
+    );
+    const get = api.get as unknown as ReturnType<typeof vi.fn>;
+    get.mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.resolve({
+          data: { applicants: [], courts: [], lawyers: [], administrativeBranches: [], branches: [], publicEntityBranches: [] },
+        });
+      }
+      if (String(url).includes('cursor=cursor-p3')) {
+        return Promise.resolve({
+          data: {
+            page: 1, perPage: 20, totalCount: 3, totalPages: 1, nextCursor: null,
+            items: [makeDocument({ id: 3, fileNumber: '101' })],
+          },
+        });
+      }
+      if (String(url).includes('cursor=cursor-p2')) {
+        return Promise.resolve({
+          data: {
+            page: 1, perPage: 20, totalCount: 3, totalPages: 1, nextCursor: 'cursor-p3',
+            items: [makeDocument({ id: 2, fileNumber: '100' })],
+          },
+        });
+      }
+      return Promise.resolve({
+        data: {
+          page: 1, perPage: 20, totalCount: 3, totalPages: 1, nextCursor: 'cursor-p2',
+          items: [makeDocument({ id: 1, fileNumber: '99' })],
+        },
+      });
+    });
+
+    renderList();
+    // الاستعادة جلبت الصفحة الثانية فعلًا.
+    expect(await screen.findByText('100 حقوق')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'تحميل المزيد' }));
+
+    expect(await screen.findByText('101 حقوق')).toBeInTheDocument();
+    // الصفحة الأولى والمستعادة باقيتان بلا فقد أو تكرار.
+    expect(screen.getByText('99 حقوق')).toBeInTheDocument();
+    expect(screen.getAllByText('100 حقوق')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'تحميل المزيد' })).not.toBeInTheDocument();
+  });
+
+  it('استعادة الموضع تُحفظ مع سلسلة المؤشرات المستعادة عند فتح ملف', async () => {
+    const user = userEvent.setup();
+    sessionStorage.setItem(
+      'documentsListPosition',
+      JSON.stringify({
+        query: '',
+        status: '',
+        applicant: '',
+        court: '',
+        lawyer: '',
+        administrativeBranch: '',
+        executedEntity: '',
+        publicEntityBranch: '',
+        page: 1,
+        cursors: ['cursor-p2'],
+        // علامة زائدة تُثبت أن الحفظ التلقائي أعاد كتابة الموضع فعلًا.
+        marker: 'stale',
+      }),
+    );
+    const get = api.get as unknown as ReturnType<typeof vi.fn>;
+    get.mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.resolve({
+          data: { applicants: [], courts: [], lawyers: [], administrativeBranches: [], branches: [], publicEntityBranches: [] },
+        });
+      }
+      if (String(url).includes('cursor=cursor-p2')) {
+        return Promise.resolve({
+          data: {
+            page: 1, perPage: 20, totalCount: 2, totalPages: 1, nextCursor: null,
+            items: [makeDocument({ id: 2, fileNumber: '100' })],
+          },
+        });
+      }
+      return Promise.resolve({
+        data: {
+          page: 1, perPage: 20, totalCount: 2, totalPages: 1, nextCursor: 'cursor-p2',
+          items: [makeDocument({ id: 1, fileNumber: '99' })],
+        },
+      });
+    });
+
+    renderList();
+    expect(await screen.findByText('100 حقوق')).toBeInTheDocument();
+    // الحفظ التلقائي بعد الاستعادة يحتفظ بالسلسلة المستعادة (لا يكتب موضعًا بلا مؤشرات).
+    await waitFor(() => {
+      expect(
+        JSON.parse(sessionStorage.getItem('documentsListPosition') ?? '{}'),
+      ).not.toHaveProperty('marker');
+    });
+    expect(
+      JSON.parse(sessionStorage.getItem('documentsListPosition') ?? '{}').cursors,
+    ).toEqual(['cursor-p2']);
+
+    const links = await screen.findAllByRole('link', { name: 'أحمد خالد الخطيب' });
+    await user.click(links[0]);
+
+    const saved = JSON.parse(sessionStorage.getItem('documentsListPosition') ?? '{}');
+    expect(saved.cursors).toEqual(['cursor-p2']);
+  });
+
   it('لا يستعيد سلسلة المؤشرات قبل استقرار البحث المؤجّل بعد تغييره (q الصحيح فقط)', async () => {
     vi.useFakeTimers();
     try {
@@ -2036,6 +2158,89 @@ describe('DocumentsList — فلتر الحالة من الـ URL (تعمّق ا
     ).toBeInTheDocument();
 
     resolveStatus?.({ data: options });
+  });
+
+  it('فشل جلب خيارات الفلاتر على أول تحميل لا يمنع عرض القائمة ولا يقدّم خيارات كاذبة', async () => {
+    const user = userEvent.setup();
+    const get = api.get as unknown as ReturnType<typeof vi.fn>;
+    get.mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.reject(new Error('network down'));
+      }
+      if (url === '/execution-circuits/stats') return Promise.resolve({ data: [] });
+      return Promise.resolve({
+        data: {
+          page: 1, perPage: 20, totalCount: 1, totalPages: 1, nextCursor: null,
+          items: [makeDocument({ id: 1, fileNumber: '77' })],
+        },
+      });
+    });
+
+    const { queryClient } = renderList();
+    // القائمة نفسها لا تتأثر بفشل الخيارات (لا شاشة خطأ ولا «لا توجد نتائج» مزيفة).
+    expect(await screen.findByText('77 حقوق')).toBeInTheDocument();
+    await waitFor(() => expect(
+      queryClient.getQueryState(['documents', 'filter-options', '', true])?.status,
+    ).toBe('error'));
+
+    const table = screen.getByRole('table');
+    await user.click(within(table).getByRole('button', { name: 'فلترة طالب التنفيذ' }));
+    const menu = screen.getByRole('menu', { name: 'فلترة طالب التنفيذ' });
+    expect(within(menu).getByRole('menuitem', { name: 'كل طالبي التنفيذ' })).toBeInTheDocument();
+    expect(within(menu).getByText('لا توجد نتائج مطابقة')).toBeInTheDocument();
+    expect(within(menu).queryByRole('menuitem', { name: 'المدعي' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('فشل مفتاح خيارات جديد بعد نجاح سابق يبقي آخر خيارات ناجحة (مرآة آخر خيارات)', async () => {
+    const user = userEvent.setup();
+    const get = api.get as unknown as ReturnType<typeof vi.fn>;
+    const options = {
+      applicants: ['المدعي'],
+      courts: ['دمشق'],
+      lawyers: [],
+      administrativeBranches: [],
+      executedEntities: [],
+      publicEntityBranches: [],
+    };
+    get.mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        // فشل مفتاح الفلتر الجديد فقط: المفتاح الأول بلا `status=` ينجح.
+        if (url.includes('status=')) return Promise.reject(new Error('options failed'));
+        return Promise.resolve({ data: options });
+      }
+      if (url === '/execution-circuits/stats') return Promise.resolve({ data: [] });
+      return Promise.resolve({
+        data: { page: 1, perPage: 20, totalCount: 0, totalPages: 0, items: [] },
+      });
+    });
+
+    const { queryClient } = renderList();
+    const table = await screen.findByRole('table');
+    await user.click(within(table).getByRole('button', { name: 'فلترة طالب التنفيذ' }));
+    expect(
+      within(screen.getByRole('menu', { name: 'فلترة طالب التنفيذ' }))
+        .getByRole('menuitem', { name: 'المدعي' }),
+    ).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.click(within(table).getByRole('button', { name: 'فلترة الحالة' }));
+    await user.click(
+      within(screen.getByRole('menu', { name: 'فلترة الحالة' })).getByRole('menuitem', {
+        name: 'متداول',
+      }),
+    );
+
+    // انتظر فشل المفتاح الجديد فعلًا (لا مجرد كونه معلّقًا عبر `placeholderData`).
+    const failedKey = ['documents', 'filter-options', new URLSearchParams({ status: 'متداول' }).toString(), true];
+    await waitFor(() => expect(queryClient.getQueryState(failedKey)?.status).toBe('error'));
+
+    await user.click(within(table).getByRole('button', { name: 'فلترة طالب التنفيذ' }));
+    const menu = screen.getByRole('menu', { name: 'فلترة طالب التنفيذ' });
+    expect(within(menu).getByRole('menuitem', { name: 'المدعي' })).toBeInTheDocument();
+    expect(within(menu).queryByText('لا توجد نتائج مطابقة')).not.toBeInTheDocument();
+    // القائمة المعروضة لم تُفرَّغ بفشل الخيارات.
+    expect(screen.getByRole('table')).toBeInTheDocument();
   });
 
   it('يزيل تكرار أسماء دوائر الإحصاءات في فلتر دائرة التنفيذ', async () => {

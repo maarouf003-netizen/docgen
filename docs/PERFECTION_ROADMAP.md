@@ -1827,6 +1827,13 @@
     أسطح حيّة (`MessageComposer` للإشارات، خيارات فلاتر/آخر ملف واستعادة المؤشر في
     `useDocumentsList`، وسنة النظام في `CurrentYearProvider`) فرُحّلت. **2150/2150**
     (202 ملفًا). التفاصيل: `docs/audit/431-p6-01g21-guards-20261130.md`.
+  - **`P6-01g/22` — إغلاق متابعة `433` (2026-11-30):** استعادة مؤشرات الصفحات في
+    `useDocumentsList` نُقلت من `useEffect` + `queryClient.fetchQuery` إلى مصدر بيانات
+    `useQuery` مستقل (`['documents','list-restore',…]`) مع تمرير `signal` وحارس إغلاق
+    قرار واحد؛ وأُضيفت حراسة مسار فشل أول تحميل لخيارات الفلاتر، وفشل مرآة آخر خيارات
+    ناجحة بعد نجاح سابق، و«تحميل المزيد» بعد استعادة الموضع، وحفظ السلسلة المستعادة.
+    **2154/2154**. التفاصيل:
+    `docs/audit/434-batch-22-restore-out-of-effect-20261130.md` والمراجعة `435`.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
     `265`/`266`).
 - **العمل:** TanStack Query بدل `useEffect` اليدوي؛ axios instance موحّد؛ error boundaries؛ retry/backoff للقراءات.
