@@ -34,8 +34,9 @@
 - [ ] تحديد نافذة انقطاع كتابة قصيرة (متوقّع 45–60 دقيقة إجمالًا؛ التطبيق نفسه 2–5 دقائق).
 - [ ] تجهيز أدوات النسخ: `scripts/backup/pg-backup.ps1` و`verify-backup.ps1` و`pg-restore.ps1`
       (دليلها `docs/runbooks/backup-restore.md`).
-- [ ] ضبط متغيّر الاتصال في جلسة النافذة فقط (`POSTGRES_CONNECTION` لـ`dotnet ef`)، **دون
-      طبعه أو لصقه في أي سجل/وثيقة**.
+- [ ] ضبط متغيّرات الاتصال في جلسة النافذة فقط، **دون طبعها أو لصقها في أي سجل/وثيقة**:
+      `POSTGRES_CONNECTION` لـ`dotnet ef`/سكربتات النسخ، و`DATABASE_URL` (أو اتصال `psql` صريح)
+      لفحص `p0-07b-preflight.sql`.
 - [ ] التأكد من توفّر `pg_trgm` على الخادم (`SELECT 1 FROM pg_available_extensions WHERE name='pg_trgm';`
       يجب أن يعيد صفًا). إن غاب: **أوقف النافذة**.
 - [ ] التأكد من مساحة قرص كافية للنسخة + فهرس `Documents` (حجم الفهرس ≈ جزء من حجم الجدول).
@@ -47,11 +48,13 @@
 - [ ] **تسجيل سجل الهجرات الحالي:**
       `SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY 1;` → صف واحد (Baseline).
 - [ ] **فحص ما قبل قيد المبالغ (`P0-07b`)** — قراءة فقط، على القاعدة المستهدفة:
-      `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/p0-07b-preflight.sql`
+      صدّر سلسلة الاتصال في `DATABASE_URL` لهذه الجلسة (بلا طباعتها)، ثم:
+      `psql "$env:DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/p0-07b-preflight.sql`
       أي قيمة سالبة = **إيقاف** وإصلاح البيانات قبل المتابعة (لا تُعدّل يدويًا بلا قرار مالك).
 - [ ] **نسخة احتياطية موثّقة:**
       `.\scripts\backup\pg-backup.ps1` (نسخة `custom` + بصمة `SHA-256` + بيانات وصفية بلا أسرار).
-- [ ] **تحقق من النسخة:** `.\scripts\backup\verify-backup.ps1 -File <artifact> -ExpectedHead InitialPostgresBaseline`.
+- [ ] **تحقق من النسخة** (بالمعرّف الكامل للهجرة، لا الاسم المختصر):
+      `.\scripts\backup\verify-backup.ps1 -File <artifact> -ExpectedHead 20261114101737_InitialPostgresBaseline`.
 - [ ] **استعادة تجريبية واحدة** إلى قاعدة غير إنتاجية:
       `.\scripts\backup\pg-restore.ps1 -File <artifact> -TargetDb <drill_db> -Yes`، وتأكيد وجود
       `__EFMigrationsHistory` و`Documents` وجداول أساسية. **لا انتقال قبل نجاحها.**

@@ -218,7 +218,9 @@ export function useDocumentsList() {
   // تُقرأ نتيجة قديمة، و`signal` يُمرَّر لكل طلب ليُلغى عند إلغاء الاستعلام. وأي فشل يُبقي
   // الصفحة الأولى سليمة.
   const restoreQuery = useQuery({
-    queryKey: ['documents', 'list-restore', listKey, savedCursors],
+    // `data.nextCursor` جزء من المفتاح: مخزَّن سلسلة يخص مؤشر صفحة أولى مختلفًا لا يصلح
+    // لقائمة تغيّرت (إضافة/حذف/تغيير حالة)، فلا يُعاد استخدامه بعد إعادة التركيب.
+    queryKey: ['documents', 'list-restore', listKey, data?.nextCursor ?? null, savedCursors],
     enabled: !restoreAttempted && canRestoreChain,
     // مطابقة السلوك السابق: العودة إلى الفلتر المحفوظ تعيد تشغيل السلسلة لا تعيد استخدام
     // نتيجة قديمة (كان `fetchQuery` بـ`staleTime: 0`).
@@ -253,7 +255,14 @@ export function useDocumentsList() {
       setRestoreAttempted(true);
   }, [restoreAttempted, restoreReady, canRestoreChain, restoreQuery.isFetching, restoreQuery.isSuccess, restoreQuery.isError]);
 
-  const restoredPages = restoreQuery.data ?? EMPTY_RESTORED_PAGES;
+  // لا تُعرض/تُحفظ صفحات مستعادة إلا إذا اكتملت استعادة **هذا التركيب** بنجاح: مخزَّن
+  // قديم بعد إعادة التركيب (أو قائمة تغيّر مؤشرها) قد يكرر أو يفقد صفوفًا. دمج المفتاح
+  // بالمؤشر يمنع مخزَّن مؤشر آخر، وهذا الحارس يمنع عرض مخزَّن لم يُتحقق منه الآن.
+  const restoreApplied = restoreAttempted && !restoreQuery.isFetching
+    && restoreQuery.isSuccess && restoreQuery.isFetchedAfterMount;
+  const restoredPages = restoreApplied
+    ? (restoreQuery.data ?? EMPTY_RESTORED_PAGES)
+    : EMPTY_RESTORED_PAGES;
   // الصفحة الأولى من الشبكة + الصفحات المضافة بمؤشر «تحميل المزيد» أو المستعادة.
   const appendedItems = extraItems.length > 0 ? extraItems : restoredPages.items;
   // سلسلة المؤشرات المعروضة: المضافة يدويًا إن وُجدت، وإلا المستعادة.

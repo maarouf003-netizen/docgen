@@ -1394,6 +1394,125 @@ describe('DocumentsList', () => {
     expect(screen.queryByRole('button', { name: 'تحميل المزيد' })).not.toBeInTheDocument();
   });
 
+  it('إعادة التركيب بعد تغيّر مؤشر الصفحة الأولى لا تعرض صفحات استعادة مخزَّنة', async () => {
+    const queryClient = createTestQueryClient();
+    sessionStorage.setItem(
+      'documentsListPosition',
+      JSON.stringify({
+        query: '',
+        status: '',
+        applicant: '',
+        court: '',
+        lawyer: '',
+        administrativeBranch: '',
+        executedEntity: '',
+        publicEntityBranch: '',
+        page: 1,
+        cursors: ['cursor-p2'],
+      }),
+    );
+    const get = api.get as unknown as ReturnType<typeof vi.fn>;
+    let phase: 'first' | 'changed' = 'first';
+    get.mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.resolve({
+          data: { applicants: [], courts: [], lawyers: [], administrativeBranches: [], branches: [], publicEntityBranches: [] },
+        });
+      }
+      if (String(url).includes('cursor=cursor-p2')) {
+        return Promise.resolve({
+          data: {
+            page: 1, perPage: 20, totalCount: 3, totalPages: 1, nextCursor: null,
+            items: [makeDocument({ id: 2, fileNumber: '100' })],
+          },
+        });
+      }
+      return Promise.resolve({
+        data: phase === 'first'
+          ? {
+            page: 1, perPage: 20, totalCount: 3, totalPages: 1, nextCursor: 'cursor-p2',
+            items: [makeDocument({ id: 1, fileNumber: '99' })],
+          }
+          : {
+            // القائمة تغيّرت (عنصر انتقل للصفحة الأولى) ومؤشرها الأول تغيّر أيضًا.
+            page: 1, perPage: 20, totalCount: 3, totalPages: 1, nextCursor: 'cursor-new',
+            items: [makeDocument({ id: 1, fileNumber: '99' }), makeDocument({ id: 2, fileNumber: '100' })],
+          },
+      });
+    });
+
+    const first = renderList(queryClient);
+    expect(await screen.findByText('100 حقوق')).toBeInTheDocument();
+    first.unmount();
+
+    phase = 'changed';
+    renderList(queryClient);
+    expect(await screen.findByText('99 حقوق')).toBeInTheDocument();
+    // الصفحة الأولى الجديدة فيها عنصران من أصل 3؛ لا تُضاف الصفحة المخزَّنة [100].
+    await waitFor(() => expect(screen.getByText(/عرض 2 من 3 نتيجة/)).toBeInTheDocument());
+    expect(screen.getAllByText('100 حقوق')).toHaveLength(1);
+  });
+
+  it('إعادة التركيب بمؤشر أول نفسه تُخفي الصفحات المخزَّنة حتى ينتهي جلب الاستعادة', async () => {
+    const queryClient = createTestQueryClient();
+    sessionStorage.setItem(
+      'documentsListPosition',
+      JSON.stringify({
+        query: '',
+        status: '',
+        applicant: '',
+        court: '',
+        lawyer: '',
+        administrativeBranch: '',
+        executedEntity: '',
+        publicEntityBranch: '',
+        page: 1,
+        cursors: ['cursor-p2'],
+      }),
+    );
+    const get = api.get as unknown as ReturnType<typeof vi.fn>;
+    let phase: 'first' | 'changed' = 'first';
+    get.mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.resolve({
+          data: { applicants: [], courts: [], lawyers: [], administrativeBranches: [], branches: [], publicEntityBranches: [] },
+        });
+      }
+      if (String(url).includes('cursor=cursor-p2')) {
+        // في التركيب الثاني يبقى جلب الاستعادة معلّقًا: المخزَّن القديم يجب ألا يُعرض.
+        if (phase === 'changed') return new Promise(() => {});
+        return Promise.resolve({
+          data: {
+            page: 1, perPage: 20, totalCount: 3, totalPages: 1, nextCursor: null,
+            items: [makeDocument({ id: 2, fileNumber: '100' })],
+          },
+        });
+      }
+      return Promise.resolve({
+        data: phase === 'first'
+          ? {
+            page: 1, perPage: 20, totalCount: 3, totalPages: 1, nextCursor: 'cursor-p2',
+            items: [makeDocument({ id: 1, fileNumber: '99' })],
+          }
+          : {
+            page: 1, perPage: 20, totalCount: 3, totalPages: 1, nextCursor: 'cursor-p2',
+            items: [makeDocument({ id: 1, fileNumber: '99' }), makeDocument({ id: 2, fileNumber: '100' })],
+          },
+      });
+    });
+
+    const first = renderList(queryClient);
+    expect(await screen.findByText('100 حقوق')).toBeInTheDocument();
+    first.unmount();
+
+    phase = 'changed';
+    renderList(queryClient);
+    expect(await screen.findByText('99 حقوق')).toBeInTheDocument();
+    // المخزَّن [100] ما زال معلّقًا في التركيب الجديد؛ يجب ألا يُحسب ضمن المعروض.
+    await waitFor(() => expect(screen.getByText(/عرض 2 من 3 نتيجة/)).toBeInTheDocument());
+    expect(screen.getAllByText('100 حقوق')).toHaveLength(1);
+  });
+
   it('استعادة الموضع تُحفظ مع سلسلة المؤشرات المستعادة عند فتح ملف', async () => {
     const user = userEvent.setup();
     sessionStorage.setItem(
