@@ -105,7 +105,6 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
                 parties.Add(new PartyOption("heir", h.Id, TripleOr(h.HeirName, h.HeirFather, h.HeirFamily, null)));
         }
 
-        AddInterventions(doc, parties);
         return parties;
     }
 

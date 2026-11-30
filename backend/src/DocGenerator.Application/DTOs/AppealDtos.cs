@@ -5,7 +5,8 @@ namespace DocGenerator.Application.DTOs;
 /// <summary>
 /// طرف ضمن استئناف (لقطة وقت الإنشاء): نوعه المرجعي ومعرّفه واسمه المعروض.
 /// kind: "applicant-entity" / "execution-applicant" / "executed-public" /
-/// "executed-natural" / "executed-heir" / "borrower" / "guarantor" / "heir".
+/// "executed-natural" / "executed-heir" / "borrower" / "guarantor" / "heir" /
+/// "intervention" / "intervention-heir".
 /// </summary>
 public record AppealPartyDto(string Kind, int PartyId, string Name);
 
