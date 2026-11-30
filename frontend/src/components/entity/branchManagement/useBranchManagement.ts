@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../../api/client';
 import { branchCountFormatter } from './branchManagementFormat';
 import type {
@@ -9,7 +10,6 @@ import type {
   CitationFormula,
   MergeBranchesRequest,
   MergeBranchesResponse,
-  ParentEditSuggestionDto,
   ParentEditSuggestionListResponse,
   PreviewBranchActionRequest,
   PublicEntityEntryDto,
@@ -37,12 +37,8 @@ export function useBranchManagement({
   groupName: string;
   onCommitted: (summary: string) => void;
 }) {
-  const [entries, setEntries] = useState<PublicEntityEntryDto[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [pendingSuggestion, setPendingSuggestion] = useState<ParentEditSuggestionDto | null>(null);
-  const [suggestionError, setSuggestionError] = useState('');
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editBranch, setEditBranch] = useState('');
@@ -74,33 +70,42 @@ export function useBranchManagement({
   // وتؤهّل «تنفيذ» على معاملات لم تعد مطابقة لما يراه المستخدم.
   const previewSeq = useRef(0);
 
+  // `P6-01g/20`: قيود الجهة واقتراح تعديل الجهة الأم عبر استعلامين بمفاتيح
+  // تحمل المعرّف؛ `reload` بعد الأفعال إعادة جلب فعلية.
+  const entriesQuery = useQuery({
+    queryKey: ['entity-registry', 'groups', groupId, 'entries'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PublicEntityEntryDto[]>(
+        `/entity-registry/groups/${groupId}/entries`,
+        { signal },
+      );
+      return data ?? [];
+    },
+  });
+  const suggestionQuery = useQuery({
+    queryKey: ['entity-registry', 'parent-edit-suggestions', groupId, 'pending'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ParentEditSuggestionListResponse>(
+        '/entity-registry/parent-edit-suggestions',
+        { signal, params: { groupId, status: 'pending', perPage: 10 } },
+      );
+      return data?.items?.[0] ?? null;
+    },
+  });
+  const entries = entriesQuery.data ?? [];
+  const loading = entriesQuery.isFetching;
+  const entriesError = entriesQuery.isError
+    ? getApiErrorMessage(entriesQuery.error)
+    : '';
+  const displayError = error || entriesError;
+  const pendingSuggestion = suggestionQuery.data ?? null;
+  const suggestionError = suggestionQuery.isError
+    ? getApiErrorMessage(suggestionQuery.error)
+    : '';
   const reload = useCallback(async () => {
-    setLoading(true);
     setError('');
-    setSuggestionError('');
-    try {
-      const entriesRes = await api.get<PublicEntityEntryDto[]>(`/entity-registry/groups/${groupId}/entries`);
-      setEntries(entriesRes.data ?? []);
-    } catch (err) {
-      setError(getApiErrorMessage(err));
-    }
-    try {
-      const suggRes = await api.get<ParentEditSuggestionListResponse>('/entity-registry/parent-edit-suggestions', {
-        params: { groupId, status: 'pending', perPage: 10 },
-      });
-      setPendingSuggestion(suggRes.data?.items?.[0] ?? null);
-    } catch (err) {
-      setPendingSuggestion(null);
-      // لا نُعلن «لا اقتراح معلّق» عند فشل الجلب: الخطأ يُعرض صراحة في النافذة.
-      setSuggestionError(getApiErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [groupId]);
-
-  useEffect(() => {
-    reload();
-  }, [reload]);
+    await Promise.all([entriesQuery.refetch(), suggestionQuery.refetch()]);
+  }, [entriesQuery, suggestionQuery]);
 
   const parent = entries.find((e) => e.isParentEntity);
   const activeEntries = entries.filter((e) => !e.isParentEntity);
@@ -336,7 +341,7 @@ export function useBranchManagement({
   return {
     entries,
     loading,
-    error,
+    error: displayError,
     success,
     pendingSuggestion,
     suggestionError,

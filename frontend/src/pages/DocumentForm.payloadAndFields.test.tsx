@@ -2,10 +2,11 @@
 // vi.hoisted/vi.mock تُكرَّر عمدًا في كل ملف موزَّع — vitest يعزل الملفات وكذا تقلبات المحاكاة.
 // كتلة الاستيراد كاملة إلزامية (لا تختصرها — أي نقص يكسر tsc/oxlint):
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import DocumentForm from './DocumentForm';
+import { renderWithQueryClient } from '../test/queryClient';
 import { api } from '../api/client';
 import type { DocumentResponse } from '../types';
 import { mockDoc } from './test/documentFormFixtures'; // البيانات الخام المشتركة (§7.3)
@@ -39,7 +40,7 @@ describe('DocumentForm · الحقول والحمولات', () => {
   async function renderEdit(doc: DocumentResponse = mockDoc) {
     paramsMock.id = '1';
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: doc });
-render(<DocumentForm />);
+renderWithQueryClient(<DocumentForm />);
     // `findByText` بدل `findByRole`: حساب الاسم القابل للوصول لشجرة فيها 49 بطاقة
     // كفيل (بعد ربط الملصقات في P6-03e) مكلف جدًا في jsdom؛ نص الزر يكفي للانتظار.
     return screen.findByText('حفظ التعديلات', {}, { timeout: 5000 });
@@ -64,7 +65,7 @@ render(<DocumentForm />);
 
   it('يملأ «المحافظة» للجهة الطالبة تلقائيًا من فرع المحامي كحقل مقفل لا يقبل تحريرًا يدويًا', async () => {
     useAuthMock.mockReturnValue({ user: { role: 'lawyer', branchName: 'الفرع الرئيسي - دمشق' } });
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     const governorate = screen.getByLabelText('المحافظة 1');
     expect(governorate).toHaveValue('دمشق');
@@ -77,7 +78,7 @@ render(<DocumentForm />);
   it('يملأ «المحافظة» تلقائيًا عند إضافة جهة جديدة طالبة للتنفيذ', async () => {
     const user = userEvent.setup();
     useAuthMock.mockReturnValue({ user: { role: 'lawyer', branchName: 'فرع حلب' } });
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.click(screen.getByRole('button', { name: /إضافة جهة/ }));
     expect(screen.getByLabelText('المحافظة 1')).toHaveValue('حلب');
@@ -87,7 +88,7 @@ render(<DocumentForm />);
 
   it('يرسل تاريخ قيد الملف مع بيانات الملف عند الحفظ', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('تاريخ قيد الملف'), '1/8/2026');
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
@@ -100,7 +101,7 @@ render(<DocumentForm />);
 
   it('يمنع الحفظ عند إدخال رقم وسنة الملف دون تاريخ قيد', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('رقم الملف'), '520');
     await user.selectOptions(screen.getByLabelText('سنة الملف'), '2026');
@@ -114,7 +115,7 @@ render(<DocumentForm />);
 
   it('يسمح بالحفظ عند إدخال رقم وسنة الملف مع تاريخ قيد', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('رقم الملف'), '520');
     await user.selectOptions(screen.getByLabelText('سنة الملف'), '2026');
@@ -128,7 +129,7 @@ render(<DocumentForm />);
 
 
   it('قائمة سنة الملف بلا مستقبل وافتراضيها السنة الجارية', () => {
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     const select = screen.getByLabelText('سنة الملف') as HTMLSelectElement;
     const options = Array.from(select.options).map((o) => o.value).filter(Boolean);
@@ -140,7 +141,7 @@ render(<DocumentForm />);
 
   it('تلميح «رقم الملف» يظهر في الإنشاء/طالبة التنفيذ ويُغلق بالزر', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     const trigger = screen.getByRole('button', { name: 'معلومات عن رقم الملف' });
     expect(screen.queryByText(/يمكن إضافة رقم الملف ونوعه/)).not.toBeInTheDocument();
@@ -154,7 +155,7 @@ render(<DocumentForm />);
 
   it('تلميح «رقم الملف» لا يظهر في وضع «منفذ عليها»', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.click(screen.getByLabelText('الجهة العامة منفذ عليها'));
     expect(screen.queryByRole('button', { name: 'معلومات عن رقم الملف' })).not.toBeInTheDocument();
@@ -173,7 +174,7 @@ render(<DocumentForm />);
 
   it('يرسل تاريخ إلقاء حجز المنظومة مع بيانات الملف عند الحفظ', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('تاريخ إلقاء حجز المنظومة'), '1/8/2026');
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
@@ -193,7 +194,7 @@ render(<DocumentForm />);
 
   it('يعرض حقل «المتضمن» كحقل نصي يتوسع تلقائياً', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.selectOptions(screen.getByLabelText('نوع السند'), 'عادي');
 
@@ -206,7 +207,7 @@ render(<DocumentForm />);
 
   it('يطبّق منطق «عادي» الخاص بتطبيق سطح المكتب', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.selectOptions(screen.getByLabelText('نوع السند'), 'عادي');
 
@@ -235,7 +236,7 @@ render(<DocumentForm />);
 
   it('يرسل المبالغ رقماً فقط دون حقول «المبلغ كتابة»', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
     await user.type(screen.getByLabelText('المبلغ المطالب به'), '1500');
@@ -279,7 +280,7 @@ render(<DocumentForm />);
 
 
   it('يطوي بطاقات الكفلاء ويعيد فتحها مع بقاء البيانات (أكورديون)', async () => {    const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     // بطاقة واحدة: لا زر طي الكل.
     expect(screen.queryByRole('button', { name: 'طي الكل' })).not.toBeInTheDocument();
@@ -312,7 +313,7 @@ render(<DocumentForm />);
 
 
   it('يعرض زر «إعادة تعيين» في الإدخال الجديد فقط', async () => {
-    const { unmount } = render(<DocumentForm />);
+    const { unmount } = renderWithQueryClient(<DocumentForm />);
     expect(screen.getByRole('button', { name: /إعادة تعيين/ })).toBeInTheDocument();
     unmount();
 
@@ -323,7 +324,7 @@ render(<DocumentForm />);
 
   it('يرسل الملاحظات كملاحظة في initialActions عند الحفظ', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الملاحظات'), 'ملاحظة افتتاحية');
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
@@ -336,7 +337,7 @@ render(<DocumentForm />);
 
   it('يرسل ترويسة مفتاح عدم التكرار في POST الإنشاء (RF-011)', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
 
@@ -348,7 +349,7 @@ render(<DocumentForm />);
 
   it('يحفظ عنوان المقترض عند تفعيل ممثل بلا اسم (الصفة وحدها لا تُخزَّن)', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
     await user.type(screen.getByLabelText('العنوان', { selector: '#borrowerAddress' }), 'المزة');
@@ -366,7 +367,7 @@ render(<DocumentForm />);
 
   it('يحفظ عنوان الكفيل عند تفعيل ممثل بلا اسم (الصفة وحدها لا تُخزَّن)', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
@@ -387,7 +388,7 @@ render(<DocumentForm />);
 
   it('يحفظ عنوان المقترض عند وجود صف وريث فارغ (لا اسم ⇒ لا وريث مخزَّن)', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
     await user.type(screen.getByLabelText('العنوان', { selector: '#borrowerAddress' }), 'المزة');
@@ -404,7 +405,7 @@ render(<DocumentForm />);
 
   it('يحفظ عنوان الكفيل عند وجود صف وريث فارغ (لا اسم ⇒ لا وريث مخزَّن)', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
@@ -424,7 +425,7 @@ render(<DocumentForm />);
 
   it('لا يرسل initialActions عندما تكون الملاحظات فارغة', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
 
@@ -491,7 +492,7 @@ render(<DocumentForm />);
 
 
   it('لا يعرض حقل الإجراءات الفورية في الإنشاء ولا في التعديل', async () => {
-    const { unmount } = render(<DocumentForm />);
+    const { unmount } = renderWithQueryClient(<DocumentForm />);
     expect(
       screen.queryByLabelText('الإجراءات المطلوب إضافتها إلى الإخطار التنفيذي'),
     ).not.toBeInTheDocument();
@@ -518,7 +519,7 @@ render(<DocumentForm />);
 
 
   it('لا يعرض زر حذف الملف في الإدخال الجديد', () => {
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     expect(screen.queryByRole('button', { name: /حذف الملف/ })).not.toBeInTheDocument();
   });
@@ -588,7 +589,7 @@ render(<DocumentForm />);
       return Promise.resolve({ data: mockDoc });
     });
     paramsMock.id = '1';
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
     await screen.findByRole('button', { name: 'حفظ التعديلات' });
 
     expect(await screen.findByText('الملف مرتبط بإنابة/استئناف — الحذف ممنوع')).toBeInTheDocument();
@@ -603,7 +604,7 @@ render(<DocumentForm />);
       return Promise.resolve({ data: mockDoc });
     });
     paramsMock.id = '1';
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
     await screen.findByRole('button', { name: 'حفظ التعديلات' });
 
     expect(await screen.findByText('الملف مرتبط بإنابة/استئناف — الحذف ممنوع')).toBeInTheDocument();
@@ -625,7 +626,7 @@ render(<DocumentForm />);
       return Promise.resolve({ data: mockDoc });
     });
     paramsMock.id = '1';
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
     await screen.findByRole('button', { name: 'حفظ التعديلات' });
 
     await waitFor(() => expect(screen.getByRole('button', { name: /حذف الملف/ })).toBeEnabled());
@@ -634,7 +635,7 @@ render(<DocumentForm />);
 
   it('يرسل حتى ثلاثة مبالغ مصرفية بعملاتها الافتراضية عند إضافة خانات جديدة', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('المبلغ المطالب به'), '1000');
     await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
@@ -657,7 +658,7 @@ render(<DocumentForm />);
 
   it('يستثني عملتي المبلغين الأولين من خيارات عملة المبلغ الثالث المصرفي', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('المبلغ المطالب به'), '1000');
     await user.selectOptions(screen.getByLabelText('العملة'), 'يورو');
@@ -692,7 +693,7 @@ render(<DocumentForm />);
 
   it('يرسل حتى ثلاثة مبالغ عادية (المتضمن) بعملاتها عند إضافة خانات جديدة', async () => {
     const user = userEvent.setup();
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     await user.selectOptions(screen.getByLabelText('نوع السند'), 'عادي');
     await user.click(screen.getByRole('button', { name: '➕ إضافة مبلغ' }));
@@ -869,7 +870,7 @@ render(<DocumentForm />);
   });
 
   it('يعرض زر اختيار الدائرة بلا إشارة ارتباط قبل الاختيار', () => {
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
 
     expect(screen.getByRole('button', { name: 'اختيار الدائرة' })).toBeInTheDocument();
     expect(screen.queryByText('مرتبطة بالسجل')).not.toBeInTheDocument();

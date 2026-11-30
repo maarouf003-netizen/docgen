@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
 import { idempotencyHeaders, newIdempotencyKey } from '../../utils/idempotency';
 import type {
@@ -17,11 +18,9 @@ interface MergeModalProps {
  * أداة الدمج N←1 (د5 §4): تعرض معاينة الدمج ثم تعتمده مع ترحيل الروابط وإضافة الأسماء البديلة.
  */
 export function MergeModal({ onClose, onCommitted }: MergeModalProps) {
-  const [entries, setEntries] = useState<PublicEntityEntryDto[]>([]);
   const [survivorId, setSurvivorId] = useState<number | ''>('');
   const [absorbedIds, setAbsorbedIds] = useState<Set<number>>(new Set());
   const [preview, setPreview] = useState<MergePreviewResponse | null>(null);
-  const [loadingEntries, setLoadingEntries] = useState(true);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [committing, setCommitting] = useState(false);
   const [message, setMessage] = useState('');
@@ -29,23 +28,21 @@ export function MergeModal({ onClose, onCommitted }: MergeModalProps) {
   // مفتاح عدم التكرار (RF-011): واحد لكل فتح نافذة — الدمج المزدوج يُعاد مخزنًا.
   const [idempotencyKey] = useState(newIdempotencyKey);
 
-  useEffect(() => {
-    let active = true;
-    api
-      .get<PublicEntityListResponse>('/entity-registry', {
+  // `P6-01g/20`: قيود الدمج النهائية عبر `useQuery`.
+  const entriesQuery = useQuery({
+    queryKey: ['entity-registry', 'list', 'merge', 'final'],
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<PublicEntityListResponse>('/entity-registry', {
+        signal,
         params: { status: 'final', perPage: 200, includePending: true },
-      })
-      .then((res) => {
-        if (active) setEntries(res.data.items ?? []);
-      })
-      .catch((err) => {
-        if (active) setError(getApiErrorMessage(err));
-      })
-      .finally(() => {
-        if (active) setLoadingEntries(false);
       });
-    return () => { active = false; };
-  }, []);
+      return data.items ?? [];
+    },
+  });
+  const entries = entriesQuery.data ?? [];
+  const loadingEntries = entriesQuery.isFetching;
+  const queryError = entriesQuery.isError ? getApiErrorMessage(entriesQuery.error) : '';
+  const displayError = error || queryError;
 
   const toggleAbsorbed = (id: number) => {
     setAbsorbedIds((prev) => {
@@ -129,8 +126,8 @@ export function MergeModal({ onClose, onCommitted }: MergeModalProps) {
 
         <div className="overflow-y-auto p-5 grow overscroll-contain">
           {loadingEntries && <p className="text-sm text-gray-500">جارِ تحميل السجل…</p>}
-          {!loadingEntries && error && !preview && (
-            <p role="alert" className="text-red-600 text-sm mb-3">{error}</p>
+          {!loadingEntries && displayError && !preview && (
+            <p role="alert" className="text-red-600 text-sm mb-3">{displayError}</p>
           )}
 
           {!loadingEntries && entries.length > 0 && (

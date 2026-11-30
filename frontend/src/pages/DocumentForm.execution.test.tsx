@@ -2,10 +2,11 @@
 // vi.hoisted/vi.mock تُكرَّر عمدًا في كل ملف موزَّع — vitest يعزل الملفات وكذا تقلبات المحاكاة.
 // كتلة الاستيراد كاملة إلزامية (لا تختصرها — أي نقص يكسر tsc/oxlint):
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
+import { screen, within, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import DocumentForm from './DocumentForm';
+import { renderWithQueryClient } from '../test/queryClient';
 import { api } from '../api/client';
 import type { DocumentResponse } from '../types';
 import { mockDoc } from './test/documentFormFixtures'; // البيانات الخام المشتركة (§7.3)
@@ -39,26 +40,26 @@ describe('DocumentForm · التنفيذ', () => {
   async function renderEdit(doc: DocumentResponse = mockDoc) {
     paramsMock.id = '1';
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: doc });
-render(<DocumentForm />);
+renderWithQueryClient(<DocumentForm />);
     return screen.findByRole('button', { name: 'حفظ التعديلات' }, { timeout: 5000 });
   }
 
   async function renderExecutedEdit(doc: Partial<DocumentResponse>) {
     paramsMock.id = '1';
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { ...mockDoc, ...doc } });
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
     return screen.findByText('📋 حالة الملف', {}, { timeout: 5000 });
   }
 
   async function selectExecutedSide(user: ReturnType<typeof userEvent.setup>) {
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
     await user.click(screen.getByLabelText('الجهة العامة منفذ عليها'));
   }
 
   it('يملأ «المحافظة» للجهة العامة المنفذ عليها تلقائيًا من فرع المحامي', async () => {
     const user = userEvent.setup();
     useAuthMock.mockReturnValue({ user: { role: 'lawyer', branchName: 'الفرع الرئيسي - دمشق' } });
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
     await user.click(screen.getByLabelText('الجهة العامة منفذ عليها'));
 
     const card = screen.getByText('جهة عامة 1').closest('.rounded-xl') as HTMLElement;
@@ -69,7 +70,7 @@ render(<DocumentForm />);
   it('يملأ «المحافظة» للشخص الاعتباري المنفذ عليه تلقائيًا من فرع المحامي', async () => {
     const user = userEvent.setup();
     useAuthMock.mockReturnValue({ user: { role: 'lawyer', branchName: 'فرع حلب' } });
-    render(<DocumentForm />);
+    renderWithQueryClient(<DocumentForm />);
     await user.click(screen.getByLabelText('الجهة العامة منفذ عليها'));
     await user.click(screen.getByRole('button', { name: '＋ إضافة شخص اعتباري' }));
 
