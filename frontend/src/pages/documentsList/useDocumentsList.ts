@@ -25,6 +25,8 @@ import type { DocumentListItemDto, DocumentResponse, PagedResult } from '../../t
  * «تحميل المزيد»، تمييز آخر ملف، وتصدير إكسل. منقول حرفيًا من `DocumentsList`
  * في `P6-02e` بلا تغيير سلوكي.
  */
+const EMPTY_OPTIONS: string[] = [];
+
 export function useDocumentsList() {
   const { hasFullAccess, user } = useAuth();
   const isHeadOrSubHead = isHeadOrSubHeadRole(user?.role);
@@ -93,20 +95,13 @@ export function useDocumentsList() {
   // «آخر ملف فُتح» يُقرأ بعد تحميل هوية المستخدم (AuthContext بلا هوية أصلًا ثم يملؤها من /auth/me)،
   // فيظهر الشريط/التمييز للمالك الحالي فقط ولا يسرّب سجل مستخدم آخر. وحارس المحاولة يمنع إعادة
   // جلب اسم الملف عند كل تغيّر بيانات القائمة بعد فشل غير 403/404 (انقطاع شبكة أو خطأ خادم).
-  const focusFetchAttempted = useRef(false);
   useEffect(() => {
-    focusFetchAttempted.current = false;
     setFocusId(loadLastViewedDocumentId(user?.id ?? null));
   }, [user?.id]);
   const [exporting, setExporting] = useState(false);
   const [exportMsg, setExportMsg] = useState('');
   const [actionsDocId, setActionsDocId] = useState<number | null>(null);
-  const [applicants, setApplicants] = useState<string[]>([]);
-  const [courts, setCourts] = useState<string[]>([]);
-  const [lawyers, setLawyers] = useState<string[]>([]);
-  const [administrativeBranches, setAdministrativeBranches] = useState<string[]>([]);
-  const [executedEntities, setExecutedEntities] = useState<string[]>([]);
-  const [publicEntityBranches, setPublicEntityBranches] = useState<string[]>([]);
+
   // عدد المشاهدات أُزيل من النظام بالكامل (قرار المالك) — لا عمود ولا عدّاد في الواجهة.
   const canSeeAdministrativeBranch = hasFullAccess;
   const canSeeAssignedLawyer = hasFullAccess || isHeadOrSubHead;
@@ -293,87 +288,109 @@ export function useDocumentsList() {
   const focusVisible = focusId != null && items.some((x) => x.id === focusId);
   const scrolledToFocus = useRef(false);
   useEffect(() => {
-    // ينتظر اكتمال جلب القائمة: يُمرَّر إلى الملف إذا كان ظاهرًا، ولا يُجلب اسمه (للشريط الاحتياطي)
-    // إلا عند تأكد الغياب عن الصفحة المستعادة؛ فلا يُرسل طلب زائد في كل زيارة.
-    if (focusId == null || data == null) return;
-    if (focusVisible) {
-      if (!scrolledToFocus.current) {
-        scrolledToFocus.current = true;
-        document.getElementById(`doc-row-${focusId}`)?.scrollIntoView({ block: 'center' });
-      }
-    } else if (focusName == null && !focusFetchAttempted.current) {
-      // محاولة واحدة لكل focusId في هذا التركيب تُمنع إعادة الجلب عند تغيّر بيانات القائمة (data).
-      focusFetchAttempted.current = true;
-      api
-        .get<DocumentResponse>(`/documents/${focusId}`)
-        .then((r) => setFocusName(identityName(r.data) || displayFileNumber(r.data) || `مستند ${focusId}`))
-        .catch((err: unknown) => {
-          // رفض الصلاحية أو غياب الملف: الملف ليس مقروءًا للمستخدم الحالي — يُمسح التركيز
-          // ويُخفى الشريط (لا بديل مجهول برابط ميت). غيره (انقطاع شبكة/5xx) لا يمسح شيئًا.
-          if (isAxiosError(err) && (err.response?.status === 403 || err.response?.status === 404)) {
-            saveLastViewedDocumentId(null, user?.id ?? null);
-            setFocusId(null);
-          }
-        });
+    // ينتظر اكتمال جلب القائمة: يُمرَّر إلى الملف إذا كان ظاهرًا.
+    if (focusId == null || data == null || !focusVisible) return;
+    if (!scrolledToFocus.current) {
+      scrolledToFocus.current = true;
+      document.getElementById(`doc-row-${focusId}`)?.scrollIntoView({ block: 'center' });
     }
-    // user?.id في الاعتماديات: يعيد الفحص عند تبديل الهوية وتعطيل سجلات المستخدمين الآخرين.
-  }, [focusId, focusVisible, focusName, data, user?.id]);
+  }, [focusId, focusVisible, data]);
 
+  // اسم «آخر ملف فُتح» للشريط الاحتياطي: يُجلب مرة واحدة فقط عند تأكد غيابه عن
+  // الصفحة المستعادة؛ 403/404 تمسح التركيز (لا رابط ميت)، وبقية الأخطاء تبقيه.
+  const focusNameQuery = useQuery({
+    queryKey: ['documents', 'focus-name', focusId],
+    enabled: focusId != null && data != null && !focusVisible && focusName == null,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const { data: doc } = await api.get<DocumentResponse>(`/documents/${focusId}`, { signal });
+      return doc;
+    },
+  });
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (status) params.set('status', status);
-    if (applicant) params.set('applicant', applicant);
-    if (court) params.set('court', court);
-    if (lawyer) params.set('lawyer', lawyer);
-    if (administrativeBranch) params.set('administrativeBranch', administrativeBranch);
-    if (executedEntity) params.set('executedEntity', executedEntity);
-    if (publicEntityBranch) params.set('publicEntityBranch', publicEntityBranch);
-    const qs = params.toString();
-    api
-      .get<{ applicants: string[]; courts: string[]; lawyers?: string[]; administrativeBranches: string[]; executedEntities: string[]; publicEntityBranches: string[] }>(
-        `/documents/filter-options${qs ? `?${qs}` : ''}`,
-      )
-      .then((r) => {
-        setApplicants(Array.isArray(r.data.applicants) ? r.data.applicants : []);
-        setLawyers(Array.isArray(r.data.lawyers) ? r.data.lawyers : []);
-        setAdministrativeBranches(Array.isArray(r.data.administrativeBranches) ? r.data.administrativeBranches : []);
-        setExecutedEntities(Array.isArray(r.data.executedEntities) ? r.data.executedEntities : []);
-        setPublicEntityBranches(Array.isArray(r.data.publicEntityBranches) ? r.data.publicEntityBranches : []);
-      })
-      .catch(() => {});
-    // مصدر خيارات «دائرة التنفيذ» من السجل (B24) — دوائر الفرع للمحامي/الرئيس،
-    // وكل الدوائر للمدير/المشرف (من الإحصاءات) — مع بقاء عقد الفلتر (court= نصًا)
-    // لأن Court يبقى مُزامَنًا. احتياطي القيم الحية عند فراغ السجل فقط.
-    (async () => {
+    const doc = focusNameQuery.data;
+    if (!doc || focusId == null) return;
+    setFocusName(identityName(doc) || displayFileNumber(doc) || `مستند ${focusId}`);
+  }, [focusNameQuery.data, focusId]);
+  useEffect(() => {
+    if (!focusNameQuery.isError) return;
+    const err = focusNameQuery.error as unknown;
+    if (isAxiosError(err) && (err.response?.status === 403 || err.response?.status === 404)) {
+      saveLastViewedDocumentId(null, user?.id ?? null);
+      setFocusId(null);
+    }
+  }, [focusNameQuery.isError, focusNameQuery.error, user?.id]);
+
+  // `P6-01g/20`: خيارات الفلاتر + دوائر التنفيذ عبر `useQuery` واحد؛ المفتاح
+  // يحمل الفلاتر الفعلية والدور، والدوائر تُشتق من السجل مع احتياطي `courts`.
+  const filterParams = new URLSearchParams();
+  if (status) filterParams.set('status', status);
+  if (applicant) filterParams.set('applicant', applicant);
+  if (court) filterParams.set('court', court);
+  if (lawyer) filterParams.set('lawyer', lawyer);
+  if (administrativeBranch) filterParams.set('administrativeBranch', administrativeBranch);
+  if (executedEntity) filterParams.set('executedEntity', executedEntity);
+  if (publicEntityBranch) filterParams.set('publicEntityBranch', publicEntityBranch);
+  const filterQueryString = filterParams.toString();
+  const filterOptionsQuery = useQuery({
+    queryKey: ['documents', 'filter-options', filterQueryString, hasFullAccess],
+    // كل تغيير فلتر يعيد جلب الخيارات (المصدر يتغيّر بحسب الفلاتر)، والرجوع
+    // لمفتاح مخزَّن يعيد الجلب أيضًا كما كان في الأثر السابق.
+    staleTime: 0,
+    queryFn: async ({ signal }) => {
+      // دوائر السجل أولًا (B24) ثم خيارات الفلاتر (تبقى آخر نداء للتوافق مع
+      // ترتيب الواجهة السابق)، واحتياطي `courts` الحية عند فراغ السجل.
+      let circuitNames: string[] = [];
       try {
         if (hasFullAccess) {
-          const r = await api.get<Array<{ circuitName: string }>>('/execution-circuits/stats');
-          const names = ((r?.data ?? []) as Array<{ circuitName: string }>)
-            .map((c) => c.circuitName)
-            .filter(Boolean);
-          if (names.length > 0) {
-            setCourts([...new Set(names)]);
-            return;
-          }
+          const stats = await api.get<Array<{ circuitName: string }>>(
+            '/execution-circuits/stats',
+            { signal },
+          );
+          circuitNames = (stats.data ?? []).map((c) => c.circuitName).filter(Boolean);
         } else {
-          const r = await api.get<Array<{ id: number; name: string }>>('/execution-circuits/for-lawyer');
-          const names = ((r?.data ?? []) as Array<{ id: number; name: string }>).map((c) => c.name).filter(Boolean);
-          if (names.length > 0) {
-            setCourts(names);
-            return;
-          }
+          const circuits = await api.get<Array<{ id: number; name: string }>>(
+            '/execution-circuits/for-lawyer',
+            { signal },
+          );
+          circuitNames = (circuits.data ?? []).map((c) => c.name).filter(Boolean);
         }
       } catch {
-        // السجل الفارغ أو دور بلا نقطة: احتياطي القيم الحية أدناه.
+        // السجل فارغ/الدور بلا نقطة: يبقى احتياطي `courts`.
       }
-      try {
-        const fr = await api.get<{ courts: string[] }>(`/documents/filter-options${qs ? `?${qs}` : ''}`);
-        if (Array.isArray(fr?.data?.courts)) setCourts(fr.data.courts);
-      } catch {
-        // احتياطي صامت: تُبقى القائمة السابقة.
-      }
-    })();
-  }, [status, applicant, court, lawyer, administrativeBranch, executedEntity, publicEntityBranch, hasFullAccess]);
+      const url = `/documents/filter-options${filterQueryString ? `?${filterQueryString}` : ''}`;
+      const { data } = await api.get<{
+        applicants: string[];
+        courts: string[];
+        lawyers?: string[];
+        administrativeBranches: string[];
+        executedEntities: string[];
+        publicEntityBranches: string[];
+      }>(url, { signal });
+      const courts = circuitNames.length > 0
+        ? circuitNames
+        : (Array.isArray(data.courts) ? data.courts : []);
+      return {
+        applicants: Array.isArray(data.applicants) ? data.applicants : [],
+        courts,
+        lawyers: Array.isArray(data.lawyers) ? data.lawyers : [],
+        administrativeBranches: Array.isArray(data.administrativeBranches)
+          ? data.administrativeBranches
+          : [],
+        executedEntities: Array.isArray(data.executedEntities) ? data.executedEntities : [],
+        publicEntityBranches: Array.isArray(data.publicEntityBranches)
+          ? data.publicEntityBranches
+          : [],
+      };
+    },
+  });
+  const filterOptions = filterOptionsQuery.data;
+  const applicants = filterOptions?.applicants ?? EMPTY_OPTIONS;
+  const courts = filterOptions?.courts ?? EMPTY_OPTIONS;
+  const lawyers = filterOptions?.lawyers ?? EMPTY_OPTIONS;
+  const administrativeBranches = filterOptions?.administrativeBranches ?? EMPTY_OPTIONS;
+  const executedEntities = filterOptions?.executedEntities ?? EMPTY_OPTIONS;
+  const publicEntityBranches = filterOptions?.publicEntityBranches ?? EMPTY_OPTIONS;
 
   useEffect(() => {
     if (hasActiveFilter) setExportMsg('');

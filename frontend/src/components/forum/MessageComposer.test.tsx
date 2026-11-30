@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import MessageComposer from './MessageComposer';
@@ -50,7 +51,7 @@ beforeEach(() => {
 describe('MessageComposer mention picker', () => {
   it('يفتح قائمة المرشحين عند @ ويُدرج الرمز القانوني عند الاختيار', async () => {
     const user = userEvent.setup();
-    render(<Harness />);
+    renderWithQueryClient(<Harness />);
 
     await user.type(screen.getByLabelText(/نص الرسالة/), '@قا');
     expect(await screen.findByRole('listbox', { name: 'مرشحو الذِكر' })).toBeInTheDocument();
@@ -67,7 +68,7 @@ describe('MessageComposer mention picker', () => {
 
   it('يستدعي البحث بالاستعلام بعد @ ويعرض الهوية بالصيغة نفسها', async () => {
     const user = userEvent.setup();
-    render(<Harness />);
+    renderWithQueryClient(<Harness />);
 
     await user.type(screen.getByLabelText(/نص الرسالة/), 'مرحبا @دم');
     await waitFor(() => {
@@ -82,7 +83,7 @@ describe('MessageComposer mention picker', () => {
   it('يختار بلوحة المفاتيح (سهم + إدخال) ويغلق بـ Escape', async () => {
     const user = userEvent.setup();
     apiGet.mockResolvedValue({ data: [candidate(), candidate({ id: 10, name: 'ثالث' })] });
-    render(<Harness />);
+    renderWithQueryClient(<Harness />);
     const field = screen.getByLabelText(/نص الرسالة/);
 
     await user.type(field, '@');
@@ -96,7 +97,7 @@ describe('MessageComposer mention picker', () => {
 
   it('يغلق المنتقي بـ Escape بلا إدراج', async () => {
     const user = userEvent.setup();
-    render(<Harness />);
+    renderWithQueryClient(<Harness />);
     const field = screen.getByLabelText(/نص الرسالة/);
 
     await user.type(field, '@قا');
@@ -109,7 +110,7 @@ describe('MessageComposer mention picker', () => {
 
   it('لا يفتح المنتقي بلا @ قبل المؤشر', async () => {
     const user = userEvent.setup();
-    render(<Harness />);
+    renderWithQueryClient(<Harness />);
 
     await user.type(screen.getByLabelText(/نص الرسالة/), 'نص عادي بلا رمز');
     await waitFor(() => expect(apiGet).not.toHaveBeenCalled());

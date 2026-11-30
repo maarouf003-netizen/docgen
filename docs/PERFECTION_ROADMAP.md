@@ -1818,6 +1818,12 @@
     كود ميت فحُذف) + `DocumentReviewLettersCard`. **2145/2145**. `AuthContext` يبقى عمدًا خارج `TanStack Query`
     (تمهيد الهوية). التفاصيل:
     `docs/audit/424-p6-01g20-manual-fetch-migration-20261130.md` و`428`.
+  - **`P6-01g/21` — حراسة عدم العودة (2026-11-30):** اختبارات مؤقتات `Layout`،
+    وتبديل `id` في `useDocumentReferences`، وإعادة جلب أفعال الفروع، و403 بطاقة
+    المطالعات؛ وحارس `use-effect-fetch-guard` (تحليل `AST`) يمنع عودة الجلب داخل
+    `useEffect` بقائمة استثناءات `AuthContext` فقط، في `CI/guards`. كشف الحارس
+    سطحين حيّين (`MessageComposer` للإشارات، وخيارات فلاتر/آخر ملف في `useDocumentsList`)
+    فرُحّلا. **2148/2148** (202 ملفًا). التفاصيل: `docs/audit/431-p6-01g21-guards-20261130.md`.
   - التفاصيل: `docs/audit/264-p6-01a-error-boundaries-20261126.md` (والمراجعتان
     `265`/`266`).
 - **العمل:** TanStack Query بدل `useEffect` اليدوي؛ axios instance موحّد؛ error boundaries؛ retry/backoff للقراءات.

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { formatRoleScope } from '../../auth/roleLabels';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
@@ -42,7 +43,7 @@ export default function MessageComposer({
   // منتقي الذِكر: `@` + أحرف بلا مسافة قبل المؤشر تفتح قائمة المرشحين —
   // الاختيار يدرج رمزًا قانونيًا `@[id:الاسم]` يعيد الخادم توليده رسميًا.
   const [mention, setMention] = useState<{ query: string; atSign: number; caret: number } | null>(null);
-  const [candidates, setCandidates] = useState<ForumUserLookupDto[]>([]);
+
   const [activeIdx, setActiveIdx] = useState(0);
   const debouncedQuery = useDebouncedValue(mention?.query ?? '', 250);
   const mentionActive = mention !== null;
@@ -106,26 +107,23 @@ export default function MessageComposer({
     setMention(null);
   };
 
-  useEffect(() => {
-    if (!mentionActive) {
-      setCandidates([]);
-      return;
-    }
-    const controller = new AbortController();
-    api
-      .get<ForumUserLookupDto[]>('/forum/users/lookup', {
+  // `P6-01g/20`: مرشحو الإشارة عبر `useQuery` بمفتاح يحمل نص البحث؛ لا طلب
+  // بعد إغلاق القائمة، والفشل يعرض «لا نتائج» بلا كسر.
+  const lookupQuery = useQuery({
+    queryKey: ['forum', 'users', 'lookup', debouncedQuery],
+    enabled: mentionActive,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<ForumUserLookupDto[]>('/forum/users/lookup', {
+        signal,
         params: { q: debouncedQuery },
-        signal: controller.signal,
-      })
-      .then((r) => {
-        setCandidates(Array.isArray(r.data) ? r.data : []);
-        setActiveIdx(0);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setCandidates([]);
       });
-    return () => controller.abort();
-  }, [mentionActive, debouncedQuery]);
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const candidates = mentionActive ? (lookupQuery.data ?? []) : [];
+  useEffect(() => {
+    if (lookupQuery.data) setActiveIdx(0);
+  }, [lookupQuery.data]);
 
   const chooseCandidate = (c: ForumUserLookupDto) => {
     if (!mention) return;
@@ -134,7 +132,6 @@ export default function MessageComposer({
     onDraftChange(next);
     mentionRef.current = null;
     setMention(null);
-    setCandidates([]);
     requestAnimationFrame(() => {
       const el = composerEl();
       if (!el) return;
