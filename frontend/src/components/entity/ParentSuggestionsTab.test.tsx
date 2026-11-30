@@ -212,6 +212,14 @@ describe('ParentSuggestionsTab', () => {
     );
   });
 
+  it('فشل جلب الاقتراحات يُعلن خطأً ولا يعرض «لا توجد اقتراحات»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+    renderWithQueryClient(<ParentSuggestionsTab />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('خطأ من الخادم');
+    expect(screen.queryByText(/لا توجد اقتراحات بهذه الحالة/)).not.toBeInTheDocument();
+  });
+
   it('كون الاقتراح مرفوضًا يعرض شارة الحالة بلا أزرار قرار', async () => {
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { items: [suggestion({ status: 'rejected', reviewReason: 'مكرر' })], total: 1 },

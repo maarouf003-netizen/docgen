@@ -1,9 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import Layout from './Layout';
 import { renderWithQueryClient } from '../test/queryClient';
+import { CORRESPONDENCE_UNSEEN_EVENT } from './correspondence/correspondenceDisplay';
+
+vi.mock('../api/client', () => ({
+  api: { get: vi.fn() },
+  getApiErrorMessage: () => 'خطأ',
+}));
+
+import { api } from '../api/client';
+
+const apiGet = api.get as unknown as ReturnType<typeof vi.fn>;
 
 vi.mock('react-router-dom', () => ({
   NavLink: ({
@@ -76,9 +86,32 @@ function baseUser() {
 beforeEach(() => {
   vi.clearAllMocks();
   useAuthMock.mockReturnValue(baseUser());
+  apiGet.mockResolvedValue({ data: { count: 0 } });
 });
 
 describe('Layout', () => {
+  it('يجلب عدّاد المراسلات ويعيد الجلب عند حدث المشاهدة', async () => {
+    stubMatchMedia(false);
+    apiGet.mockResolvedValue({ data: { count: 4 } });
+    renderWithQueryClient(<Layout />);
+
+    await waitFor(() =>
+      expect(apiGet).toHaveBeenCalledWith(
+        '/correspondence/unseen-count',
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      ),
+    );
+
+    const unseenCalls = () =>
+      apiGet.mock.calls.filter(([url]) => url === '/correspondence/unseen-count').length;
+    const before = unseenCalls();
+    apiGet.mockResolvedValue({ data: { count: 0 } });
+    await act(async () => {
+      window.dispatchEvent(new Event(CORRESPONDENCE_UNSEEN_EVENT));
+    });
+    await waitFor(() => expect(unseenCalls()).toBeGreaterThan(before));
+  });
+
   it('يعرض الشريط الجانبي على الشاشة المكتبية دون زر القائمة', () => {
     stubMatchMedia(false);
     renderWithQueryClient(<Layout />);
