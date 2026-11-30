@@ -42,7 +42,7 @@ public static class IdempotencyGuard
     /// تركه انهيار العملية (W1-F2). أطول من أي عملية كتابة معتادة، وأقصر بكثير من
     /// نافذة 72 ساعة التي كانت تحجب المحاولات بعد crash.
     /// </summary>
-    public static readonly TimeSpan ProcessingLease = TimeSpan.FromMinutes(15);
+    public static readonly TimeSpan ProcessingLease = TimeSpan.FromHours(1);
 
     /// <summary>
     /// خيارات التسلسل مطابقة لمخرجات `MVC` حرفيًا: تسمية `camelCase` + إبقاء

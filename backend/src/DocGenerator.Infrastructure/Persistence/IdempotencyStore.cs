@@ -62,9 +62,17 @@ public class IdempotencyStore : IIdempotencyStore
 
             if (existing is not null)
             {
-                await _db.IdempotencyKeys
-                    .Where(k => k.Id == existing.Id)
+                // حذف شرطي بلقطة الصف المقروءة: إن اكتمل الطلب الأصلي أو استُبدل بين
+                // القراءة والحذف، لا يُمسّ الصف المكتمل (F-1 من المراجعة 438) — نعيد
+                // القراءة في المحاولة التالية ونطبّق سياسة الإعادة/الانشغال الصحيحة.
+                var deleted = await _db.IdempotencyKeys
+                    .Where(k => k.Id == existing.Id
+                        && k.CreatedAt == existing.CreatedAt
+                        && k.Fingerprint == existing.Fingerprint
+                        && k.ResponseBody == existing.ResponseBody)
                     .ExecuteDeleteAsync(ct);
+                if (deleted == 0)
+                    continue;
             }
 
             // لحظة الحجز: الإدراج وحده متتبَّع، وقبل أي كتابة للعملية — فلا شيء آخر معلق.
