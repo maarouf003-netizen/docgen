@@ -99,8 +99,9 @@
   background: var(--rc-accent-soft);
 }
 
+/* أيام الشهر المجاور: باهتة لكن بتباين كافٍ (‎#6b7280‎ على الأبيض = 4.83:1 ≥ 4.5). */
 .lawyer-calendar .react-calendar__month-view__days__day--neighboringMonth {
-  color: #9ca3af;
+  color: #6b7280;
 }
 
 /* أيام التذكيرات: خلفية مميزة + حلقة. */

@@ -77,7 +77,9 @@ export function LawyerCalendar({
         prev2AriaLabel="السنة السابقة"
         nextAriaLabel="الشهر التالي"
         next2AriaLabel="السنة التالية"
-        navigationAriaLabel="التنقل بين الشهور"
+        // قاعدة axe `label-content-name-mismatch`: الاسم المتاح لزر العنوان يجب أن يحوي
+        // النص المرئي، فنشتقه من الشهر المعروض نفسه بدل نص ثابت («التنقل بين الشهور»).
+        navigationAriaLabel={`${MONTHS[activeStartDate.getMonth()]} ${activeStartDate.getFullYear()}`}
         tileClassName={({ date, view }) => {
           if (view !== 'month') return null;
           const key = toDayKey(date);

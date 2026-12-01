@@ -106,6 +106,26 @@ describe('LawyerCalendar', () => {
     monday.unmount();
   });
 
+  it('اسم زر عنوان الشهر من نصه المرئي (بلا aria-label مخالف)', () => {
+    // قاعدة axe `label-content-name-mismatch`: الاسم المتاح يجب أن يحوي النص المرئي،
+    // وإلا فشل فحص `/calendar` في `e2e/a11y.spec.ts`.
+    render(
+      <LawyerCalendar
+        reminders={[]}
+        personal={[]}
+        weekStartsOn="sunday"
+        selectedDay={null}
+        onSelectDay={() => {}}
+        initialMonth={new Date(2026, 7, 1)}
+      />,
+    );
+
+    const label = screen.getByRole('button', { name: 'آب 2026' });
+    expect(label).toHaveTextContent('آب 2026');
+    // الاسم المتاح يطابق النص المرئي حرفيًا (شرط `label-content-name-mismatch`).
+    expect(label).toHaveAccessibleName('آب 2026');
+  });
+
   it('يتنقل بين الشهور بأزرار التنقل المسماة ويحدّث البلاطات', async () => {
     const user = userEvent.setup();
     const { container } = render(
