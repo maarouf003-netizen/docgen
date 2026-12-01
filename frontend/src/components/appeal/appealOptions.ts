@@ -1,6 +1,13 @@
 import { isExecutedLike } from '../../utils/documentDisplay';
 import { APPEAL_DIRECTION_APPELLANTS } from '../../utils/appealStatus';
-import type { AppealDirection, DocumentResponse } from '../../types';
+import type {
+  AppealDirection,
+  DocumentResponse,
+  ExecutedHeirDto,
+  ExecutedNaturalPersonDto,
+  ExecutionApplicantDto,
+  HeirDto,
+} from '../../types';
 
 /** خيار المستأنف المحسوب من أطراف الملف الأساس. */
 export interface AppellantOption {
@@ -19,6 +26,89 @@ function triple(...parts: Array<string | null | undefined>): string {
 /** متوفى حلّ ورثته محله: «إضافة لتركة» مع ورثة فقط (مطابق لعرض أطراف الملف). */
 function isEstateOnly(p: { representationType?: string | null; heirs?: unknown[] | null }): boolean {
   return (p.heirs?.length ?? 0) > 0 && p.representationType === 'إضافة لتركة';
+}
+
+/** ورثة «المنفذ عليه» (الاسم ثلاثي بصيغة `heirName`/`heirFather`/`heirFamily`). */
+function executedHeirOptions(owners: Array<{ heirs?: ExecutedHeirDto[] | null }>): AppellantOption[] {
+  return owners.flatMap((owner) =>
+    (owner.heirs ?? []).map((h) => ({
+      kind: 'executed-heir',
+      partyId: h.id ?? 0,
+      name: triple(h.heirName, h.heirFather, h.heirFamily),
+    })),
+  );
+}
+
+/** ورثة المقترض والكفلاء (الاسم ثلاثي بصيغة `name`/`father`/`family`). */
+function plainHeirOptions(owners: Array<{ heirs?: HeirDto[] | null }>): AppellantOption[] {
+  return owners.flatMap((owner) =>
+    (owner.heirs ?? []).map((h) => ({
+      kind: 'heir',
+      partyId: h.id ?? 0,
+      name: triple(h.name, h.father, h.family),
+    })),
+  );
+}
+
+/** طالب التنفيذ كطرف (اسم ثلاثي أو ممثله القانوني). */
+function executionApplicantOption(applicant: ExecutionApplicantDto): AppellantOption {
+  return {
+    kind: 'execution-applicant',
+    partyId: applicant.id ?? 0,
+    name: triple(applicant.name, applicant.father, applicant.family) || applicant.legalRepresentative || '—',
+  };
+}
+
+/** المنفذ عليه الطبيعي كطرف. */
+function executedNaturalOption(person: ExecutedNaturalPersonDto): AppellantOption {
+  return { kind: 'executed-natural', partyId: person.id ?? 0, name: triple(person.name, person.father, person.family) };
+}
+
+/** الجهات العامة المنفذ عليها. */
+function executedPublicOptions(doc: DocumentResponse): AppellantOption[] {
+  return (doc.executedPublicEntities ?? []).map((e) => ({
+    kind: 'executed-public',
+    partyId: e.id ?? 0,
+    name: e.entityName ?? '—',
+  }));
+}
+
+/** الجهات العامة طالبة التنفيذ. */
+function applicantEntityOptions(doc: DocumentResponse): AppellantOption[] {
+  return (doc.applicantPublicEntities ?? []).map((e) => ({
+    kind: 'applicant-entity',
+    partyId: e.id ?? 0,
+    name: e.name ?? '—',
+  }));
+}
+
+/**
+ * أطراف «الجهة العامة طالبة تنفيذ»: المقترض (إن لم يُستبدل بورثته) والكفلاء الأحياء
+ * وورثة الجميع — مرآة `BuildOptions`/`BuildAllParties` في الخلفية.
+ */
+function borrowerPartyOptions(doc: DocumentResponse): AppellantOption[] {
+  const borrowerHeirs = doc.borrowerHeirs ?? [];
+  const guarantors = doc.guarantors ?? [];
+  return [
+    ...(borrowerHeirs.length === 0
+      ? [{
+          kind: 'borrower',
+          partyId: doc.id,
+          name:
+            triple(doc.borrowerName, doc.borrowerFather, doc.borrowerFamily) ||
+            doc.borrowerRepresentativeName ||
+            'المقترض',
+        }]
+      : []),
+    ...guarantors
+      .filter((g) => (g.heirs ?? []).length === 0)
+      .map((g) => ({
+        kind: 'guarantor',
+        partyId: g.id ?? 0,
+        name: triple(g.name, g.father, g.family),
+      })),
+    ...plainHeirOptions([{ heirs: borrowerHeirs }, ...guarantors]),
+  ];
 }
 
 /** المتدخلون وأوراثهم كأطراف استئناف (تُضاف لكل الاتجاهات كما في الخلفية). */
@@ -48,77 +138,21 @@ function interventionOptions(doc: DocumentResponse): AppellantOption[] {
  * كل أطراف الملف ناقص المختارين ضمن المستأنف (مواجهة الجميع حكمًا).
  */
 export function buildAllParties(doc: DocumentResponse): AppellantOption[] {
-  const executed = isExecutedLike(doc.generalEntitySide);
-  if (executed) {
+  if (isExecutedLike(doc.generalEntitySide)) {
+    const applicants = doc.executionApplicants ?? [];
     const naturalPersons = doc.executedNaturalPersons ?? [];
     return [
-      ...(doc.executionApplicants ?? []).filter((a) => !isEstateOnly(a)).map((a) => ({
-        kind: 'execution-applicant',
-        partyId: a.id ?? 0,
-        name: triple(a.name, a.father, a.family) || a.legalRepresentative || '—',
-      })),
-      ...naturalPersons.filter((p) => !isEstateOnly(p)).map((p) => ({
-        kind: 'executed-natural',
-        partyId: p.id ?? 0,
-        name: triple(p.name, p.father, p.family),
-      })),
+      ...applicants.filter((a) => !isEstateOnly(a)).map(executionApplicantOption),
+      ...naturalPersons.filter((p) => !isEstateOnly(p)).map(executedNaturalOption),
       // الورثة كما في الخلفية: متداخلون تحت طالبي التنفيذ والطبيعيين، والجمع كامل.
-      ...(doc.executionApplicants ?? []).flatMap((a) =>
-        (a.heirs ?? []).map((h) => ({
-          kind: 'executed-heir',
-          partyId: h.id ?? 0,
-          name: triple(h.heirName, h.heirFather, h.heirFamily),
-        })),
-      ),
-      ...naturalPersons.flatMap((p) =>
-        (p.heirs ?? []).map((h) => ({
-          kind: 'executed-heir',
-          partyId: h.id ?? 0,
-          name: triple(h.heirName, h.heirFather, h.heirFamily),
-        })),
-      ),
-      ...(doc.executedPublicEntities ?? []).map((e) => ({
-        kind: 'executed-public',
-        partyId: e.id ?? 0,
-        name: e.entityName ?? '—',
-      })),
+      ...executedHeirOptions([...applicants, ...naturalPersons]),
+      ...executedPublicOptions(doc),
       ...interventionOptions(doc),
     ];
   }
-  const borrowerHeirs = doc.borrowerHeirs ?? [];
   return [
-    ...(doc.applicantPublicEntities ?? []).map((e) => ({
-      kind: 'applicant-entity',
-      partyId: e.id ?? 0,
-      name: e.name ?? '—',
-    })),
-    ...(borrowerHeirs.length === 0
-      ? [{
-          kind: 'borrower',
-          partyId: doc.id,
-          name:
-            triple(doc.borrowerName, doc.borrowerFather, doc.borrowerFamily) ||
-            doc.borrowerRepresentativeName ||
-            'المقترض',
-        }]
-      : []),
-    ...(doc.guarantors ?? []).filter((g) => (g.heirs ?? []).length === 0).map((g) => ({
-      kind: 'guarantor',
-      partyId: g.id ?? 0,
-      name: triple(g.name, g.father, g.family),
-    })),
-    ...borrowerHeirs.map((h) => ({
-      kind: 'heir',
-      partyId: h.id ?? 0,
-      name: triple(h.name, h.father, h.family),
-    })),
-    ...(doc.guarantors ?? []).flatMap((g) =>
-      (g.heirs ?? []).map((h) => ({
-        kind: 'heir',
-        partyId: h.id ?? 0,
-        name: triple(h.name, h.father, h.family),
-      })),
-    ),
+    ...applicantEntityOptions(doc),
+    ...borrowerPartyOptions(doc),
     ...interventionOptions(doc),
   ];
 }
@@ -133,29 +167,15 @@ export function buildAppellantOptions(doc: DocumentResponse, direction: AppealDi
   const executed = isExecutedLike(doc.generalEntitySide);
   if (direction === APPEAL_DIRECTION_APPELLANTS) {
     if (executed) {
+      const applicants = doc.executionApplicants ?? [];
       return [
-        ...(doc.executionApplicants ?? []).flatMap((a) =>
-          isEstateOnly(a)
-            ? (a.heirs ?? []).map((h) => ({
-                kind: 'executed-heir',
-                partyId: h.id ?? 0,
-                name: triple(h.heirName, h.heirFather, h.heirFamily),
-              }))
-            : [{
-                kind: 'execution-applicant',
-                partyId: a.id ?? 0,
-                name: triple(a.name, a.father, a.family) || a.legalRepresentative || '—',
-              }],
-        ),
+        // المتوفى «إضافة لتركة» يُستبدل بورثته، فيبقى للاستئناف أطراف.
+        ...applicants.flatMap((a) => (isEstateOnly(a) ? executedHeirOptions([a]) : [executionApplicantOption(a)])),
         ...interventionOptions(doc),
       ];
     }
     return [
-      ...(doc.applicantPublicEntities ?? []).map((e) => ({
-        kind: 'applicant-entity',
-        partyId: e.id ?? 0,
-        name: e.name ?? '—',
-      })),
+      ...applicantEntityOptions(doc),
       ...interventionOptions(doc),
     ];
   }
@@ -163,58 +183,17 @@ export function buildAppellantOptions(doc: DocumentResponse, direction: AppealDi
     // ترتيب مرآة للخلفية: الطبيعيون ثم الجهات المنفذ عليها ثم كل الورثة
     // (الورثة في الاستجابة متداخلون تحت طالبي التنفيذ والطبيعيين، والخلفية
     // تبني خياراتها من الجمع الكامل لهم).
-    const naturalPersons = doc.executedNaturalPersons ?? [];
     const applicants = doc.executionApplicants ?? [];
-    const heirOption = (h: { id?: number | null; heirName?: string | null; heirFather?: string | null; heirFamily?: string | null }) => ({
-      kind: 'executed-heir',
-      partyId: h.id ?? 0,
-      name: triple(h.heirName, h.heirFather, h.heirFamily),
-    });
+    const naturalPersons = doc.executedNaturalPersons ?? [];
     return [
-      ...naturalPersons.filter((p) => !isEstateOnly(p)).map((p) => ({
-        kind: 'executed-natural',
-        partyId: p.id ?? 0,
-        name: triple(p.name, p.father, p.family),
-      })),
-      ...(doc.executedPublicEntities ?? []).map((e) => ({
-        kind: 'executed-public',
-        partyId: e.id ?? 0,
-        name: e.entityName ?? '—',
-      })),
-      ...applicants.flatMap((a) => (a.heirs ?? []).map(heirOption)),
-      ...naturalPersons.flatMap((p) => (p.heirs ?? []).map(heirOption)),
+      ...naturalPersons.filter((p) => !isEstateOnly(p)).map(executedNaturalOption),
+      ...executedPublicOptions(doc),
+      ...executedHeirOptions([...applicants, ...naturalPersons]),
       ...interventionOptions(doc),
     ];
   }
-  const borrowerHeirs = doc.borrowerHeirs ?? [];
   return [
-    ...(borrowerHeirs.length === 0
-      ? [{
-          kind: 'borrower',
-          partyId: doc.id,
-          name:
-            triple(doc.borrowerName, doc.borrowerFather, doc.borrowerFamily) ||
-            doc.borrowerRepresentativeName ||
-            'المقترض',
-        }]
-      : []),
-    ...(doc.guarantors ?? []).filter((g) => (g.heirs ?? []).length === 0).map((g) => ({
-      kind: 'guarantor',
-      partyId: g.id ?? 0,
-      name: triple(g.name, g.father, g.family),
-    })),
-    ...borrowerHeirs.map((h) => ({
-      kind: 'heir',
-      partyId: h.id ?? 0,
-      name: triple(h.name, h.father, h.family),
-    })),
-    ...(doc.guarantors ?? []).flatMap((g) =>
-      (g.heirs ?? []).map((h) => ({
-        kind: 'heir',
-        partyId: h.id ?? 0,
-        name: triple(h.name, h.father, h.family),
-      })),
-    ),
+    ...borrowerPartyOptions(doc),
     ...interventionOptions(doc),
   ];
 }
