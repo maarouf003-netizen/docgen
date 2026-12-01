@@ -215,6 +215,29 @@ public class DocumentAppealServiceTests : PostgresDbTest
         return doc;
     }
 
+    /// <summary>طالب تنفيذ متوفى «إضافة لتركة» مع وريث واحد — أساس اختبارات استبدال المتوفى بورثته.</summary>
+    private async Task<(ExecutionApplicant Applicant, int HeirId)> AddEstateOnlyApplicantAsync(Document doc)
+    {
+        var applicant = new ExecutionApplicant
+        {
+            DocumentId = doc.Id,
+            Name = "طالب",
+            Father = "متوفى",
+            Family = "الأول",
+            RepresentationType = "إضافة لتركة",
+        };
+        applicant.Heirs.Add(new ExecutedHeir
+        {
+            DocumentId = doc.Id,
+            HeirName = "وريث",
+            HeirFather = "طالب",
+            HeirFamily = "الأول",
+        });
+        _db.ExecutionApplicants.Add(applicant);
+        await _db.SaveChangesAsync();
+        return (applicant, applicant.Heirs.Single().Id);
+    }
+
     private Document NewDoc(string side) => new()
     {
         CreatedById = _lawyer1.Id,
@@ -300,24 +323,7 @@ public class DocumentAppealServiceTests : PostgresDbTest
     public async Task Create_AppellantsDirection_DeceasedApplicantIsReplacedByHeirOptions()
     {
         var doc = await CreateExecutedDocAsync();
-        var applicant = new ExecutionApplicant
-        {
-            DocumentId = doc.Id,
-            Name = "طالب",
-            Father = "متوفى",
-            Family = "الأول",
-            RepresentationType = "إضافة لتركة",
-        };
-        applicant.Heirs.Add(new ExecutedHeir
-        {
-            DocumentId = doc.Id,
-            HeirName = "وريث",
-            HeirFather = "طالب",
-            HeirFamily = "الأول",
-        });
-        _db.ExecutionApplicants.Add(applicant);
-        await _db.SaveChangesAsync();
-        var heirId = applicant.Heirs.Single().Id;
+        var (_, heirId) = await AddEstateOnlyApplicantAsync(doc);
 
         var dto = await _appealCreate.CreateAsync(doc.Id,
             Request(AppealDirectionCatalog.Appellants,
@@ -325,6 +331,48 @@ public class DocumentAppealServiceTests : PostgresDbTest
             _lawyer1.Id, "lawyer1");
 
         Assert.Equal("وريث طالب الأول", Assert.Single(dto.Appellants).Name);
+        // «الباقي» لا يعيد طالب التنفيذ المتوفى نفسه — الوريث هو الطرف.
+        Assert.DoesNotContain(dto.Appellees, p => p.Kind == "execution-applicant");
+    }
+
+    [PostgresFact]
+    public async Task Create_AppellantsDirection_EstateOnlyApplicant_IsNotSelectableHimself()
+    {
+        var doc = await CreateExecutedDocAsync();
+        var (applicant, _) = await AddEstateOnlyApplicantAsync(doc);
+
+        // المتوفى «إضافة لتركة» ليس طرفًا: اختياره نفسه يُرفض ويُوجَّه إلى ورثته.
+        await Assert.ThrowsAsync<ArgumentException>(() => _appealCreate.CreateAsync(doc.Id,
+            Request(AppealDirectionCatalog.Appellants,
+                new List<AppealPartySelectionDto> { new("execution-applicant", applicant.Id) }),
+            _lawyer1.Id, "lawyer1"));
+    }
+
+    [PostgresFact]
+    public async Task Create_AppellantsDirection_OriginalAndEstatePersonWithHeirs_StaysSelectable()
+    {
+        var doc = await CreateExecutedDocAsync();
+        var person = await _db.ExecutedNaturalPersons
+            .SingleAsync(p => p.DocumentId == doc.Id && p.Name == "سامر");
+        // «أصالة وإضافة»: حيّ يمثّل نفسه وأُضيف لتركة ⇒ يبقى طرفًا، وورثته يظهرون كذلك.
+        person.RepresentationType = "أصالة وإضافة";
+        person.Heirs.Add(new ExecutedHeir
+        {
+            DocumentId = doc.Id,
+            HeirName = "وريث",
+            HeirFather = "سامر",
+            HeirFamily = "الحلبي",
+        });
+        await _db.SaveChangesAsync();
+        var heirId = person.Heirs.Single().Id;
+
+        var dto = await _appealCreate.CreateAsync(doc.Id,
+            Request(AppealDirectionCatalog.AgainstUs,
+                new List<AppealPartySelectionDto> { new("executed-natural", person.Id) }),
+            _lawyer1.Id, "lawyer1");
+
+        Assert.Equal("سامر نبيل الحلبي", Assert.Single(dto.Appellants).Name);
+        Assert.Contains(dto.Appellees, p => p.Kind == "executed-heir" && p.PartyId == heirId);
     }
 
     [PostgresFact]
