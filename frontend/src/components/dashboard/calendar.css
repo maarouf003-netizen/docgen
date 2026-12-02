@@ -75,6 +75,26 @@
   gap: 2px;
 }
 
+/* حالات النص مرتّبة من الأضعف إلى الأقوى، وكلها بالأسبقية نفسها (صنفان) فالتقدّم في الترتيب
+   هو ما يحكم: نهاية الأسبوع ← الشهر المجاور ← العدّاد ← المختارة. تغيير ترتيبها يقلب الأولوية. */
+.lawyer-calendar .react-calendar__month-view__days__day--weekend {
+  color: #92400e;
+}
+
+/* أيام الشهر المجاور: باهتة لكن بتباين ≥6.19:1 على أغمق خلفية فاتحة (المستحق عند التحويم)،
+   فلا تفشل عند تركيب حالات اليوم/التذكيرات/الاستحقاق فوق البلاطة. */
+.lawyer-calendar .react-calendar__month-view__days__day--neighboringMonth {
+  color: #4b5563;
+}
+
+/* عدّاد الزيادة «+N» داخل البلاطة: نص رمادي داكن (≥6.19:1 على كل خلفيات البلاطة). */
+.lawyer-calendar .calendar-more-count {
+  color: #4b5563;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* خلفيات الحالات، ثم المختارة أخيرًا كي لا تطغى عليها خلفية التذكيرات/الاستحقاق. */
 .lawyer-calendar .react-calendar__tile:enabled:hover,
 .lawyer-calendar .react-calendar__tile:enabled:focus-visible {
   background: var(--rc-accent-soft);
@@ -85,23 +105,8 @@
   box-shadow: inset 0 0 0 2px var(--rc-accent-ring);
 }
 
-.lawyer-calendar .react-calendar__tile--active {
-  background: var(--rc-accent);
-  color: #fff;
-}
-
-.lawyer-calendar .react-calendar__tile--active:enabled:hover,
-.lawyer-calendar .react-calendar__tile--active:enabled:focus-visible {
-  background: #065f46;
-}
-
 .lawyer-calendar .react-calendar__tile--hasActive {
   background: var(--rc-accent-soft);
-}
-
-/* أيام الشهر المجاور: باهتة لكن بتباين كافٍ (‎#6b7280‎ على الأبيض = 4.83:1 ≥ 4.5). */
-.lawyer-calendar .react-calendar__month-view__days__day--neighboringMonth {
-  color: #6b7280;
 }
 
 /* أيام التذكيرات: خلفية مميزة + حلقة. */
@@ -127,11 +132,20 @@
   background: #fee2e2;
 }
 
-/* عطلة نهاية الأسبوع بلون هادئ دون إخفاء. */
-.lawyer-calendar .react-calendar__month-view__days__day--weekend {
-  color: #b45309;
+/* البلاطة المختارة تتقدّم على كل ما سبق: نص أبيض على الزمردي (5.48:1، و7.68:1 عند التحويم).
+   صُنِّف المحدِّد بثلاثة أصناف لأن `has-reminders`/`has-urgent` كذلك؛ لو بقي بصنفين
+   لطغت خلفيتهما الفاتحة على خلفية الاختيار وبقي النص أبيض على فاتح (1.05:1). */
+.lawyer-calendar .react-calendar__tile.react-calendar__tile--active {
+  background: var(--rc-accent);
+  color: #fff;
 }
 
+.lawyer-calendar .react-calendar__tile.react-calendar__tile--active:enabled:hover,
+.lawyer-calendar .react-calendar__tile.react-calendar__tile--active:enabled:focus-visible {
+  background: #065f46;
+}
+
+/* المعطّل شفاف وباهت (مستثنى من متطلبات التباين: مكوّن غير نشط). */
 .lawyer-calendar .react-calendar__tile:disabled {
   background: transparent;
   color: #d1d5db;
