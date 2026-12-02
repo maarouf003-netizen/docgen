@@ -95,8 +95,8 @@
 | `npx tsc -b` · `npx oxlint src scripts` | نظيف (0 أخطاء) |
 | `npx vitest run src/components/dashboard/LawyerCalendar.test.tsx` | 6/6 ناجحة |
 | حرّاس `module-size` · `dead-code` · `determinism` · `subhead` · CSP · `merge-marker` | كلها نظيفة |
-| `npx vitest run` (كامل) | 203 ملفًا / 2167 اختبارًا (قبل إضافة اختبار المكوّن؛ بوابته في `CI`) |
-| `npm run build` | ناجح |
+| `npx vitest run` (كامل) | 203 ملفًا / **2168 اختبارًا** ناجحًا (منها اختبار المكوّن الجديد) |
+| `npm run build` | ناجح (`✓ built in 1.35s`) |
 
 ## 6. الحدود والدين المعلن
 
