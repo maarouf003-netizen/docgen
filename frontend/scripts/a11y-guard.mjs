@@ -15,7 +15,7 @@
  * لا يفحص الاختبارات ولا الملف المولَّد (ليست واجهة قابلة للتعديل بالمعنى المقصود).
  * كل قاعدة دالة نقية مُصدَّرة كي يثبتها `--self-test` قبل تشغيلها على المصدر.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -318,8 +318,8 @@ const TILE_CLASSES = ['lawyer-calendar', 'react-calendar__tile'];
 
 /**
  * أصناف حالات بلاطة التقويم كما تُركَّب فعليًا: من `react-calendar` نفسها
- * (`--neighboringMonth`/`--weekend`/`--now`/`--active`) ومن `tileClassName` في
- * `LawyerCalendar.tsx` (`has-reminders`/`has-urgent`)، ومن ثيم `calendar.css`
+ * (`--neighboringMonth`/`--weekend`/`--now`)، ومن `tileClassName` في
+ * `LawyerCalendar.tsx` (`--active`/`has-reminders`/`has-urgent`)، ومن ثيم `calendar.css`
  * (`calendar-more-count` لعدّاد «+N»).
  */
 const TILE_STATE_CLASSES = {
@@ -329,8 +329,10 @@ const TILE_STATE_CLASSES = {
   active: 'react-calendar__tile--active',
   hasReminders: 'has-reminders',
   hasUrgent: 'has-urgent',
-  moreCount: 'calendar-more-count',
 };
+
+/** عدّاد «+N» عنصر **ابن** داخل البلاطة، وليس البلاطة نفسها. */
+const COUNTER_CLASS = 'calendar-more-count';
 
 /** حالات تغيّر لون النص؛ تُقاس على كل خلفية ممكنة. */
 const TILE_TEXT_STATES = [
@@ -338,7 +340,6 @@ const TILE_TEXT_STATES = [
   { label: 'يوم من الشهر المجاور', modifiers: ['neighboringMonth'] },
   { label: 'يوم نهاية الأسبوع', modifiers: ['weekend'] },
   { label: 'نهاية أسبوع من الشهر المجاور', modifiers: ['weekend', 'neighboringMonth'] },
-  { label: 'عدّاد «+N»', modifiers: ['moreCount'] },
   { label: 'البلاطة المختارة', modifiers: ['active'] },
   { label: 'المختارة + نهاية أسبوع', modifiers: ['active', 'weekend'] },
   { label: 'المختارة + الشهر المجاور', modifiers: ['active', 'neighboringMonth'] },
@@ -354,7 +355,7 @@ const TILE_BACKGROUND_STATES = [
 ];
 
 const BACKGROUND_PROPERTIES = ['background', 'background-color'];
-const INTERACTION_PSEUDO = /:(?:hover|focus-visible)\b/i;
+const INTERACTION_PSEUDO = /:(?:hover|focus(?:-visible|-within)?)\b/i;
 
 /** يوسّع `#fff` إلى `#ffffff`؛ يعيد `null` لما ليس لونًا سداسيًا صالحًا. */
 export function normalizeHex(value) {
@@ -497,16 +498,46 @@ function cascadedValue(rules, classes, cssText, properties) {
   return { hex: resolveColor(cssText, winner.raw), order: winner.order, weight: winner.weight };
 }
 
+/** هل يستهدف المحدِّد (بعد تجريده من الزائف-صنف) صنفًا معيَّنًا في أي جزء منه؟ */
+function selectorTargetsClass(selector, className) {
+  return selector
+    .split(' ')
+    .some((part) => part.slice(1).split('.').includes(className));
+}
+
+/**
+ * لون عدّاد «+N»: أي قاعدة تستهدفه صراحةً تحدد لونه، وإلا فهو **يرث** لون البلاطة.
+ * يميّز النموذج العنصر الابن كي لا يفوز لون البلاطة على لون الابن الصريح.
+ */
+function counterColor(rules, tileClasses, cssText) {
+  const ownRules = rules.filter((rule) =>
+    rule.candidates.some((candidate) => selectorTargetsClass(candidate.stripped, COUNTER_CLASS)),
+  );
+  const own = cascadedValue(
+    ownRules,
+    new Set([...tileClasses, COUNTER_CLASS]),
+    cssText,
+    ['color'],
+  )?.hex;
+  if (own) return own;
+  return cascadedValue(rules, tileClasses, cssText, ['color'])?.hex ?? null;
+}
+
 /**
  * يحرس ثغرة `W12-F1-a`: نص كل حالة في بلاطة التقويم يجب أن يجتاز `4.5:1` على
- * كل خلفية بلاطة ممكنة (الافتراضية/اليوم/التذكيرات/الاستحقاق/الاختيار وتحويمها).
- * تُشتق الخلفيات وألوان النص من `calendar.css` نفسها بالشلال، فلا قائمة مكررة
- * تُنسى عند إضافة حالة جديدة، ولا تعارض ترتيب بين الألوان يمرّ بصمت.
+ * كل خلفية بلاطة ممكنة (الافتراضية/اليوم/التذكيرات/الاستحقاق/الاختيار وتحويمها)،
+ * وكذلك عدّاد «+N» الابن. تُشتق الخلفيات وألوان النص من `calendar.css` نفسها
+ * بالشلال، فلا قائمة مكررة تُنسى عند إضافة حالة جديدة، ولا تعارض ترتيب يمرّ بصمت.
+ * @param {string} cssText ثيم المشروع (`calendar.css`).
+ * @param {string} [baseCss] طبقة أدنى (تنسيقات `react-calendar` الافتراضية) كي يكشف
+ *   الحارس **حذف** قاعدة مخصصة بدل أن يسقط إلى خلفية السطح ويمرّ نظيفًا.
  * @returns {string[]} رسائل انتهاك فريدة.
  */
-export function calendarContrastViolations(cssText) {
-  const text = String(cssText ?? '');
-  const { rules, atRuleBodies } = parseCalendarRules(text);
+export function calendarContrastViolations(cssText, baseCss = '') {
+  const ownText = String(cssText ?? '');
+  const text = `${String(baseCss ?? '')}\n${ownText}`;
+  const { rules } = parseCalendarRules(text);
+  const { atRuleBodies } = parseCalendarRules(ownText);
   const base = rules.filter((rule) => rule.candidates.some((candidate) => !candidate.interactive));
   const interactive = rules.filter((rule) => rule.candidates.some((candidate) => candidate.interactive));
   const ruleSets = [
@@ -532,15 +563,15 @@ export function calendarContrastViolations(cssText) {
 
   for (const textState of TILE_TEXT_STATES) {
     for (const backgroundState of TILE_BACKGROUND_STATES) {
-      const classes = new Set([
+      const tileClasses = new Set([
         ...TILE_CLASSES,
         ...textState.modifiers.map((key) => TILE_STATE_CLASSES[key]),
         ...backgroundState.modifiers.map((key) => TILE_STATE_CLASSES[key]),
       ]);
       const state = `${textState.label} + ${backgroundState.label}`;
       for (const { rules: set, suffix } of ruleSets) {
-        const foreground = cascadedValue(set, classes, text, ['color'])?.hex;
-        const background = cascadedValue(set, classes, text, BACKGROUND_PROPERTIES)?.hex ?? surface;
+        const foreground = cascadedValue(set, tileClasses, text, ['color'])?.hex;
+        const background = cascadedValue(set, tileClasses, text, BACKGROUND_PROPERTIES)?.hex ?? surface;
         if (!foreground) {
           violations.add(`calendar.css: لا لون نص محسوب لحالة «${state}${suffix}»`);
           continue;
@@ -552,6 +583,29 @@ export function calendarContrastViolations(cssText) {
             `تباين ${foreground} على ${background} = ${ratio.toFixed(2)} < ${MIN_TEXT_CONTRAST} في حالة «${state}${suffix}»`,
           );
         }
+      }
+    }
+  }
+
+  for (const backgroundState of TILE_BACKGROUND_STATES) {
+    const tileClasses = new Set([
+      ...TILE_CLASSES,
+      ...backgroundState.modifiers.map((key) => TILE_STATE_CLASSES[key]),
+    ]);
+    for (const { rules: set, suffix } of ruleSets) {
+      const state = `عدّاد «+N» + ${backgroundState.label}${suffix}`;
+      const foreground = counterColor(set, tileClasses, text);
+      const background = cascadedValue(set, tileClasses, text, BACKGROUND_PROPERTIES)?.hex ?? surface;
+      if (!foreground) {
+        violations.add(`calendar.css: لا لون محسوب لحالة «${state}»`);
+        continue;
+      }
+      if (!background) continue;
+      const ratio = contrastRatio(foreground, background);
+      if (ratio < MIN_TEXT_CONTRAST) {
+        violations.add(
+          `تباين ${foreground} على ${background} = ${ratio.toFixed(2)} < ${MIN_TEXT_CONTRAST} في حالة «${state}»`,
+        );
       }
     }
   }
@@ -813,7 +867,9 @@ function selfTest() {
     surface = '#fff',
     neighbor = '#4b5563',
     weekend = '#92400e',
+    counter = null,
     activeSelector = '.react-calendar__tile.react-calendar__tile--active',
+    includeActive = true,
   } = {}) => `
     .lawyer-calendar {
       --rc-accent: #047857;
@@ -824,18 +880,31 @@ function selfTest() {
     .lawyer-calendar .react-calendar__tile { color: #1f2937; }
     .lawyer-calendar .react-calendar__month-view__days__day--weekend { color: ${weekend}; }
     .lawyer-calendar .react-calendar__month-view__days__day--neighboringMonth { color: ${neighbor}; }
-    .lawyer-calendar .calendar-more-count { color: #4b5563; }
+    .lawyer-calendar .calendar-more-count {${counter ? ` color: ${counter};` : ''} }
     .lawyer-calendar .react-calendar__tile:enabled:hover { background: var(--rc-accent-soft); }
     .lawyer-calendar .react-calendar__tile--now { background: #f3f4f6; }
     .lawyer-calendar .react-calendar__tile.has-reminders { background: var(--rc-accent-soft); }
     .lawyer-calendar .react-calendar__tile.has-reminders:enabled:hover { background: #d1fae5; }
     .lawyer-calendar .react-calendar__tile.has-urgent { background: var(--rc-alert-soft); }
     .lawyer-calendar .react-calendar__tile.has-urgent:enabled:hover { background: #fee2e2; }
-    .lawyer-calendar ${activeSelector} { background: var(--rc-accent); color: #fff; }
+    ${includeActive ? `.lawyer-calendar ${activeSelector} { background: var(--rc-accent); color: #fff; }
     .lawyer-calendar .react-calendar__tile.react-calendar__tile--active:enabled:hover {
       background: #065f46;
-    }
+    }` : ''}
     .lawyer-calendar .react-calendar__tile:disabled { background: transparent; color: #d1d5db; }
+  `;
+  // نسخة مختصرة من طبقة `react-calendar` الافتراضية (نفس ألوان المكتبة الفعلية)،
+  // لاختبار أن الحارس يرفض **حذف** قاعدة مخصصة بدل أن يسقط إلى تنسيق المكتبة.
+  const libraryCalendarFixture = `
+    .react-calendar__tile { background: none; }
+    .react-calendar__month-view__days__day--weekend { color: #d10000; }
+    .react-calendar__month-view__days__day--neighboringMonth { color: #757575; }
+    .react-calendar__tile:enabled:hover,
+    .react-calendar__tile:enabled:focus { background-color: #e6e6e6; }
+    .react-calendar__tile--now { background: #ffff76; }
+    .react-calendar__tile--active { background: #006edc; color: white; }
+    .react-calendar__tile--active:enabled:hover,
+    .react-calendar__tile--active:enabled:focus { background: #1087ff; }
   `;
   const calendarChecks = [
     ['تباين التقويم: كل الحالات تجتاز', calendarFixture(), []],
@@ -855,6 +924,11 @@ function selfTest() {
       ['1.05'],
     ],
     [
+      'تباين التقويم: عدّاد «+N» بلون صريح يفشل على البلاطة المختارة',
+      calendarFixture({ counter: '#4b5563' }),
+      ['1.38', '1.02'],
+    ],
+    [
       'تباين التقويم: غياب خلفية سطح التقويم مرفوض',
       calendarFixture({ surface: 'transparent' }),
       ['خلفية سطح التقويم'],
@@ -867,9 +941,15 @@ function selfTest() {
        }`,
       ['at-rule'],
     ],
+    [
+      'تباين التقويم: حذف قاعدة الاختيار المخصصة مرفوض (لا سقوط إلى تنسيق المكتبة)',
+      calendarFixture({ includeActive: false }),
+      ['2.98', '1.44'],
+      libraryCalendarFixture,
+    ],
   ];
-  for (const [name, text, expectedFragments] of calendarChecks) {
-    const actual = calendarContrastViolations(text);
+  for (const [name, text, expectedFragments, baseCss] of calendarChecks) {
+    const actual = calendarContrastViolations(text, baseCss);
     const ok =
       expectedFragments.length === 0
         ? actual.length === 0
@@ -941,7 +1021,22 @@ function main() {
     join(frontendDir, 'src', 'components', 'dashboard', 'calendar.css'),
     'utf8',
   );
-  for (const violation of calendarContrastViolations(calendarCss)) errors.push(violation);
+  // طبقة المكتبة إلزامية: بدونها يمرّ حذف قاعدة مخصصة نظيفًا (يسقط إلى السطح).
+  const libraryCalendarCssPath = join(
+    frontendDir,
+    'node_modules',
+    'react-calendar',
+    'dist',
+    'Calendar.css',
+  );
+  if (existsSync(libraryCalendarCssPath)) {
+    const libraryCalendarCss = readFileSync(libraryCalendarCssPath, 'utf8');
+    for (const violation of calendarContrastViolations(calendarCss, libraryCalendarCss)) {
+      errors.push(violation);
+    }
+  } else {
+    errors.push('calendar.css: تنسيقات react-calendar غير متاحة — شغّل npm ci داخل frontend/.');
+  }
 
   if (errors.length > 0) {
     console.error('a11y-guard: فشل.');

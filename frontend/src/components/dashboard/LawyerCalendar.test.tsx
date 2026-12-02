@@ -126,6 +126,39 @@ describe('LawyerCalendar', () => {
     expect(label).toHaveAccessibleName('آب 2026');
   });
 
+  it('يعرض عدّاد «+N» داخل البلاطة المختارة بلا لون Tailwind يتجاوز الثيم', () => {
+    // خمسة تذكيرات في اليوم نفسه ⇒ تُعرض أربع نقاط وعدّاد «+1»، والبلاطة مختارة
+    // ومستحقة معًا (تركيب `--active` + `has-urgent`). لون العدّاد يجب أن يأتي
+    // بالوراثة من `calendar.css` لا من صنف Tailwind، وإلا خالف تباين البلاطة.
+    const busyDay = '2026-08-10';
+    const many = Array.from({ length: 5 }, (_, i) => {
+      const item = personal();
+      item.id = i + 1;
+      item.dueDate = busyDay;
+      return item;
+    });
+    const { container } = render(
+      <LawyerCalendar
+        reminders={[]}
+        personal={many}
+        weekStartsOn="sunday"
+        selectedDay={busyDay}
+        onSelectDay={() => {}}
+        initialMonth={new Date(2026, 7, 1)}
+      />,
+    );
+
+    const activeTile = container.querySelector(
+      '.react-calendar__tile--active',
+    ) as HTMLElement | null;
+    expect(activeTile).not.toBeNull();
+    expect(activeTile).toHaveClass('has-urgent');
+    const counter = activeTile?.querySelector('.calendar-more-count') as HTMLElement | null;
+    expect(counter).not.toBeNull();
+    expect(counter).toHaveTextContent('+1');
+    expect(counter?.className ?? '').not.toMatch(/\btext-(gray|slate|zinc|neutral|stone)-/);
+  });
+
   it('يتنقل بين الشهور بأزرار التنقل المسماة ويحدّث البلاطات', async () => {
     const user = userEvent.setup();
     const { container } = render(

@@ -76,7 +76,7 @@
 }
 
 /* حالات النص مرتّبة من الأضعف إلى الأقوى، وكلها بالأسبقية نفسها (صنفان) فالتقدّم في الترتيب
-   هو ما يحكم: نهاية الأسبوع ← الشهر المجاور ← العدّاد ← المختارة. تغيير ترتيبها يقلب الأولوية. */
+   هو ما يحكم: نهاية الأسبوع ← الشهر المجاور ← المختارة. تغيير ترتيبها يقلب الأولوية. */
 .lawyer-calendar .react-calendar__month-view__days__day--weekend {
   color: #92400e;
 }
@@ -87,9 +87,9 @@
   color: #4b5563;
 }
 
-/* عدّاد الزيادة «+N» داخل البلاطة: نص رمادي داكن (≥6.19:1 على كل خلفيات البلاطة). */
+/* عدّاد الزيادة «+N» داخل البلاطة: يرث لون نص البلاطة (أبيض على المختارة، داكن على الباقي)،
+   فلا يخترق تباين الحالة التي يظهر فيها. لا تُضاف له `color` صريحة. */
 .lawyer-calendar .calendar-more-count {
-  color: #4b5563;
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
@@ -103,10 +103,6 @@
 .lawyer-calendar .react-calendar__tile--now {
   background: #f3f4f6;
   box-shadow: inset 0 0 0 2px var(--rc-accent-ring);
-}
-
-.lawyer-calendar .react-calendar__tile--hasActive {
-  background: var(--rc-accent-soft);
 }
 
 /* أيام التذكيرات: خلفية مميزة + حلقة. */
