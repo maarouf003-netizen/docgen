@@ -117,7 +117,7 @@ export function LawyerCalendar({
                 />
               ))}
               {items.length > shown.length ? (
-                <span className="text-[10px] leading-none text-gray-500 tabular-nums">
+                <span className="text-[10px] calendar-more-count">
                   +{items.length - shown.length}
                 </span>
               ) : null}
