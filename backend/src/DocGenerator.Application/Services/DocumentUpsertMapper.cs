@@ -312,6 +312,13 @@ internal static class DocumentUpsertMapper
             var representationType = isLegal
                 ? "أصالة"
                 : NormalizeApplicantRepresentation(a.RepresentationType);
+            var heirs = isLegal
+                ? new List<ExecutedHeir>()
+                : DocumentText.NormalizeExecutedHeirs(a.Heirs);
+            // الورثة دليل وفاة: «أصالة» مع ورثة تُطبَّع إلى «إضافة لتركة» كي لا يُخزَّن
+            // صفٌّ متناقض يعيد «المتوفى + ورثته» عند بناء الأطراف (W11-F2).
+            if (!isLegal && representationType == "أصالة" && heirs.Count > 0)
+                representationType = "إضافة لتركة";
             var hasEstate = !isLegal && representationType is "إضافة لتركة" or "أصالة وإضافة";
             var hasRep = !isLegal && !DocumentText.IsEmptyRepresentative(a.RepresentativeName, a.RepresentativeFather, a.RepresentativeFamily);
 
@@ -343,7 +350,7 @@ internal static class DocumentUpsertMapper
             };
             if (!isLegal)
             {
-                foreach (var heir in DocumentText.NormalizeExecutedHeirs(a.Heirs))
+                foreach (var heir in heirs)
                     applicant.Heirs.Add(heir);
             }
             result.Add(applicant);
@@ -415,6 +422,11 @@ internal static class DocumentUpsertMapper
             var representationType = (p.RepresentationType ?? string.Empty).Trim();
             if (representationType != "إضافة لتركة" && representationType != "أصالة وإضافة")
                 representationType = "أصالة";
+            var heirs = DocumentText.NormalizeExecutedHeirs(p.Heirs);
+            // الورثة دليل وفاة: «أصالة» مع ورثة تُطبَّع إلى «إضافة لتركة» (W11-F2)،
+            // وتبقى «أصالة وإضافة» كما هي لأنها شخص حيّ أُضيف إلى تركة.
+            if (representationType == "أصالة" && heirs.Count > 0)
+                representationType = "إضافة لتركة";
 
             var hasEstate = representationType is "إضافة لتركة" or "أصالة وإضافة";
             var rep = DocumentText.NormalizeRepresentativeFields(
@@ -439,7 +451,7 @@ internal static class DocumentUpsertMapper
                 RepresentativeAddressType = rep.AddressType,
                 RepresentativeAddress = rep.Address,
             };
-            foreach (var heir in DocumentText.NormalizeExecutedHeirs(p.Heirs))
+            foreach (var heir in heirs)
                 person.Heirs.Add(heir);
             result.Add(person);
         }

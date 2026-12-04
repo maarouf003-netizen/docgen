@@ -74,9 +74,11 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
         return options;
     }
 
-    /// <summary>المتوفى الذي حلّ ورثته محله: فقط «إضافة لتركة» مع ورثة (مطابق لعرض الأطراف).</summary>
+    /// <summary>المتوفى الذي حلّ ورثته محله: أي صفة مع ورثة عدا «أصالة وإضافة»
+    /// (شخص حيّ يمثّل نفسه وأُضيف إلى تركة). اعتماد الورثة كدليل وفاة يغطي أيضًا
+    /// الصفوف القديمة التي خُزّنت «أصالة» مع ورثة قبل حارس `W11-F2`.</summary>
     private static bool IsEstateOnly(string? representationType, int heirsCount)
-        => heirsCount > 0 && representationType == "إضافة لتركة";
+        => heirsCount > 0 && representationType != "أصالة وإضافة";
 
     /// <summary>المتدخلون كأطراف استئناف + أوراث المتدخل المتوفى (إن وُجدوا).</summary>
     private static void AddInterventions(Document doc, List<PartyOption> options)
