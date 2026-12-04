@@ -50,7 +50,7 @@ heirsCount > 0 && representationType != "أصالة وإضافة"
 | طفرة `M1`: قلب شرط `IsEstateOnly` (تجاهل الورثة) | **قاتلة** — اختبار الصف القديم فشل (`1 failed / 3 passed`) |
 | طفرة `M2`: تعطيل تطبيع Mapper (`heirs.Count < 0`) | **قاتلة** — اختبار التطبيع فشل (`1 failed / 3 passed`) |
 | استرجاع الملفين | بصمتان مطابقتان: `Parties.cs` = `73260266…1D8FDD`، `Mapper.cs` = `84FCA07F…3E41012` |
-| حزمة `DocumentAppealServiceTests` + اختبارات Mapper | تُسجَّل بالنتيجة الفعلية |
+| حزمة `DocumentAppealServiceTests` + اختبارات Mapper | **81/81 ناجحة** (بعد التغيير) |
 
 ## 5. الحدود
 
