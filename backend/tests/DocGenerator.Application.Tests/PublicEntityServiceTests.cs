@@ -3273,6 +3273,88 @@ public class PublicEntityServiceTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public async Task RenameGroup_UpdatesPublicInterventionInAppealSnapshots()
+    {
+        var group = await _createEntity.CreateAsync(new CreatePublicEntityRequest(
+            "وزارة الصحة", "ministry", "دمشق", "الفرع الرئيسي"), ManagerActor());
+        var doc = await SeedApplicantDocumentAsync("مديرية الصحة", "دمشق");
+
+        // متدخل جهة عامة: يُخزَّن بنوع `intervention` في لقطة الأطراف (لا executed-public).
+        var intervention = new DocumentIntervention
+        {
+            DocumentId = doc.Id,
+            Nature = PartyNatureCatalog.PublicEntity,
+            EntityName = "وزارة الصحة",
+            CreatedById = _lawyerId,
+        };
+        _db.DocumentInterventions.Add(intervention);
+        await _db.SaveChangesAsync();
+
+        var appeal = await SeedAppealAsync(
+            doc.Id,
+            new List<AppealPartyDto>
+            {
+                EntityParty("intervention", intervention.Id, "وزارة الصحة"),
+            },
+            new List<AppealPartyDto>());
+
+        await _renameGroup.RenameGroupAsync(
+            new RenameGroupRequest(group.GroupId, "وزارة الصحة والسكان",
+                DecreeKind: "قرار", DecreeNumber: "107", DecreeDate: "7/7/2026"), ManagerActor());
+
+        var updatedAppeal = await _db.DocumentAppeals.FindAsync(appeal.Id);
+        var parties = AppealSnapshotSerializer.TryDeserializeParties(updatedAppeal!.AppellantsJson).Parties;
+        Assert.Equal("وزارة الصحة والسكان", Assert.Single(parties).Name);
+        Assert.Contains("appeal_entity_sync", _audit.Actions);
+    }
+
+    [PostgresFact]
+    public async Task RenameGroup_LeavesNaturalInterventionNameUnchanged()
+    {
+        var group = await _createEntity.CreateAsync(new CreatePublicEntityRequest(
+            "وزارة الصحة", "ministry", "دمشق", "الفرع الرئيسي"), ManagerActor());
+        // صف طرف مطابق بالاسم القديم كي يدخل الملف في `affectedDocs` وتعمل المزامنة فعلًا؛
+        // بدونه كانت المزامنة تعود مبكرًا فيكون اختبار المتدخل الطبيعي أجوف.
+        var doc = await SeedApplicantDocumentAsync("وزارة الصحة", "دمشق");
+        var row = await _db.ApplicantPublicEntities
+            .SingleAsync(a => a.DocumentId == doc.Id);
+
+        // متدخل طبيعي اسمه الثلاثي لا يُستبدل باسم الجهة العامة عند إعادة تسميتها.
+        var intervention = new DocumentIntervention
+        {
+            DocumentId = doc.Id,
+            Nature = PartyNatureCatalog.Natural,
+            Name = "وزارة الصحة",
+            Father = "خالد",
+            Family = "الخطيب",
+            CreatedById = _lawyerId,
+        };
+        _db.DocumentInterventions.Add(intervention);
+        await _db.SaveChangesAsync();
+
+        var appeal = await SeedAppealAsync(
+            doc.Id,
+            new List<AppealPartyDto>
+            {
+                EntityParty("applicant-entity", row.Id, "وزارة الصحة"),
+                EntityParty("intervention", intervention.Id, "وزارة الصحة خالد الخطيب"),
+            },
+            new List<AppealPartyDto>());
+
+        await _renameGroup.RenameGroupAsync(
+            new RenameGroupRequest(group.GroupId, "وزارة الصحة والسكان",
+                DecreeKind: "قرار", DecreeNumber: "108", DecreeDate: "8/7/2026"), ManagerActor());
+
+        var updatedAppeal = await _db.DocumentAppeals.FindAsync(appeal.Id);
+        var parties = AppealSnapshotSerializer.TryDeserializeParties(updatedAppeal!.AppellantsJson).Parties;
+        // المزامنة عملت فعلًا: صف الطرف تغيّر.
+        Assert.Contains(parties, p => p.Kind == "applicant-entity" && p.Name == "وزارة الصحة والسكان");
+        // والمتدخل الطبيعي بقي باسمه الثلاثي.
+        Assert.Contains(parties, p =>
+            p.Kind == "intervention" && p.PartyId == intervention.Id && p.Name == "وزارة الصحة خالد الخطيب");
+    }
+
+    [PostgresFact]
     public async Task RenameGroup_DecidedAppeal_StaysHistorical()
     {
         var group = await _createEntity.CreateAsync(new CreatePublicEntityRequest(

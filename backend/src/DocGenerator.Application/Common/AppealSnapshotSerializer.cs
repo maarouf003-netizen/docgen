@@ -113,5 +113,6 @@ public static class AppealSnapshotSerializer
     }
 
     private static bool IsPublicEntityKind(string? kind)
-        => kind == KindApplicantEntity || kind == KindExecutedPublic || kind == KindExecutionApplicant;
+        => kind == KindApplicantEntity || kind == KindExecutedPublic
+            || kind == KindExecutionApplicant || kind == KindIntervention;
 }

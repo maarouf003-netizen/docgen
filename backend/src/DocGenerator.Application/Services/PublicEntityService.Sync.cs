@@ -222,6 +222,12 @@ public sealed partial class PublicEntityService
             foreach (var e in doc.ExecutedPublicEntities)
                 if (!string.IsNullOrWhiteSpace(e.EntityName))
                     newNames[(AppealSnapshotSerializer.KindExecutedPublic, e.Id)] = e.EntityName;
+            // المتدخل الجهة العامة يُخزَّن بنوع `intervention` (لا `executed-public`)،
+            // فتحديث اسمه في اللقطة يحتاج مفتاحه الخاص (W11-F3). مزامنة النص نفسها
+            // تستهدف `Nature == PublicEntity`، فالمتدخل الطبيعي (اسم ثلاثي) لا يُمسّ.
+            foreach (var i in doc.Interventions)
+                if (i.Nature == PartyNatureCatalog.PublicEntity && !string.IsNullOrWhiteSpace(i.EntityName))
+                    newNames[(AppealSnapshotSerializer.KindIntervention, i.Id)] = i.EntityName;
         }
         if (newNames.Count == 0)
             return;
