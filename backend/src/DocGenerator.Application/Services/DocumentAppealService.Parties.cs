@@ -76,7 +76,7 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
 
     /// <summary>المتوفى الذي حلّ ورثته محله: فقط «إضافة لتركة» مع ورثة (مطابق لعرض الأطراف).</summary>
     private static bool IsEstateOnly(string? representationType, int heirsCount)
-        => heirsCount > 0 && representationType == "إضافة لتركة";
+        => heirsCount > 0 && representationType == RepresentationTypeCatalog.EstateOnly;
 
     /// <summary>المتدخلون كأطراف استئناف + أوراث المتدخل المتوفى (إن وُجدوا).</summary>
     private static void AddInterventions(Document doc, List<PartyOption> options)
