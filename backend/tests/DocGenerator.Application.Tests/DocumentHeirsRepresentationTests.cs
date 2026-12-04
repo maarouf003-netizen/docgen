@@ -7,8 +7,9 @@ using Xunit;
 namespace DocGenerator.Application.Tests;
 
 /// <summary>
-/// `W11-F2`: الورثة دليل وفاة. صفٌّ يصل عبر `API`/استيراد بصفة «أصالة» مع ورثة كان يُخزَّن
-/// متناقضًا فيعيد «المتوفى + ورثته» عند بناء الأطراف؛ يُطبَّع الآن إلى «إضافة لتركة».
+/// `W11-F2`: الورثة دليل وفاة. صفٌّ يصل عبر `API`/استيراد بصفة «أصالة» مع ورثة صفٌّ متناقض
+/// (شخص حيّ + ورثة مورث) وكان يُخزَّن ثم يعيد «المتوفى + ورثته»؛ يُرفض الآن صراحةً بدل
+/// تحويل الصفة صامتًا خلف ظهر المستخدم.
 /// </summary>
 public sealed class DocumentHeirsRepresentationTests
 {
@@ -53,41 +54,54 @@ public sealed class DocumentHeirsRepresentationTests
             RepresentativeAddress: null,
             Heirs: withHeirs ? new List<ExecutedHeirDto> { Heir("وريث سامر") } : new List<ExecutedHeirDto>());
 
-    private static Document Apply(string applicantType, bool applicantHeirs, string personType, bool personHeirs)
+    private static DocumentUpsertRequest Build(
+        ExecutionApplicantDto? applicant,
+        ExecutedNaturalPersonDto? person)
     {
-        var doc = new Document { GeneralEntitySide = GeneralEntitySideCatalog.Executed };
         var request = new DocumentUpsertRequest
         {
             GeneralEntitySide = GeneralEntitySideCatalog.Executed,
-            ExecutionApplicants = new List<ExecutionApplicantDto>
-            {
-                Applicant(applicantType, applicantHeirs),
-            },
-            ExecutedNaturalPersons = new List<ExecutedNaturalPersonDto>
-            {
-                Person(personType, personHeirs),
-            },
+            ExecutionApplicants = new List<ExecutionApplicantDto>(),
+            ExecutedNaturalPersons = new List<ExecutedNaturalPersonDto>(),
         };
+        if (applicant is not null)
+            request.ExecutionApplicants.Add(applicant);
+        if (person is not null)
+            request.ExecutedNaturalPersons.Add(person);
+        return request;
+    }
 
+    private static Document Apply(DocumentUpsertRequest request)
+    {
+        var doc = new Document { GeneralEntitySide = GeneralEntitySideCatalog.Executed };
         DocumentUpsertMapper.ApplyRequest(doc, request);
         return doc;
     }
 
     [Fact]
-    public void ApplyRequest_OriginalWithHeirs_NormalizesToEstateOnly()
+    public void ApplyRequest_ApplicantOriginalWithHeirs_Throws()
     {
-        var doc = Apply("أصالة", applicantHeirs: true, "أصالة", personHeirs: true);
+        var ex = Assert.Throws<ArgumentException>(() =>
+            Apply(Build(Applicant("أصالة", withHeirs: true), Person("أصالة", withHeirs: false))));
 
-        Assert.Equal("إضافة لتركة", Assert.Single(doc.ExecutionApplicants).RepresentationType);
-        Assert.Single(Assert.Single(doc.ExecutionApplicants).Heirs);
-        Assert.Equal("إضافة لتركة", Assert.Single(doc.ExecutedNaturalPersons).RepresentationType);
-        Assert.Single(Assert.Single(doc.ExecutedNaturalPersons).Heirs);
+        Assert.Contains("طالب التنفيذ", ex.Message);
+        Assert.Contains("إضافة لتركة", ex.Message);
+    }
+
+    [Fact]
+    public void ApplyRequest_ExecutedPersonOriginalWithHeirs_Throws()
+    {
+        var ex = Assert.Throws<ArgumentException>(() =>
+            Apply(Build(Applicant("أصالة", withHeirs: false), Person("أصالة", withHeirs: true))));
+
+        Assert.Contains("المنفذ عليه", ex.Message);
+        Assert.Contains("إضافة لتركة", ex.Message);
     }
 
     [Fact]
     public void ApplyRequest_OriginalWithoutHeirs_StaysOriginal()
     {
-        var doc = Apply("أصالة", applicantHeirs: false, "أصالة", personHeirs: false);
+        var doc = Apply(Build(Applicant("أصالة", withHeirs: false), Person("أصالة", withHeirs: false)));
 
         Assert.Equal("أصالة", Assert.Single(doc.ExecutionApplicants).RepresentationType);
         Assert.Empty(Assert.Single(doc.ExecutionApplicants).Heirs);
@@ -98,7 +112,9 @@ public sealed class DocumentHeirsRepresentationTests
     [Fact]
     public void ApplyRequest_OriginalAndEstateWithHeirs_StaysOriginalAndEstate()
     {
-        var doc = Apply("أصالة وإضافة", applicantHeirs: true, "أصالة وإضافة", personHeirs: true);
+        var doc = Apply(Build(
+            Applicant("أصالة وإضافة", withHeirs: true),
+            Person("أصالة وإضافة", withHeirs: true)));
 
         Assert.Equal("أصالة وإضافة", Assert.Single(doc.ExecutionApplicants).RepresentationType);
         Assert.Single(Assert.Single(doc.ExecutionApplicants).Heirs);

@@ -315,10 +315,11 @@ internal static class DocumentUpsertMapper
             var heirs = isLegal
                 ? new List<ExecutedHeir>()
                 : DocumentText.NormalizeExecutedHeirs(a.Heirs);
-            // الورثة دليل وفاة: «أصالة» مع ورثة تُطبَّع إلى «إضافة لتركة» كي لا يُخزَّن
-            // صفٌّ متناقض يعيد «المتوفى + ورثته» عند بناء الأطراف (W11-F2).
+            // الورثة دليل وفاة: «أصالة» مع ورثة صفٌّ متناقض (شخص حيّ + ورثة مورث).
+            // يُرفض صراحةً بدل تحويل الصفة صامتًا خلف ظهر المستخدم (W11-F2).
             if (!isLegal && representationType == "أصالة" && heirs.Count > 0)
-                representationType = "إضافة لتركة";
+                throw new ArgumentException(
+                    $"ورثة مع صفة «أصالة» غير مسموح — طالب التنفيذ {(a.Name ?? string.Empty).Trim()}: اختر «إضافة لتركة» أو «أصالة وإضافة»");
             var hasEstate = !isLegal && representationType is "إضافة لتركة" or "أصالة وإضافة";
             var hasRep = !isLegal && !DocumentText.IsEmptyRepresentative(a.RepresentativeName, a.RepresentativeFather, a.RepresentativeFamily);
 
@@ -423,10 +424,11 @@ internal static class DocumentUpsertMapper
             if (representationType != "إضافة لتركة" && representationType != "أصالة وإضافة")
                 representationType = "أصالة";
             var heirs = DocumentText.NormalizeExecutedHeirs(p.Heirs);
-            // الورثة دليل وفاة: «أصالة» مع ورثة تُطبَّع إلى «إضافة لتركة» (W11-F2)،
-            // وتبقى «أصالة وإضافة» كما هي لأنها شخص حيّ أُضيف إلى تركة.
+            // الورثة دليل وفاة: «أصالة» مع ورثة صفٌّ متناقض يُرفض صراحةً (W11-F2)،
+            // وتبقى «أصالة وإضافة» لأنها شخص حيّ أُضيف إلى تركة.
             if (representationType == "أصالة" && heirs.Count > 0)
-                representationType = "إضافة لتركة";
+                throw new ArgumentException(
+                    $"ورثة مع صفة «أصالة» غير مسموح — المنفذ عليه {(p.Name ?? string.Empty).Trim()}: اختر «إضافة لتركة» أو «أصالة وإضافة»");
 
             var hasEstate = representationType is "إضافة لتركة" or "أصالة وإضافة";
             var rep = DocumentText.NormalizeRepresentativeFields(
