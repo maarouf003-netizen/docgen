@@ -10,7 +10,9 @@ import type {
   ApplicantPublicEntityDto,
   DocumentUpsertRequest,
   ExecutedHeirDto,
+  ExecutedNaturalPersonDto,
   ExecutedPublicEntityDto,
+  ExecutionApplicantDto,
   ExecutionCircuitDto,
   GuarantorDto,
   HeirDto,
@@ -24,6 +26,9 @@ export interface DocumentFormValidationInput {
   branchCircuits: ExecutionCircuitDto[] | null;
   applicantPublicEntities: ApplicantPublicEntityDto[];
   executedPublicEntities: ExecutedPublicEntityDto[];
+  /** أطراف «منفذ عليه» الحقيقية من `useDocumentParties` (ليست داخل `form`). */
+  executionApplicants: ExecutionApplicantDto[];
+  executedNaturalPersons: ExecutedNaturalPersonDto[];
   borrowerHeirs: HeirDto[];
   guarantors: GuarantorDto[];
   wasOriginallyStruckOff: boolean;
@@ -39,9 +44,15 @@ export function isExecutedSubmit(form: Pick<DocumentUpsertRequest, 'generalEntit
   return form.generalEntitySide === 'executed' || form.generalEntitySide === 'deposit';
 }
 
-/** هل وريث «منفذ عليه» حاضر (اسمه أو أبيه أو نسبته غير فارغ)؟ */
+/** هل وريث «منفذ عليه» مسمّى؟ `heirName` فقط — مطابق للحمولة و`NormalizeExecutedHeirs`. */
 function hasExecutedHeirName(h: ExecutedHeirDto): boolean {
-  return Boolean((h.heirName ?? '').trim() || (h.heirFather ?? '').trim() || (h.heirFamily ?? '').trim());
+  return Boolean((h.heirName ?? '').trim());
+}
+
+/** صفة «أصالة» بعد التطبيع: أي قيمة غير معروفة/فارغة تُعامل «أصالة» (مطابق للخلفية). */
+function isOriginalRepresentation(value: string | null | undefined): boolean {
+  const type = (value ?? '').trim();
+  return type !== 'إضافة لتركة' && type !== 'أصالة وإضافة';
 }
 
 /**
@@ -115,15 +126,15 @@ export function validateDocumentForm(input: DocumentFormValidationInput): Docume
   // المستخدم حذفها أو تغيير الصفة.
   if (executedSubmit) {
     const originalWithHeirs =
-      (form.executionApplicants ?? []).some(
+      input.executionApplicants.some(
         (a) =>
           (a.nature ?? 'natural') !== 'legal'
-          && (a.representationType ?? 'أصالة') === 'أصالة'
+          && isOriginalRepresentation(a.representationType)
           && (a.heirs ?? []).some(hasExecutedHeirName),
       )
-      || (form.executedNaturalPersons ?? []).some(
+      || input.executedNaturalPersons.some(
         (p) =>
-          (p.representationType ?? 'أصالة') === 'أصالة'
+          isOriginalRepresentation(p.representationType)
           && (p.heirs ?? []).some(hasExecutedHeirName),
       );
     if (originalWithHeirs)
