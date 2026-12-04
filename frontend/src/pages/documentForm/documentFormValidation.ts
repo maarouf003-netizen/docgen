@@ -3,11 +3,13 @@ import {
   hasHeirName,
   hasStoredRepresentative,
   isFutureFileYear,
+  originalHeirsConflictMessage,
   representativeHeirConflictMessage,
 } from '../../components/form/documentFormConstants';
 import type {
   ApplicantPublicEntityDto,
   DocumentUpsertRequest,
+  ExecutedHeirDto,
   ExecutedPublicEntityDto,
   ExecutionCircuitDto,
   GuarantorDto,
@@ -35,6 +37,11 @@ export type DocumentFormValidationResult =
 /** هل الحفظ في وضع «منفذ عليه/عرض وايداع» (تُقيَّد فيه الأطراف الأخرى)؟ */
 export function isExecutedSubmit(form: Pick<DocumentUpsertRequest, 'generalEntitySide'>): boolean {
   return form.generalEntitySide === 'executed' || form.generalEntitySide === 'deposit';
+}
+
+/** هل وريث «منفذ عليه» حاضر (اسمه أو أبيه أو نسبته غير فارغ)؟ */
+function hasExecutedHeirName(h: ExecutedHeirDto): boolean {
+  return Boolean((h.heirName ?? '').trim() || (h.heirFather ?? '').trim() || (h.heirFamily ?? '').trim());
 }
 
 /**
@@ -101,6 +108,26 @@ export function validateDocumentForm(input: DocumentFormValidationInput): Docume
     )
   ) {
     return { message: 'يجب اختيار جميع الجهات العامة المنفذ عليها من السجل المرجعي قبل الحفظ' };
+  }
+
+  // «أصالة» + ورثة: صفٌّ متناقض يرفضه المخزن الخلفي (W11-F2)؛ نمنعه هنا برسالة صريحة
+  // بدل بناء طلب يُرفض بـ400 بعد الإرسال. الورثة تُعرض عند وجودها (hasEstate) كي يستطيع
+  // المستخدم حذفها أو تغيير الصفة.
+  if (executedSubmit) {
+    const originalWithHeirs =
+      (form.executionApplicants ?? []).some(
+        (a) =>
+          (a.nature ?? 'natural') !== 'legal'
+          && (a.representationType ?? 'أصالة') === 'أصالة'
+          && (a.heirs ?? []).some(hasExecutedHeirName),
+      )
+      || (form.executedNaturalPersons ?? []).some(
+        (p) =>
+          (p.representationType ?? 'أصالة') === 'أصالة'
+          && (p.heirs ?? []).some(hasExecutedHeirName),
+      );
+    if (originalWithHeirs)
+      return { message: originalHeirsConflictMessage };
   }
 
   const repConflict = representativeHeirConflictMessage({

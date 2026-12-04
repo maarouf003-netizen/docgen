@@ -52,7 +52,9 @@ export function ExecutedApplicantSection({
         // الحقول التي تُصفَّر في الحمولة (الوكيل القانوني) تتبع «المخزَّن» لا «المفعَّل»:
         // صفة وحدها (بلا اسم) لا تُحفظ، فمسح/إخفاء قيمة لها فقدان صامت.
         const aRepStored = hasStoredRepresentative(a);
-        const hasEstate = a.representationType === 'إضافة لتركة' || a.representationType === 'أصالة وإضافة';
+        const hasEstate = a.representationType === 'إضافة لتركة'
+          || a.representationType === 'أصالة وإضافة'
+          || (a.heirs?.length ?? 0) > 0;
         const aIsLegal = a.nature === 'legal';
         return (
           <div key={i} className="border border-gray-200 rounded-xl p-4 mb-4">
