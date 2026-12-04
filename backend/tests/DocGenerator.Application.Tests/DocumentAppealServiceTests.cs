@@ -433,6 +433,94 @@ public class DocumentAppealServiceTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public async Task Create_AppellantsDirection_HeirsAndGuarantorsRemainInAppellees()
+    {
+        var doc = await CreateApplicantDocAsync();
+        var entities = await _db.ApplicantPublicEntities
+            .Where(e => e.DocumentId == doc.Id).OrderBy(e => e.Id).ToListAsync();
+
+        // وريث المقترض (بلا رقم كفيل) يحلّ محل المقترض.
+        var borrowerHeir = new Heir
+        {
+            DocumentId = doc.Id,
+            HeirName = "وريث",
+            HeirFather = "أحمد",
+            HeirFamily = "الخطيب",
+        };
+        // كفيل بلا ورثة يبقى، وكفيل له وريث يُستبدل بوارثه.
+        var keptGuarantor = new Guarantor
+        {
+            DocumentId = doc.Id,
+            GuarantorNumber = 1,
+            GuarantorName = "كفيل",
+            GuarantorFather = "سالم",
+            GuarantorFamily = "العلي",
+        };
+        var replacedGuarantor = new Guarantor
+        {
+            DocumentId = doc.Id,
+            GuarantorNumber = 2,
+            GuarantorName = "كفيل",
+            GuarantorFather = "بديل",
+            GuarantorFamily = "الثاني",
+        };
+        var guarantorHeir = new Heir
+        {
+            DocumentId = doc.Id,
+            GuarantorNumber = 2,
+            HeirName = "وريث الكفيل",
+            HeirFather = "بديل",
+            HeirFamily = "الثاني",
+        };
+        _db.Heirs.AddRange(borrowerHeir, guarantorHeir);
+        _db.Guarantors.AddRange(keptGuarantor, replacedGuarantor);
+        await _db.SaveChangesAsync();
+
+        var dto = await _appealCreate.CreateAsync(doc.Id,
+            Request(AppealDirectionCatalog.Appellants,
+                new List<AppealPartySelectionDto> { new("applicant-entity", entities[0].Id) }),
+            _lawyer1.Id, "lawyer1");
+
+        Assert.Equal("المؤسسة العامة للكهرباء", Assert.Single(dto.Appellants).Name);
+        // الحارس ضد حذف فروع `doc.Heirs`/`Guarantors` من `BuildAllParties`.
+        Assert.Contains(dto.Appellees, p => p.Kind == "applicant-entity" && p.PartyId == entities[1].Id);
+        Assert.Contains(dto.Appellees, p => p.Kind == "guarantor" && p.PartyId == keptGuarantor.Id);
+        Assert.Contains(dto.Appellees, p => p.Kind == "heir" && p.PartyId == borrowerHeir.Id);
+        Assert.Contains(dto.Appellees, p => p.Kind == "heir" && p.PartyId == guarantorHeir.Id);
+        // فلتر «ورثة الكفيل يحلّون محله»: الكفيل المستبدل لا يظهر، والمقترض المتوفى لا يظهر.
+        Assert.DoesNotContain(dto.Appellees, p => p.Kind == "guarantor" && p.PartyId == replacedGuarantor.Id);
+        Assert.DoesNotContain(dto.Appellees, p => p.Kind == "borrower");
+        Assert.Equal(4, dto.Appellees.Count);
+    }
+
+    [PostgresFact]
+    public async Task Create_AgainstUs_ExecutedPublicEntityRemainsInAppellees()
+    {
+        var doc = await CreateExecutedDocAsync();
+        var entity = new ExecutedPublicEntity
+        {
+            DocumentId = doc.Id,
+            EntityName = "جهة منفذ عليها",
+        };
+        _db.ExecutedPublicEntities.Add(entity);
+        await _db.SaveChangesAsync();
+        var selected = await _db.ExecutedNaturalPersons
+            .SingleAsync(p => p.DocumentId == doc.Id && p.Name == "سامر");
+
+        var dto = await _appealCreate.CreateAsync(doc.Id,
+            Request(AppealDirectionCatalog.AgainstUs,
+                new List<AppealPartySelectionDto> { new("executed-natural", selected.Id) }),
+            _lawyer1.Id, "lawyer1");
+
+        Assert.Equal("سامر نبيل الحلبي", Assert.Single(dto.Appellants).Name);
+        // الحارس ضد حذف فرع `ExecutedPublicEntities` من `BuildAllParties`.
+        Assert.Contains(dto.Appellees, p =>
+            p.Kind == "executed-public" && p.PartyId == entity.Id && p.Name == "جهة منفذ عليها");
+        Assert.Contains(dto.Appellees, p => p.Kind == "executed-natural" && p.Name == "فادي سمير الدمشقي");
+        Assert.Equal(2, dto.Appellees.Count);
+    }
+
+    [PostgresFact]
     public async Task Create_AgainstUs_DeceasedBorrowerWithHeirs_IsReplacedByHeirs()
     {
         var doc = await CreateApplicantDocAsync();
