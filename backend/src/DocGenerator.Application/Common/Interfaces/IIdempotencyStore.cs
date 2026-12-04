@@ -42,6 +42,12 @@ public interface IIdempotencyStore
     /// سباقان متزامنان ببصمتين مختلفتين قد ينتهي أحدهما بـ<c>Busy</c> بدل «نية جديدة»
     /// (سلوك آمن: لا تنفيذ مكرر)؛ العميل يعيد المحاولة بمفتاح جديد عند الحاجة.
     /// </para>
+    /// <para>
+    /// <paramref name="expiresAt"/> بتوقيت UTC ويجب أن يكون مستقبلًا؛ الماضي أو المساوي
+    /// للحظة الحالية يُرفض بـ<c>ArgumentOutOfRangeException</c> قبل أي مساس بالمخزن
+    /// (وإلا أُنشئت «تذكرة شبح» منتهية فورًا). تُطبَّع <c>Local</c> إلى UTC،
+    /// و<c>Unspecified</c> يُعامل UTC وفق عقد المستدعين.
+    /// </para>
     /// </summary>
     Task<IdempotencyBegin> BeginAsync(
         string key, string operation, int userId, string fingerprint, DateTime expiresAt,

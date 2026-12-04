@@ -28,9 +28,18 @@ public class IdempotencyStore : IIdempotencyStore
         CancellationToken ct = default)
     {
         var now = _clock.GetUtcNow().UtcDateTime;
-        // W10-F6: نافذة ماضية كانت تُدرج صفًا منتهيًا فورًا («تذكرة شبح») فينفّذ
+        // W9-F6: نافذة ماضية كانت تُدرج صفًا منتهيًا فورًا («تذكرة شبح») فينفّذ
         // الطلب بلا حماية. المسار الإنتاجي يمرّر now+72h، والقيمة الماضية خطأ برمجي
         // يجب أن يفشل صراحةً بدل أن يمرّ صامتًا.
+        // العقد: expiresAt بتوقيت UTC. تُطبَّع Local إلى UTC، وUnspecified يُعامل UTC
+        // (كل المستدعين يمرّرون UtcNow + نافذة) كي لا يمرّ وقت محلي ماضٍ كأنه مستقبلي
+        // على خادم بتوقيت غير UTC.
+        expiresAt = expiresAt.Kind switch
+        {
+            DateTimeKind.Local => expiresAt.ToUniversalTime(),
+            DateTimeKind.Unspecified => DateTime.SpecifyKind(expiresAt, DateTimeKind.Utc),
+            _ => expiresAt,
+        };
         if (expiresAt <= now)
             throw new ArgumentOutOfRangeException(
                 nameof(expiresAt), "Idempotency expiry must be in the future.");

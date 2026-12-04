@@ -33,6 +33,40 @@ public sealed class IdempotencyStoreTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public async Task BeginAsync_ExpiryEqualToNow_ThrowsBeforeInsert()
+    {
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => _store.BeginAsync(
+            "k-boundary", "op", 7, "fp", _clock.GetUtcNow().UtcDateTime));
+
+        Assert.Equal(0, await _db.IdempotencyKeys.CountAsync());
+    }
+
+    [PostgresFact]
+    public async Task BeginAsync_LocalPastExpiry_ThrowsBeforeInsert()
+    {
+        // وقت محلي ماضٍ (نسبةً لساعة الاختبار) كان يمرّ كأنه مستقبلي على خادم بتوقيت غير UTC.
+        var localPast = _clock.GetUtcNow().UtcDateTime.AddMinutes(-30).ToLocalTime();
+        Assert.Equal(DateTimeKind.Local, localPast.Kind);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => _store.BeginAsync(
+            "k-local", "op", 7, "fp", localPast));
+
+        Assert.Equal(0, await _db.IdempotencyKeys.CountAsync());
+    }
+
+    [PostgresFact]
+    public async Task BeginAsync_UnspecifiedPastExpiry_ThrowsBeforeInsert()
+    {
+        var unspecifiedPast = DateTime.SpecifyKind(
+            _clock.GetUtcNow().UtcDateTime.AddMinutes(-1), DateTimeKind.Unspecified);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => _store.BeginAsync(
+            "k-unspecified", "op", 7, "fp", unspecifiedPast));
+
+        Assert.Equal(0, await _db.IdempotencyKeys.CountAsync());
+    }
+
+    [PostgresFact]
     public async Task BeginAsync_FreshKey_ReturnsTicket()
     {
         var begin = await _store.BeginAsync("k1", "op", 7, "fp", _clock.GetUtcNow().UtcDateTime.AddMinutes(5));
