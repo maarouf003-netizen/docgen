@@ -521,6 +521,38 @@ public class DocumentAppealServiceTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public async Task Create_AgainstUs_EstateOnlyExecutedNaturalPerson_IsNotInAppellees()
+    {
+        var doc = await CreateExecutedDocAsync();
+        var person = await _db.ExecutedNaturalPersons
+            .SingleAsync(p => p.DocumentId == doc.Id && p.Name == "سامر");
+        // «إضافة لتركة» + ورثة: الشخص متوفى حلّ ورثته محله، فلا يظهر في «المستأنف عليهم»
+        // حتى عند عدم اختياره — والفلتر نفسه يجب أن يكون محروسًا (M-E).
+        person.RepresentationType = "إضافة لتركة";
+        person.Heirs.Add(new ExecutedHeir
+        {
+            DocumentId = doc.Id,
+            HeirName = "وريث",
+            HeirFather = "سامر",
+            HeirFamily = "الحلبي",
+        });
+        await _db.SaveChangesAsync();
+        var heirId = person.Heirs.Single().Id;
+        var other = await _db.ExecutedNaturalPersons
+            .SingleAsync(p => p.DocumentId == doc.Id && p.Name == "فادي");
+
+        var dto = await _appealCreate.CreateAsync(doc.Id,
+            Request(AppealDirectionCatalog.AgainstUs,
+                new List<AppealPartySelectionDto> { new("executed-natural", other.Id) }),
+            _lawyer1.Id, "lawyer1");
+
+        Assert.Equal("فادي سمير الدمشقي", Assert.Single(dto.Appellants).Name);
+        Assert.DoesNotContain(dto.Appellees, p =>
+            p.Kind == "executed-natural" && p.PartyId == person.Id);
+        Assert.Contains(dto.Appellees, p => p.Kind == "executed-heir" && p.PartyId == heirId);
+    }
+
+    [PostgresFact]
     public async Task Create_AgainstUs_DeceasedBorrowerWithHeirs_IsReplacedByHeirs()
     {
         var doc = await CreateApplicantDocAsync();
