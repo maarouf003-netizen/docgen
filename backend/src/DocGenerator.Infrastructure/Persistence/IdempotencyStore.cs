@@ -15,14 +15,12 @@ public class IdempotencyStore : IIdempotencyStore
 {
     private readonly DocGeneratorDbContext _db;
     private readonly TimeProvider _clock;
-    private readonly TimeZoneInfo _localTimeZone;
     private readonly DbExceptionClassifier _errors = new();
 
-    public IdempotencyStore(DocGeneratorDbContext db, TimeProvider? clock = null, TimeZoneInfo? localTimeZone = null)
+    public IdempotencyStore(DocGeneratorDbContext db, TimeProvider? clock = null)
     {
         _db = db;
         _clock = clock ?? TimeProvider.System;
-        _localTimeZone = localTimeZone ?? TimeZoneInfo.Local;
     }
 
     public async Task<IdempotencyBegin> BeginAsync(
@@ -33,16 +31,13 @@ public class IdempotencyStore : IIdempotencyStore
         // W9-F6: نافذة ماضية كانت تُدرج صفًا منتهيًا فورًا («تذكرة شبح») فينفّذ
         // الطلب بلا حماية. المسار الإنتاجي يمرّر now+72h، والقيمة الماضية خطأ برمجي
         // يجب أن يفشل صراحةً بدل أن يمرّ صامتًا.
-        // العقد: expiresAt بتوقيت UTC. تُطبَّع Local إلى UTC، وUnspecified يُعامل UTC
-        // (كل المستدعين يمرّرون UtcNow + نافذة) كي لا يمرّ وقت محلي ماضٍ كأنه مستقبلي
-        // على خادم بتوقيت غير UTC.
-        expiresAt = expiresAt.Kind switch
-        {
-            DateTimeKind.Local => TimeZoneInfo.ConvertTimeToUtc(
-                DateTime.SpecifyKind(expiresAt, DateTimeKind.Unspecified), _localTimeZone),
-            DateTimeKind.Unspecified => DateTime.SpecifyKind(expiresAt, DateTimeKind.Utc),
-            _ => expiresAt,
-        };
+        // العقد: expiresAt بتوقيت UTC. الوقت المحلي يُرفض صراحةً (لا تحويل ضمني يعتمد على
+        // منطقة الخادم)، وUnspecified يُعامل UTC وفق عقد المستدعين، كي لا يمرّ وقت محلي
+        // ماضٍ كأنه مستقبلي على خادم بتوقيت غير UTC.
+        if (expiresAt.Kind == DateTimeKind.Local)
+            throw new ArgumentException("Idempotency expiry must be UTC.", nameof(expiresAt));
+        if (expiresAt.Kind == DateTimeKind.Unspecified)
+            expiresAt = DateTime.SpecifyKind(expiresAt, DateTimeKind.Utc);
         if (expiresAt <= now)
             throw new ArgumentOutOfRangeException(
                 nameof(expiresAt), "Idempotency expiry must be in the future.");

@@ -45,8 +45,8 @@ public interface IIdempotencyStore
     /// <para>
     /// <paramref name="expiresAt"/> بتوقيت UTC ويجب أن يكون مستقبلًا؛ الماضي أو المساوي
     /// للحظة الحالية يُرفض بـ<c>ArgumentOutOfRangeException</c> قبل أي مساس بالمخزن
-    /// (وإلا أُنشئت «تذكرة شبح» منتهية فورًا). تُطبَّع <c>Local</c> إلى UTC،
-    /// و<c>Unspecified</c> يُعامل UTC وفق عقد المستدعين.
+    /// (وإلا أُنشئت «تذكرة شبح» منتهية فورًا). <c>Local</c> يُرفض صراحةً
+    /// (<c>ArgumentException</c>)، و<c>Unspecified</c> يُعامل UTC وفق عقد المستدعين.
     /// </para>
     /// </summary>
     Task<IdempotencyBegin> BeginAsync(

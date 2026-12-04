@@ -42,20 +42,15 @@ public sealed class IdempotencyStoreTests : PostgresDbTest
     }
 
     [PostgresFact]
-    public async Task BeginAsync_LocalPastExpiry_ThrowsBeforeInsert()
+    public async Task BeginAsync_LocalExpiry_IsRejectedBeforeInsert()
     {
-        // منطقة ثابتة (+3) كي لا يعتمد الاختبار على منطقة جهاز التشغيل: الجدار المحلي
-        // T0+2:30 يمثل UTC T0−0:30 (ماضٍ) بينما ticksه مستقبلية؛ بلا تطبيع يمرّ كأنه
-        // مستقبلي على خادم UTC («تذكرة شبح»). على CI (UTC) كان الاختبار القديم ينجح
-        // حتى مع إسقاط التطبيع، فلا يقتل الطفرة.
-        var plus3 = TimeZoneInfo.CreateCustomTimeZone(
-            "w10-test+3", TimeSpan.FromHours(3), "w10-test+3", "w10-test+3");
-        var store = new IdempotencyStore(_db, _clock, plus3);
-        var localWall = DateTime.SpecifyKind(
+        // Kind=Local مرفوض صراحةً (لا تحويل ضمني يعتمد على منطقة الخادم). القيمة هنا
+        // مستقبلية بالـticks كي تُثبت أن الرفض سببه النوع لا مجرد كونها ماضية.
+        var localByTicks = DateTime.SpecifyKind(
             _clock.GetUtcNow().UtcDateTime.AddHours(2).AddMinutes(30), DateTimeKind.Local);
 
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => store.BeginAsync(
-            "k-local", "op", 7, "fp", localWall));
+        await Assert.ThrowsAsync<ArgumentException>(() => _store.BeginAsync(
+            "k-local", "op", 7, "fp", localByTicks));
 
         Assert.Equal(0, await _db.IdempotencyKeys.CountAsync());
     }
