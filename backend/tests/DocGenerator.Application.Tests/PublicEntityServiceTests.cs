@@ -3144,6 +3144,40 @@ public class PublicEntityServiceTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public async Task AbolishAndReplace_UpdatesInterventionWhenDocumentAlsoHasLinkedPartyRow()
+    {
+        var absorbed = await _createEntity.CreateAsync(new CreatePublicEntityRequest(
+            "المركز الوطني للصحة", "authority", "دمشق", "الفرع الرئيسي"), ManagerActor());
+        var doc = await SeedApplicantDocumentAsync("المركز الوطني للصحة", "دمشق");
+        var row = await _db.ApplicantPublicEntities.SingleAsync(a => a.DocumentId == doc.Id);
+        var absorbedEntry = await _db.PublicEntities.SingleAsync(e => e.GroupId == absorbed.GroupId);
+        row.RegistryId = absorbedEntry.Id;
+
+        var intervention = new DocumentIntervention
+        {
+            DocumentId = doc.Id,
+            Nature = PartyNatureCatalog.PublicEntity,
+            EntityName = "المركز الوطني للصحة",
+            RegistryId = absorbedEntry.Id,
+            CreatedById = _lawyerId,
+        };
+        _db.DocumentInterventions.Add(intervention);
+        await _db.SaveChangesAsync();
+
+        var result = await _abolishAndReplace.AbolishAndReplaceAsync(
+            new AbolishAndReplaceRequest(
+                new[] { absorbed.GroupId },
+                "هيئة الصحة العامة", "authority", "دمشق",
+                DecreeKind: "قرار", DecreeNumber: "306", DecreeDate: "27/6/2026"), ManagerActor());
+
+        var updated = await _db.DocumentInterventions.FindAsync(intervention.Id);
+        var newParent = await _db.PublicEntities.SingleAsync(
+            e => e.GroupId == result.NewGroupId && e.IsParentEntity);
+        Assert.Equal("هيئة الصحة العامة", updated!.EntityName);
+        Assert.Equal(newParent.Id, updated.RegistryId);
+    }
+
+    [PostgresFact]
     public async Task AbolishAndReplace_CorruptedAppealSnapshot_SkipsSyncWithAuditAndKeepsOriginal()
     {
         var absorbed = await _createEntity.CreateAsync(new CreatePublicEntityRequest(
