@@ -1,6 +1,6 @@
 # `456` — إغلاق `W10-F1`: مراجعة مستقلة لحارس `IdempotencyStore.BeginAsync` وتحصين العقد — 2026-12-05
 
-> **الفرع:** `fix/w10-f1-idempotency-expiry-guard` · **الأساس:** `origin/master` = `b1ebf532`.
+> **الفرع:** `fix/w10-f1-idempotency-expiry-guard` · **الأساس:** `origin/master` = `b4af1340`.
 > **الملفات:** `backend/src/.../IdempotencyStore.cs`،
 > `backend/src/.../Interfaces/IIdempotencyStore.cs`،
 > `backend/tests/.../IdempotencyStoreTests.cs`، `docs/REVIEW_DEBT.md`، وهذا الملحق.
@@ -31,12 +31,15 @@
 1. **اختبار الحدّ الدائم:** `BeginAsync_ExpiryEqualToNow_ThrowsBeforeInsert` (القيمة = `now`
    بالضبط) — يقتل طفرة `<=` → `<`.
 2. **تحصين العقد الزمني:** `expiresAt` يُطبَّع قبل المقارنة:
-   - `Local` → `ToUniversalTime()`،
+   - `Local` → `TimeZoneInfo.ConvertTimeToUtc` بمنطقة محلية قابلة للحقن (افتراضيًا
+     `TimeZoneInfo.Local`)،
    - `Unspecified` → يُعامل UTC وفق عقد المستدعين،
    - `Utc` كما هو.
    ووُثّق الشرط في `IIdempotencyStore.BeginAsync` (UTC + مستقبلي، وإلا
    `ArgumentOutOfRangeException` قبل أي مساس بالمخزن).
-3. **اختباران للتحصين:** `Local` ماضٍ نسبةً لساعة الاختبار، و`Unspecified` ماضٍ.
+3. **اختباران للتحصين:** `Local` ماضٍ بمنطقة ثابتة `+3` تُمرَّر للمخزن (حتمي على أي جهاز/CI
+   بما فيه UTC)، و`Unspecified` ماضٍ. الاختبار الأول كان سابقًا يعتمد على منطقة الجهاز
+   (`ToLocalTime`)، فكان يمرّ على CI حتى مع إسقاط التطبيع — صُحّح بعد تحقق المراجع.
 4. **تصحيح المعرّف:** `W10-F6` → `W9-F6` في تعليق المخزن.
 
 ## 3. الأدلة (تشغيل فعلي)
@@ -45,10 +48,10 @@
 |---|---|
 | `IdempotencyStoreTests` + `IdempotencyGuardCompletionTests` | **16/16 ناجحة** بعد الإصلاح |
 | طفرة `M1`: `<=` → `<` | **قاتلة** — اختبار الحدّ فشل (`1 failed / 15 passed`) |
-| طفرة `M2`: إسقاط تطبيع UTC | **قاتلة** — اختبار `Local` الماضي فشل (`1 failed / 15 passed`) |
+| طفرة `M2`: إسقاط تطبيع UTC | **قاتلة** — اختبار `Local` الماضي بالمنطقة الثابتة فشل (`1 failed / 15 passed`)؛ حتمي على CI (UTC) أيضًا |
 | طفرة `M3` (من المراجعة): حذف الحارس | **قاتلة** — `PastExpiry` فشل |
 | طفرة `M3` (من المراجعة): خلط replay/busy | **قاتلة** — 3 اختبارات إعادة فشلت |
-| استرجاع `IdempotencyStore.cs` | بصمة مطابقة `6732F093…6F36B1B` |
+| استرجاع `IdempotencyStore.cs` | بصمة مطابقة `5B35D082…19CFEA7A0` (بعد حقن المنطقة) |
 
 ## 4. الحدود
 

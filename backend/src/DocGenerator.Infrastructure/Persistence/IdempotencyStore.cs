@@ -15,12 +15,14 @@ public class IdempotencyStore : IIdempotencyStore
 {
     private readonly DocGeneratorDbContext _db;
     private readonly TimeProvider _clock;
+    private readonly TimeZoneInfo _localTimeZone;
     private readonly DbExceptionClassifier _errors = new();
 
-    public IdempotencyStore(DocGeneratorDbContext db, TimeProvider? clock = null)
+    public IdempotencyStore(DocGeneratorDbContext db, TimeProvider? clock = null, TimeZoneInfo? localTimeZone = null)
     {
         _db = db;
         _clock = clock ?? TimeProvider.System;
+        _localTimeZone = localTimeZone ?? TimeZoneInfo.Local;
     }
 
     public async Task<IdempotencyBegin> BeginAsync(
@@ -36,7 +38,8 @@ public class IdempotencyStore : IIdempotencyStore
         // على خادم بتوقيت غير UTC.
         expiresAt = expiresAt.Kind switch
         {
-            DateTimeKind.Local => expiresAt.ToUniversalTime(),
+            DateTimeKind.Local => TimeZoneInfo.ConvertTimeToUtc(
+                DateTime.SpecifyKind(expiresAt, DateTimeKind.Unspecified), _localTimeZone),
             DateTimeKind.Unspecified => DateTime.SpecifyKind(expiresAt, DateTimeKind.Utc),
             _ => expiresAt,
         };
