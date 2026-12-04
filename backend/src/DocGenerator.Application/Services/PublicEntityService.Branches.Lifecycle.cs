@@ -53,6 +53,11 @@ public sealed partial class PublicEntityService
                 a.Branch = newBranch;
             foreach (var e in doc.ExecutedPublicEntities.Where(e => e.RegistryId == entry.Id))
                 e.EntityBranch = newBranch;
+            // المتدخل الجهة العامة يتبع القيد نفسه؛ بدون تحديثه يبقى `DisplayName`
+            // (اسم + فرع) يشير إلى فرع قديم (W11-F3c).
+            foreach (var i in doc.Interventions.Where(i =>
+                         i.RegistryId == entry.Id && i.Nature == PartyNatureCatalog.PublicEntity))
+                i.EntityBranch = newBranch;
         }
         await _uow.SaveChangesAsync(token);
         return linkedDocs;

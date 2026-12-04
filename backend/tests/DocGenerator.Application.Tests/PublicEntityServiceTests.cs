@@ -3159,6 +3159,8 @@ public class PublicEntityServiceTests : PostgresDbTest
             Nature = PartyNatureCatalog.PublicEntity,
             EntityName = "المركز الوطني للصحة",
             RegistryId = absorbedEntry.Id,
+            EntityBranch = "فرع قديم",
+            Governorate = "حلب",
             CreatedById = _lawyerId,
         };
         _db.DocumentInterventions.Add(intervention);
@@ -3175,6 +3177,8 @@ public class PublicEntityServiceTests : PostgresDbTest
             e => e.GroupId == result.NewGroupId && e.IsParentEntity);
         Assert.Equal("هيئة الصحة العامة", updated!.EntityName);
         Assert.Equal(newParent.Id, updated.RegistryId);
+        Assert.Equal(newParent.BranchName, updated.EntityBranch);
+        Assert.Equal("دمشق", updated.Governorate);
     }
 
     [PostgresFact]
@@ -3711,6 +3715,19 @@ public class PublicEntityServiceTests : PostgresDbTest
         var a = await _createEntity.CreateAsync(new CreatePublicEntityRequest("وزارة النقل", "ministry", "دمشق", "الفرع الرئيسي"), ManagerActor());
         var doc = await LinkDocumentToEntryAsync("وزارة النقل", "دمشق", "الفرع الرئيسي", a.Id);
 
+        var intervention = new DocumentIntervention
+        {
+            DocumentId = doc.Id,
+            Nature = PartyNatureCatalog.PublicEntity,
+            EntityName = "وزارة النقل",
+            EntityBranch = "الفرع الرئيسي",
+            Governorate = "دمشق",
+            RegistryId = a.Id,
+            CreatedById = _lawyerId,
+        };
+        _db.DocumentInterventions.Add(intervention);
+        await _db.SaveChangesAsync();
+
         var result = await _renameBranch.RenameBranchAsync(
             a.GroupId, a.Id, new RenameBranchRequest("الفرع الرئيسي الجديد"), HeadDamascusActor());
 
@@ -3723,6 +3740,9 @@ public class PublicEntityServiceTests : PostgresDbTest
 
         var row = await _db.ApplicantPublicEntities.AsNoTracking().SingleAsync(r => r.DocumentId == doc.Id);
         Assert.Equal("الفرع الرئيسي الجديد", row.Branch);
+
+        var updatedIntervention = await _db.DocumentInterventions.FindAsync(intervention.Id);
+        Assert.Equal("الفرع الرئيسي الجديد", updatedIntervention!.EntityBranch);
 
         // الاسم الكامل القديم أُضيف كاسم بديل للبحث.
         Assert.Contains(entry.Aliases, al => al.AliasText.Contains("الفرع الرئيسي"));

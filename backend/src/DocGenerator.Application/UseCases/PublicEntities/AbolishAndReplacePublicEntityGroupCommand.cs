@@ -149,6 +149,8 @@ internal sealed class AbolishAndReplacePublicEntityGroupCommandHandler
                         {
                             i.RegistryId = newParentEntry.Id;
                             i.EntityName = newCanonical;
+                            i.EntityBranch = newParentEntry.BranchName;
+                            i.Governorate = newParentEntry.Governorate;
                         }
                         doc.ApplicantRegistryId = ApplicantRegistryIdDeriver.Derive(doc);
                         if (!affectedDocsById.ContainsKey(doc.Id))
