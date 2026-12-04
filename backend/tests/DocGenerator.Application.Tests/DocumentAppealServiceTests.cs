@@ -376,6 +376,63 @@ public class DocumentAppealServiceTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public async Task Create_AgainstUs_UnselectedOriginalAndEstatePartiesWithHeirs_StayInAppellees()
+    {
+        var doc = await CreateExecutedDocAsync();
+
+        // «أصالة وإضافة» في الجهتين: يبقى كلٌّ منهما طرفًا حيًّا وورثته يظهرون كذلك،
+        // حتى عند عدم اختياره مستأنفًا — فلا يُستبعد من «الباقي» لمجرد وجود ورثة.
+        var applicant = new ExecutionApplicant
+        {
+            DocumentId = doc.Id,
+            Name = "طالب",
+            Father = "حي",
+            Family = "الثاني",
+            RepresentationType = "أصالة وإضافة",
+        };
+        applicant.Heirs.Add(new ExecutedHeir
+        {
+            DocumentId = doc.Id,
+            HeirName = "وريث الطالب",
+            HeirFather = "طالب",
+            HeirFamily = "الثاني",
+        });
+        _db.ExecutionApplicants.Add(applicant);
+        var person = await _db.ExecutedNaturalPersons
+            .SingleAsync(p => p.DocumentId == doc.Id && p.Name == "سامر");
+        person.RepresentationType = "أصالة وإضافة";
+        person.Heirs.Add(new ExecutedHeir
+        {
+            DocumentId = doc.Id,
+            HeirName = "وريث سامر",
+            HeirFather = "سامر",
+            HeirFamily = "الحلبي",
+        });
+        await _db.SaveChangesAsync();
+        var applicantHeirId = applicant.Heirs.Single().Id;
+        var personHeirId = person.Heirs.Single().Id;
+
+        var other = await _db.ExecutedNaturalPersons
+            .SingleAsync(p => p.DocumentId == doc.Id && p.Name == "فادي");
+
+        var dto = await _appealCreate.CreateAsync(doc.Id,
+            Request(AppealDirectionCatalog.AgainstUs,
+                new List<AppealPartySelectionDto> { new("executed-natural", other.Id) }),
+            _lawyer1.Id, "lawyer1");
+
+        Assert.Equal("فادي سمير الدمشقي", Assert.Single(dto.Appellants).Name);
+        // الحارس ضد `M-14`: إسقاط «أصالة وإضافة» من `BuildAllParties` يخفي خصمًا حيًّا.
+        Assert.Contains(dto.Appellees, p =>
+            p.Kind == "execution-applicant" && p.PartyId == applicant.Id && p.Name == "طالب حي الثاني");
+        Assert.Contains(dto.Appellees, p =>
+            p.Kind == "executed-natural" && p.PartyId == person.Id && p.Name == "سامر نبيل الحلبي");
+        Assert.Contains(dto.Appellees, p => p.Kind == "executed-heir" && p.PartyId == applicantHeirId);
+        Assert.Contains(dto.Appellees, p => p.Kind == "executed-heir" && p.PartyId == personHeirId);
+        // أربعة أطراف: الطرفان الحيّان + وريثاهما، بلا تكرار وبلا اختيارٍ ثالث.
+        Assert.Equal(4, dto.Appellees.Count);
+    }
+
+    [PostgresFact]
     public async Task Create_AgainstUs_DeceasedBorrowerWithHeirs_IsReplacedByHeirs()
     {
         var doc = await CreateApplicantDocAsync();
