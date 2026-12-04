@@ -1,4 +1,4 @@
-﻿using DocGenerator.Application.DTOs;
+using DocGenerator.Application.DTOs;
 using DocGenerator.Application.Services;
 using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
