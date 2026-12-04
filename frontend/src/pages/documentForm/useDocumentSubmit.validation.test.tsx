@@ -5,6 +5,7 @@ import { api } from '../../api/client';
 import { createEmptyUpsertForm } from './documentFormPayload';
 import {
   emptyExecutedHeir,
+  emptyExecutedNaturalPerson,
   emptyExecutionApplicant,
   originalHeirsConflictMessage,
 } from '../../components/form/documentFormConstants';
@@ -91,6 +92,30 @@ describe('useDocumentSubmit · «أصالة» + ورثة (W11-F2)', () => {
     expect(state.setError).toHaveBeenCalledWith(originalHeirsConflictMessage);
     expect(post).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('يمنع إرسال منفذ عليه «أصالة» + وريث حتى لو كان الطالب صحيحًا', async () => {
+    const { result, state } = setup({
+      executionApplicants: [{
+        ...emptyExecutionApplicant(),
+        name: 'طالب',
+        representationType: 'إضافة لتركة',
+        heirs: [{ ...emptyExecutedHeir(), heirName: 'وريث الطالب' }],
+      }],
+      executedNaturalPersons: [{
+        ...emptyExecutedNaturalPerson(),
+        name: 'سامر',
+        representationType: 'أصالة',
+        heirs: [{ ...emptyExecutedHeir(), heirName: 'وريث' }],
+      }],
+    });
+
+    await act(async () => {
+      await result.current.submit();
+    });
+
+    expect(state.setError).toHaveBeenCalledWith(originalHeirsConflictMessage);
+    expect(post).not.toHaveBeenCalled();
   });
 
   it('يسمح بالإرسال عند غياب التركيبة المرفوضة', async () => {

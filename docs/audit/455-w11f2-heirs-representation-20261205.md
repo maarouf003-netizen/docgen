@@ -94,7 +94,7 @@
 1. **الربط:** أُضيف `executionApplicants` و`executedNaturalPersons` إلى
    `DocumentFormValidationInput`، ويمرّرهما `useDocumentSubmit` من `parties` (مصدر الحمولة نفسه).
 2. **اختبار تكامل حقيقي:** `useDocumentSubmit.validation.test.tsx` **بلا تزييف**
-   `validateDocumentForm`: «أصالة» + ورثيث مسمّى ⇒ `setError(originalHeirsConflictMessage)`،
+   `validateDocumentForm`: «أصالة» + وريث مسمّى ⇒ `setError(originalHeirsConflictMessage)`،
    و`api.post` **لم يُستدعَ**؛ والتركيبة الصحيحة ⇒ `api.post` مرة واحدة.
 3. **تعريف «وريث مسمّى»:** `heirName` فقط، مطابقًا للحمولة و`NormalizeExecutedHeirs` (لا يرفض
    وريثًا بلا اسم وله أب/نسبة، ولا يمرّر مثله إلى الخلفية).
