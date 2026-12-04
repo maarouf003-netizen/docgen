@@ -3313,7 +3313,11 @@ public class PublicEntityServiceTests : PostgresDbTest
     {
         var group = await _createEntity.CreateAsync(new CreatePublicEntityRequest(
             "وزارة الصحة", "ministry", "دمشق", "الفرع الرئيسي"), ManagerActor());
-        var doc = await SeedApplicantDocumentAsync("مديرية الصحة", "دمشق");
+        // صف طرف مطابق بالاسم القديم كي يدخل الملف في `affectedDocs` وتعمل المزامنة فعلًا؛
+        // بدونه كانت المزامنة تعود مبكرًا فيكون اختبار المتدخل الطبيعي أجوف.
+        var doc = await SeedApplicantDocumentAsync("وزارة الصحة", "دمشق");
+        var row = await _db.ApplicantPublicEntities
+            .SingleAsync(a => a.DocumentId == doc.Id);
 
         // متدخل طبيعي اسمه الثلاثي لا يُستبدل باسم الجهة العامة عند إعادة تسميتها.
         var intervention = new DocumentIntervention
@@ -3332,6 +3336,7 @@ public class PublicEntityServiceTests : PostgresDbTest
             doc.Id,
             new List<AppealPartyDto>
             {
+                EntityParty("applicant-entity", row.Id, "وزارة الصحة"),
                 EntityParty("intervention", intervention.Id, "وزارة الصحة خالد الخطيب"),
             },
             new List<AppealPartyDto>());
@@ -3342,7 +3347,11 @@ public class PublicEntityServiceTests : PostgresDbTest
 
         var updatedAppeal = await _db.DocumentAppeals.FindAsync(appeal.Id);
         var parties = AppealSnapshotSerializer.TryDeserializeParties(updatedAppeal!.AppellantsJson).Parties;
-        Assert.Equal("وزارة الصحة خالد الخطيب", Assert.Single(parties).Name);
+        // المزامنة عملت فعلًا: صف الطرف تغيّر.
+        Assert.Contains(parties, p => p.Kind == "applicant-entity" && p.Name == "وزارة الصحة والسكان");
+        // والمتدخل الطبيعي بقي باسمه الثلاثي.
+        Assert.Contains(parties, p =>
+            p.Kind == "intervention" && p.PartyId == intervention.Id && p.Name == "وزارة الصحة خالد الخطيب");
     }
 
     [PostgresFact]
