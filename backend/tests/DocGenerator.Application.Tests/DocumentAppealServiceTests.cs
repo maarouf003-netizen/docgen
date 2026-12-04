@@ -398,7 +398,6 @@ public class DocumentAppealServiceTests : PostgresDbTest
             HeirFamily = "الثاني",
         });
         _db.ExecutionApplicants.Add(applicant);
-
         var person = await _db.ExecutedNaturalPersons
             .SingleAsync(p => p.DocumentId == doc.Id && p.Name == "سامر");
         person.RepresentationType = "أصالة وإضافة";
@@ -410,6 +409,7 @@ public class DocumentAppealServiceTests : PostgresDbTest
             HeirFamily = "الحلبي",
         });
         await _db.SaveChangesAsync();
+        var applicantHeirId = applicant.Heirs.Single().Id;
         var personHeirId = person.Heirs.Single().Id;
 
         var other = await _db.ExecutedNaturalPersons
@@ -426,7 +426,10 @@ public class DocumentAppealServiceTests : PostgresDbTest
             p.Kind == "execution-applicant" && p.PartyId == applicant.Id && p.Name == "طالب حي الثاني");
         Assert.Contains(dto.Appellees, p =>
             p.Kind == "executed-natural" && p.PartyId == person.Id && p.Name == "سامر نبيل الحلبي");
+        Assert.Contains(dto.Appellees, p => p.Kind == "executed-heir" && p.PartyId == applicantHeirId);
         Assert.Contains(dto.Appellees, p => p.Kind == "executed-heir" && p.PartyId == personHeirId);
+        // أربعة أطراف: الطرفان الحيّان + وريثاهما، بلا تكرار وبلا اختيارٍ ثالث.
+        Assert.Equal(4, dto.Appellees.Count);
     }
 
     [PostgresFact]
