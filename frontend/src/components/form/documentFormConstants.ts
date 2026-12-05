@@ -1,3 +1,4 @@
+import { RepresentationType } from './representationTypes';
 import type {
   ApplicantPublicEntityDto,
   DocumentResponse,
@@ -91,7 +92,11 @@ export const REPRESENTATIVE_ADDRESS_TYPE_OPTIONS: LabelValueOption[] = [
   { value: 'وكيل قانوني', label: 'وكيل قانوني' },
 ];
 
-export const HEIR_CAPACITIES = ['أصالة', 'إضافة لتركة', 'أصالة وإضافة'] as const;
+export const HEIR_CAPACITIES = [
+  RepresentationType.Original,
+  RepresentationType.EstateOnly,
+  RepresentationType.OriginalAndEstate,
+] as const;
 export const REPRESENTATIVE_CAPACITIES = ['ولي', 'وصي', 'قيم'] as const;
 
 /** سقف عدد الكفلاء/المنفذ عليهم الآخرين (قرار المالك: إجمالي 50 شاملًا المقترض).
@@ -128,7 +133,7 @@ export function guarantorAddState(
   return { canAdd: remaining > 0, remaining: Math.max(0, remaining) };
 }
 
-export const REPRESENTATION_TYPES = ['أصالة', 'إضافة لتركة', 'أصالة وإضافة'] as const;
+export { REPRESENTATION_TYPES } from './representationTypes';
 export const EXECUTED_STATUS_OPTIONS = [
   { value: '', label: 'متداول' },
   { value: 'منفذ', label: 'منفذ' },
