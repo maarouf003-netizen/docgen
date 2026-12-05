@@ -28,6 +28,8 @@ public sealed class UpdateDocumentCommandHandler
 {
     private readonly IDocumentRepository _documents;
     private readonly IRepository<DocumentRegistrationDate> _registrationDates;
+    private readonly IRepository<PublicEntity> _publicEntities;
+    private readonly IRepository<PublicEntityGroup> _publicEntityGroups;
     private readonly IUnitOfWork _uow;
     private readonly ITransactionRunner _tx;
     private readonly IExecutionActionService _actionService;
@@ -41,6 +43,8 @@ public sealed class UpdateDocumentCommandHandler
     public UpdateDocumentCommandHandler(
         IDocumentRepository documents,
         IRepository<DocumentRegistrationDate> registrationDates,
+        IRepository<PublicEntity> publicEntities,
+        IRepository<PublicEntityGroup> publicEntityGroups,
         IUnitOfWork uow,
         ITransactionRunner tx,
         IExecutionActionService actionService,
@@ -55,6 +59,8 @@ public sealed class UpdateDocumentCommandHandler
     {
         _documents = documents;
         _registrationDates = registrationDates;
+        _publicEntities = publicEntities;
+        _publicEntityGroups = publicEntityGroups;
         _uow = uow;
         _tx = tx;
         _actionService = actionService;
@@ -100,6 +106,16 @@ public sealed class UpdateDocumentCommandHandler
         DocumentValidator.ValidateFileYearNotFuture(request.FileYear, CurrentYear());
         DocumentValidator.ValidateRepresentativeHeirExclusivity(request);
         DocumentValidator.ValidateAnnexes(request);
+
+        // صفة «الجهة العامة متدخلة»: حلّ الربط المرجعي من السجل (وجود/نشاط + اعتماد الاسم).
+        if (GeneralEntitySideCatalog.IsIntervener(request.GeneralEntitySide))
+        {
+            var (entities, parties) = await DocumentIntervenerRules.ResolveRegistryAsync(
+                request.IntervenerPublicEntities, request.IntervenerParties,
+                _publicEntities, _publicEntityGroups, ct);
+            request.IntervenerPublicEntities = entities;
+            request.IntervenerParties = parties;
+        }
 
         // لقطة ما قبل التعديل — لتوليد صفوف «حقل/قبل/بعد» في سجل التعديلات.
         var before = Common.Audit.DocumentChangeTracker.Capture(doc);

@@ -445,6 +445,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
             .Include(d => d.Interventions)
             .ThenInclude(i => i.Heirs)
             .Include(d => d.ApplicantPublicEntities)
+            .Include(d => d.IntervenerPublicEntities)
+            .Include(d => d.IntervenerParties)
             .Include(d => d.Assignments)
             // صف الإنابة المصدر: تاريخ إعادة الملف للدائرة المنيبة في «تاريخ التنفيذ»
             // لصفحة الملفات المنفذة (المناب).

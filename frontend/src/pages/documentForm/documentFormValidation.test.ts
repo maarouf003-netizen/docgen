@@ -276,3 +276,50 @@ describe('validateDocumentForm · الصفة والمورث', () => {
     expect(validateDocumentForm(validationInput({ form, borrowerHeirs: [emptyHeir()] }))).toBeNull();
   });
 });
+
+describe('صفة «الجهة العامة متدخلة»', () => {
+  const intervenerForm = (overrides: Partial<DocumentUpsertRequest> = {}): DocumentUpsertRequest => ({
+    ...createEmptyUpsertForm(2026, 'دمشق'),
+    generalEntitySide: 'intervener',
+    fileNumber: '12',
+    fileYear: '2026',
+    interventionDate: '1/8/2026',
+    intervenerPublicEntities: [{ name: 'وزارة', branch: 'دمشق', governorate: 'دمشق', registryId: 7 }],
+    intervenerParties: [
+      { role: 'applicant', nature: 'natural', name: 'طالب' },
+      { role: 'executed', nature: 'public', name: 'جهة', registryId: 9 },
+    ],
+    ...overrides,
+  });
+
+  it('يقبل طلبًا مكتملًا', () => {
+    expect(validateDocumentForm(validationInput({ form: intervenerForm() }))).toBeNull();
+  });
+
+  it('يرفض غياب تاريخ التدخل', () => {
+    const result = validateDocumentForm(validationInput({ form: intervenerForm({ interventionDate: '' }) }));
+    expect(result?.message).toContain('تاريخ التدخل');
+  });
+
+  it('يرفض غياب طرف أصلي (منفذ عليه)', () => {
+    const result = validateDocumentForm(
+      validationInput({
+        form: intervenerForm({
+          intervenerParties: [{ role: 'applicant', nature: 'natural', name: 'طالب' }],
+        }),
+      }),
+    );
+    expect(result?.message).toContain('منفذ عليه');
+  });
+
+  it('يرفض جهة متدخلة بلا ربط سجلي', () => {
+    const result = validateDocumentForm(
+      validationInput({
+        form: intervenerForm({
+          intervenerPublicEntities: [{ name: 'وزارة', branch: 'دمشق' }],
+        }),
+      }),
+    );
+    expect(result?.message).toContain('السجل المرجعي');
+  });
+});

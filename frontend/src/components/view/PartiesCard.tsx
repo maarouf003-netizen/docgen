@@ -4,8 +4,9 @@ import type {
   DocumentInterventionDto,
   DocumentResponse,
   ExecutionApplicantDto,
+  IntervenerPartyDto,
 } from '../../types';
-import { isExecutedLike } from '../../utils/documentDisplay';
+import { isExecutedLike, isIntervener } from '../../utils/documentDisplay';
 import {
   applicantNaturalRows,
   buildHeirLines,
@@ -341,6 +342,56 @@ function InterventionsGroup({
   );
 }
 
+/** صفوف الجهة العامة المتدخلة في صفة «الجهة العامة متدخلة». */
+function IntervenerEntityRows({
+  entities,
+}: {
+  entities: NonNullable<DocumentResponse['intervenerPublicEntities']>;
+}) {
+  if (entities.length === 0) return <p className="text-sm text-gray-500">لا توجد جهة متدخلة</p>;
+  return (
+    <div>
+      {entities.map((e, i) => (
+        <PartyRow
+          key={e.id ?? i}
+          label="الجهة العامة المتدخلة"
+          name={e.name || '—'}
+          subtitle={[e.branch, e.governorate].filter((v) => v && v.trim()).join(' — ') || undefined}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** صفوف الأطراف الأصلية (طالب/منفذ عليه) في صفة «الجهة العامة متدخلة». */
+function IntervenerPartyRows({
+  parties,
+  role,
+}: {
+  parties: IntervenerPartyDto[];
+  role: 'applicant' | 'executed';
+}) {
+  const rows = parties.filter((p) => (p.role ?? 'applicant') === role);
+  if (rows.length === 0) return <p className="text-sm text-gray-500">—</p>;
+  return (
+    <div>
+      {rows.map((p, i) => {
+        const name =
+          p.nature === 'natural'
+            ? [p.name, p.father, p.family].filter((v) => v && v.trim()).join(' ')
+            : p.name || '';
+        const estate =
+          p.representationType && p.representationType !== 'أصالة'
+            ? `صفته: ${p.representationType}${p.deceasedName ? ` — مورثه ${p.deceasedName}` : ''}`
+            : undefined;
+        const natureLabel =
+          p.nature === 'public' ? 'جهة عامة' : p.nature === 'legal' ? 'شخص اعتباري' : 'شخص طبيعي';
+        return <PartyRow key={p.id ?? i} label={natureLabel} name={name || '—'} subtitle={estate} />;
+      })}
+    </div>
+  );
+}
+
 /** بطاقة «أطراف الملف التنفيذي» الموحّدة: طالب التنفيذ + المنفذ عليه لكل الصفات. */
 export function PartiesCard({
   doc,
@@ -354,6 +405,28 @@ export function PartiesCard({
   const isExecuted = isExecutedLike(doc.generalEntitySide);
   const isOrdinary = doc.contractTypeSelector === 'عادي';
   const interventions = doc.interventions ?? [];
+
+  if (isIntervener(doc.generalEntitySide)) {
+    return (
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4">
+        <h3 className="font-bold text-emerald-800 mb-3">أطراف الملف التنفيذي</h3>
+        <PartiesGroup title="الجهة العامة المتدخلة">
+          <IntervenerEntityRows entities={doc.intervenerPublicEntities ?? []} />
+        </PartiesGroup>
+        <PartiesGroup title="طالب التنفيذ">
+          <IntervenerPartyRows parties={doc.intervenerParties ?? []} role="applicant" />
+        </PartiesGroup>
+        <PartiesGroup title="المنفذ عليه">
+          <IntervenerPartyRows parties={doc.intervenerParties ?? []} role="executed" />
+        </PartiesGroup>
+        {interventions.length > 0 && (
+          <PartiesGroup title="المتدخلون">
+            <InterventionsGroup interventions={interventions} onOpen={onOpenIntervention} />
+          </PartiesGroup>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4">

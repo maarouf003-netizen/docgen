@@ -33,6 +33,8 @@ public static class DocumentServiceFactory
         IRepository<ExecutionAction>? actions = null,
         IRepository<DocumentBaseNumber>? baseNumbers = null,
         IRepository<DocumentRegistrationDate>? registrationDates = null,
+        IRepository<PublicEntity>? publicEntities = null,
+        IRepository<PublicEntityGroup>? publicEntityGroups = null,
         IRepository<DocumentOccurrence>? occurrences = null,
         IDelegationRepository? delegations = null,
         IAppealRepository? appeals = null,
@@ -118,6 +120,8 @@ public static class DocumentServiceFactory
 
         var delegationsValue = delegations ?? new DelegationRepository(db);
         var registrationDatesValue = registrationDates ?? new Repository<DocumentRegistrationDate>(db);
+        var publicEntitiesValue = publicEntities ?? new Repository<PublicEntity>(db);
+        var publicEntityGroupsValue = publicEntityGroups ?? new Repository<PublicEntityGroup>(db);
         var occurrencesValue = occurrences ?? new Repository<DocumentOccurrence>(db);
         var baseNumbersValue = baseNumbers ?? new Repository<DocumentBaseNumber>(db);
         var txContext = txValue as ITransactionContext
@@ -212,6 +216,8 @@ public static class DocumentServiceFactory
             documentsValue,
             usersValue,
             registrationDatesValue,
+            publicEntitiesValue,
+            publicEntityGroupsValue,
             uowValue,
             txValue,
             audit,
@@ -227,6 +233,8 @@ public static class DocumentServiceFactory
         var updateDocument = new UpdateDocumentCommandHandler(
             documentsValue,
             registrationDatesValue,
+            publicEntitiesValue,
+            publicEntityGroupsValue,
             uowValue,
             txValue,
             actionService,

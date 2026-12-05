@@ -53,7 +53,11 @@ export function validateDocumentForm(input: DocumentFormValidationInput): Docume
   const executedSubmit = isExecutedSubmit(form);
   const depositSubmit = form.generalEntitySide === 'deposit';
   const intervenerSubmit = form.generalEntitySide === 'intervener';
-  const sideLabel = depositSubmit ? 'عرض وايداع' : 'الجهة العامة منفذ عليها';
+  const sideLabel = depositSubmit
+    ? 'عرض وايداع'
+    : intervenerSubmit
+      ? 'الجهة العامة متدخلة'
+      : 'الجهة العامة منفذ عليها';
 
   // سجل الدوائر: الدائرة إلزامية دائمًا وفي كل الأوضاع — تمنع الحفظ مع تركيز أول خطأ.
   // انتقالي: فرع بلا سجل (قائمة فارغة أو تعذّر تحميلها كبيئة الاختبارات) يُقبل بلا دائرة.

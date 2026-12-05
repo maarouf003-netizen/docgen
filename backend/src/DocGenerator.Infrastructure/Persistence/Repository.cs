@@ -68,6 +68,8 @@ public class Repository<T> : IRepository<T> where T : class
                 .Include(d => ((Document)(object)d).Interventions)
                 .ThenInclude(i => i.Heirs)
                 .Include(d => ((Document)(object)d).ApplicantPublicEntities)
+                .Include(d => ((Document)(object)d).IntervenerPublicEntities)
+                .Include(d => ((Document)(object)d).IntervenerParties)
                 .Include(d => ((Document)(object)d).Assignments)
                 .Include(d => ((Document)(object)d).Delegations)
                 .ThenInclude(dl => dl.Assets)
