@@ -61,48 +61,21 @@ export type IntervenerPartyRole = 'applicant' | 'executed';
 /** طبيعة الطرف الأصلي في ملف «الجهة العامة متدخلة»: طبيعي/اعتباري/جهة عامة. */
 export type IntervenerPartyNature = 'natural' | 'legal' | 'public';
 
-/** الجهة العامة طالبة التدخل في وضع «الجهة العامة متدخلة» (صف واحد). */
-export interface IntervenerPublicEntityDto {
-  id?: number | null;
-  name?: string | null;
-  branch?: string | null;
-  governorate?: string | null;
-  registryId?: number | null;
-}
+/** الجهة العامة طالبة التدخل في وضع «الجهة العامة متدخلة» (صف واحد). نوعها مولَّد من OpenAPI. */
+export type IntervenerPublicEntityDto = components['schemas']['IntervenerPublicEntityDto'];
 
 /**
  * طرف أصلي (طالب/منفذ عليه) في ملف «الجهة العامة متدخلة» — جدول موحّد بعمود الدور
  * والطبيعة الثلاثية. يتبع «الوارث أولًا» (المورث حقل، لا قائمة ورثة)، والممثل اختياري.
+ * نوعه مولَّد من OpenAPI مع تضييق `role`/`nature` إلى الاتحادين المعروفين.
  */
-export interface IntervenerPartyDto {
-  id?: number | null;
+export type IntervenerPartyDto = Omit<
+  components['schemas']['IntervenerPartyDto'],
+  'role' | 'nature'
+> & {
   role?: IntervenerPartyRole | null;
   nature?: IntervenerPartyNature | null;
-  name?: string | null;
-  father?: string | null;
-  family?: string | null;
-  mother?: string | null;
-  birth?: string | null;
-  register?: string | null;
-  nationalId?: string | null;
-  addressType?: string | null;
-  address?: string | null;
-  representationType?: string | null;
-  deceasedName?: string | null;
-  deceasedFather?: string | null;
-  deceasedFamily?: string | null;
-  representativeName?: string | null;
-  representativeFather?: string | null;
-  representativeFamily?: string | null;
-  representativeCapacity?: string | null;
-  representativeAddressType?: string | null;
-  representativeAddress?: string | null;
-  entityBranch?: string | null;
-  governorate?: string | null;
-  registrationNumber?: string | null;
-  representedBy?: string | null;
-  registryId?: number | null;
-}
+};
 
 /** صفة المتدخل في الملف: شخص طبيعي / شخص اعتباري / جهة عامة. */
 export type InterventionNature = 'natural' | 'legal' | 'public';
@@ -391,7 +364,7 @@ fileNumber?: string;
 
 export type DocumentUpsertRequest = Omit<
   components['schemas']['DocumentUpsertRequest'],
-  'borrowerNature' | 'generalEntitySide' | 'initialActions'
+  'borrowerNature' | 'generalEntitySide' | 'initialActions' | 'intervenerParties' | 'intervenerPublicEntities'
 > & {
   /** طبيعة المقترض/المنفذ عليه: شخص طبيعي (natural) أو شخص اعتباري (legal). */
   borrowerNature?: PartyNature;

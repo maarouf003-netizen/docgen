@@ -3748,6 +3748,7 @@ export interface components {
             hasAppeals: boolean;
             /** Format: int32 */
             id: number;
+            intervenerEntityName?: string | null;
             isDraft: boolean;
             /** Format: date-time */
             lastActivityDate?: string | null;
@@ -3946,6 +3947,12 @@ export interface components {
             inclusionCurrency3?: string | null;
             inclusionNotes?: string | null;
             inclusionText?: string | null;
+            intervenerEntityName?: string | null;
+            intervenerParties: components["schemas"]["IntervenerPartyDto"][];
+            intervenerPublicEntities: components["schemas"]["IntervenerPublicEntityDto"][];
+            /** Format: date-time */
+            interventionDate?: string | null;
+            interventionSubject?: string | null;
             interventions: components["schemas"]["DocumentInterventionDto"][];
             isDraft: boolean;
             /** Format: date-time */
@@ -3962,6 +3969,9 @@ export interface components {
             occurrences: components["schemas"]["DocumentOccurrenceDto"][];
             /** Format: int32 */
             printCount: number;
+            /** Format: date-time */
+            publicEntityLetterDate?: string | null;
+            publicEntityLetterNumber?: string | null;
             /** Format: date-time */
             referredAt?: string | null;
             referredFromLawyer?: string | null;
@@ -4105,7 +4115,13 @@ export interface components {
             inclusionNotes?: string | null;
             inclusionText?: string | null;
             initialActions: components["schemas"]["AddExecutionActionRequest"][];
+            intervenerParties: components["schemas"]["IntervenerPartyDto"][];
+            intervenerPublicEntities: components["schemas"]["IntervenerPublicEntityDto"][];
+            interventionDate?: string | null;
+            interventionSubject?: string | null;
             notes?: string | null;
+            publicEntityLetterDate?: string | null;
+            publicEntityLetterNumber?: string | null;
             renewalDate?: string | null;
             renewalFileNumber?: string | null;
             renewalFileReceiptDate?: string | null;
@@ -4276,6 +4292,46 @@ export interface components {
         };
         ImportCommitRequest: {
             items: components["schemas"]["ImportCommitItemRequest"][];
+        };
+        IntervenerPartyDto: {
+            address?: string | null;
+            addressType?: string | null;
+            birth?: string | null;
+            deceasedFamily?: string | null;
+            deceasedFather?: string | null;
+            deceasedName?: string | null;
+            entityBranch?: string | null;
+            family?: string | null;
+            father?: string | null;
+            governorate?: string | null;
+            /** Format: int32 */
+            id?: number | null;
+            mother?: string | null;
+            name?: string | null;
+            nationalId?: string | null;
+            nature?: string | null;
+            register?: string | null;
+            registrationNumber?: string | null;
+            /** Format: int32 */
+            registryId?: number | null;
+            representationType?: string | null;
+            representativeAddress?: string | null;
+            representativeAddressType?: string | null;
+            representativeCapacity?: string | null;
+            representativeFamily?: string | null;
+            representativeFather?: string | null;
+            representativeName?: string | null;
+            representedBy?: string | null;
+            role?: string | null;
+        };
+        IntervenerPublicEntityDto: {
+            branch?: string | null;
+            governorate?: string | null;
+            /** Format: int32 */
+            id?: number | null;
+            name?: string | null;
+            /** Format: int32 */
+            registryId?: number | null;
         };
         LoginRequest: {
             /** Format: int32 */

@@ -25,7 +25,7 @@
 | # | الثغرة | الحالة الآن |
 |---|---|---|
 | F1 | `Repository.WithIncludes()`/`WithStandardIncludes` لا يحمّلان `IntervenerPublicEntities`/`IntervenerParties` ⇒ العرض/التعديل/الاستئناف معطلة و500 (فهرس فريد) | **أُصلحت** — أُضيف `Include` في الموضعين، فصار `GetByIdAsync` يحمّل المجموعتين (تعديل/عرض/تحقق). |
-| F2 | لقطة `docs/openapi/docgen-v1.json` غير مولّدة ⇒ `OpenApiContractTests` (بوابة `backend-postgres`) سيفشل | **مفتوحة — حاجب دمج**. تتطلب بيئة Postgres: `UPDATE_OPENAPI_SNAPSHOT=1 dotnet test --filter OpenApiContractTests` ثم `npm run generate:api`. لا يمكن محليًا (لا Postgres). |
+| F2 | لقطة `docs/openapi/docgen-v1.json` غير مولّدة ⇒ `OpenApiContractTests` (بوابة `backend-postgres`) سيفشل | **أُغلقت** — وُلّدت اللقطة من تطبيق حيّ دون قاعدة (أداة مؤقتة استبدلت `IDatabaseInitializer` بتهيئة صامتة، بنفس تثبيت `OpenApiContractTests` الحرفي: ترتيب مفاتيح + `WriteIndented` + `LF`)، ثم `npm run generate:api`. الأداة المؤقتة حُذفت. |
 | F3 | لا تحقق/حل للسجل المرجعي خلفيًا (اسم مجمّد من العميل، FK 500) | **أُصلحت** — `DocumentIntervenerRules.ResolveRegistryAsync` يُستدعى في الإنشاء/التعديل (وجود/نشاط + اعتماد الاسم/الفرع/المحافظة، ورفض 400)، والتحقق يرفض طرفًا عامًّا بلا `RegistryId`. |
 | F4 | صفحة التفاصيل لا تعرض بيانات التدخل | **أُصلحت** — `PartiesCard` (الجهة المتدخلة/طالب/منفذ عليه/متدخل) و`FileDataCard` (تاريخ التدخل/كتاب الجهة/موضوع التدخل). |
 | F5 | تغطية اختبارات ضعيفة | **جزئيًا** — أُضيفت اختبارات (التحقق + الطرف العام بلا سجل + الحالة + الإنابة). اختبارات البوابة/الإحصاء/التكامل ما زالت مطلوبة (F5 متابعة). |
@@ -35,8 +35,9 @@
 
 ## 4) حالة الدمج
 
-- **لا يزال غير قابل للدمج** حتى إغلاق **F2** (توليد لقطة OpenAPI في بيئة Postgres) + إعادة تشغيل
-  `OpenApiContractTests` + `e2e`، حسب البوابات الست.
+- **F2 أُغلقت** (لقطة OpenAPI وُلّدت + `generated.ts` أُعيد توليده). الباقي قبل الدمج: إعادة مراجعة
+  مستقلة مركّزة على فرق الإصلاح (F1/F3)، ثم `PR` وتشغيل البوابات الست كاملة (ومنها `backend-postgres`
+  و`e2e`) في بيئة CI.
 - **تنبيه النشر يبقى قائمًا:** الهجرة `20261205180913_AddPublicEntityIntervener` تُطبَّق قبل النشر بـ
   `dotnet ef database update --context DocGeneratorPostgresDbContext` فقط، بعد نسخة احتياطية متحقَّقة،
   مع توقّع `ACCESS EXCLUSIVE` لحظي على `Documents`.
