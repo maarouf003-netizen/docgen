@@ -72,10 +72,11 @@ public static class DocumentValidator
     }
 
     /// <summary>
-    /// قاعدة «لا يجتمع الممثل الشرعي مع الورثة»: الشخص الطبيعي في «طالبة تنفيذ» إمّا حيّ
-    /// له ممثل شرعي، أو متوفى له ورثة — لا الاثنان (المقترض/الكفيل). أما في «منفذ عليها/
-    /// عرض وايداع» فالممثل الشرعي للطرف الحي (الوريث) لا للمورث المتوفى، فيجتمع مع ورثة
-    /// المورث بلا تعارض. الشخص الاعتباري خارج القاعدة: ممثله «من يمثلها» لا الممثل الشرعي.
+    /// قاعدة «لا يجتمع الممثل الشرعي مع الورثة»: المقترض/الكفيل في «طالبة تنفيذ» إمّا حيّ
+    /// له ممثل شرعي، أو متوفى له ورثة — لا الاثنان.
+    /// عائلة «منفذ عليها/عرض وايداع» خارج القاعدة: الطرف فيها حيٌّ دائمًا (وارث بصفته أو صاحب
+    /// مصلحة)، والمورث المتوفى حقلٌ لا طرف؛ فلا ورثة تحت الطرف ولا تعارض مع الممثل.
+    /// الشخص الاعتباري خارج القاعدة: ممثله «من يمثلها» لا الممثل الشرعي.
     /// </summary>
     public static void ValidateRepresentativeHeirExclusivity(DocumentUpsertRequest request)
     {
@@ -103,42 +104,37 @@ public static class DocumentValidator
                 $"لا يجتمع الممثل الشرعي مع الورثة — الكفيل {g.GuarantorNumber}: احذف الممثل الشرعي أو الورثة أولًا");
         }
 
-        // في وضعي «منفذ عليها/عرض وايداع» يكون طالب التنفيذ والمنفذ عليه الطبيعي حيّين،
-        // والممثل الشرعي لهما (لا للمورث المتوفى)، فيجتمع مع ورثة المورث بلا تعارض.
-        // القاعدة تبقى في «طالبة تنفيذ» للمقترض/الكفيل حيث الممثل الشرعي للمتوفى.
-        if (!GeneralEntitySideCatalog.IsExecutedLike(request.GeneralEntitySide))
+        // عائلة «منفذ عليها/عرض وايداع»: الطرف حيٌّ دائمًا والمورث المتوفى حقلٌ لا طرف،
+        // فلا ورثة تحت الطرف — لا حاجة لقاعدة الاجتماع هنا، والممثل سليم على أي صفة.
+    }
+
+    /// <summary>
+    /// وجود أطراف الملف: عائلة «منفذ عليها/عرض وايداع» تتطلب ≥1 «طالب تنفيذ/عرض» و≥1
+    /// «منفذ عليه» صريحين (الطرف حيٌّ يحمل صفته ومورثه). أما «الجهة العامة طالبة تنفيذ»
+    /// فالدولة هي الطالبة ضمنًا، ويبقى شرطها القائم: مقترض باسم (المنفذ عليه).
+    /// يُستدعى بعد تطبيع الصفة (`ValidateSide`) فلا يبقى `generalEntitySide` فارغًا.
+    /// </summary>
+    public static void ValidatePartiesPresent(DocumentUpsertRequest request)
+    {
+        if (GeneralEntitySideCatalog.IsExecutedLike(request.GeneralEntitySide))
         {
-            foreach (var a in request.ExecutionApplicants)
-            {
-                var name = (a.Name ?? string.Empty).Trim();
-                var nature = DocumentText.NormalizePartyNature(a.Nature);
-                if (name.Length == 0
-                    || PartyNatureCatalog.IsLegal(nature)
-                    || DocumentText.IsEmptyRepresentative(a.RepresentativeName, a.RepresentativeFather, a.RepresentativeFamily))
-                    continue;
+            var hasApplicant = request.ExecutionApplicants?
+                .Any(a => a is not null && !string.IsNullOrWhiteSpace(a.Name)) ?? false;
+            var hasExecuted = (request.ExecutedPublicEntities?
+                    .Any(e => e is not null && !string.IsNullOrWhiteSpace(e.EntityName)) ?? false)
+                || (request.ExecutedNaturalPersons?
+                    .Any(p => p is not null && !string.IsNullOrWhiteSpace(p.Name)) ?? false);
 
-                // «إضافة لتركة» تعني متوفى حتى لو لم تُدخَل ورثته بعد؛ فلا يجتمع معها ممثل.
-                var representationType = (a.RepresentationType ?? string.Empty).Trim();
-                var hasEstate = RepresentationTypeCatalog.IsEstate(representationType);
-                if (hasEstate || DocumentText.NormalizeExecutedHeirs(a.Heirs).Count > 0)
-                    throw new ArgumentException(
-                        $"لا يجتمع الممثل الشرعي مع الورثة — طالب التنفيذ {name}: احذف الممثل الشرعي أو الورثة أولًا");
-            }
-
-            foreach (var p in request.ExecutedNaturalPersons)
-            {
-                var name = (p.Name ?? string.Empty).Trim();
-                if (name.Length == 0
-                    || DocumentText.IsEmptyRepresentative(p.RepresentativeName, p.RepresentativeFather, p.RepresentativeFamily))
-                    continue;
-
-                var representationType = (p.RepresentationType ?? string.Empty).Trim();
-                var hasEstate = RepresentationTypeCatalog.IsEstate(representationType);
-                if (hasEstate || DocumentText.NormalizeExecutedHeirs(p.Heirs).Count > 0)
-                    throw new ArgumentException(
-                        $"لا يجتمع الممثل الشرعي مع الورثة — المنفذ عليه {name}: احذف الممثل الشرعي أو الورثة أولًا");
-            }
+            if (!hasApplicant)
+                throw new ArgumentException("يجب إدخال طالب تنفيذ/عرض واحد على الأقل");
+            if (!hasExecuted)
+                throw new ArgumentException("يجب إدخال منفذ عليه واحد على الأقل");
+            return;
         }
+
+        // «طالبة تنفيذ»: المنفذ عليه (المقترض) إلزامي؛ الجهة الطالبة هي الدولة ضمنًا.
+        if (string.IsNullOrWhiteSpace(request.BorrowerName))
+            throw new ArgumentException("اسم المقترض مطلوب");
     }
 
     /// <summary>

@@ -3,13 +3,12 @@ import {
   hasHeirName,
   hasStoredRepresentative,
   isFutureFileYear,
-  originalHeirsConflictMessage,
   representativeHeirConflictMessage,
 } from '../../components/form/documentFormConstants';
+import { isEstateRepresentation } from '../../components/form/representationTypes';
 import type {
   ApplicantPublicEntityDto,
   DocumentUpsertRequest,
-  ExecutedHeirDto,
   ExecutedNaturalPersonDto,
   ExecutedPublicEntityDto,
   ExecutionApplicantDto,
@@ -42,17 +41,6 @@ export type DocumentFormValidationResult =
 /** هل الحفظ في وضع «منفذ عليه/عرض وايداع» (تُقيَّد فيه الأطراف الأخرى)؟ */
 export function isExecutedSubmit(form: Pick<DocumentUpsertRequest, 'generalEntitySide'>): boolean {
   return form.generalEntitySide === 'executed' || form.generalEntitySide === 'deposit';
-}
-
-/** هل وريث «منفذ عليه» مسمّى؟ `heirName` فقط — مطابق للحمولة و`NormalizeExecutedHeirs`. */
-function hasExecutedHeirName(h: ExecutedHeirDto): boolean {
-  return Boolean((h.heirName ?? '').trim());
-}
-
-/** صفة «أصالة» بعد التطبيع: أي قيمة غير معروفة/فارغة تُعامل «أصالة» (مطابق للخلفية). */
-function isOriginalRepresentation(value: string | null | undefined): boolean {
-  const type = (value ?? '').trim();
-  return type !== 'إضافة لتركة' && type !== 'أصالة وإضافة';
 }
 
 /**
@@ -121,24 +109,20 @@ export function validateDocumentForm(input: DocumentFormValidationInput): Docume
     return { message: 'يجب اختيار جميع الجهات العامة المنفذ عليها من السجل المرجعي قبل الحفظ' };
   }
 
-  // «أصالة» + ورثة: صفٌّ متناقض يرفضه المخزن الخلفي (W11-F2)؛ نمنعه هنا برسالة صريحة
-  // بدل بناء طلب يُرفض بـ400 بعد الإرسال. الورثة تُعرض عند وجودها (hasEstate) كي يستطيع
-  // المستخدم حذفها أو تغيير الصفة.
+  // وجود الأطراف (ف2) يُفرض خلفيًا في `DocumentValidator.ValidatePartiesPresent` (المصدر
+  // القاطع)، فلا نكرّره هنا كي لا يمنع حفظ مسودات لم تُعبّأ أطرافها بعد.
+
+  // §5.2: صفة التركة («إضافة لتركة»/«أصالة وإضافة») تتطلب اسم المورث المتوفى.
   if (executedSubmit) {
-    const originalWithHeirs =
+    const estateWithoutDeceased =
       input.executionApplicants.some(
-        (a) =>
-          (a.nature ?? 'natural') !== 'legal'
-          && isOriginalRepresentation(a.representationType)
-          && (a.heirs ?? []).some(hasExecutedHeirName),
+        (a) => isEstateRepresentation(a.representationType) && !(a.deceasedName ?? '').trim(),
       )
       || input.executedNaturalPersons.some(
-        (p) =>
-          isOriginalRepresentation(p.representationType)
-          && (p.heirs ?? []).some(hasExecutedHeirName),
+        (p) => isEstateRepresentation(p.representationType) && !(p.deceasedName ?? '').trim(),
       );
-    if (originalWithHeirs)
-      return { message: originalHeirsConflictMessage };
+    if (estateWithoutDeceased)
+      return { message: 'اسم المورث المتوفى مطلوب عند اختيار «إضافة لتركة» أو «أصالة وإضافة»' };
   }
 
   const repConflict = representativeHeirConflictMessage({

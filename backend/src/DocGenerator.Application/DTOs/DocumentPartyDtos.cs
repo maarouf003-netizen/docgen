@@ -102,26 +102,9 @@ public record ExecutionActionDto(
     long Version = 0) : IExportAction;
 
 /// <summary>
-/// وريث لمورثٍ متوفى في وضع «منفذ عليه» (اسم ثلاثي). القيمة الفارغة في الحقلين
-/// (AddressType أو HeirAddress) تعني عدم وجود عنوان/وكيل فيُذكر الاسم الثلاثي للوريث فقط.
-/// </summary>
-public record ExecutedHeirDto(
-    int? Id,
-    string? HeirName,
-    string? HeirFather,
-    string? HeirFamily,
-    string? AddressType,
-    string? HeirAddress,
-    string? RepresentativeName = null,
-    string? RepresentativeFather = null,
-    string? RepresentativeFamily = null,
-    string? RepresentativeCapacity = null,
-    string? RepresentativeAddressType = null,
-    string? RepresentativeAddress = null);
-
-/// <summary>
-/// طالب التنفيذ في وضع «منفذ عليه» مع ورثة مورثه المتوفى إن اختير «إضافة لتركة».
-/// الاسم الاعتباري حر بلا ربط سجلي (قرار المالك) — لا يوجد حقل `RegistryId`.
+/// طالب التنفيذ في وضع «منفذ عليه». الطرف حيٌّ دائمًا؛ وصفته (`RepresentationType`)
+/// تصف مظهره (أصالة/إضافة لتركة/أصالة وإضافة)، و`Deceased*` اسم مورثه المتوفى إن كان يمثّل
+/// تركة. الاسم الاعتباري حر بلا ربط سجلي (قرار المالك) — لا يوجد حقل `RegistryId`.
 /// </summary>
 public record ExecutionApplicantDto(
     int? Id,
@@ -138,7 +121,6 @@ public record ExecutionApplicantDto(
     string? RepresentativeFamily,
     string? RepresentativeCapacity,
     string? RepresentativeLegalRepresentative,
-    List<ExecutedHeirDto>? Heirs = null,
     string? Nature = PartyNatureCatalog.Natural,
     string? RegistrationNumber = null,
     string? RepresentedBy = null,
@@ -177,7 +159,8 @@ public record DocumentAssignmentDto(
     DateTime? AssignedAt);
 
 /// <summary>
-/// الشخص الطبيعي المنفذ عليه في وضع «منفذ عليه» مع ورثة مورثه المتوفى إن اختير «إضافة لتركة».
+/// الشخص الطبيعي المنفذ عليه في وضع «منفذ عليه». الطرف حيٌّ دائمًا؛ صفته تصف مظهره،
+/// و`Deceased*` اسم مورثه المتوفى إن كان يمثّل تركة (لا قائمة ورثة تحته؛ كل وارث صفّ مستقل).
 /// </summary>
 public record ExecutedNaturalPersonDto(
     int? Id,
@@ -195,5 +178,4 @@ public record ExecutedNaturalPersonDto(
     string? RepresentativeFamily,
     string? RepresentativeCapacity,
     string? RepresentativeAddressType,
-    string? RepresentativeAddress,
-    List<ExecutedHeirDto>? Heirs = null) : IExportNaturalPerson;
+    string? RepresentativeAddress) : IExportNaturalPerson;

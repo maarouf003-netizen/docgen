@@ -284,9 +284,6 @@ export default function DocumentForm() {
             onApplicantSet={parties.setApplicant}
             onApplicantAdd={parties.addApplicant}
             onApplicantRemove={parties.removeApplicant}
-            onApplicantHeirSet={parties.setApplicantHeir}
-            onApplicantHeirAdd={parties.addApplicantHeir}
-            onApplicantHeirRemove={parties.removeApplicantHeir}
             onApplicantRepActivate={parties.activateApplicantRep}
             onApplicantRepRemove={parties.removeApplicantRep}
             executedPublicEntities={parties.executedPublicEntities}
@@ -299,9 +296,6 @@ export default function DocumentForm() {
             onPersonSet={parties.setExecutedPerson}
             onPersonAdd={parties.addExecutedPerson}
             onPersonRemove={parties.removeExecutedPerson}
-            onPersonHeirSet={parties.setExecutedPersonHeir}
-            onPersonHeirAdd={parties.addExecutedPersonHeir}
-            onPersonHeirRemove={parties.removeExecutedPersonHeir}
             onPersonRepActivate={parties.activatePersonRep}
             onPersonRepRemove={parties.removePersonRep}
             paidAmountSlots={state.paidAmountSlots}

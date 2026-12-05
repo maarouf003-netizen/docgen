@@ -79,6 +79,14 @@ public class ApplicantAndAssignmentTests : PostgresDbTest
         ContractTypeSelector = "عادي",
         FileReceiptDate = "5/1/2024",
         ExecutedRequiredAmount = 1000m,
+        ExecutionApplicants = new()
+        {
+            new ExecutionApplicantDto(null, "طالب", null, null, null, "أصالة", null, null, null, null, null, null, null, null),
+        },
+        ExecutedPublicEntities = new()
+        {
+            new ExecutedPublicEntityDto(null, "المصرف العقاري", "فرع المزة"),
+        },
     };
 
     [PostgresFact]

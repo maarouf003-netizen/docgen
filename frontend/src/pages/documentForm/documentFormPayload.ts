@@ -2,7 +2,6 @@ import {
   ASSET_KINDS,
   hasHeirName,
   hasStoredRepresentative,
-  toExecutedHeirPayload,
   toHeirPayload,
   bankingCurrencyKeys,
   ordinaryCurrencyKeys,
@@ -215,23 +214,13 @@ export function buildDocumentPayload(input: BuildDocumentPayloadInput): Document
           // الوكيل القانوني يُمسح فقط لممثل مخزَّن فعليًا (تعارضهما حصري) —
           // صفة بلا اسم لا تُحفظ فمسح النص لها فقدان صامت.
           legalRepresentative: hasStoredRepresentative(a) ? '' : a.legalRepresentative,
-          heirs: (a.heirs ?? [])
-            .filter((h) => (h.heirName ?? '').trim())
-            .map(toExecutedHeirPayload),
         }))
       : [],
     executedPublicEntities: executedSubmit
       ? executedPublicEntities.filter((e) => (e.entityName ?? '').trim())
       : [],
     executedNaturalPersons: executedSubmit
-      ? executedNaturalPersons
-        .filter((p) => (p.name ?? '').trim())
-        .map((p) => ({
-          ...p,
-          heirs: (p.heirs ?? [])
-            .filter((h) => (h.heirName ?? '').trim())
-            .map(toExecutedHeirPayload),
-        }))
+      ? executedNaturalPersons.filter((p) => (p.name ?? '').trim())
       : [],
     applicantPublicEntities: executedSubmit
       ? []

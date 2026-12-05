@@ -91,6 +91,7 @@ public sealed class UpdateDocumentCommandHandler
         }
         request.GeneralEntitySide = doc.GeneralEntitySide;
         DocumentValidator.ValidateSide(request);
+        DocumentValidator.ValidatePartiesPresent(request);
         DocumentValidator.ValidateExecutedRequest(request);
         DocumentValidator.ValidateGuarantorCount(request);
         DocumentValidator.ValidateRegistrationDate(request);

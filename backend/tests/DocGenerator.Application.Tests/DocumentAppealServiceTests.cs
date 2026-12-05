@@ -215,27 +215,21 @@ public class DocumentAppealServiceTests : PostgresDbTest
         return doc;
     }
 
-    /// <summary>طالب تنفيذ متوفى «إضافة لتركة» مع وريث واحد — أساس اختبارات استبدال المتوفى بورثته.</summary>
-    private async Task<(ExecutionApplicant Applicant, int HeirId)> AddEstateOnlyApplicantAsync(Document doc)
+    /// <summary>طالب تنفيذ «إضافة لتركة» (وارث حي يمثّل تركة مورثه المتوفى) — الطرف هو الوارث لا المتوفى.</summary>
+    private async Task<ExecutionApplicant> AddEstateOnlyApplicantAsync(Document doc)
     {
         var applicant = new ExecutionApplicant
         {
             DocumentId = doc.Id,
             Name = "طالب",
-            Father = "متوفى",
+            Father = "حي",
             Family = "الأول",
             RepresentationType = "إضافة لتركة",
+            DeceasedName = "المورث الأول",
         };
-        applicant.Heirs.Add(new ExecutedHeir
-        {
-            DocumentId = doc.Id,
-            HeirName = "وريث",
-            HeirFather = "طالب",
-            HeirFamily = "الأول",
-        });
         _db.ExecutionApplicants.Add(applicant);
         await _db.SaveChangesAsync();
-        return (applicant, applicant.Heirs.Single().Id);
+        return applicant;
     }
 
     private Document NewDoc(string side) => new()
@@ -320,51 +314,32 @@ public class DocumentAppealServiceTests : PostgresDbTest
     }
 
     [PostgresFact]
-    public async Task Create_AppellantsDirection_DeceasedApplicantIsReplacedByHeirOptions()
+    public async Task Create_AppellantsDirection_EstateOnlyApplicant_IsSelectableHimself()
     {
         var doc = await CreateExecutedDocAsync();
-        var (_, heirId) = await AddEstateOnlyApplicantAsync(doc);
+        var applicant = await AddEstateOnlyApplicantAsync(doc);
 
+        // «إضافة لتركة»: الوارث الحي هو الطرف، فيُختار مستأنفًا مباشرةً.
         var dto = await _appealCreate.CreateAsync(doc.Id,
             Request(AppealDirectionCatalog.Appellants,
-                new List<AppealPartySelectionDto> { new("executed-heir", heirId) }),
+                new List<AppealPartySelectionDto> { new("execution-applicant", applicant.Id) }),
             _lawyer1.Id, "lawyer1");
 
-        Assert.Equal("وريث طالب الأول", Assert.Single(dto.Appellants).Name);
-        // «الباقي» لا يعيد طالب التنفيذ المتوفى نفسه — الوريث هو الطرف.
-        Assert.DoesNotContain(dto.Appellees, p => p.Kind == "execution-applicant");
+        Assert.Equal("طالب حي الأول", Assert.Single(dto.Appellants).Name);
+        Assert.DoesNotContain(dto.Appellees, p =>
+            p.Kind == "execution-applicant" && p.PartyId == applicant.Id);
     }
 
     [PostgresFact]
-    public async Task Create_AppellantsDirection_EstateOnlyApplicant_IsNotSelectableHimself()
-    {
-        var doc = await CreateExecutedDocAsync();
-        var (applicant, _) = await AddEstateOnlyApplicantAsync(doc);
-
-        // المتوفى «إضافة لتركة» ليس طرفًا: اختياره نفسه يُرفض ويُوجَّه إلى ورثته.
-        await Assert.ThrowsAsync<ArgumentException>(() => _appealCreate.CreateAsync(doc.Id,
-            Request(AppealDirectionCatalog.Appellants,
-                new List<AppealPartySelectionDto> { new("execution-applicant", applicant.Id) }),
-            _lawyer1.Id, "lawyer1"));
-    }
-
-    [PostgresFact]
-    public async Task Create_AppellantsDirection_OriginalAndEstatePersonWithHeirs_StaysSelectable()
+    public async Task Create_AppellantsDirection_OriginalAndEstatePerson_StaysSelectable()
     {
         var doc = await CreateExecutedDocAsync();
         var person = await _db.ExecutedNaturalPersons
             .SingleAsync(p => p.DocumentId == doc.Id && p.Name == "سامر");
-        // «أصالة وإضافة»: حيّ يمثّل نفسه وأُضيف لتركة ⇒ يبقى طرفًا، وورثته يظهرون كذلك.
+        // «أصالة وإضافة»: حيّ يمثّل نفسه وأُضيف لتركة ⇒ يبقى طرفًا حيًّا.
         person.RepresentationType = "أصالة وإضافة";
-        person.Heirs.Add(new ExecutedHeir
-        {
-            DocumentId = doc.Id,
-            HeirName = "وريث",
-            HeirFather = "سامر",
-            HeirFamily = "الحلبي",
-        });
+        person.DeceasedName = "المورث";
         await _db.SaveChangesAsync();
-        var heirId = person.Heirs.Single().Id;
 
         var dto = await _appealCreate.CreateAsync(doc.Id,
             Request(AppealDirectionCatalog.AgainstUs,
@@ -372,16 +347,15 @@ public class DocumentAppealServiceTests : PostgresDbTest
             _lawyer1.Id, "lawyer1");
 
         Assert.Equal("سامر نبيل الحلبي", Assert.Single(dto.Appellants).Name);
-        Assert.Contains(dto.Appellees, p => p.Kind == "executed-heir" && p.PartyId == heirId);
+        Assert.DoesNotContain(dto.Appellees, p => p.Kind == "executed-natural" && p.PartyId == person.Id);
     }
 
     [PostgresFact]
-    public async Task Create_AgainstUs_UnselectedOriginalAndEstatePartiesWithHeirs_StayInAppellees()
+    public async Task Create_AgainstUs_UnselectedParties_StayInAppellees()
     {
         var doc = await CreateExecutedDocAsync();
 
-        // «أصالة وإضافة» في الجهتين: يبقى كلٌّ منهما طرفًا حيًّا وورثته يظهرون كذلك،
-        // حتى عند عدم اختياره مستأنفًا — فلا يُستبعد من «الباقي» لمجرد وجود ورثة.
+        // «أصالة وإضافة» في الجهتين: يبقى كلٌّ منهما طرفًا حيًّا في «الباقي» حتى عند عدم اختياره.
         var applicant = new ExecutionApplicant
         {
             DocumentId = doc.Id,
@@ -389,28 +363,14 @@ public class DocumentAppealServiceTests : PostgresDbTest
             Father = "حي",
             Family = "الثاني",
             RepresentationType = "أصالة وإضافة",
+            DeceasedName = "المورث الثاني",
         };
-        applicant.Heirs.Add(new ExecutedHeir
-        {
-            DocumentId = doc.Id,
-            HeirName = "وريث الطالب",
-            HeirFather = "طالب",
-            HeirFamily = "الثاني",
-        });
         _db.ExecutionApplicants.Add(applicant);
         var person = await _db.ExecutedNaturalPersons
             .SingleAsync(p => p.DocumentId == doc.Id && p.Name == "سامر");
         person.RepresentationType = "أصالة وإضافة";
-        person.Heirs.Add(new ExecutedHeir
-        {
-            DocumentId = doc.Id,
-            HeirName = "وريث سامر",
-            HeirFather = "سامر",
-            HeirFamily = "الحلبي",
-        });
+        person.DeceasedName = "المورث الثالث";
         await _db.SaveChangesAsync();
-        var applicantHeirId = applicant.Heirs.Single().Id;
-        var personHeirId = person.Heirs.Single().Id;
 
         var other = await _db.ExecutedNaturalPersons
             .SingleAsync(p => p.DocumentId == doc.Id && p.Name == "فادي");
@@ -421,15 +381,12 @@ public class DocumentAppealServiceTests : PostgresDbTest
             _lawyer1.Id, "lawyer1");
 
         Assert.Equal("فادي سمير الدمشقي", Assert.Single(dto.Appellants).Name);
-        // الحارس ضد `M-14`: إسقاط «أصالة وإضافة» من `BuildAllParties` يخفي خصمًا حيًّا.
         Assert.Contains(dto.Appellees, p =>
             p.Kind == "execution-applicant" && p.PartyId == applicant.Id && p.Name == "طالب حي الثاني");
         Assert.Contains(dto.Appellees, p =>
             p.Kind == "executed-natural" && p.PartyId == person.Id && p.Name == "سامر نبيل الحلبي");
-        Assert.Contains(dto.Appellees, p => p.Kind == "executed-heir" && p.PartyId == applicantHeirId);
-        Assert.Contains(dto.Appellees, p => p.Kind == "executed-heir" && p.PartyId == personHeirId);
-        // أربعة أطراف: الطرفان الحيّان + وريثاهما، بلا تكرار وبلا اختيارٍ ثالث.
-        Assert.Equal(4, dto.Appellees.Count);
+        // طرفان حيّان فقط: بلا ورثة تحت الطرف.
+        Assert.Equal(2, dto.Appellees.Count);
     }
 
     [PostgresFact]
@@ -521,23 +478,15 @@ public class DocumentAppealServiceTests : PostgresDbTest
     }
 
     [PostgresFact]
-    public async Task Create_AgainstUs_EstateOnlyExecutedNaturalPerson_IsNotInAppellees()
+    public async Task Create_AgainstUs_EstateOnlyExecutedNaturalPerson_IsInAppellees()
     {
         var doc = await CreateExecutedDocAsync();
         var person = await _db.ExecutedNaturalPersons
             .SingleAsync(p => p.DocumentId == doc.Id && p.Name == "سامر");
-        // «إضافة لتركة» + ورثة: الشخص متوفى حلّ ورثته محله، فلا يظهر في «المستأنف عليهم»
-        // حتى عند عدم اختياره — والفلتر نفسه يجب أن يكون محروسًا (M-E).
+        // «إضافة لتركة»: الوارث الحي هو الطرف، فيظهر في «المستأنف عليهم» عند عدم اختياره.
         person.RepresentationType = "إضافة لتركة";
-        person.Heirs.Add(new ExecutedHeir
-        {
-            DocumentId = doc.Id,
-            HeirName = "وريث",
-            HeirFather = "سامر",
-            HeirFamily = "الحلبي",
-        });
+        person.DeceasedName = "المورث";
         await _db.SaveChangesAsync();
-        var heirId = person.Heirs.Single().Id;
         var other = await _db.ExecutedNaturalPersons
             .SingleAsync(p => p.DocumentId == doc.Id && p.Name == "فادي");
 
@@ -547,9 +496,8 @@ public class DocumentAppealServiceTests : PostgresDbTest
             _lawyer1.Id, "lawyer1");
 
         Assert.Equal("فادي سمير الدمشقي", Assert.Single(dto.Appellants).Name);
-        Assert.DoesNotContain(dto.Appellees, p =>
-            p.Kind == "executed-natural" && p.PartyId == person.Id);
-        Assert.Contains(dto.Appellees, p => p.Kind == "executed-heir" && p.PartyId == heirId);
+        Assert.Contains(dto.Appellees, p =>
+            p.Kind == "executed-natural" && p.PartyId == person.Id && p.Name == "سامر نبيل الحلبي");
     }
 
     [PostgresFact]

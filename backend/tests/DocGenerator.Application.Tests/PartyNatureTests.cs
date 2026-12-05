@@ -71,7 +71,7 @@ public class PartyNatureTests : PostgresDbTest
         ExecutedRequiredAmount = 1000m,
         ExecutionApplicants = new()
         {
-            new ExecutionApplicantDto(null, "أحمد", "خالد", "الخطيب", null, "أصالة", null, null, null, null, null, null, null, null, new()),
+            new ExecutionApplicantDto(null, "أحمد", "خالد", "الخطيب", null, "أصالة", null, null, null, null, null, null, null, null),
         },
         ExecutedPublicEntities = new()
         {
@@ -79,7 +79,7 @@ public class PartyNatureTests : PostgresDbTest
         },
         ExecutedNaturalPersons = new()
         {
-            new ExecutedNaturalPersonDto(null, "سامر", "حسن", "علي", "عنوان", "دمشق - المزة", "أصالة", null, null, null, null, null, null, null, null, null, new()),
+            new ExecutedNaturalPersonDto(null, "سامر", "حسن", "علي", "عنوان", "دمشق - المزة", "أصالة", null, null, null, null, null, null, null, null, null),
         },
     };
 
@@ -179,7 +179,6 @@ public class PartyNatureTests : PostgresDbTest
                 DeceasedName: null, DeceasedFather: null, DeceasedFamily: null,
                 RepresentativeName: null, RepresentativeFather: null, RepresentativeFamily: null,
                 RepresentativeCapacity: null, RepresentativeLegalRepresentative: null,
-                Heirs: null,
                 Nature: PartyNatureCatalog.Legal,
                 RegistrationNumber: "555",
                 RepresentedBy: "ممثلها",
@@ -201,7 +200,6 @@ public class PartyNatureTests : PostgresDbTest
         Assert.Equal("ممثلها", a.RepresentedBy);
         Assert.Equal("يمثله", a.AddressType);
         Assert.Equal("محامي الشركة", a.Address);
-        Assert.Empty(a.Heirs ?? new());
     }
 
     [PostgresFact]

@@ -604,22 +604,17 @@ public static class DeterministicSeeder
 
             if (index % 2 == 0)
             {
-                var person = new ExecutedNaturalPerson
+                // الطرف حيٌّ يمثّل تركة مورثه المتوفى («إضافة لتركة») — المورث حقلٌ عليه
+                // لا كيان مستقل (نموذج «الوارث أولًا»).
+                document.ExecutedNaturalPersons.Add(new ExecutedNaturalPerson
                 {
                     Name = FirstNames[(index + 8) % FirstNames.Length],
                     Father = FatherNames[(index + 1) % FatherNames.Length],
                     Family = family,
-                };
-                document.ExecutedNaturalPersons.Add(person);
-
-                // `ExecutedHeir.DocumentId` إلزامي مستقل عن رابط الشخص المنفذ عليه،
-                // فيُضاف إلى مجموعة المستند نفسها مع ربط الشخص (وليس إلى مجموعة الشخص فقط).
-                document.ExecutedHeirs.Add(new ExecutedHeir
-                {
-                    ExecutedNaturalPerson = person,
-                    HeirName = FirstNames[(index + 9) % FirstNames.Length],
-                    HeirFather = FatherNames[(index + 5) % FatherNames.Length],
-                    HeirFamily = family,
+                    RepresentationType = "إضافة لتركة",
+                    DeceasedName = FirstNames[(index + 9) % FirstNames.Length],
+                    DeceasedFather = FatherNames[(index + 5) % FatherNames.Length],
+                    DeceasedFamily = family,
                 });
             }
         }

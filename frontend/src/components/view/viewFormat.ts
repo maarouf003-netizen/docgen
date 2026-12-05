@@ -1,7 +1,6 @@
 import type {
   DocumentOccurrenceDto,
   DocumentResponse,
-  ExecutedHeirDto,
   ExecutedNaturalPersonDto,
   HeirDto,
 } from '../../types';
@@ -133,15 +132,6 @@ export function buildHeirLines(heirs: HeirDto[] | undefined): HeirLine[] {
     .map((h) => ({
       name: tripleName(h.name, h.father, h.family),
       detail: heirRepresentativeDetail(h) || heirLineDetail(h.addressType, h.address),
-    }));
-}
-
-export function buildExecutedHeirLines(heirs: ExecutedHeirDto[] | undefined): HeirLine[] {
-  return (heirs ?? [])
-    .filter((h) => (h.heirName ?? '').trim())
-    .map((h) => ({
-      name: tripleName(h.heirName, h.heirFather, h.heirFamily),
-      detail: heirRepresentativeDetail(h) || heirLineDetail(h.addressType, h.heirAddress),
     }));
 }
 

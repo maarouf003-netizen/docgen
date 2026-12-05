@@ -640,6 +640,11 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   > و`__EFMigrationsHistory` = 10). سكربت DDL غير الـidempotent (`dotnet ef migrations script`)
   > صحيح ويضع `CONCURRENTLY` خارج أي معاملة.
   > المرجع: `docs/audit/347-w8b-performance-index-20261128.md`.
+- [ ] **2026-12-05 — `RemoveExecutedHeirsTable` (`W13`)** — حذف جدول `ExecutedHeirs` بعد تصحيح
+  نمذجة أطراف «منفذ عليه/عرض وايداع» إلى «الوارث أولًا» (الطرف حيٌّ يحمل صفته ومورثه، لا قائمة
+  ورثة تحته). **هجرة حذف لا رجعة سهلة لها** — نسخة احتياطية مُتحقَّقة إلزامية قبل التطبيق.
+  التطبيق: `dotnet ef database update --context DocGeneratorPostgresDbContext`.
+  المرجع: `docs/audit/463-w13-executed-parties-heir-first-20261205.md`.
 - [ ] **أي هجرة جديدة بعد Baseline** — تُضاف هنا فور إنشائها، وتُطبَّق قبل نشر النسخة،
   ثم تُشطب بعد `dotnet ef database update --context DocGeneratorPostgresDbContext`.
 

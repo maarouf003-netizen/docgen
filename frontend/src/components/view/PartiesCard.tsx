@@ -6,10 +6,8 @@ import type {
   ExecutionApplicantDto,
 } from '../../types';
 import { isExecutedLike } from '../../utils/documentDisplay';
-import { RepresentationType } from '../form/representationTypes';
 import {
   applicantNaturalRows,
-  buildExecutedHeirLines,
   buildHeirLines,
   executedPersonRows,
   fullName,
@@ -181,28 +179,15 @@ function ExecutedDebtors({
 
   doc.executedNaturalPersons.forEach((p, i) => {
     const full = fullName(p);
-    const deceased = fullName({ name: p.deceasedName, father: p.deceasedFather, family: p.deceasedFamily }) || full;
-    const heirs = (p.heirs ?? []).filter((h) => (h.heirName ?? '').trim());
-    if (p.representationType === RepresentationType.EstateOnly && heirs.length > 0) {
-      entries.push(
-        <PartyRow
-          key={`person-heirs-${p.id ?? i}`}
-          label="المنفذ عليه"
-          name={`ورثة المتوفى (${deceased})`}
-          onClick={() => onOpen({ kind: 'heirs', deceasedName: deceased, lines: buildExecutedHeirLines(heirs) })}
-        />,
-      );
-    } else {
-      entries.push(
-        <PartyRow
-          key={`person-${p.id ?? i}`}
-          label="المنفذ عليه"
-          name={full || '—'}
-          subtitle={[representationSuffix(p), representativeLine(p)].filter(Boolean).join(' — ')}
-          onClick={() => onOpen({ kind: 'person', title: 'شخص طبيعي', rows: executedPersonRows(p) })}
-        />,
-      );
-    }
+    entries.push(
+      <PartyRow
+        key={`person-${p.id ?? i}`}
+        label="المنفذ عليه"
+        name={full || '—'}
+        subtitle={[representationSuffix(p), representativeLine(p)].filter(Boolean).join(' — ')}
+        onClick={() => onOpen({ kind: 'person', title: 'شخص طبيعي', rows: executedPersonRows(p) })}
+      />,
+    );
   });
 
   if (entries.length === 0) {

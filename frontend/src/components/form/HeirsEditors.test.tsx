@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect } from 'vitest';
-import type { ExecutedHeirDto, HeirDto } from '../../types';
-import { emptyExecutedHeir, emptyHeir } from './documentFormConstants';
-import { ExecutedHeirsEditor, HeirsEditor } from './HeirsEditors';
+import type { HeirDto } from '../../types';
+import { emptyHeir } from './documentFormConstants';
+import { HeirsEditor } from './HeirsEditors';
 
 function HeirsHarness({
   initial,
@@ -27,25 +27,6 @@ function HeirsHarness({
       onRemove={(i) => setHeirs((hs) => hs.filter((_, idx) => idx !== i))}
       allowAdd={allowAdd}
       locked={locked}
-    />
-  );
-}
-
-function ExecutedHeirsHarness({
-  initial,
-}: {
-  initial: ExecutedHeirDto[];
-}) {
-  const [heirs, setHeirs] = useState(initial);
-  return (
-    <ExecutedHeirsEditor
-      idPrefix="executed"
-      heirs={heirs}
-      onSet={(i, key, value) =>
-        setHeirs((hs) => hs.map((h, idx) => (idx === i ? { ...h, [key]: value } : h)))
-      }
-      onAdd={() => setHeirs((hs) => [...hs, emptyExecutedHeir()])}
-      onRemove={(i) => setHeirs((hs) => hs.filter((_, idx) => idx !== i))}
     />
   );
 }
@@ -191,34 +172,5 @@ describe('HeirsEditor · ثبات قفل الممثل عبر الهوية', () =
     const shifted = within(shiftedCard).getByLabelText('اسم الممثل الشرعي');
     expect(shifted).not.toHaveAttribute('readonly');
     expect(shifted).not.toBeDisabled();
-  });
-});
-
-describe('ExecutedHeirsEditor · الممثل الشرعي لكل وريث', () => {
-  it('يفعّل ممثلًا لوريث وضع «منفذ عليه» ويحفظ حقوله', async () => {
-    const user = userEvent.setup();
-    render(<ExecutedHeirsHarness initial={[{ ...emptyExecutedHeir(), heirName: 'محمود' }]} />);
-
-    const heirCard = screen.getByText('الاسم').closest('.rounded-lg') as HTMLElement;
-    await user.click(within(heirCard).getByRole('button', { name: 'إضافة ممثل شرعي لهذا الوريث' }));
-    expect(within(heirCard).getByLabelText('اسم الممثل الشرعي')).toBeInTheDocument();
-    expect(within(heirCard).getByLabelText('صفة الممثل الشرعي')).toBeInTheDocument();
-  });
-
-  it('يُخفي عنوان الوريث عند اسم ممثل مخزَّن ويُبقيه عند صفة وحدها', () => {
-    const { container, unmount } = render(
-      <ExecutedHeirsHarness
-        initial={[{ ...emptyExecutedHeir(), id: 3, heirName: 'أحمد', representativeCapacity: 'ولي' }]}
-      />,
-    );
-    expect(container.querySelector('#executed-heir-address-id3')).toBeInTheDocument();
-    unmount();
-
-    const { container: stored } = render(
-      <ExecutedHeirsHarness
-        initial={[{ ...emptyExecutedHeir(), id: 4, heirName: 'محمود', representativeName: 'سمير' }]}
-      />,
-    );
-    expect(stored.querySelector('#executed-heir-address-id4')).toBeNull();
   });
 });

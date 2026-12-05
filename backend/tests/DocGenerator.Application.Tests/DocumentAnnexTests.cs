@@ -8,7 +8,7 @@ namespace DocGenerator.Application.Tests;
 /// <summary>
 /// فرادة ترتيب الملحق داخل الملف: الفهرس الفريد (DocumentId, Sequence) يمنع تكرار
 /// الترتيب في الملف نفسه، ويسمح بتكراره بين ملفات مختلفة. لا علاقة له بتكرار اسم
-/// الممثل الشرعي (المخزَّن في Heirs/ExecutedHeirs) عبر الورثة أو الملفات.
+/// الممثل الشرعي (المخزَّن في Heirs) عبر الورثة أو الملفات.
 /// </summary>
 public class DocumentAnnexTests : PostgresDbTest
 {

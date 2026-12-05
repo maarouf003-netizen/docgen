@@ -246,51 +246,6 @@ public static class DocumentText
     }
 
     /// <summary>
-    /// تطبيع ورثة المورث المتوفى في وضع «منفذ عليه»: يُتجاهل الوريث بلا اسم، ويُقيَّد نوع
-    /// العنوان («عنوان»/«وكيل») مع معاملة أي قيمة أخرى أو فارغة كـ«عنوان»، ويُطبَّع ممثله
-    /// الشرعي بالقواعد المشتركة (وإن غاب اسمه الثلاثي صُفِّرت حقوله كلها).
-    /// </summary>
-    public static List<ExecutedHeir> NormalizeExecutedHeirs(IEnumerable<ExecutedHeirDto>? heirs)
-    {
-        var result = new List<ExecutedHeir>();
-        if (heirs is null)
-            return result;
-
-        foreach (var h in heirs)
-        {
-            var name = (h.HeirName ?? string.Empty).Trim();
-            if (string.IsNullOrWhiteSpace(name))
-                continue;
-
-            var addressType = (h.AddressType ?? string.Empty).Trim();
-            if (addressType != "عنوان" && addressType != "وكيل")
-                addressType = "عنوان";
-
-            var hasRep = !IsEmptyRepresentative(h.RepresentativeName, h.RepresentativeFather, h.RepresentativeFamily);
-            var rep = NormalizeRepresentativeFields(
-                h.RepresentativeName, h.RepresentativeFather, h.RepresentativeFamily,
-                h.RepresentativeCapacity, h.RepresentativeAddressType, h.RepresentativeAddress);
-
-            result.Add(new ExecutedHeir
-            {
-                HeirName = name,
-                HeirFather = (h.HeirFather ?? string.Empty).Trim(),
-                HeirFamily = (h.HeirFamily ?? string.Empty).Trim(),
-                AddressType = hasRep ? null : addressType,
-                HeirAddress = hasRep ? null : (h.HeirAddress ?? string.Empty).Trim(),
-                RepresentativeName = rep.Name,
-                RepresentativeFather = rep.Father,
-                RepresentativeFamily = rep.Family,
-                RepresentativeCapacity = rep.Capacity,
-                RepresentativeAddressType = rep.AddressType,
-                RepresentativeAddress = rep.Address,
-            });
-        }
-
-        return result;
-    }
-
-    /// <summary>
     /// تطبيع قائمة الجهات طالبة التنفيذ في وضع «طالبة تنفيذ»: يُتجاهل ما بلا اسم جهة،
     /// ويُقصّ اسم الجهة وفرعها ومحافظتها.
     /// </summary>

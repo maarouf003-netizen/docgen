@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ExecutedNaturalPersonSection } from './ExecutedNaturalPersonSection';
-import { emptyExecutedHeir, emptyExecutedNaturalPerson } from '../documentFormConstants';
+import { emptyExecutedNaturalPerson } from '../documentFormConstants';
 import type { ExecutedNaturalPersonDto } from '../../../types';
 
 function renderPerson(person: ExecutedNaturalPersonDto) {
@@ -12,9 +12,6 @@ function renderPerson(person: ExecutedNaturalPersonDto) {
       executedNaturalPersons={[person]}
       onPersonSet={vi.fn()}
       onPersonRemove={vi.fn()}
-      onPersonHeirSet={vi.fn()}
-      onPersonHeirAdd={vi.fn()}
-      onPersonHeirRemove={vi.fn()}
       onPersonRepActivate={vi.fn()}
       onPersonRepRemove={vi.fn()}
     />,
@@ -22,23 +19,31 @@ function renderPerson(person: ExecutedNaturalPersonDto) {
 }
 
 describe('ExecutedNaturalPersonSection · عرض حالة التركة', () => {
-  it('صف قديم «أصالة» + ورثة: يعرض الحقول رغم الصفة', () => {
+  it('«أصالة»: لا يعرض حقول المورث (الطرف حيٌّ بلا تركة)', () => {
     renderPerson({
       ...emptyExecutedNaturalPerson(),
       name: 'سامر',
       representationType: 'أصالة',
-      heirs: [{ ...emptyExecutedHeir(), heirName: 'وريث' }],
     });
 
-    expect(screen.getByText('اسم المورث المتوفى')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('وريث')).toBeInTheDocument();
+    expect(screen.queryByText('اسم المورث المتوفى')).not.toBeInTheDocument();
   });
 
-  it('صف «أصالة وإضافة»: يعرض الحقول (M-2c)', () => {
+  it('«أصالة وإضافة»: يعرض حقول المورث المتوفى', () => {
     renderPerson({
       ...emptyExecutedNaturalPerson(),
       name: 'سامر',
       representationType: 'أصالة وإضافة',
+    });
+
+    expect(screen.getByText('اسم المورث المتوفى')).toBeInTheDocument();
+  });
+
+  it('«إضافة لتركة»: يعرض حقول المورث المتوفى', () => {
+    renderPerson({
+      ...emptyExecutedNaturalPerson(),
+      name: 'سامر',
+      representationType: 'إضافة لتركة',
     });
 
     expect(screen.getByText('اسم المورث المتوفى')).toBeInTheDocument();

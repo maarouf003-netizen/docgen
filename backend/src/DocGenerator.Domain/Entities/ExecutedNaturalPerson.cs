@@ -42,5 +42,4 @@ public class ExecutedNaturalPerson
     public string? RepresentativeAddress { get; set; }
 
     public Document Document { get; set; } = null!;
-    public ICollection<ExecutedHeir> Heirs { get; set; } = new List<ExecutedHeir>();
 }

@@ -220,18 +220,11 @@ internal static class DocumentUpsertMapper
             // محفوظًا بعد إعادة الملف المشطوب إلى المتداول لعرضه في السجل.
         }
 
-        // تفريغ صريح لورثة المنفذ عليهم قبل إعادة بنائهم: كان الاعتماد على Cascade
-        // يترك صفوفًا قديمة/مكررة في الذاكرة وسجل التعديلات عند استبدال المورث.
-        doc.ExecutedHeirs.Clear();
+        // أطراف عائلة «منفذ عليها/عرض وايداع»: الطرف حيٌّ دائمًا (صفته ومورثه حقولٌ عليه)،
+        // فلا قائمة ورثة تحت الطرف.
         doc.ExecutionApplicants.Clear();
         foreach (var a in NormalizeExecutionApplicants(r.ExecutionApplicants))
-        {
             doc.ExecutionApplicants.Add(a);
-            // ربط الورثة بالملف مباشرة (DocumentId) وبمورثهم (ExecutionApplicantId):
-            // EF يرتب كل مفتاح أجنبي عبر مجموعة المورث ومجموعة الملف معًا.
-            foreach (var heir in a.Heirs)
-                doc.ExecutedHeirs.Add(heir);
-        }
 
         doc.ExecutedPublicEntities.Clear();
         foreach (var e in NormalizeExecutedPublicEntities(r.ExecutedPublicEntities))
@@ -259,11 +252,7 @@ internal static class DocumentUpsertMapper
 
         doc.ExecutedNaturalPersons.Clear();
         foreach (var p in NormalizeExecutedNaturalPersons(r.ExecutedNaturalPersons))
-        {
             doc.ExecutedNaturalPersons.Add(p);
-            foreach (var heir in p.Heirs)
-                doc.ExecutedHeirs.Add(heir);
-        }
 
         doc.Guarantors.Clear();
         foreach (var g in r.Guarantors.OrderBy(g => g.GuarantorNumber))
@@ -287,10 +276,9 @@ internal static class DocumentUpsertMapper
 
     /// <summary>
     /// تطبيع طلبات التنفيذ: يُتجاهل الطلب بلا اسم ثلاثي، ويُقيَّد نوع التمثيل بالقيم المسموح بها
-    /// («أصالة»/«إضافة لتركة»/«أصالة وإضافة») مع معاملة أي قيمة أخرى أو فارغة كـ«أصالة»، ويُقصّ
-    /// الاسم الثلاثي للمورث إن لم يُحدَّد مع «إضافة لتركة» أو «أصالة وإضافة». وترتبط ورثة كل مورث
-    /// بمجموعته مباشرة، ويُطبَّع الممثل الشرعي (إن وُجد بغير اسم ثلاثي فارغ) حقولَه فيُصفَّر
-    /// عند الغياب.
+    /// («أصالة»/«إضافة لتركة»/«أصالة وإضافة») مع معاملة أي قيمة أخرى أو فارغة كـ«أصالة»،
+    /// ويلزم اسم المورث مع صفتي التركة. الطرف حيٌّ دائمًا (لا قائمة ورثة تحته — كل وارث صفّ
+    /// مستقل)، ويُطبَّع الممثل الشرعي (إن وُجد بغير اسم ثلاثي فارغ) فيُصفَّر عند الغياب.
     /// </summary>
     private static List<ExecutionApplicant> NormalizeExecutionApplicants(IEnumerable<ExecutionApplicantDto>? applicants)
     {
@@ -312,16 +300,12 @@ internal static class DocumentUpsertMapper
             var representationType = isLegal
                 ? "أصالة"
                 : NormalizeApplicantRepresentation(a.RepresentationType);
-            var heirs = isLegal
-                ? new List<ExecutedHeir>()
-                : DocumentText.NormalizeExecutedHeirs(a.Heirs);
-            // الورثة دليل وفاة: «أصالة» مع ورثة صفٌّ متناقض (شخص حيّ + ورثة مورث).
-            // يُرفض صراحةً بدل تحويل الصفة صامتًا خلف ظهر المستخدم (W11-F2).
-            if (!isLegal && representationType == RepresentationTypeCatalog.Original && heirs.Count > 0)
-                throw new ArgumentException(
-                    $"ورثة مع صفة «أصالة» غير مسموح — طالب التنفيذ {(a.Name ?? string.Empty).Trim()}: اختر «إضافة لتركة» أو «أصالة وإضافة»");
             var hasEstate = !isLegal && RepresentationTypeCatalog.IsEstate(representationType);
             var hasRep = !isLegal && !DocumentText.IsEmptyRepresentative(a.RepresentativeName, a.RepresentativeFather, a.RepresentativeFamily);
+            // §5.2: المورث المتوفى إلزامي مع صفة التركة — لا وارث بلا مورث معروف.
+            if (hasEstate && string.IsNullOrWhiteSpace(a.DeceasedName))
+                throw new ArgumentException(
+                    $"اسم المورث المتوفى مطلوب عند اختيار «إضافة لتركة» أو «أصالة وإضافة» — طالب التنفيذ {name}");
 
             var applicant = new ExecutionApplicant
             {
@@ -349,11 +333,6 @@ internal static class DocumentUpsertMapper
                 // الاسم حر دائمًا، ويبقى عمود RegistryId التاريخي غير مستخدم.
                 RegistryId = null,
             };
-            if (!isLegal)
-            {
-                foreach (var heir in heirs)
-                    applicant.Heirs.Add(heir);
-            }
             result.Add(applicant);
         }
 
@@ -401,8 +380,8 @@ internal static class DocumentUpsertMapper
     /// <summary>
     /// تطبيع الأشخاص الطبيعيين المنفذ عليهم: يُتجاهل ما بلا اسم ثلاثي، ويُقيَّد نوع العنوان
     /// («عنوان»/«وكيل») مع معاملة أي قيمة أخرى كـ«عنوان»، ونوع التمثيل («أصالة»/«إضافة لتركة»/
-    /// «أصالة وإضافة») مع معاملة أي قيمة أخرى كـ«أصالة». وترتبط ورثة كل مورث بمجموعته مباشرة،
-    /// ويُطبَّع الممثل الشرعي (إن وُجد) حقولَه فيُصفَّر عند الغياب.
+    /// «أصالة وإضافة») مع معاملة أي قيمة أخرى كـ«أصالة» وإلزام اسم المورث مع صفتي التركة.
+    /// الطرف حيٌّ (لا قائمة ورثة تحته)، ويُطبَّع الممثل الشرعي (إن وُجد) فيُصفَّر عند الغياب.
     /// </summary>
     private static List<ExecutedNaturalPerson> NormalizeExecutedNaturalPersons(IEnumerable<ExecutedNaturalPersonDto>? persons)
     {
@@ -423,14 +402,11 @@ internal static class DocumentUpsertMapper
             var representationType = (p.RepresentationType ?? string.Empty).Trim();
             if (!RepresentationTypeCatalog.IsEstate(representationType))
                 representationType = RepresentationTypeCatalog.Original;
-            var heirs = DocumentText.NormalizeExecutedHeirs(p.Heirs);
-            // الورثة دليل وفاة: «أصالة» مع ورثة صفٌّ متناقض يُرفض صراحةً (W11-F2)،
-            // وتبقى «أصالة وإضافة» لأنها شخص حيّ أُضيف إلى تركة.
-            if (representationType == RepresentationTypeCatalog.Original && heirs.Count > 0)
-                throw new ArgumentException(
-                    $"ورثة مع صفة «أصالة» غير مسموح — المنفذ عليه {(p.Name ?? string.Empty).Trim()}: اختر «إضافة لتركة» أو «أصالة وإضافة»");
-
             var hasEstate = RepresentationTypeCatalog.IsEstate(representationType);
+            // §5.2: المورث المتوفى إلزامي مع صفة التركة — لا وارث بلا مورث معروف.
+            if (hasEstate && string.IsNullOrWhiteSpace(p.DeceasedName))
+                throw new ArgumentException(
+                    $"اسم المورث المتوفى مطلوب عند اختيار «إضافة لتركة» أو «أصالة وإضافة» — المنفذ عليه {name}");
             var rep = DocumentText.NormalizeRepresentativeFields(
                 p.RepresentativeName, p.RepresentativeFather, p.RepresentativeFamily,
                 p.RepresentativeCapacity, p.RepresentativeAddressType, p.RepresentativeAddress);
@@ -453,8 +429,6 @@ internal static class DocumentUpsertMapper
                 RepresentativeAddressType = rep.AddressType,
                 RepresentativeAddress = rep.Address,
             };
-            foreach (var heir in heirs)
-                person.Heirs.Add(heir);
             result.Add(person);
         }
 
