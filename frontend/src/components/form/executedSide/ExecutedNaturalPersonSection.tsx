@@ -38,7 +38,9 @@ export function ExecutedNaturalPersonSection({
     <>
       {executedNaturalPersons.map((p, i) => {
         const pHasRep = hasRepresentative(p);
-        const hasEstate = p.representationType === 'إضافة لتركة' || p.representationType === 'أصالة وإضافة';
+        const hasEstate = p.representationType === 'إضافة لتركة'
+          || p.representationType === 'أصالة وإضافة'
+          || (p.heirs?.length ?? 0) > 0;
         return (
           <div key={i} className="border border-gray-200 rounded-xl p-4 mb-4">
             <div className="flex justify-between items-center mb-3">

@@ -1,10 +1,14 @@
 ﻿import { describe, expect, it } from 'vitest';
 import {
   emptyApplicantPublicEntity,
+  emptyExecutedHeir,
+  emptyExecutedNaturalPerson,
   emptyExecutedPublicEntity,
+  emptyExecutionApplicant,
   emptyGuarantor,
   emptyHeir,
   FUTURE_FILE_YEAR_MESSAGE,
+  originalHeirsConflictMessage,
 } from '../../components/form/documentFormConstants';
 import { createEmptyUpsertForm } from './documentFormPayload';
 import { isExecutedSubmit, validateDocumentForm } from './documentFormValidation';
@@ -36,6 +40,8 @@ function validationInput(overrides: Partial<DocumentFormValidationInput> = {}): 
     branchCircuits: [],
     applicantPublicEntities: [emptyApplicantPublicEntity()],
     executedPublicEntities: [emptyExecutedPublicEntity()],
+    executionApplicants: [],
+    executedNaturalPersons: [],
     borrowerHeirs: [],
     guarantors: [emptyGuarantor()],
     wasOriginallyStruckOff: false,
@@ -228,5 +234,80 @@ describe('validateDocumentForm · تعارض الممثل والورثة', () =>
       borrowerRepresentativeName: 'ممثل',
     };
     expect(validateDocumentForm(validationInput({ form, borrowerHeirs: [emptyHeir()] }))).toBeNull();
+  });
+});
+
+describe('validateDocumentForm · «أصالة» + ورثة', () => {
+  const executedForm = (extra: Partial<DocumentUpsertRequest>): DocumentUpsertRequest => ({
+    ...createEmptyUpsertForm(2026, 'دمشق'),
+    generalEntitySide: 'executed',
+    fileNumber: '1',
+    fileYear: '2026',
+    ...extra,
+  });
+
+  it('يرفض طالب التنفيذ «أصالة» مع وريث مسمّى قبل الإرسال', () => {
+    const result = validateDocumentForm(validationInput({
+      form: executedForm({}),
+      executionApplicants: [{
+        ...emptyExecutionApplicant(),
+        name: 'طالب',
+        representationType: 'أصالة',
+        heirs: [{ ...emptyExecutedHeir(), heirName: 'وريث' }],
+      }],
+    }));
+
+    expect(result).toEqual({ message: originalHeirsConflictMessage });
+  });
+
+  it('يرفض المنفذ عليه «أصالة» مع وريث مسمّى قبل الإرسال', () => {
+    const result = validateDocumentForm(validationInput({
+      form: executedForm({}),
+      executedNaturalPersons: [{
+        ...emptyExecutedNaturalPerson(),
+        name: 'سامر',
+        representationType: '',
+        heirs: [{ ...emptyExecutedHeir(), heirName: 'وريث' }],
+      }],
+    }));
+
+    expect(result).toEqual({ message: originalHeirsConflictMessage });
+  });
+
+  it('يقبل «أصالة» بلا ورثة', () => {
+    const result = validateDocumentForm(validationInput({
+      form: executedForm({}),
+      executionApplicants: [{ ...emptyExecutionApplicant(), name: 'طالب', representationType: 'أصالة' }],
+    }));
+
+    expect(result).toBeNull();
+  });
+
+  it('يقبل «إضافة لتركة» مع ورثة', () => {
+    const result = validateDocumentForm(validationInput({
+      form: executedForm({}),
+      executedNaturalPersons: [{
+        ...emptyExecutedNaturalPerson(),
+        name: 'سامر',
+        representationType: 'إضافة لتركة',
+        heirs: [{ ...emptyExecutedHeir(), heirName: 'وريث' }],
+      }],
+    }));
+
+    expect(result).toBeNull();
+  });
+
+  it('لا يرفض وريثًا بلا اسم ولیس له أب/نسبة (مطابق للحمولة)', () => {
+    const result = validateDocumentForm(validationInput({
+      form: executedForm({}),
+      executedNaturalPersons: [{
+        ...emptyExecutedNaturalPerson(),
+        name: 'سامر',
+        representationType: 'أصالة',
+        heirs: [emptyExecutedHeir()],
+      }],
+    }));
+
+    expect(result).toBeNull();
   });
 });

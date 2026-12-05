@@ -3,12 +3,16 @@ import {
   hasHeirName,
   hasStoredRepresentative,
   isFutureFileYear,
+  originalHeirsConflictMessage,
   representativeHeirConflictMessage,
 } from '../../components/form/documentFormConstants';
 import type {
   ApplicantPublicEntityDto,
   DocumentUpsertRequest,
+  ExecutedHeirDto,
+  ExecutedNaturalPersonDto,
   ExecutedPublicEntityDto,
+  ExecutionApplicantDto,
   ExecutionCircuitDto,
   GuarantorDto,
   HeirDto,
@@ -22,6 +26,9 @@ export interface DocumentFormValidationInput {
   branchCircuits: ExecutionCircuitDto[] | null;
   applicantPublicEntities: ApplicantPublicEntityDto[];
   executedPublicEntities: ExecutedPublicEntityDto[];
+  /** أطراف «منفذ عليه» الحقيقية من `useDocumentParties` (ليست داخل `form`). */
+  executionApplicants: ExecutionApplicantDto[];
+  executedNaturalPersons: ExecutedNaturalPersonDto[];
   borrowerHeirs: HeirDto[];
   guarantors: GuarantorDto[];
   wasOriginallyStruckOff: boolean;
@@ -35,6 +42,17 @@ export type DocumentFormValidationResult =
 /** هل الحفظ في وضع «منفذ عليه/عرض وايداع» (تُقيَّد فيه الأطراف الأخرى)؟ */
 export function isExecutedSubmit(form: Pick<DocumentUpsertRequest, 'generalEntitySide'>): boolean {
   return form.generalEntitySide === 'executed' || form.generalEntitySide === 'deposit';
+}
+
+/** هل وريث «منفذ عليه» مسمّى؟ `heirName` فقط — مطابق للحمولة و`NormalizeExecutedHeirs`. */
+function hasExecutedHeirName(h: ExecutedHeirDto): boolean {
+  return Boolean((h.heirName ?? '').trim());
+}
+
+/** صفة «أصالة» بعد التطبيع: أي قيمة غير معروفة/فارغة تُعامل «أصالة» (مطابق للخلفية). */
+function isOriginalRepresentation(value: string | null | undefined): boolean {
+  const type = (value ?? '').trim();
+  return type !== 'إضافة لتركة' && type !== 'أصالة وإضافة';
 }
 
 /**
@@ -101,6 +119,26 @@ export function validateDocumentForm(input: DocumentFormValidationInput): Docume
     )
   ) {
     return { message: 'يجب اختيار جميع الجهات العامة المنفذ عليها من السجل المرجعي قبل الحفظ' };
+  }
+
+  // «أصالة» + ورثة: صفٌّ متناقض يرفضه المخزن الخلفي (W11-F2)؛ نمنعه هنا برسالة صريحة
+  // بدل بناء طلب يُرفض بـ400 بعد الإرسال. الورثة تُعرض عند وجودها (hasEstate) كي يستطيع
+  // المستخدم حذفها أو تغيير الصفة.
+  if (executedSubmit) {
+    const originalWithHeirs =
+      input.executionApplicants.some(
+        (a) =>
+          (a.nature ?? 'natural') !== 'legal'
+          && isOriginalRepresentation(a.representationType)
+          && (a.heirs ?? []).some(hasExecutedHeirName),
+      )
+      || input.executedNaturalPersons.some(
+        (p) =>
+          isOriginalRepresentation(p.representationType)
+          && (p.heirs ?? []).some(hasExecutedHeirName),
+      );
+    if (originalWithHeirs)
+      return { message: originalHeirsConflictMessage };
   }
 
   const repConflict = representativeHeirConflictMessage({

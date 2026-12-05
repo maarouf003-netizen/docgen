@@ -4142,7 +4142,7 @@ public class DocumentUseCaseTests : PostgresDbTest
         var req = ExecutedSample();
         req.ExecutedNaturalPersons = new()
         {
-            new ExecutedNaturalPersonDto(null, "منفذ", "والد", "عائلة", "أم", "دمشق", "عنوان",
+            new ExecutedNaturalPersonDto(null, "منفذ", "والد", "عائلة", "أم", "دمشق", "إضافة لتركة",
                 null, null, null, null, null, null, null, null, null, new()
                 {
                     new ExecutedHeirDto(null, "وريث أول", "والد1", "عائلة1", "عنوان", "دمشق"),

@@ -56,6 +56,8 @@ export function useDocumentSubmit({
       branchCircuits: references.branchCircuits,
       applicantPublicEntities,
       executedPublicEntities,
+      executionApplicants,
+      executedNaturalPersons,
       borrowerHeirs,
       guarantors,
       wasOriginallyStruckOff: state.wasOriginallyStruckOff,

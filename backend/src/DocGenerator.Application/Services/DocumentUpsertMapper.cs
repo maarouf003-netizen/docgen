@@ -312,6 +312,14 @@ internal static class DocumentUpsertMapper
             var representationType = isLegal
                 ? "أصالة"
                 : NormalizeApplicantRepresentation(a.RepresentationType);
+            var heirs = isLegal
+                ? new List<ExecutedHeir>()
+                : DocumentText.NormalizeExecutedHeirs(a.Heirs);
+            // الورثة دليل وفاة: «أصالة» مع ورثة صفٌّ متناقض (شخص حيّ + ورثة مورث).
+            // يُرفض صراحةً بدل تحويل الصفة صامتًا خلف ظهر المستخدم (W11-F2).
+            if (!isLegal && representationType == "أصالة" && heirs.Count > 0)
+                throw new ArgumentException(
+                    $"ورثة مع صفة «أصالة» غير مسموح — طالب التنفيذ {(a.Name ?? string.Empty).Trim()}: اختر «إضافة لتركة» أو «أصالة وإضافة»");
             var hasEstate = !isLegal && representationType is "إضافة لتركة" or "أصالة وإضافة";
             var hasRep = !isLegal && !DocumentText.IsEmptyRepresentative(a.RepresentativeName, a.RepresentativeFather, a.RepresentativeFamily);
 
@@ -343,7 +351,7 @@ internal static class DocumentUpsertMapper
             };
             if (!isLegal)
             {
-                foreach (var heir in DocumentText.NormalizeExecutedHeirs(a.Heirs))
+                foreach (var heir in heirs)
                     applicant.Heirs.Add(heir);
             }
             result.Add(applicant);
@@ -415,6 +423,12 @@ internal static class DocumentUpsertMapper
             var representationType = (p.RepresentationType ?? string.Empty).Trim();
             if (representationType != "إضافة لتركة" && representationType != "أصالة وإضافة")
                 representationType = "أصالة";
+            var heirs = DocumentText.NormalizeExecutedHeirs(p.Heirs);
+            // الورثة دليل وفاة: «أصالة» مع ورثة صفٌّ متناقض يُرفض صراحةً (W11-F2)،
+            // وتبقى «أصالة وإضافة» لأنها شخص حيّ أُضيف إلى تركة.
+            if (representationType == "أصالة" && heirs.Count > 0)
+                throw new ArgumentException(
+                    $"ورثة مع صفة «أصالة» غير مسموح — المنفذ عليه {(p.Name ?? string.Empty).Trim()}: اختر «إضافة لتركة» أو «أصالة وإضافة»");
 
             var hasEstate = representationType is "إضافة لتركة" or "أصالة وإضافة";
             var rep = DocumentText.NormalizeRepresentativeFields(
@@ -439,7 +453,7 @@ internal static class DocumentUpsertMapper
                 RepresentativeAddressType = rep.AddressType,
                 RepresentativeAddress = rep.Address,
             };
-            foreach (var heir in DocumentText.NormalizeExecutedHeirs(p.Heirs))
+            foreach (var heir in heirs)
                 person.Heirs.Add(heir);
             result.Add(person);
         }
