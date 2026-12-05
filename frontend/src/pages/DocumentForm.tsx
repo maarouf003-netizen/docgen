@@ -6,6 +6,7 @@ import { useAuth } from '../auth/useAuth';
 import { useCurrentYear } from '../hooks/useCurrentYear';
 import { ApplicantSideSections } from '../components/form/ApplicantSideSections';
 import { ExecutedSideSections } from '../components/form/ExecutedSideSections';
+import { IntervenerSideSections } from '../components/form/IntervenerSideSections';
 import { makeFieldHelpers } from '../components/form/formFields';
 import { FormSectionTitle } from '../components/form/FormSectionTitle';
 import { InterventionModal } from '../components/form/InterventionModal';
@@ -91,18 +92,21 @@ export default function DocumentForm() {
 
   const isOrdinary = form.contractTypeSelector === 'عادي';
   const isExecuted = isExecutedLike(form.generalEntitySide);
-  // المتدخلون متاحون لصفتَي «طالبة التنفيذ» و«منفذ عليها» فقط (لا «عرض وايداع»)،
+  const isIntervener = form.generalEntitySide === 'intervener';
+  // المتدخلون متاحون لصفات «طالبة التنفيذ» و«منفذ عليها» و«الجهة العامة متدخلة» (لا «عرض وايداع»)،
   // للمحامي المالك في وضع التعديل — في أي حالة للملف غير المحذوف.
   const canManageInterventions =
     isEdit
     && user?.role === 'lawyer'
-    && (form.generalEntitySide === 'applicant' || form.generalEntitySide === 'executed');
+    && (form.generalEntitySide === 'applicant' || form.generalEntitySide === 'executed' || isIntervener);
   const executedSide = form.generalEntitySide === 'deposit' ? 'deposit' : 'executed';
   const sideLabel = form.generalEntitySide === 'deposit'
     ? 'عرض وايداع'
     : form.generalEntitySide === 'executed'
       ? 'الجهة العامة منفذ عليها'
-      : 'الجهة العامة طالبة التنفيذ';
+      : form.generalEntitySide === 'intervener'
+        ? 'الجهة العامة متدخلة'
+        : 'الجهة العامة طالبة التنفيذ';
   const guarantorLabel = isOrdinary ? 'منفذ عليه' : 'كفيل';
 
   // قائمة الملاك المرشحة (حتى 50 طرفًا + ورثتهم): تُحسب مرة واحدة لكل تغيير أطراف
@@ -238,6 +242,16 @@ export default function DocumentForm() {
                 />
                 عرض وايداع
               </label>
+              <label className="flex items-center gap-2 min-h-11 cursor-pointer text-sm text-gray-700">
+                <input
+                  type="radio"
+                  name="generalEntitySide"
+                  checked={form.generalEntitySide === 'intervener'}
+                  onChange={() => state.setSide('intervener')}
+                  className="h-4 w-4 text-emerald-600"
+                />
+                الجهة العامة متدخلة
+              </label>
             </div>
           )}
           {canManageInterventions && (
@@ -255,6 +269,7 @@ export default function DocumentForm() {
           set={set}
           isEdit={isEdit}
           isExecuted={isExecuted}
+          isIntervener={isIntervener}
           isMirror={parties.isMirror}
           currentYear={currentYear}
           field={field}
@@ -269,7 +284,9 @@ export default function DocumentForm() {
           onOpenCircuitPicker={() => references.setCircuitPickerOpen(true)}
         />
 
-        {isExecuted ? (
+        {isIntervener ? (
+          <IntervenerSideSections form={form} set={set} />
+        ) : isExecuted ? (
           <ExecutedSideSections
             side={executedSide}
             form={form}

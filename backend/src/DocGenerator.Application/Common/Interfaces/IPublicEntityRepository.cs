@@ -79,6 +79,12 @@ public interface IPublicEntityRepository
     /// </summary>
     Task<List<Document>> ListDocumentsByPublicInterventionNameAsync(string name, CancellationToken ct = default);
 
+    /// <summary>
+    /// الملفات التي تحمل جهةً عامة متدخلة أو طرفًا أصليًا عامًّا باسم معياري معيّن —
+    /// لإعادة تسمية الاسم المجمّد وإعادة بناء نص البحث ضمن مزامنة تغيير الجهة.
+    /// </summary>
+    Task<List<Document>> ListDocumentsByIntervenerNameAsync(string name, CancellationToken ct = default);
+
     /// <summary>إيجاد قيد في هوية أم محددة بنفس المحافظة والفرع.</summary>
     Task<PublicEntity?> FindEntryInGroupAsync(int groupId, string governorate, string branchName, CancellationToken ct = default);
 

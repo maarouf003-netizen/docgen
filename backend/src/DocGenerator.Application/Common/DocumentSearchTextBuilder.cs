@@ -90,6 +90,27 @@ public static class DocumentSearchTextBuilder
                 .Concat(executedNames)
                 .Concat(entityLegalFields);
         }
+        else if (GeneralEntitySideCatalog.IsIntervener(doc.GeneralEntitySide))
+        {
+            // ملف «الجهة العامة متدخلة»: اسم الجهة المتدخلة وموضوع التدخل وكتاب الجهة،
+            // وأسماء الأطراف الأصلية (منهم المورث المتوفى الذي يمثّله كل وارث) وأرقام تسجيلهم.
+            var entityNames = doc.IntervenerPublicEntities
+                .Select(e => string.Join(' ', e.Name, e.Branch, e.Governorate))
+                .Where(v => !string.IsNullOrWhiteSpace(v));
+            var partyNames = doc.IntervenerParties
+                .Select(p => string.Join(' ', p.Name, p.Father, p.Family,
+                    p.DeceasedName, p.DeceasedFather, p.DeceasedFamily))
+                .Where(v => !string.IsNullOrWhiteSpace(v));
+            var partyLegalFields = doc.IntervenerParties
+                .SelectMany(p => new[] { p.RegistrationNumber, p.RepresentedBy, p.NationalId })
+                .Where(v => !string.IsNullOrWhiteSpace(v));
+            parts = parts
+                .Concat(entityNames)
+                .Concat(partyNames)
+                .Concat(partyLegalFields)
+                .Concat(new[] { doc.InterventionSubject, doc.PublicEntityLetterNumber }
+                    .Where(v => !string.IsNullOrWhiteSpace(v)));
+        }
         // `PB-001`: البلوب مطبَّع — كلمة البحث تُطبَّع بدورها في المستودعات
         // فيُصاب المتغير ويبقى العرض خامًا (لا شيء يعرض `SearchText`).
         return Truncate(ArabicNameNormalizer.Normalize(string.Join(' ', parts)));

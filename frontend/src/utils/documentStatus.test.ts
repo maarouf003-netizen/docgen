@@ -196,6 +196,10 @@ describe('canDelegateSource', () => {
     expect(canDelegateSource(doc({ generalEntitySide: 'deposit' as const }))).toBe(false);
   });
 
+  it('يمنع التسطير على ملف «الجهة العامة متدخلة» (قرار المالك: بلا إنابة)', () => {
+    expect(canDelegateSource(doc({ generalEntitySide: 'intervener' as const }))).toBe(false);
+  });
+
   it('يسمح بالتسطير للمتداول فقط (وليس التريث/المسترد)', () => {
     expect(canDelegateSource(doc({}))).toBe(true);
   });
@@ -306,6 +310,22 @@ describe('allowedTargetsOf + filterTargetsByPartial (آلة الانتقال)', 
     expect(allowedTargetsOf(EXEC_STATUS_DEFERRED, true, false)).toEqual([]);
     expect(allowedTargetsOf(EXEC_STATUS_RECOVERED, true, false)).toEqual([]);
     expect(allowedTargetsOf(EXEC_STATUS_STRUCK_OFF, true, false)).toEqual([]);
+  });
+
+  it('صفة «الجهة العامة متدخلة»: من المتداول تسوية/جبري/مشطوب فقط، ومن المنفذين تراجع فقط', () => {
+    expect(allowedTargetsOf(STATE_CIRCULATING, false, false, true)).toEqual([
+      EXEC_STATUS_SETTLED,
+      EXEC_STATUS_FORCIBLY,
+      EXEC_STATUS_STRUCK_OFF,
+    ]);
+    expect(allowedTargetsOf(EXEC_STATUS_SETTLED, false, false, true)).toEqual([STATUS_ACTION_REVERT]);
+    expect(allowedTargetsOf(EXEC_STATUS_FORCIBLY, false, false, true)).toEqual([STATUS_ACTION_REVERT]);
+    expect(allowedTargetsOf(EXEC_STATUS_STRUCK_OFF, false, false, true)).toEqual([]);
+    // لا تريث ولا محال الى البداية في صفة التدخل.
+    expect(allowedTargetsOf(STATE_CIRCULATING, false, false, true)).not.toContain(EXEC_STATUS_DEFERRED);
+    expect(allowedTargetsOf(STATE_CIRCULATING, false, false, true)).not.toContain(
+      EXEC_STATUS_REFERRED_TO_START,
+    );
   });
 
   it('الحالات النهائية والمجهولة بلا انتقالات (لا تسرب لخيارات وهمية)', () => {

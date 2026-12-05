@@ -91,6 +91,8 @@ public class DocumentResponse : IDocumentSheetFields
     /// <summary>علم «بانتظار إعادة القيد» — بانتظار المحامي لإدخال الرقم الجديد.</summary>
     public bool NeedsRegistration { get; set; }
     public string? Applicant { get; set; }
+    /// <summary>اسم الجهة العامة المتدخلة لصفة «الجهة العامة متدخلة» (فارغ لغيرها).</summary>
+    public string? IntervenerEntityName { get; set; }
     /// <summary>نسخة تسريع: معرّف قيد أول جهة طالب مرتبطة بالسجل (للفلترة في البوابة).</summary>
     public int? ApplicantRegistryId { get; set; }
     public string? Lawyer { get; set; }
@@ -230,6 +232,10 @@ public class DocumentResponse : IDocumentSheetFields
     public List<ExecutedNaturalPersonDto> ExecutedNaturalPersons { get; set; } = new();
     /// <summary>الجهات العامة طالبة التنفيذ في وضع «الجهة العامة طالبة تنفيذ» (واحدة أو أكثر).</summary>
     public List<ApplicantPublicEntityDto> ApplicantPublicEntities { get; set; } = new();
+    /// <summary>الجهة العامة طالبة التدخل في وضع «الجهة العامة متدخلة» (صف واحد).</summary>
+    public List<IntervenerPublicEntityDto> IntervenerPublicEntities { get; set; } = new();
+    /// <summary>الأطراف الأصلية (طالب/منفذ عليه) في وضع «الجهة العامة متدخلة».</summary>
+    public List<IntervenerPartyDto> IntervenerParties { get; set; } = new();
     /// <summary>
     /// المتدخلون في الملف (شخص طبيعي/اعتباري/جهة عامة) مع بيانات طلب التدخل —
     /// يظهرون في بطاقة الأطراف وفي وقوعات الملف.
@@ -241,6 +247,16 @@ public class DocumentResponse : IDocumentSheetFields
     public string? FileArrivalNumber { get; set; }
     /// <summary>تاريخ ورود الملف في وضع «الجهة العامة طالبة تنفيذ» (نص حر).</summary>
     public string? FileArrivalDate { get; set; }
+
+    // ── وضع «الجهة العامة متدخلة» ───────────────────────────────────────
+    /// <summary>تاريخ التدخل (مرساة الفترة الإحصائية لصفة «الجهة العامة متدخلة»).</summary>
+    public DateTime? InterventionDate { get; set; }
+    /// <summary>رقم كتاب الجهة العامة (طلب التدخل).</summary>
+    public string? PublicEntityLetterNumber { get; set; }
+    /// <summary>تاريخ كتاب الجهة العامة.</summary>
+    public DateTime? PublicEntityLetterDate { get; set; }
+    /// <summary>موضوع التدخل (نص حر متعدد الأسطر).</summary>
+    public string? InterventionSubject { get; set; }
 
     /// <summary>
     /// آخر نشاط للملف (UTC) بالقاعدة المعتمدة لتذكيرات الشطب: أحدث إجراء (`Type = "action"`
@@ -335,6 +351,10 @@ public class DocumentResponse : IDocumentSheetFields
             SectionName = d.ExecutionCircuit?.Section?.Name,
             NeedsRegistration = d.NeedsRegistration,
             Applicant = d.Applicant,
+            IntervenerEntityName = d.IntervenerPublicEntities
+                .OrderBy(e => e.Id)
+                .Select(e => e.Name)
+                .FirstOrDefault(),
             ApplicantRegistryId = d.ApplicantRegistryId,
             Lawyer = d.Lawyer,
             ReferredFromLawyer = d.ReferredFromLawyer,
@@ -349,6 +369,10 @@ public class DocumentResponse : IDocumentSheetFields
             UnderFilingNumber = d.UnderFilingNumber,
             FileArrivalNumber = d.FileArrivalNumber,
             FileArrivalDate = d.FileArrivalDate,
+            InterventionDate = d.InterventionDate,
+            PublicEntityLetterNumber = d.PublicEntityLetterNumber,
+            PublicEntityLetterDate = d.PublicEntityLetterDate,
+            InterventionSubject = d.InterventionSubject,
             FileRegistrationDate = d.RegistrationDate?.Date,
             BranchName = d.BranchName,
             AdministrativeBranchName = d.Branch?.Name,
@@ -472,6 +496,22 @@ public class DocumentResponse : IDocumentSheetFields
             .ToList(),
             ApplicantPublicEntities = d.ApplicantPublicEntities
             .Select(e => new ApplicantPublicEntityDto(e.Id, e.Name, e.Branch, e.Governorate, e.RegistryId))
+            .ToList(),
+            IntervenerPublicEntities = d.IntervenerPublicEntities
+            .OrderBy(e => e.Id)
+            .Select(e => new IntervenerPublicEntityDto(e.Id, e.Name, e.Branch, e.Governorate, e.RegistryId))
+            .ToList(),
+            IntervenerParties = d.IntervenerParties
+            .OrderBy(p => p.Role == IntervenerPartyRoleCatalog.Applicant ? 0 : 1)
+            .ThenBy(p => p.Id)
+            .Select(p => new IntervenerPartyDto(
+                p.Id, p.Role, p.PartyNature,
+                p.Name, p.Father, p.Family, p.Mother, p.Birth, p.Register, p.NationalId,
+                p.AddressType, p.Address,
+                p.RepresentationType, p.DeceasedName, p.DeceasedFather, p.DeceasedFamily,
+                p.RepresentativeName, p.RepresentativeFather, p.RepresentativeFamily,
+                p.RepresentativeCapacity, p.RepresentativeAddressType, p.RepresentativeAddress,
+                p.EntityBranch, p.Governorate, p.RegistrationNumber, p.RepresentedBy, p.RegistryId))
             .ToList(),
             Interventions = d.Interventions
             .OrderBy(i => i.CreatedAt)

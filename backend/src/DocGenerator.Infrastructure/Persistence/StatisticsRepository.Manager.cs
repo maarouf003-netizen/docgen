@@ -65,7 +65,9 @@ public partial class StatisticsRepository
                 PeriodDate = d.GeneralEntitySide == GeneralEntitySideCatalog.Executed
                     || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit
                         ? d.FileReceiptDate ?? d.CreatedAt
-                        : d.RegistrationDate!.DateParsed ?? d.CreatedAt,
+                        : d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener
+                            ? d.InterventionDate ?? d.CreatedAt
+                            : d.RegistrationDate!.DateParsed ?? d.CreatedAt,
                 // وسم المصدر بذات شرط الاحتياط أعلاه: جهات «منفذ عليها/إيداع» تسقط إلى
                 // الإدخال عند غياب ورود الإخطار، وغيرها عند غياب/تعذّر تحليل تاريخ القيد.
                 // السبب مفصول في علم مستقل (`PeriodDateReceiptMissing`) لأن تاريخ القيد ليس
@@ -73,7 +75,9 @@ public partial class StatisticsRepository
                 PeriodDateFromCreatedAt = d.GeneralEntitySide == GeneralEntitySideCatalog.Executed
                     || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit
                         ? d.FileReceiptDate == null
-                        : d.RegistrationDate == null || d.RegistrationDate.DateParsed == null,
+                        : d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener
+                            ? d.InterventionDate == null
+                            : d.RegistrationDate == null || d.RegistrationDate.DateParsed == null,
                 PeriodDateReceiptMissing = (d.GeneralEntitySide == GeneralEntitySideCatalog.Executed
                     || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit)
                     && d.FileReceiptDate == null,
@@ -141,12 +145,16 @@ public partial class StatisticsRepository
                 PeriodDate = d.GeneralEntitySide == GeneralEntitySideCatalog.Executed
                     || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit
                         ? d.FileReceiptDate ?? d.CreatedAt
-                        : d.RegistrationDate!.DateParsed ?? d.CreatedAt,
+                        : d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener
+                            ? d.InterventionDate ?? d.CreatedAt
+                            : d.RegistrationDate!.DateParsed ?? d.CreatedAt,
                 // وسم المصدر بذات شرط الاحتياط أعلاه (راجع مسار المدير — مع فصل سبب الإخطار).
                 PeriodDateFromCreatedAt = d.GeneralEntitySide == GeneralEntitySideCatalog.Executed
                     || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit
                         ? d.FileReceiptDate == null
-                        : d.RegistrationDate == null || d.RegistrationDate.DateParsed == null,
+                        : d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener
+                            ? d.InterventionDate == null
+                            : d.RegistrationDate == null || d.RegistrationDate.DateParsed == null,
                 PeriodDateReceiptMissing = (d.GeneralEntitySide == GeneralEntitySideCatalog.Executed
                     || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit)
                     && d.FileReceiptDate == null,
@@ -221,6 +229,7 @@ public partial class StatisticsRepository
             {
                 d.CreatedById,
                 RegDateParsed = d.RegistrationDate != null ? d.RegistrationDate.DateParsed : null,
+                InterventionDate = d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener ? d.InterventionDate : null,
                 CreatedAt = d.CreatedAt,
             })
             .ToListAsync(ct);
@@ -233,9 +242,9 @@ public partial class StatisticsRepository
         var counts = new Dictionary<int, Dictionary<(int Year, int Month), (int Count, int Fallback)>>();
         foreach (var r in rows)
         {
-            // فترة الملف: تاريخ قيده، وإن لم يُقيد بعد (تحت رفع) فشهر إدخاله —
-            // مع وسم المصدر لكل شهر (راجع `MonthlyStatDto`).
-            var periodDate = r.RegDateParsed ?? LocalDateOf(r.CreatedAt);
+            // فترة الملف: تاريخ التدخل لصفة «الجهة العامة متدخلة»، وإلا تاريخ قيده، وإن لم
+            // يُقيد بعد (تحت رفع) فشهر إدخاله — مع وسم المصدر لكل شهر (راجع `MonthlyStatDto`).
+            var periodDate = r.InterventionDate ?? r.RegDateParsed ?? LocalDateOf(r.CreatedAt);
             if (periodDate < window.Start || periodDate >= window.End)
                 continue;
 

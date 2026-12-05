@@ -168,6 +168,10 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
                 ExecStatus = d.ExecStatus,
                 ExecSubStatus = d.ExecSubStatus,
                 Applicant = d.Applicant,
+                IntervenerEntityName = d.IntervenerPublicEntities
+                    .OrderBy(e => e.Id)
+                    .Select(e => e.Name)
+                    .FirstOrDefault(),
                 BorrowerName = d.BorrowerName,
                 BorrowerFather = d.BorrowerFather,
                 BorrowerFamily = d.BorrowerFamily,
@@ -292,7 +296,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
                 && !((d.GeneralEntitySide == GeneralEntitySideCatalog.Executed
                     || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit)
                     && d.ExecutedStatus == ExecutedStatusCatalog.Executed)
-                && !(d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
+                && !((d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
+                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener)
                     && (d.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement
                         || d.ExecStatus == ExecutionStatusCatalog.DelegationExecuted
                         || d.ExecStatus == ExecutionStatusCatalog.Recovered

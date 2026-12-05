@@ -159,6 +159,20 @@ public sealed partial class PublicEntityService
             affectedDocs[doc.Id] = doc;
         }
 
+        // صفة «الجهة العامة متدخلة»: الجهة المتدخلة والأطراف الأصلية العامة تُزامَن أسماؤها
+        // وتُعاد بناء نصوص البحث، حتى لو لم يحمل الملف صف طالب/منفذ عليه مطابقًا.
+        var intervenerDocs = await _entities.ListDocumentsByIntervenerNameAsync(oldCanonical, token);
+        foreach (var doc in intervenerDocs)
+        {
+            var changed = SyncPublicIntervenerNames(doc, oldNorm, newCanonical);
+            if (changed == 0)
+                continue;
+            AddLog(doc.Id, "__Col_IntervenerPublicEntities", "الجهة العامة المتدخلة", oldCanonical, newCanonical);
+            doc.SearchText = DocumentSearchTextBuilder.Build(doc);
+            doc.FullData = DocumentSearchTextBuilder.BuildFullData(doc);
+            affectedDocs[doc.Id] = doc;
+        }
+
         await _uow.SaveChangesAsync(token);
         var details = $"مزامنة إعادة تسمية الجهة: «{oldCanonical}» ← «{newCanonical}»";
         foreach (var (documentId, changes) in logs)
@@ -228,6 +242,13 @@ public sealed partial class PublicEntityService
             foreach (var i in doc.Interventions)
                 if (i.Nature == PartyNatureCatalog.PublicEntity && !string.IsNullOrWhiteSpace(i.EntityName))
                     newNames[(AppealSnapshotSerializer.KindIntervention, i.Id)] = i.EntityName;
+            // صفة «الجهة العامة متدخلة»: الجهة المتدخلة والأطراف الأصلية العامة في لقطات الاستئناف.
+            foreach (var e in doc.IntervenerPublicEntities)
+                if (!string.IsNullOrWhiteSpace(e.Name))
+                    newNames[(AppealSnapshotSerializer.KindIntervenerEntity, e.Id)] = e.Name;
+            foreach (var p in doc.IntervenerParties)
+                if (p.PartyNature == PartyNatureCatalog.PublicEntity && !string.IsNullOrWhiteSpace(p.Name))
+                    newNames[(AppealSnapshotSerializer.KindIntervenerPublicParty, p.Id)] = p.Name;
         }
         if (newNames.Count == 0)
             return;

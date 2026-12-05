@@ -106,6 +106,12 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
         // نسخة تسريع لفلترة جهة الطالب في البوابة — تُحدَّث عند الحفظ من صفوف الجهات.
         builder.Property(d => d.ApplicantRegistryId);
         builder.HasIndex(d => d.ApplicantRegistryId);
+
+        // صفة «الجهة العامة متدخلة»: تاريخ التدخل (مرساة الفترة) + كتاب الجهة العامة + موضوع التدخل.
+        builder.Property(d => d.InterventionDate).HasColumnType("datetime2");
+        builder.Property(d => d.PublicEntityLetterNumber).HasMaxLength(100);
+        builder.Property(d => d.PublicEntityLetterDate).HasColumnType("datetime2");
+        builder.Property(d => d.InterventionSubject).HasMaxLength(2000);
         builder.Property(d => d.Lawyer).HasMaxLength(200);
         builder.Property(d => d.ReferredFromLawyer).HasMaxLength(200);
         builder.Property(d => d.ReferredAt).HasColumnType("datetime2");

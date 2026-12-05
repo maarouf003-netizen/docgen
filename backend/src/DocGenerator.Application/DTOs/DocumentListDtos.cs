@@ -52,6 +52,7 @@ public sealed class DocumentListRow : IDocumentExecutionState
     public List<ExecutedPublicEntity> ExecutedPublicEntities { get; set; } = new();
     public List<ExecutionApplicant> ExecutionApplicants { get; set; } = new();
     public List<ApplicantPublicEntity> ApplicantPublicEntities { get; set; } = new();
+    public List<IntervenerPublicEntity> IntervenerPublicEntities { get; set; } = new();
 
     /// <summary>
     /// كيان مؤقت (غير متتبَّع) يُجمَّع في الذاكرة من الحقول المسقطة + العناصر الدفعية —
@@ -104,6 +105,7 @@ public sealed class DocumentListRow : IDocumentExecutionState
         ExecutedPublicEntities = ExecutedPublicEntities,
         ExecutionApplicants = ExecutionApplicants,
         ApplicantPublicEntities = ApplicantPublicEntities,
+        IntervenerPublicEntities = IntervenerPublicEntities,
     };
 }
 
@@ -124,6 +126,8 @@ public sealed class DocumentListItemDto
     public string? BorrowerFather { get; set; }
     public string? BorrowerFamily { get; set; }
     public string? Applicant { get; set; }
+    /// <summary>اسم الجهة العامة المتدخلة لصفة «الجهة العامة متدخلة» (فارغ لغيرها).</summary>
+    public string? IntervenerEntityName { get; set; }
     public string? GeneralEntitySide { get; set; }
     public string? FileNumber { get; set; }
     public string? DisplayFileNumber { get; set; }
@@ -180,6 +184,7 @@ public sealed class DocumentListItemDto
             BorrowerFather = full.BorrowerFather,
             BorrowerFamily = full.BorrowerFamily,
             Applicant = full.Applicant,
+            IntervenerEntityName = full.IntervenerEntityName,
             GeneralEntitySide = full.GeneralEntitySide,
             FileNumber = full.FileNumber,
             DisplayFileNumber = full.DisplayFileNumber,

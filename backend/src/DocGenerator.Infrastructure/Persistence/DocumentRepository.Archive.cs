@@ -108,7 +108,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
             .Where(d => (d.GeneralEntitySide == GeneralEntitySideCatalog.Executed
                 || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit)
                 && d.ExecutedStatus == ExecutedStatusCatalog.StruckOff
-                || (d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
+                || ((d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
+                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener)
                     && d.ExecStatus == ExecutionStatusCatalog.StateStruckOff));
 
         q = ApplyOwnerScope(q, visibleBranchId, visibleUserId, ownerSectionId);
@@ -167,7 +168,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         // الجبري الكامل) و«محال الى البداية» خارج التذكير — والجزئي/المتريث داخلان (متداولان).
         // التعريف مطابق لمفهوم «الملف المخفي» في ApplySearchFilters، ولا يشمل عائلة «منفذ عليه».
         IQueryable<Document> q = Db.Documents.AsNoTracking()
-            .Where(d => d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant)
+            .Where(d => d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
+                || d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener)
             .Where(d => !d.IsDraft)
             .Where(d => d.ExecStatus != ExecutionStatusCatalog.StateStruckOff
                 && d.ExecStatus != ExecutionStatusCatalog.ReferredToStart
@@ -304,7 +306,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
                 ((d.GeneralEntitySide == GeneralEntitySideCatalog.Executed
                     || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit)
                     && d.ExecutedStatus == ExecutedStatusCatalog.Executed)
-                || (d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
+                || ((d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
+                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener)
                     && (d.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement
                         || d.ExecStatus == ExecutionStatusCatalog.DelegationExecuted
                         || d.ExecStatus == ExecutionStatusCatalog.Recovered

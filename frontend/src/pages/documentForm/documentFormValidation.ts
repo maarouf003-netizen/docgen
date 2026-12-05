@@ -52,6 +52,7 @@ export function validateDocumentForm(input: DocumentFormValidationInput): Docume
   const { form, isEdit, isMirror, currentYear, branchCircuits } = input;
   const executedSubmit = isExecutedSubmit(form);
   const depositSubmit = form.generalEntitySide === 'deposit';
+  const intervenerSubmit = form.generalEntitySide === 'intervener';
   const sideLabel = depositSubmit ? 'عرض وايداع' : 'الجهة العامة منفذ عليها';
 
   // سجل الدوائر: الدائرة إلزامية دائمًا وفي كل الأوضاع — تمنع الحفظ مع تركيز أول خطأ.
@@ -61,12 +62,13 @@ export function validateDocumentForm(input: DocumentFormValidationInput): Docume
     return { message: 'دائرة التنفيذ مطلوبة — اختر من السجل', focusCircuit: true };
   }
 
-  if (executedSubmit && (!(form.fileNumber ?? '').trim() || !(form.fileYear ?? '').trim())) {
+  if ((executedSubmit || intervenerSubmit) && (!(form.fileNumber ?? '').trim() || !(form.fileYear ?? '').trim())) {
     return { message: `ملف «${sideLabel}» يجب أن يكون مقيدًا برقم وسنة الملف` };
   }
 
   if (
     !executedSubmit
+    && !intervenerSubmit
     && (form.fileNumber ?? '').trim()
     && (form.fileYear ?? '').trim()
     && !(form.fileRegistrationDate ?? '').trim()
@@ -96,6 +98,7 @@ export function validateDocumentForm(input: DocumentFormValidationInput): Docume
   // إعادة الاختيار قبل الحفظ). التحرير اليدوي مستحيل بعد القفل، فلم يبقَ مسار آخر.
   if (
     !executedSubmit
+    && !intervenerSubmit
     && input.applicantPublicEntities.some((a) => (a.name ?? '').trim() && a.registryId == null)
   ) {
     return { message: 'يجب اختيار جميع الجهات العامة الطالبة للتنفيذ من السجل المرجعي قبل الحفظ' };
@@ -107,6 +110,45 @@ export function validateDocumentForm(input: DocumentFormValidationInput): Docume
     )
   ) {
     return { message: 'يجب اختيار جميع الجهات العامة المنفذ عليها من السجل المرجعي قبل الحفظ' };
+  }
+
+  // صفة «الجهة العامة متدخلة»: تاريخ التدخل + جهة عامة واحدة مربوطة بالسجل + طرف أصلي
+  // لكل دور (طالب/منفذ عليه) — مطابقة `DocumentValidator.ValidateIntervenerRequest`.
+  if (intervenerSubmit) {
+    if (!(form.interventionDate ?? '').trim()) {
+      return { message: 'تاريخ التدخل مطلوب لملف «الجهة العامة متدخلة»' };
+    }
+    const entities = form.intervenerPublicEntities ?? [];
+    const filledEntities = entities.filter((e) => (e.name ?? '').trim() || e.registryId != null);
+    if (filledEntities.length === 0) {
+      return { message: 'اختر الجهة العامة المتدخلة من السجل المرجعي' };
+    }
+    if (filledEntities.length > 1) {
+      return { message: 'الجهة العامة المتدخلة واحدة فقط — أضف أي جهة أخرى من زر «إضافة متدخل»' };
+    }
+    if (filledEntities.some((e) => e.registryId == null)) {
+      return { message: 'الجهة العامة المتدخلة يجب أن تكون مربوطة بالسجل المرجعي' };
+    }
+    const parties = form.intervenerParties ?? [];
+    const hasApplicant = parties.some(
+      (p) => (p.name ?? '').trim() && (p.role ?? 'applicant') === 'applicant',
+    );
+    const hasExecuted = parties.some((p) => (p.name ?? '').trim() && p.role === 'executed');
+    if (!hasApplicant) return { message: 'يجب إدخال طالب تنفيذ أصلي واحد على الأقل' };
+    if (!hasExecuted) return { message: 'يجب إدخال منفذ عليه أصلي واحد على الأقل' };
+    if (parties.some((p) => p.nature === 'public' && (p.name ?? '').trim() && p.registryId == null)) {
+      return { message: 'الطرف الجهة العامة يجب أن يكون مربوطًا بالسجل المرجعي' };
+    }
+    if (
+      parties.some(
+        (p) =>
+          p.nature === 'natural'
+          && isEstateRepresentation(p.representationType)
+          && !(p.deceasedName ?? '').trim(),
+      )
+    ) {
+      return { message: 'اسم المورث المتوفى مطلوب عند اختيار «إضافة لتركة» أو «أصالة وإضافة»' };
+    }
   }
 
   // وجود الأطراف (ف2) يُفرض خلفيًا في `DocumentValidator.ValidatePartiesPresent` (المصدر

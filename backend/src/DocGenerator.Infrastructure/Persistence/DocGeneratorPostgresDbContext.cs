@@ -56,6 +56,12 @@ public class DocGeneratorPostgresDbContext : DocGeneratorDbContext, IDataProtect
         modelBuilder.Entity<Document>()
             .Property(d => d.RenewalDate)
             .HasColumnType("timestamp with time zone");
+        modelBuilder.Entity<Document>()
+            .Property(d => d.InterventionDate)
+            .HasColumnType("timestamp with time zone");
+        modelBuilder.Entity<Document>()
+            .Property(d => d.PublicEntityLetterDate)
+            .HasColumnType("timestamp with time zone");
         modelBuilder.Entity<DocumentRegistrationDate>()
             .Property(r => r.DateParsed)
             .HasColumnType("timestamp with time zone");

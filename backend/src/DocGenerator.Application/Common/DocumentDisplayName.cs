@@ -18,6 +18,9 @@ public static class DocumentDisplayName
         if (GeneralEntitySideCatalog.IsExecutedLike(doc.GeneralEntitySide))
             return BuildExecutedLike(doc);
 
+        if (GeneralEntitySideCatalog.IsIntervener(doc.GeneralEntitySide))
+            return BuildIntervener(doc);
+
         var borrower = JoinName(doc.BorrowerName, doc.BorrowerFather, doc.BorrowerFamily);
         if (!string.IsNullOrWhiteSpace(borrower))
             return borrower;
@@ -54,6 +57,34 @@ public static class DocumentDisplayName
 
         if (!string.IsNullOrWhiteSpace(doc.Applicant))
             return doc.Applicant.Trim();
+
+        return Fallback(doc);
+    }
+
+    /// <summary>
+    /// اسم عرض ملف «الجهة العامة متدخلة»: اسم الجهة المتدخلة (موضوع الملف)، ثم الطالب
+    /// الأصلي، ثم المنفذ عليه الأصلي — فلا يسقط الاسم إلى نوع المستند.
+    /// </summary>
+    private static string BuildIntervener(Document doc)
+    {
+        var entity = doc.IntervenerPublicEntities
+            .Select(e => e.Name?.Trim())
+            .FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+        if (!string.IsNullOrWhiteSpace(entity))
+            return entity!;
+
+        foreach (var role in new[] { IntervenerPartyRoleCatalog.Applicant, IntervenerPartyRoleCatalog.Executed })
+        {
+            var party = doc.IntervenerParties
+                .Where(p => p.Role == role)
+                .Select(p => PartyNatureCatalog.IsLegal(p.PartyNature)
+                        || p.PartyNature == PartyNatureCatalog.PublicEntity
+                    ? p.Name?.Trim()
+                    : JoinName(p.Name, p.Father, p.Family))
+                .FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+            if (!string.IsNullOrWhiteSpace(party))
+                return party!;
+        }
 
         return Fallback(doc);
     }

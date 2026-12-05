@@ -24,6 +24,8 @@ interface DocumentBasicsSectionProps {
   set: FormSet;
   isEdit: boolean;
   isExecuted: boolean;
+  /** صفة «الجهة العامة متدخلة»: تخفي حقول الطالبة/المنفذ عليها الخاصة (تأتي في أقسامها). */
+  isIntervener?: boolean;
   isMirror: boolean;
   currentYear: number;
   /** حقول قابلة للتحرير في الوضع الحالي (المقترض). */
@@ -50,6 +52,7 @@ export function DocumentBasicsSection({
   set,
   isEdit,
   isExecuted,
+  isIntervener = false,
   isMirror,
   currentYear,
   field,
@@ -143,7 +146,7 @@ export function DocumentBasicsSection({
             {field('رقم ورود الإخطار التنفيذي', 'fileReceiptNumber', 'رقم ورود الإخطار التنفيذي...')}
             {field('تاريخ ورود الاخطار', 'fileReceiptDate', 'مثال: 1/8/2026')}
           </>
-        ) : (
+        ) : isIntervener ? null : (
           <>
             <div className="md:col-span-5">
               <span className="block text-xs font-bold text-gray-600 mb-1">طالب التنفيذ (الجهات العامة)</span>

@@ -1,4 +1,4 @@
-import { isExecutedLike } from '../../utils/documentDisplay';
+import { isExecutedLike, isIntervener } from '../../utils/documentDisplay';
 import { APPEAL_DIRECTION_APPELLANTS } from '../../utils/appealStatus';
 import type {
   AppealDirection,
@@ -116,11 +116,42 @@ function interventionOptions(doc: DocumentResponse): AppellantOption[] {
   ]);
 }
 
+/** خيارات الجهة العامة طالبة التدخل في ملف «الجهة العامة متدخلة». */
+function intervenerEntityOptions(doc: DocumentResponse): AppellantOption[] {
+  return (doc.intervenerPublicEntities ?? []).map((e) => ({
+    kind: 'intervener-entity',
+    partyId: e.id ?? 0,
+    name: e.name ?? '—',
+  }));
+}
+
+/** خيارات الأطراف الأصلية (طالب/منفذ عليه) في ملف «الجهة العامة متدخلة». */
+function intervenerOriginalOptions(doc: DocumentResponse): AppellantOption[] {
+  return (doc.intervenerParties ?? []).map((p) => {
+    const name =
+      p.nature === 'natural'
+        ? triple(p.name, p.father, p.family) || p.representativeName || '—'
+        : p.name ?? '—';
+    return {
+      kind: p.nature === 'public' ? 'intervener-public-party' : 'intervener-party',
+      partyId: p.id ?? 0,
+      name,
+    };
+  });
+}
+
 /**
  * سجل كامل لأطراف الملف من الجهتين — أساس خانة «المستأنف عليهم»:
  * كل أطراف الملف ناقص المختارين ضمن المستأنف (مواجهة الجميع حكمًا).
  */
 export function buildAllParties(doc: DocumentResponse): AppellantOption[] {
+  if (isIntervener(doc.generalEntitySide)) {
+    return [
+      ...intervenerEntityOptions(doc),
+      ...intervenerOriginalOptions(doc),
+      ...interventionOptions(doc),
+    ];
+  }
   if (isExecutedLike(doc.generalEntitySide)) {
     const applicants = doc.executionApplicants ?? [];
     const naturalPersons = doc.executedNaturalPersons ?? [];
@@ -146,6 +177,12 @@ export function buildAllParties(doc: DocumentResponse): AppellantOption[] {
  */
 export function buildAppellantOptions(doc: DocumentResponse, direction: AppealDirection): AppellantOption[] {
   const executed = isExecutedLike(doc.generalEntitySide);
+  if (isIntervener(doc.generalEntitySide)) {
+    if (direction === APPEAL_DIRECTION_APPELLANTS) {
+      return [...intervenerEntityOptions(doc), ...interventionOptions(doc)];
+    }
+    return [...intervenerOriginalOptions(doc), ...interventionOptions(doc)];
+  }
   if (direction === APPEAL_DIRECTION_APPELLANTS) {
     if (executed) {
       const applicants = doc.executionApplicants ?? [];

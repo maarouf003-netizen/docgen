@@ -51,6 +51,8 @@ public interface IDocumentSheetFields : IDocumentExecutionState
     IReadOnlyList<DocumentAnnexDto> Annexes { get; }
     string? Lawyer { get; }
     string? Applicant { get; }
+    /// <summary>اسم الجهة العامة المتدخلة لصفة «الجهة العامة متدخلة» (فارغ لغيرها).</summary>
+    string? IntervenerEntityName { get; }
     string? BorrowerName { get; }
     string? BorrowerFather { get; }
     string? BorrowerFamily { get; }
@@ -89,6 +91,8 @@ public sealed class DocumentExportRow : IDocumentSheetFields
     public string? ExecSubStatus { get; set; }
     public bool IsDraft { get; set; }
     public string? Applicant { get; set; }
+    /// <summary>اسم الجهة العامة المتدخلة لصفة «الجهة العامة متدخلة» (فارغ لغيرها).</summary>
+    public string? IntervenerEntityName { get; set; }
     public string? BorrowerName { get; set; }
     public string? BorrowerFather { get; set; }
     public string? BorrowerFamily { get; set; }

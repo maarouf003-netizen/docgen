@@ -271,6 +271,8 @@ public sealed class ExcelExportService : IExcelExportService
     /// <summary>اسم طالب التنفيذ/العرض: في عائلة وضع «منفذ عليه» يُؤخذ من أول «طالب تنفيذ/عرض» (اسم ثلاثي)، وإلا الحقل المباشر.</summary>
     private static string ApplicantText(IDocumentSheetFields doc)
     {
+        if (GeneralEntitySideCatalog.IsIntervener(doc.GeneralEntitySide))
+            return doc.IntervenerEntityName ?? string.Empty;
         if (GeneralEntitySideCatalog.IsExecutedLike(doc.GeneralEntitySide))
         {
             var applicant = doc.ExecutionApplicants
@@ -287,6 +289,8 @@ public sealed class ExcelExportService : IExcelExportService
 
     private static string FullName(IDocumentSheetFields doc)
     {
+        if (GeneralEntitySideCatalog.IsIntervener(doc.GeneralEntitySide))
+            return doc.IntervenerEntityName ?? string.Empty;
         // ملف عائلة وضع «منفذ عليه» (Executed + Deposit): الاسم المعروض هو أول طرف
         // (طالب التنفيذ/العرض أولًا، ثم الجهة/الشخص المنفذ عليه) — بلا مقترض.
         if (GeneralEntitySideCatalog.IsExecutedLike(doc.GeneralEntitySide))

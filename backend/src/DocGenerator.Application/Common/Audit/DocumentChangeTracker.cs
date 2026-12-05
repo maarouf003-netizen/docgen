@@ -160,6 +160,10 @@ public static class DocumentChangeTracker
         [nameof(Document.SeizureDate)] = "تاريخ الحجز",
         [nameof(Document.ImmediateActions)] = "الإجراءات الفورية",
         [nameof(Document.Notes)] = "الملاحظات",
+        [nameof(Document.InterventionDate)] = "تاريخ التدخل",
+        [nameof(Document.PublicEntityLetterNumber)] = "رقم كتاب الجهة العامة",
+        [nameof(Document.PublicEntityLetterDate)] = "تاريخ كتاب الجهة العامة",
+        [nameof(Document.InterventionSubject)] = "موضوع التدخل",
 
         // حقول المجموعات (توقيعات التركيب)
         ["__Col_Guarantors"] = "الكفلاء",
@@ -169,6 +173,8 @@ public static class DocumentChangeTracker
         ["__Col_ExecutionApplicants"] = "طالبو التنفيذ",
         ["__Col_ExecutedPublicEntities"] = "الجهات العامة المنفذ عليها",
         ["__Col_ExecutedNaturalPersons"] = "الأشخاص الطبيعيون المنفذ عليهم",
+        ["__Col_IntervenerPublicEntities"] = "الجهة العامة المتدخلة",
+        ["__Col_IntervenerParties"] = "أطراف الملف الأصلي",
     };
 
     /// <summary>خرائط القيم المرمزة إلى عبارات عربية للعرض المؤسسي.</summary>
@@ -180,6 +186,7 @@ public static class DocumentChangeTracker
                 ["applicant"] = "الجهة العامة طالب التنفيذ",
                 ["executed"] = "الجهة العامة منفذ عليها",
                 ["deposit"] = "عرض وايداع",
+                ["intervener"] = "الجهة العامة متدخلة",
             },
             [nameof(Document.BorrowerNature)] = new(StringComparer.OrdinalIgnoreCase)
             {
@@ -322,6 +329,11 @@ public static class DocumentChangeTracker
             ["__Col_ExecutedNaturalPersons"] = d => Signature(d.ExecutedNaturalPersons,
                 e => Join(e.Name, e.Family, e.RepresentationType,
                     e.DeceasedName, e.DeceasedFather, e.DeceasedFamily)),
+            ["__Col_IntervenerPublicEntities"] = d => Signature(d.IntervenerPublicEntities,
+                e => Join(e.Name, e.Branch)),
+            ["__Col_IntervenerParties"] = d => Signature(d.IntervenerParties,
+                p => Join(IntervenerPartyRoleCatalog.ToLabel(p.Role), p.Name, p.Father, p.Family,
+                    p.RepresentationType, p.DeceasedName, p.DeceasedFather, p.DeceasedFamily)),
         };
 
     private static string? Signature<T>(IEnumerable<T>? items, Func<T, string> describe)

@@ -336,6 +336,25 @@ public class DocumentUpsertRequest : RenewalRequest
     /// <summary>الجهات العامة طالبة التنفيذ في وضع «الجهة العامة طالبة تنفيذ» (واحدة أو أكثر).</summary>
     public List<ApplicantPublicEntityDto> ApplicantPublicEntities { get; set; } = new();
 
+    // ── وضع «الجهة العامة متدخلة» (intervener) ─────────────────────────
+    /// <summary>الجهة العامة طالبة التدخل (صف واحد) في وضع «الجهة العامة متدخلة».</summary>
+    public List<IntervenerPublicEntityDto> IntervenerPublicEntities { get; set; } = new();
+
+    /// <summary>الأطراف الأصلية (طالب/منفذ عليه) في وضع «الجهة العامة متدخلة».</summary>
+    public List<IntervenerPartyDto> IntervenerParties { get; set; } = new();
+
+    /// <summary>تاريخ التدخل (نص حر يُفسَّر بصيغ «1/8/2026» ويغذي الفترة الإحصائية).</summary>
+    public string? InterventionDate { get; set; }
+
+    /// <summary>رقم كتاب الجهة العامة (طلب التدخل).</summary>
+    public string? PublicEntityLetterNumber { get; set; }
+
+    /// <summary>تاريخ كتاب الجهة العامة (نص حر يُفسَّر بصيغ «1/8/2026»).</summary>
+    public string? PublicEntityLetterDate { get; set; }
+
+    /// <summary>موضوع التدخل (نص حر متعدد الأسطر).</summary>
+    public string? InterventionSubject { get; set; }
+
     /// <summary>رقم ورود الملف في وضع «الجهة العامة طالبة تنفيذ» (اختياري).</summary>
     public string? FileArrivalNumber { get; set; }
 

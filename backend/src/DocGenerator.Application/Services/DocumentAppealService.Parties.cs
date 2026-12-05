@@ -26,6 +26,25 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
         var options = new List<PartyOption>();
         var executedLike = GeneralEntitySideCatalog.IsExecutedLike(doc.GeneralEntitySide);
 
+        // صفة «الجهة العامة متدخلة»: المستأنِف هو الجهة العامة المتدخلة (ممثَّلةً بالدائرة)،
+        // والمستأنف عليهم هم أطراف الملف الأصلي؛ والمتدخلون أطراف في كل الاتجاهات.
+        if (GeneralEntitySideCatalog.IsIntervener(doc.GeneralEntitySide))
+        {
+            if (direction == AppealDirectionCatalog.Appellants)
+            {
+                foreach (var e in doc.IntervenerPublicEntities)
+                    options.Add(new PartyOption(
+                        AppealSnapshotSerializer.KindIntervenerEntity, e.Id, Single(e.Name)));
+            }
+            else
+            {
+                AddIntervenerOriginalParties(doc, options);
+            }
+
+            AddInterventions(doc, options);
+            return options;
+        }
+
         if (direction == AppealDirectionCatalog.Appellants)
         {
             if (executedLike)
@@ -78,12 +97,40 @@ public sealed partial class DocumentAppealService : IDocumentAppealService
         }
     }
 
+    /// <summary>
+    /// الأطراف الأصلية (طالب/منفذ عليه) في ملف «الجهة العامة متدخلة» كأطراف استئناف؛
+    /// الطرف الجهة العامة يُوسم بنوعه المرجعي لتُزامَن أسماؤه عند إعادة تسمية السجل المعياري.
+    /// </summary>
+    private static void AddIntervenerOriginalParties(Document doc, List<PartyOption> options)
+    {
+        foreach (var p in doc.IntervenerParties)
+        {
+            var name = p.PartyNature == PartyNatureCatalog.Natural
+                ? TripleOr(p.Name, p.Father, p.Family, p.RepresentativeName)
+                : Single(p.Name);
+            var kind = p.PartyNature == PartyNatureCatalog.PublicEntity
+                ? AppealSnapshotSerializer.KindIntervenerPublicParty
+                : AppealSnapshotSerializer.KindIntervenerParty;
+            options.Add(new PartyOption(kind, p.Id, name));
+        }
+    }
+
     /// <summary>سجل كامل لأطراف الملف من الجهتين — أساس خانة «المستأنف عليهم»:
     /// كل أطراف الملف ناقص المختارين ضمن المستأنف، لأن الاستئناف يكون بمواجهة الجميع حكمًا.</summary>
     private static List<PartyOption> BuildAllParties(Document doc)
     {
         var executedLike = GeneralEntitySideCatalog.IsExecutedLike(doc.GeneralEntitySide);
         var parties = new List<PartyOption>();
+
+        if (GeneralEntitySideCatalog.IsIntervener(doc.GeneralEntitySide))
+        {
+            foreach (var e in doc.IntervenerPublicEntities)
+                parties.Add(new PartyOption(
+                    AppealSnapshotSerializer.KindIntervenerEntity, e.Id, Single(e.Name)));
+            AddIntervenerOriginalParties(doc, parties);
+            AddInterventions(doc, parties);
+            return parties;
+        }
 
         if (executedLike)
         {

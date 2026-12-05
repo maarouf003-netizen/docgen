@@ -40,6 +40,8 @@ public class DocGeneratorDbContext : DbContext
     public DbSet<DocumentIntervention> DocumentInterventions => Set<DocumentIntervention>();
     public DbSet<DocumentInterventionHeir> DocumentInterventionHeirs => Set<DocumentInterventionHeir>();
     public DbSet<ApplicantPublicEntity> ApplicantPublicEntities => Set<ApplicantPublicEntity>();
+    public DbSet<IntervenerPublicEntity> IntervenerPublicEntities => Set<IntervenerPublicEntity>();
+    public DbSet<IntervenerParty> IntervenerParties => Set<IntervenerParty>();
     public DbSet<DocumentAssignment> DocumentAssignments => Set<DocumentAssignment>();
     public DbSet<DocumentDelegation> DocumentDelegations => Set<DocumentDelegation>();
     public DbSet<DelegationAsset> DelegationAssets => Set<DelegationAsset>();

@@ -26,11 +26,12 @@ public partial class StatisticsRepository
             .Select(d => new
             {
                 RegDateParsed = d.RegistrationDate != null ? d.RegistrationDate.DateParsed : null,
+                InterventionDate = d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener ? d.InterventionDate : null,
                 d.CreatedAt,
             })
             .ToListAsync(ct);
 
-        return GroupMonths(dates.Select(x => x.RegDateParsed ?? LocalDateOf(x.CreatedAt)));
+        return GroupMonths(dates.Select(x => x.InterventionDate ?? x.RegDateParsed ?? LocalDateOf(x.CreatedAt)));
     }
 
     private static List<MonthlyStatDto> GroupMonths(IEnumerable<DateTime> dates)

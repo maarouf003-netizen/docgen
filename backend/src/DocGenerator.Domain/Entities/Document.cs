@@ -132,6 +132,22 @@ public class Document : IDocumentExecutionState, IVersionedEntity
     /// </summary>
     public int? ApplicantRegistryId { get; set; }
 
+    // ── صفة «الجهة العامة متدخلة» (intervener) ──────────────────────────
+    /// <summary>
+    /// تاريخ التدخل (UTC): مرساة الفترة الإحصائية لهذه الصفة (يحل محل «تاريخ قيد الملف»
+    /// الذي لا وجود له هنا). يُدخل نصًا حرًا ويُحل عبر قاعدة حقول التواريخ.
+    /// </summary>
+    public DateTime? InterventionDate { get; set; }
+
+    /// <summary>رقم كتاب الجهة العامة (طلب التدخل) — نص حر على نمط أرقام الكتب.</summary>
+    public string? PublicEntityLetterNumber { get; set; }
+
+    /// <summary>تاريخ كتاب الجهة العامة (UTC) — يُدخل نصًا حرًا ويُحل كزمن.</summary>
+    public DateTime? PublicEntityLetterDate { get; set; }
+
+    /// <summary>موضوع التدخل (نص حر متعدد الأسطر) — صفة «الجهة العامة متدخلة».</summary>
+    public string? InterventionSubject { get; set; }
+
     /// <summary>
     /// اسم المحامي الذي أُحيل إليه الملف الذي نقله تلقائيًا باسمه عند النقل؛
     /// يُخزَّن من مصدر النقل (المحامي الأصلي) حتى يعرض المحامي الجديد ملاحظة
@@ -383,6 +399,11 @@ public class Document : IDocumentExecutionState, IVersionedEntity
     public ICollection<DocumentAssignment> Assignments { get; set; } = new List<DocumentAssignment>();
     /// <summary>الأشخاص الطبيعيون المنفذ عليهم في وضع «منفذ عليه» (واحد أو أكثر).</summary>
     public ICollection<ExecutedNaturalPerson> ExecutedNaturalPersons { get; set; } = new List<ExecutedNaturalPerson>();
+
+    /// <summary>الجهة العامة طالبة التدخل في وضع «الجهة العامة متدخلة» (صف واحد).</summary>
+    public ICollection<IntervenerPublicEntity> IntervenerPublicEntities { get; set; } = new List<IntervenerPublicEntity>();
+    /// <summary>الأطراف الأصلية (طالب/منفذ عليه) في وضع «الجهة العامة متدخلة».</summary>
+    public ICollection<IntervenerParty> IntervenerParties { get; set; } = new List<IntervenerParty>();
 
     /// <summary>
     /// وقوعات الملف في وضع «منفذ عليه»/«عرض وايداع»: سجل زمني لكل شطب وتجديد

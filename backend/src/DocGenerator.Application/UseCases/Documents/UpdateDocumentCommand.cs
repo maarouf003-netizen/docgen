@@ -84,15 +84,17 @@ public sealed class UpdateDocumentCommandHandler
         {
             throw new ArgumentException("لا يمكن تغيير صفة الملف بعد إنشائه");
         }
-        if (!sideProvided && GeneralEntitySideCatalog.IsExecutedLike(doc.GeneralEntitySide))
+        if (!sideProvided && (GeneralEntitySideCatalog.IsExecutedLike(doc.GeneralEntitySide)
+                || GeneralEntitySideCatalog.IsIntervener(doc.GeneralEntitySide)))
         {
             throw new ArgumentException(
-                "تعديل ملف «منفذ عليه/عرض وايداع» يتطلب إرسال صفة الملف صراحةً (generalEntitySide)");
+                "تعديل ملف «منفذ عليه/عرض وايداع/الجهة العامة متدخلة» يتطلب إرسال صفة الملف صراحةً (generalEntitySide)");
         }
         request.GeneralEntitySide = doc.GeneralEntitySide;
         DocumentValidator.ValidateSide(request);
         DocumentValidator.ValidatePartiesPresent(request);
         DocumentValidator.ValidateExecutedRequest(request);
+        DocumentValidator.ValidateIntervenerRequest(request);
         DocumentValidator.ValidateGuarantorCount(request);
         DocumentValidator.ValidateRegistrationDate(request);
         DocumentValidator.ValidateFileYearNotFuture(request.FileYear, CurrentYear());

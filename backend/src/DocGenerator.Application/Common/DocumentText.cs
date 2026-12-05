@@ -33,6 +33,10 @@ public static class DocumentText
     /// </summary>
     public static string RotationDisplayName(Document d)
     {
+        // صفة «الجهة العامة متدخلة»: الاسم الموحّد (الجهة المتدخلة ثم الأطراف الأصلية).
+        if (GeneralEntitySideCatalog.IsIntervener(d.GeneralEntitySide))
+            return DocumentDisplayName.Build(d);
+
         if (!GeneralEntitySideCatalog.IsExecutedLike(d.GeneralEntitySide))
             return FormatName(d.BorrowerName, d.BorrowerFather, d.BorrowerFamily);
 
@@ -386,6 +390,18 @@ public static class DocumentText
             // واسم البحث يضم أسماء طلبات التنفيذ/العرض والجهات/الأشخاص المنفذ عليهم.
             doc.IsDraft = false;
             doc.DocumentType = $"{ExecutedStatusCatalog.ToLabel(doc.ExecutedStatus ?? ExecutedStatusCatalog.None)}";
+        }
+        else if (GeneralEntitySideCatalog.IsIntervener(doc.GeneralEntitySide))
+        {
+            // صفة «الجهة العامة متدخلة»: ملف مقيد دائمًا (لا مسودة)؛ نوع المستند يذكر الجهة المتدخلة.
+            doc.IsDraft = false;
+            var entityName = doc.IntervenerPublicEntities
+                .Select(e => (e.Name ?? string.Empty).Trim())
+                .FirstOrDefault(v => v.Length > 0);
+            var sideLabel = GeneralEntitySideCatalog.ToLabel(doc.GeneralEntitySide);
+            doc.DocumentType = string.IsNullOrWhiteSpace(entityName)
+                ? sideLabel
+                : $"{sideLabel} - {entityName}";
         }
 
         // `PB-001`: الدائرة المعيارية لوحدانية الترقيم الحقيقية (تُقارَن معيارية-لمعيارية

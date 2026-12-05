@@ -120,6 +120,8 @@ export function getDocumentBadge(doc: StatusSource) {
 export function canDelegateSource(doc: StatusSource): boolean {
   if (doc.isDraft) return false;
   if (isExecutedLike(doc.generalEntitySide)) return false;
+  // صفة «الجهة العامة متدخلة»: الإنابة لا تنطبق عليها (قرار المالك).
+  if (doc.generalEntitySide === 'intervener') return false;
   if (doc.execStatus === EXEC_STATUS_STRUCK_OFF) return false;
   if (doc.execStatus === EXEC_STATUS_DEFERRED) return false;
   if (doc.execStatus === EXEC_STATUS_REFERRED_TO_START) return false;
@@ -162,7 +164,25 @@ export function currentStateOf(doc: StatusSource): string {
  * «الإحالة إلى البداية» تدخل من متداول/تريث/منفذ-جبريا-جزئيا (فلتر الحمل الختامي بالترشيح أدناه)،
  * والخروج من «محال الى البداية» عبر العودتين فقط (نقطة العودة المخصصة — الخلفية
  * توجّه اللازمة: جزئيا ⇒ عودة منفذًا جزئيًا، وإلا عودة المتداول). */
-export function allowedTargetsOf(state: string, isTarget: boolean, partial: boolean): string[] {
+export function allowedTargetsOf(
+  state: string,
+  isTarget: boolean,
+  partial: boolean,
+  isIntervener = false,
+): string[] {
+  // صفة «الجهة العامة متدخلة»: لا تريث/محال الى البداية/إنابة/استرداد — الحالة الأولى
+  // «متداول» (لا مسودة)، ومن المنفذين يخرج فقط بالتراجع إلى متداول.
+  if (isIntervener) {
+    if (isTarget) return [];
+    if (state === STATE_CIRCULATING) {
+      return [EXEC_STATUS_SETTLED, EXEC_STATUS_FORCIBLY, EXEC_STATUS_STRUCK_OFF];
+    }
+    if (state === EXEC_STATUS_SETTLED || state === EXEC_STATUS_FORCIBLY) {
+      return [STATUS_ACTION_REVERT];
+    }
+    return [];
+  }
+
   if (isTarget && state === STATE_CIRCULATING) return [EXEC_STATUS_STRUCK_OFF];
   if (isTarget) return [];
   switch (state) {
