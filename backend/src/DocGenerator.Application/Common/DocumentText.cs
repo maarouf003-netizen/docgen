@@ -350,7 +350,7 @@ public static class DocumentText
     public static string NormalizeHeirCapacity(string? capacity)
     {
         var value = (capacity ?? string.Empty).Trim();
-        return value is "إضافة لتركة" or "أصالة وإضافة" ? value : "أصالة";
+        return RepresentationTypeCatalog.Normalize(value);
     }
 
     /// <summary>

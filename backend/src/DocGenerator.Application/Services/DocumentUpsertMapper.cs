@@ -317,10 +317,10 @@ internal static class DocumentUpsertMapper
                 : DocumentText.NormalizeExecutedHeirs(a.Heirs);
             // الورثة دليل وفاة: «أصالة» مع ورثة صفٌّ متناقض (شخص حيّ + ورثة مورث).
             // يُرفض صراحةً بدل تحويل الصفة صامتًا خلف ظهر المستخدم (W11-F2).
-            if (!isLegal && representationType == "أصالة" && heirs.Count > 0)
+            if (!isLegal && representationType == RepresentationTypeCatalog.Original && heirs.Count > 0)
                 throw new ArgumentException(
                     $"ورثة مع صفة «أصالة» غير مسموح — طالب التنفيذ {(a.Name ?? string.Empty).Trim()}: اختر «إضافة لتركة» أو «أصالة وإضافة»");
-            var hasEstate = !isLegal && representationType is "إضافة لتركة" or "أصالة وإضافة";
+            var hasEstate = !isLegal && RepresentationTypeCatalog.IsEstate(representationType);
             var hasRep = !isLegal && !DocumentText.IsEmptyRepresentative(a.RepresentativeName, a.RepresentativeFather, a.RepresentativeFamily);
 
             var applicant = new ExecutionApplicant
@@ -421,16 +421,16 @@ internal static class DocumentUpsertMapper
                 addressType = "عنوان";
 
             var representationType = (p.RepresentationType ?? string.Empty).Trim();
-            if (representationType != "إضافة لتركة" && representationType != "أصالة وإضافة")
-                representationType = "أصالة";
+            if (!RepresentationTypeCatalog.IsEstate(representationType))
+                representationType = RepresentationTypeCatalog.Original;
             var heirs = DocumentText.NormalizeExecutedHeirs(p.Heirs);
             // الورثة دليل وفاة: «أصالة» مع ورثة صفٌّ متناقض يُرفض صراحةً (W11-F2)،
             // وتبقى «أصالة وإضافة» لأنها شخص حيّ أُضيف إلى تركة.
-            if (representationType == "أصالة" && heirs.Count > 0)
+            if (representationType == RepresentationTypeCatalog.Original && heirs.Count > 0)
                 throw new ArgumentException(
                     $"ورثة مع صفة «أصالة» غير مسموح — المنفذ عليه {(p.Name ?? string.Empty).Trim()}: اختر «إضافة لتركة» أو «أصالة وإضافة»");
 
-            var hasEstate = representationType is "إضافة لتركة" or "أصالة وإضافة";
+            var hasEstate = RepresentationTypeCatalog.IsEstate(representationType);
             var rep = DocumentText.NormalizeRepresentativeFields(
                 p.RepresentativeName, p.RepresentativeFather, p.RepresentativeFamily,
                 p.RepresentativeCapacity, p.RepresentativeAddressType, p.RepresentativeAddress);
@@ -478,7 +478,7 @@ internal static class DocumentUpsertMapper
     private static string NormalizeApplicantRepresentation(string? representationType)
     {
         var value = (representationType ?? string.Empty).Trim();
-        return value is "إضافة لتركة" or "أصالة وإضافة" ? value : "أصالة";
+        return RepresentationTypeCatalog.Normalize(value);
     }
 
     /// <summary>

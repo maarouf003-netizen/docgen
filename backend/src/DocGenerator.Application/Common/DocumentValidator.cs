@@ -119,7 +119,7 @@ public static class DocumentValidator
 
                 // «إضافة لتركة» تعني متوفى حتى لو لم تُدخَل ورثته بعد؛ فلا يجتمع معها ممثل.
                 var representationType = (a.RepresentationType ?? string.Empty).Trim();
-                var hasEstate = representationType is "إضافة لتركة" or "أصالة وإضافة";
+                var hasEstate = RepresentationTypeCatalog.IsEstate(representationType);
                 if (hasEstate || DocumentText.NormalizeExecutedHeirs(a.Heirs).Count > 0)
                     throw new ArgumentException(
                         $"لا يجتمع الممثل الشرعي مع الورثة — طالب التنفيذ {name}: احذف الممثل الشرعي أو الورثة أولًا");
@@ -133,7 +133,7 @@ public static class DocumentValidator
                     continue;
 
                 var representationType = (p.RepresentationType ?? string.Empty).Trim();
-                var hasEstate = representationType is "إضافة لتركة" or "أصالة وإضافة";
+                var hasEstate = RepresentationTypeCatalog.IsEstate(representationType);
                 if (hasEstate || DocumentText.NormalizeExecutedHeirs(p.Heirs).Count > 0)
                     throw new ArgumentException(
                         $"لا يجتمع الممثل الشرعي مع الورثة — المنفذ عليه {name}: احذف الممثل الشرعي أو الورثة أولًا");
