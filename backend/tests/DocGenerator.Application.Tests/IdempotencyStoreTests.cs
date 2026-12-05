@@ -33,6 +33,41 @@ public sealed class IdempotencyStoreTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public async Task BeginAsync_ExpiryEqualToNow_ThrowsBeforeInsert()
+    {
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => _store.BeginAsync(
+            "k-boundary", "op", 7, "fp", _clock.GetUtcNow().UtcDateTime));
+
+        Assert.Equal(0, await _db.IdempotencyKeys.CountAsync());
+    }
+
+    [PostgresFact]
+    public async Task BeginAsync_LocalExpiry_IsRejectedBeforeInsert()
+    {
+        // Kind=Local مرفوض صراحةً (لا تحويل ضمني يعتمد على منطقة الخادم). القيمة هنا
+        // مستقبلية بالـticks كي تُثبت أن الرفض سببه النوع لا مجرد كونها ماضية.
+        var localByTicks = DateTime.SpecifyKind(
+            _clock.GetUtcNow().UtcDateTime.AddHours(2).AddMinutes(30), DateTimeKind.Local);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _store.BeginAsync(
+            "k-local", "op", 7, "fp", localByTicks));
+
+        Assert.Equal(0, await _db.IdempotencyKeys.CountAsync());
+    }
+
+    [PostgresFact]
+    public async Task BeginAsync_UnspecifiedPastExpiry_ThrowsBeforeInsert()
+    {
+        var unspecifiedPast = DateTime.SpecifyKind(
+            _clock.GetUtcNow().UtcDateTime.AddMinutes(-1), DateTimeKind.Unspecified);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => _store.BeginAsync(
+            "k-unspecified", "op", 7, "fp", unspecifiedPast));
+
+        Assert.Equal(0, await _db.IdempotencyKeys.CountAsync());
+    }
+
+    [PostgresFact]
     public async Task BeginAsync_FreshKey_ReturnsTicket()
     {
         var begin = await _store.BeginAsync("k1", "op", 7, "fp", _clock.GetUtcNow().UtcDateTime.AddMinutes(5));
