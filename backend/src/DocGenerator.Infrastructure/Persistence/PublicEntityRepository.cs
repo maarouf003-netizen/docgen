@@ -141,6 +141,13 @@ public class PublicEntityRepository : IPublicEntityRepository
             .Select(e => e.DocumentId)
             .Distinct()
             .ToListAsync(ct));
+        // المتدخل الجهة العامة قد يكون رابط القيد الوحيد في الملف (بلا صف طالب/منفذ عليه)،
+        // فبدونه لا يدخل الملف في المزامنة ويبقى اسم الجهة الملغاة في اللقطة (W11-F3b).
+        ids.AddRange(await _db.DocumentInterventions.AsNoTracking()
+            .Where(i => i.RegistryId == entryId && i.Nature == PartyNatureCatalog.PublicEntity)
+            .Select(i => i.DocumentId)
+            .Distinct()
+            .ToListAsync(ct));
         var uniqueIds = ids.Distinct().ToList();
         if (uniqueIds.Count == 0)
             return new List<Document>();

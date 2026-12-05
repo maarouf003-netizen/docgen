@@ -142,6 +142,16 @@ internal sealed class AbolishAndReplacePublicEntityGroupCommandHandler
                             e.RegistryId = newParentEntry.Id;
                             e.EntityName = newCanonical;
                         }
+                        // المتدخل الجهة العامة يتبع القيد ذاته ويُزامَن اسمه فورًا، كي تلتقط
+                        // مزامنة اللقطات الاسم الجديد من الصف نفسه (W11-F3b).
+                        foreach (var i in doc.Interventions.Where(i =>
+                                     i.RegistryId == entry.Id && i.Nature == PartyNatureCatalog.PublicEntity))
+                        {
+                            i.RegistryId = newParentEntry.Id;
+                            i.EntityName = newCanonical;
+                            i.EntityBranch = newParentEntry.BranchName;
+                            i.Governorate = newParentEntry.Governorate;
+                        }
                         doc.ApplicantRegistryId = ApplicantRegistryIdDeriver.Derive(doc);
                         if (!affectedDocsById.ContainsKey(doc.Id))
                             affectedDocsById[doc.Id] = doc;
