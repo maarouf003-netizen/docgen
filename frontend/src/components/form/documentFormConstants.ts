@@ -133,11 +133,7 @@ export function guarantorAddState(
   return { canAdd: remaining > 0, remaining: Math.max(0, remaining) };
 }
 
-export const REPRESENTATION_TYPES = [
-  RepresentationType.Original,
-  RepresentationType.EstateOnly,
-  RepresentationType.OriginalAndEstate,
-] as const;
+export { REPRESENTATION_TYPES } from './representationTypes';
 export const EXECUTED_STATUS_OPTIONS = [
   { value: '', label: 'متداول' },
   { value: 'منفذ', label: 'منفذ' },

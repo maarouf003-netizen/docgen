@@ -19,9 +19,3 @@ export const REPRESENTATION_TYPES = [
 export function isEstateRepresentation(value: string | null | undefined): boolean {
   return value === RepresentationType.EstateOnly || value === RepresentationType.OriginalAndEstate;
 }
-
-/** صفة «أصالة» بعد التطبيع: أي قيمة غير معروفة/فارغة تُعامل «أصالة» (مطابق للخلفية). */
-export function isOriginalRepresentation(value: string | null | undefined): boolean {
-  const type = (value ?? '').trim();
-  return !isEstateRepresentation(type);
-}

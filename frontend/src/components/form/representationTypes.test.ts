@@ -3,7 +3,6 @@ import {
   REPRESENTATION_TYPES,
   RepresentationType,
   isEstateRepresentation,
-  isOriginalRepresentation,
 } from './representationTypes';
 
 describe('representationTypes (W11-F4)', () => {
@@ -23,14 +22,5 @@ describe('representationTypes (W11-F4)', () => {
     expect(isEstateRepresentation('')).toBe(false);
     expect(isEstateRepresentation(null)).toBe(false);
     expect(isEstateRepresentation('قيمة قديمة')).toBe(false);
-  });
-
-  it('isOriginalRepresentation يطبّع الفارغ/غير المعروف إلى «أصالة»', () => {
-    expect(isOriginalRepresentation('أصالة')).toBe(true);
-    expect(isOriginalRepresentation('')).toBe(true);
-    expect(isOriginalRepresentation(null)).toBe(true);
-    expect(isOriginalRepresentation('قيمة قديمة')).toBe(true);
-    expect(isOriginalRepresentation('إضافة لتركة')).toBe(false);
-    expect(isOriginalRepresentation('أصالة وإضافة')).toBe(false);
   });
 });
