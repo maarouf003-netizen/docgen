@@ -66,10 +66,10 @@ public class PB002StatusCheckTests : PostgresDbTest
             .Single(c => c.Name == "CK_Documents_GeneralEntitySide");
 
         Assert.Equal(
-            "\"GeneralEntitySide\" IN ('applicant', 'executed', 'deposit')",
+            "\"GeneralEntitySide\" IN ('applicant', 'executed', 'deposit', 'intervener')",
             constraint.Sql);
         Assert.Equal(
-            new[] { "applicant", "executed", "deposit" },
+            new[] { "applicant", "executed", "deposit", "intervener" },
             GeneralEntitySideCatalog.OrderedSides);
     }
 
@@ -93,7 +93,7 @@ public class PB002StatusCheckTests : PostgresDbTest
             "\"ExecutedStatus\" IN ('', 'منفذ', 'مشطوب')",
             constraints["CK_Documents_ExecutedStatus"]);
         Assert.Equal(
-            "\"GeneralEntitySide\" IN ('applicant', 'executed', 'deposit')",
+            "\"GeneralEntitySide\" IN ('applicant', 'executed', 'deposit', 'intervener')",
             constraints["CK_Documents_GeneralEntitySide"]);
         Assert.Equal(
             "\"Status\" IN ('pending', 'decided', 'struck-off')",
