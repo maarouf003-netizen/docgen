@@ -18,8 +18,6 @@ namespace DocGenerator.Infrastructure.Persistence;
 /// <item>`SearchText` مطبَّع، أما الحقول المباشرة فتُطابق على النص الخام (PB-001).</item>
 /// <item>فروع عائلة «منفذ عليه» (طالب التنفيذ/الطبيعي/الجهة العامة) تُستبعد في صفحة
 /// «محال الى البداية» فقط (`includeExecutedFamily: false`) — تضييق معتمد 2026-09-24.</item>
-/// <item>ورثة المنفذ عليه (`ExecutedHeirs`) يبقون في كل المسارات عمدًا: سلوك قائم
-/// قبل التوحيد (ج) وإزالته انحدار خارج نطاق التضييق.</item>
 /// <item>لقطات الاستئناف تُبحث مباشرة في قوائم المحامين (`includeAppeals: true`)،
 /// بينما تعتمد البوابة على `SearchText` وحده لهذا البند (`includeAppeals: false`).</item>
 /// </list></para>
@@ -64,17 +62,14 @@ internal static class DocumentPartySearch
                 .Where(e => e.EntityName != null && e.EntityName.Contains(term))
                 .Select(e => e.DocumentId));
             childIds.Add(db.ExecutedNaturalPersons.AsNoTracking()
-                .Where(p => p.Name != null &&
-                    ((p.Name + " " + (p.Family ?? string.Empty)).Contains(term) ||
-                     (p.Name + " " + (p.Father ?? string.Empty) + " " + (p.Family ?? string.Empty)).Contains(term)))
+                .Where(p =>
+                    (p.Name != null &&
+                        ((p.Name + " " + (p.Family ?? string.Empty)).Contains(term) ||
+                         (p.Name + " " + (p.Father ?? string.Empty) + " " + (p.Family ?? string.Empty)).Contains(term))) ||
+                    ((p.DeceasedName ?? string.Empty) + " " + (p.DeceasedFamily ?? string.Empty)).Contains(term))
                 .Select(p => p.DocumentId));
         }
 
-        childIds.Add(db.ExecutedHeirs.AsNoTracking()
-            .Where(h => h.HeirName != null &&
-                ((h.HeirName + " " + (h.HeirFamily ?? string.Empty)).Contains(term) ||
-                 (h.HeirName + " " + (h.HeirFather ?? string.Empty) + " " + (h.HeirFamily ?? string.Empty)).Contains(term)))
-            .Select(h => h.DocumentId));
         childIds.Add(db.ApplicantPublicEntities.AsNoTracking()
             .Where(a => a.Name != null && a.Name.Contains(term))
             .Select(a => a.DocumentId));

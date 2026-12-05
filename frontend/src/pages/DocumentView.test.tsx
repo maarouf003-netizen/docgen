@@ -1544,9 +1544,6 @@ describe('DocumentView', () => {
             deceasedName: 'محمد',
             deceasedFather: 'خالد',
             deceasedFamily: 'الخطيب',
-            heirs: [
-              { id: 3, heirName: 'فارس', heirFather: 'أحمد', heirFamily: 'علي', addressType: 'عنوان', heirAddress: 'حلب' },
-            ],
           },
         ],
       },
@@ -1573,15 +1570,12 @@ describe('DocumentView', () => {
     expect(screen.getByText('طالب التنفيذ')).toBeInTheDocument();
     expect(within(dataCard).queryByText('طالب التنفيذ')).not.toBeInTheDocument();
 
-    const user = userEvent.setup();
     const partiesHeading = await screen.findByText('أطراف الملف التنفيذي');
     const partiesCard = partiesHeading.closest('div') as HTMLElement;
     expect(within(partiesCard).getByText('المصرف العقاري (المزة)')).toBeInTheDocument();
-    expect(within(partiesCard).getByText('ورثة المتوفى (محمد خالد الخطيب)')).toBeInTheDocument();
-
-    await user.click(within(partiesCard).getByText('ورثة المتوفى (محمد خالد الخطيب)'));
-    const heirsDialog = screen.getByRole('dialog', { name: 'ورثة المتوفى (محمد خالد الخطيب)' });
-    expect(within(heirsDialog).getByText('فارس أحمد علي — عنوان: حلب')).toBeInTheDocument();
+    // الوارث الحي هو الطرف نفسه، فتُعرض صفته ومورثه في السطر الفرعي لا كقائمة ورثة.
+    expect(within(partiesCard).getByText('محمود علي حسن')).toBeInTheDocument();
+    expect(within(partiesCard).getByText(/إضافة لتركة المتوفى محمد خالد الخطيب/)).toBeInTheDocument();
   });
 
   it('يعرض زر «تغيير الحالة» في تفاصيل ملف وضع «منفذ عليه» ويفتح نافذة حالات الوضع', async () => {

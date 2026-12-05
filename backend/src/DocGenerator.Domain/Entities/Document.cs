@@ -383,8 +383,6 @@ public class Document : IDocumentExecutionState, IVersionedEntity
     public ICollection<DocumentAssignment> Assignments { get; set; } = new List<DocumentAssignment>();
     /// <summary>الأشخاص الطبيعيون المنفذ عليهم في وضع «منفذ عليه» (واحد أو أكثر).</summary>
     public ICollection<ExecutedNaturalPerson> ExecutedNaturalPersons { get; set; } = new List<ExecutedNaturalPerson>();
-    /// <summary>ورثة المورثين المتوفين في وضع «منفذ عليه» (مرتبطون بالملف والمورث).</summary>
-    public ICollection<ExecutedHeir> ExecutedHeirs { get; set; } = new List<ExecutedHeir>();
 
     /// <summary>
     /// وقوعات الملف في وضع «منفذ عليه»/«عرض وايداع»: سجل زمني لكل شطب وتجديد

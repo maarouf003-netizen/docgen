@@ -169,7 +169,6 @@ public static class DocumentChangeTracker
         ["__Col_ExecutionApplicants"] = "طالبو التنفيذ",
         ["__Col_ExecutedPublicEntities"] = "الجهات العامة المنفذ عليها",
         ["__Col_ExecutedNaturalPersons"] = "الأشخاص الطبيعيون المنفذ عليهم",
-        ["__Col_ExecutedHeirs"] = "ورثة الجهات المنفذ عليها",
     };
 
     /// <summary>خرائط القيم المرمزة إلى عبارات عربية للعرض المؤسسي.</summary>
@@ -316,15 +315,13 @@ public static class DocumentChangeTracker
                 a => Join(a.AssetKind, a.CaseNumber, RightTypeCatalog.Normalize(a.AssetKind, a.RightType),
                     FirstNonEmpty(a.Property, a.PlateNumber, a.RegisterNumber, a.LicenseNumber, a.ShopDescription))),
             ["__Col_ExecutionApplicants"] = d => Signature(d.ExecutionApplicants,
-                e => Join(e.Name, e.Father, e.Family)),
+                e => Join(e.Name, e.Father, e.Family, e.RepresentationType,
+                    e.DeceasedName, e.DeceasedFather, e.DeceasedFamily)),
             ["__Col_ExecutedPublicEntities"] = d => Signature(d.ExecutedPublicEntities,
                 e => Join(e.EntityName, e.EntityBranch)),
             ["__Col_ExecutedNaturalPersons"] = d => Signature(d.ExecutedNaturalPersons,
-                e => Join(e.Name, e.Family)),
-            ["__Col_ExecutedHeirs"] = d => Signature(d.ExecutedHeirs,
-                e => Join(e.HeirName, e.HeirFather, e.HeirFamily,
-                    e.RepresentativeName, e.RepresentativeFather, e.RepresentativeFamily,
-                    e.RepresentativeCapacity, e.RepresentativeAddressType, e.RepresentativeAddress)),
+                e => Join(e.Name, e.Family, e.RepresentationType,
+                    e.DeceasedName, e.DeceasedFather, e.DeceasedFamily)),
         };
 
     private static string? Signature<T>(IEnumerable<T>? items, Func<T, string> describe)

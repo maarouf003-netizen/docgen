@@ -601,36 +601,30 @@ renderWithQueryClient(<DocumentForm />);
   });
 
 
-  it('يُبقي زر ممثل المنفذ عليه مع صف وريث ويُظهر زر ممثل الوريث', async () => {
-    const user = userEvent.setup();
+  it('يُبقي زر ممثل المنفذ عليه مع صفة «إضافة لتركة» (الطرف حيٌّ)', async () => {
     await renderExecutedEdit({
       generalEntitySide: 'executed',
       executedNaturalPersons: [
         {
           id: 1,
-          name: 'منفذ متوفى',
+          name: 'منفذ حي',
           father: 'أب',
           family: 'عائلة',
           addressType: 'عنوان',
           addressOrRepresentative: 'حلب',
           representationType: 'إضافة لتركة',
-          deceasedName: 'منفذ متوفى',
+          deceasedName: 'المورث',
           deceasedFather: 'أب',
           deceasedFamily: 'عائلة',
-          heirs: [],
         },
       ],
     });
 
     const personCard = screen.getByText('شخص طبيعي 1').closest('.rounded-xl') as HTMLElement;
-    // الممثل هنا للشخص الحي (الوريث)، فيبقى زر ممثل الطرف ظاهرًا مع الورثة.
+    // الطرف حيٌّ يمثّل تركة مورثه، فيبقى زر ممثله الشرعي ظاهرًا، ولا «إضافة وريث» تحته.
     expect(within(personCard).getByRole('button', { name: '＋ إضافة ممثل شرعي' })).toBeInTheDocument();
-
-    await user.click(within(personCard).getByRole('button', { name: '＋ إضافة وريث' }));
-
-    expect(
-      within(personCard).getByRole('button', { name: 'إضافة ممثل شرعي لهذا الوريث' }),
-    ).toBeInTheDocument();
+    expect(within(personCard).queryByRole('button', { name: '＋ إضافة وريث' })).not.toBeInTheDocument();
+    expect(within(personCard).getByText('اسم المورث المتوفى')).toBeInTheDocument();
   });
 
 
@@ -664,7 +658,7 @@ renderWithQueryClient(<DocumentForm />);
   });
 
 
-  it('يسمح بإضافة وريث وممثل شرعي لطالب التنفيذ أثناء إنشاء الملف', async () => {
+  it('يسمح بإضافة طالب تنفيذ وارث (إضافة لتركة) وممثل شرعي أثناء إنشاء الملف', async () => {
     const user = userEvent.setup();
     await selectExecutedSide(user);
 
@@ -673,9 +667,7 @@ renderWithQueryClient(<DocumentForm />);
     const applicantCard = screen.getByText('طالب التنفيذ 1').closest('.rounded-xl') as HTMLElement;
     await user.type(within(applicantCard).getAllByRole('textbox')[0], 'علي');
     await user.selectOptions(within(applicantCard).getAllByRole('combobox')[1], 'إضافة لتركة');
-
-    await user.click(within(applicantCard).getByRole('button', { name: '＋ إضافة وريث' }));
-    await user.type(within(applicantCard).getByLabelText('الاسم'), 'علي الوريث');
+    await user.type(within(applicantCard).getByLabelText('اسم المورث المتوفى'), 'المورث');
 
     await user.click(within(applicantCard).getByRole('button', { name: '＋ إضافة ممثل شرعي' }));
     await user.type(within(applicantCard).getByLabelText('اسم الممثل الشرعي'), 'الممثل');
@@ -687,12 +679,13 @@ renderWithQueryClient(<DocumentForm />);
     const [, payload] = vi.mocked(api.post).mock.calls[0] as [string, Record<string, unknown>];
     const applicants = payload.executionApplicants as Record<string, unknown>[];
     expect(applicants[0].name).toBe('علي');
+    expect(applicants[0].representationType).toBe('إضافة لتركة');
+    expect(applicants[0].deceasedName).toBe('المورث');
     expect(applicants[0].representativeName).toBe('الممثل');
-    expect((applicants[0].heirs as Record<string, unknown>[])[0].heirName).toBe('علي الوريث');
   });
 
 
-  it('يسمح بإضافة وريث وممثل شرعي للمنفذ عليه أثناء إنشاء الملف', async () => {
+  it('يسمح بإضافة منفذ عليه وارث (إضافة لتركة) وممثل شرعي أثناء إنشاء الملف', async () => {
     const user = userEvent.setup();
     await selectExecutedSide(user);
 
@@ -702,9 +695,7 @@ renderWithQueryClient(<DocumentForm />);
     const personCard = screen.getByText('شخص طبيعي 1').closest('.rounded-xl') as HTMLElement;
     await user.type(personCard.querySelector('input') as HTMLInputElement, 'سامر');
     await user.selectOptions(within(personCard).getAllByRole('combobox')[1], 'إضافة لتركة');
-
-    await user.click(within(personCard).getByRole('button', { name: '＋ إضافة وريث' }));
-    await user.type(within(personCard).getByLabelText('الاسم'), 'وريث');
+    await user.type(within(personCard).getByLabelText('اسم المورث المتوفى'), 'المورث');
 
     await user.click(within(personCard).getByRole('button', { name: '＋ إضافة ممثل شرعي' }));
     await user.type(within(personCard).getByLabelText('اسم الممثل الشرعي'), 'ولي');
@@ -716,8 +707,9 @@ renderWithQueryClient(<DocumentForm />);
     const [, payload] = vi.mocked(api.post).mock.calls[0] as [string, Record<string, unknown>];
     const persons = payload.executedNaturalPersons as Record<string, unknown>[];
     expect(persons[0].name).toBe('سامر');
+    expect(persons[0].representationType).toBe('إضافة لتركة');
+    expect(persons[0].deceasedName).toBe('المورث');
     expect(persons[0].representativeName).toBe('ولي');
-    expect((persons[0].heirs as Record<string, unknown>[])[0].heirName).toBe('وريث');
   });
 
 

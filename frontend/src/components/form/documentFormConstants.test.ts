@@ -6,7 +6,6 @@ import {
   hasStoredRepresentative,
   nextGuarantorNumber,
   representativeHeirConflictMessage,
-  toExecutedHeirPayload,
   toHeirPayload,
 } from './documentFormConstants';
 
@@ -61,22 +60,6 @@ describe('documentFormConstants · حمولة الوريث والممثل', () =
     expect(payload.address).toBe('');
     expect(payload.representativeName).toBe('سمير');
     expect(payload.representativeAddress).toBe('حلب');
-  });
-
-  it('نفس القاعدة لوريث وضع «منفذ عليه»', () => {
-    const payload = toExecutedHeirPayload({
-      heirName: 'وريث',
-      addressType: 'عنوان',
-      heirAddress: 'المزة',
-      representativeName: 'سمير',
-      representativeCapacity: 'وصي',
-      representativeAddressType: 'موطن مختار',
-      representativeAddress: 'حلب',
-    });
-    expect(payload.addressType).toBe('');
-    expect(payload.heirAddress).toBe('');
-    expect(payload.representativeName).toBe('سمير');
-    expect(('representativeName' in toExecutedHeirPayload({ heirName: 'وريث' }))).toBe(false);
   });
 
   it('يكشف تعارض ممثل المقترض مع ورثته', () => {

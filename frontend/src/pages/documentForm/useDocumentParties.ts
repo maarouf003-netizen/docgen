@@ -4,7 +4,6 @@ import {
   SHAREABLE_ASSET_KINDS,
   emptyApplicantPublicEntity,
   emptyAsset,
-  emptyExecutedHeir,
   emptyExecutedNaturalPerson,
   emptyExecutedPublicEntity,
   emptyExecutionApplicant,
@@ -17,7 +16,6 @@ import type {
   ApplicantPublicEntityDto,
   AssetDto,
   EntityNature,
-  ExecutedHeirDto,
   ExecutedNaturalPersonDto,
   ExecutedPublicEntityDto,
   ExecutionApplicantDto,
@@ -149,34 +147,6 @@ export function useDocumentParties(defaultGovernorate: string) {
   const removeApplicant = (i: number) =>
     setExecutionApplicants((xs) => xs.filter((_, idx) => idx !== i));
 
-  const setApplicantHeir = (i: number, hi: number, key: keyof ExecutedHeirDto, value: string) =>
-    setExecutionApplicants((xs) =>
-      xs.map((x, idx) =>
-        idx === i
-          ? {
-              ...x,
-              heirs: (x.heirs ?? []).map((h, hIdx) =>
-                hIdx === hi ? { ...h, [key]: value } : h,
-              ),
-            }
-          : x,
-      ),
-    );
-
-  const addApplicantHeir = (i: number) =>
-    setExecutionApplicants((xs) =>
-      xs.map((x, idx) =>
-        idx === i ? { ...x, heirs: [...(x.heirs ?? []), emptyExecutedHeir()] } : x,
-      ),
-    );
-
-  const removeApplicantHeir = (i: number, hi: number) =>
-    setExecutionApplicants((xs) =>
-      xs.map((x, idx) =>
-        idx === i ? { ...x, heirs: (x.heirs ?? []).filter((_, hIdx) => hIdx !== hi) } : x,
-      ),
-    );
-
   // حقول الهوية النصية للجهة العامة المنفذ عليها: أي تحرير يدوي يطالها يفكّ ربط السجل المرجعي
   // تلقائيًا حتى لا يبقى الملف مربوطًا بقيد لم يعد يطابق نصَّه (حقول «الطالب» أصبحت مقفلة فلا تحتاج حارسًا).
   const EXECUTED_IDENTITY_KEYS: ReadonlyArray<keyof ExecutedPublicEntityDto> = [
@@ -252,34 +222,6 @@ export function useDocumentParties(defaultGovernorate: string) {
 
   const removeExecutedPerson = (i: number) =>
     setExecutedNaturalPersons((xs) => xs.filter((_, idx) => idx !== i));
-
-  const setExecutedPersonHeir = (i: number, hi: number, key: keyof ExecutedHeirDto, value: string) =>
-    setExecutedNaturalPersons((xs) =>
-      xs.map((x, idx) =>
-        idx === i
-          ? {
-              ...x,
-              heirs: (x.heirs ?? []).map((h, hIdx) =>
-                hIdx === hi ? { ...h, [key]: value } : h,
-              ),
-            }
-          : x,
-      ),
-    );
-
-  const addExecutedPersonHeir = (i: number) =>
-    setExecutedNaturalPersons((xs) =>
-      xs.map((x, idx) =>
-        idx === i ? { ...x, heirs: [...(x.heirs ?? []), emptyExecutedHeir()] } : x,
-      ),
-    );
-
-  const removeExecutedPersonHeir = (i: number, hi: number) =>
-    setExecutedNaturalPersons((xs) =>
-      xs.map((x, idx) =>
-        idx === i ? { ...x, heirs: (x.heirs ?? []).filter((_, hIdx) => hIdx !== hi) } : x,
-      ),
-    );
 
   const setGHeir = (gi: number, hi: number, key: keyof HeirDto, value: string) =>
     setGuarantors((gs) =>
@@ -453,9 +395,6 @@ export function useDocumentParties(defaultGovernorate: string) {
     setApplicant,
     addApplicant,
     removeApplicant,
-    setApplicantHeir,
-    addApplicantHeir,
-    removeApplicantHeir,
     setExecutedEntity,
     addExecutedEntity,
     removeExecutedEntity,
@@ -468,9 +407,6 @@ export function useDocumentParties(defaultGovernorate: string) {
     setExecutedPerson,
     addExecutedPerson,
     removeExecutedPerson,
-    setExecutedPersonHeir,
-    addExecutedPersonHeir,
-    removeExecutedPersonHeir,
     setGHeir,
     addGHeir,
     removeGHeir,

@@ -1,10 +1,8 @@
 import { isExecutedLike } from '../../utils/documentDisplay';
 import { APPEAL_DIRECTION_APPELLANTS } from '../../utils/appealStatus';
-import { RepresentationType } from '../form/representationTypes';
 import type {
   AppealDirection,
   DocumentResponse,
-  ExecutedHeirDto,
   ExecutedNaturalPersonDto,
   ExecutionApplicantDto,
   HeirDto,
@@ -22,22 +20,6 @@ function triple(...parts: Array<string | null | undefined>): string {
     .map((p) => p?.trim())
     .filter((p): p is string => Boolean(p))
     .join(' ');
-}
-
-/** متوفى حلّ ورثته محله: «إضافة لتركة» مع ورثة فقط (مطابق لعرض أطراف الملف). */
-function isEstateOnly(p: { representationType?: string | null; heirs?: unknown[] | null }): boolean {
-  return (p.heirs?.length ?? 0) > 0 && p.representationType === RepresentationType.EstateOnly;
-}
-
-/** ورثة «المنفذ عليه» (الاسم ثلاثي بصيغة `heirName`/`heirFather`/`heirFamily`). */
-function executedHeirOptions(owners: Array<{ heirs?: ExecutedHeirDto[] | null }>): AppellantOption[] {
-  return owners.flatMap((owner) =>
-    (owner.heirs ?? []).map((h) => ({
-      kind: 'executed-heir',
-      partyId: h.id ?? 0,
-      name: triple(h.heirName, h.heirFather, h.heirFamily),
-    })),
-  );
 }
 
 /** ورثة المقترض والكفلاء (الاسم ثلاثي بصيغة `name`/`father`/`family`). */
@@ -143,10 +125,8 @@ export function buildAllParties(doc: DocumentResponse): AppellantOption[] {
     const applicants = doc.executionApplicants ?? [];
     const naturalPersons = doc.executedNaturalPersons ?? [];
     return [
-      ...applicants.filter((a) => !isEstateOnly(a)).map(executionApplicantOption),
-      ...naturalPersons.filter((p) => !isEstateOnly(p)).map(executedNaturalOption),
-      // الورثة كما في الخلفية: متداخلون تحت طالبي التنفيذ والطبيعيين، والجمع كامل.
-      ...executedHeirOptions([...applicants, ...naturalPersons]),
+      ...applicants.map(executionApplicantOption),
+      ...naturalPersons.map(executedNaturalOption),
       ...executedPublicOptions(doc),
       ...interventionOptions(doc),
     ];
@@ -161,7 +141,7 @@ export function buildAllParties(doc: DocumentResponse): AppellantOption[] {
 /**
  * خيارات «المستأنف» بحسب الاتجاه وصفة الملف — مرآة لمنطق الخلفية BuildOptions:
  * مستأنِفين ← الجهات العامة طالبة التنفيذ فقط؛
- * مستأنف علينا ← المنفذ عليهم (طبيعيون وورثتهم وجهات) في وضع «منفذ عليه»،
+ * مستأنف علينا ← المنفذ عليهم (طبيعيون وجهات) في وضع «منفذ عليه»،
  * والمقترض والكفلاء وورثته في وضع «الجهة العامة طالبة تنفيذ».
  */
 export function buildAppellantOptions(doc: DocumentResponse, direction: AppealDirection): AppellantOption[] {
@@ -170,8 +150,8 @@ export function buildAppellantOptions(doc: DocumentResponse, direction: AppealDi
     if (executed) {
       const applicants = doc.executionApplicants ?? [];
       return [
-        // المتوفى «إضافة لتركة» يُستبدل بورثته، فيبقى للاستئناف أطراف.
-        ...applicants.flatMap((a) => (isEstateOnly(a) ? executedHeirOptions([a]) : [executionApplicantOption(a)])),
+        // الوارث الحي هو الطرف، فيبقى للاستئناف أطراف.
+        ...applicants.map(executionApplicantOption),
         ...interventionOptions(doc),
       ];
     }
@@ -181,15 +161,10 @@ export function buildAppellantOptions(doc: DocumentResponse, direction: AppealDi
     ];
   }
   if (executed) {
-    // ترتيب مرآة للخلفية: الطبيعيون ثم الجهات المنفذ عليها ثم كل الورثة
-    // (الورثة في الاستجابة متداخلون تحت طالبي التنفيذ والطبيعيين، والخلفية
-    // تبني خياراتها من الجمع الكامل لهم).
-    const applicants = doc.executionApplicants ?? [];
     const naturalPersons = doc.executedNaturalPersons ?? [];
     return [
-      ...naturalPersons.filter((p) => !isEstateOnly(p)).map(executedNaturalOption),
+      ...naturalPersons.map(executedNaturalOption),
       ...executedPublicOptions(doc),
-      ...executedHeirOptions([...applicants, ...naturalPersons]),
       ...interventionOptions(doc),
     ];
   }

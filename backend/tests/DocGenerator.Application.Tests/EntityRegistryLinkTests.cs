@@ -171,6 +171,10 @@ public class EntityRegistryLinkTests : PostgresDbTest
             ContractTypeSelector = "عادي",
             ExecutedRequiredAmount = 500m,
         };
+        req.ExecutionApplicants = new()
+        {
+            new ExecutionApplicantDto(null, "طالب", null, null, null, "أصالة", null, null, null, null, null, null, null, null),
+        };
         req.ExecutedPublicEntities = new()
         {
             new ExecutedPublicEntityDto(null, "وزارة التعليم", "فرع التنفيذ", PartyNatureCatalog.PublicEntity, null, null, null, null, "دمشق", _entryAId),
@@ -196,6 +200,10 @@ public class EntityRegistryLinkTests : PostgresDbTest
             ContractTypeSelector = "عادي",
             ExecutedRequiredAmount = 500m,
         };
+        req.ExecutionApplicants = new()
+        {
+            new ExecutionApplicantDto(null, "طالب", null, null, null, "أصالة", null, null, null, null, null, null, null, null),
+        };
         req.ExecutedPublicEntities = new()
         {
             new ExecutedPublicEntityDto(null, "شركة الأمل", null, PartyNatureCatalog.Legal, "1234", null, null, null, null, _entryAId),
@@ -216,6 +224,10 @@ public class EntityRegistryLinkTests : PostgresDbTest
         FileYear = "2024",
         ContractTypeSelector = "عادي",
         ExecutedRequiredAmount = 500m,
+        ExecutedPublicEntities = new()
+        {
+            new ExecutedPublicEntityDto(null, "المصرف العقاري", "فرع المزة"),
+        },
     };
 
     [PostgresFact]
@@ -226,7 +238,7 @@ public class EntityRegistryLinkTests : PostgresDbTest
         {
             new ExecutionApplicantDto(null, "شركة بركات التجارية", null, null, null, null,
                 null, null, null, null, null, null, null, null,
-                null, PartyNatureCatalog.Legal, "1234", "المدير", "موطن مختار", "دمشق"),
+                PartyNatureCatalog.Legal, "1234", "المدير", "موطن مختار", "دمشق"),
         };
 
         var doc = await _create.CreateAsync(req, 1, "lawyer1", 1);

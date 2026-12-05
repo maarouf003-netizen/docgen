@@ -1,4 +1,4 @@
-import type { ExecutedHeirDto, ExecutionApplicantDto, PartyNature } from '../../../types';
+import type { ExecutionApplicantDto, PartyNature } from '../../../types';
 import { isEstateRepresentation } from '../representationTypes';
 import {
   ADDRESS_TYPE_OPTIONS,
@@ -8,7 +8,6 @@ import {
   hasRepresentative,
   hasStoredRepresentative,
 } from '../documentFormConstants';
-import { ExecutedHeirsEditor } from '../HeirsEditors';
 import { RepresentativeEditor } from '../RepresentativeEditor';
 import { FormSectionTitle } from '../FormSectionTitle';
 
@@ -20,14 +19,11 @@ interface ExecutedApplicantSectionProps {
   onApplicantSet: (i: number, key: keyof ExecutionApplicantDto, value: string) => void;
   onApplicantAdd: (nature?: PartyNature) => void;
   onApplicantRemove: (i: number) => void;
-  onApplicantHeirSet: (i: number, hi: number, key: keyof ExecutedHeirDto, value: string) => void;
-  onApplicantHeirAdd: (i: number) => void;
-  onApplicantHeirRemove: (i: number, hi: number) => void;
   onApplicantRepActivate: (i: number) => void;
   onApplicantRepRemove: (i: number) => void;
 }
 
-/** بطاقات طالب التنفيذ/العرض (طبيعي/اعتباري) مع الورثة والممثل الشرعي. */
+/** بطاقات طالب التنفيذ/العرض (طبيعي/اعتباري): الطرف حيٌّ بصفته ومورثه وممثله. */
 export function ExecutedApplicantSection({
   isDeposit,
   isMirror,
@@ -36,9 +32,6 @@ export function ExecutedApplicantSection({
   onApplicantSet,
   onApplicantAdd,
   onApplicantRemove,
-  onApplicantHeirSet,
-  onApplicantHeirAdd,
-  onApplicantHeirRemove,
   onApplicantRepActivate,
   onApplicantRepRemove,
 }: ExecutedApplicantSectionProps) {
@@ -53,8 +46,7 @@ export function ExecutedApplicantSection({
         // الحقول التي تُصفَّر في الحمولة (الوكيل القانوني) تتبع «المخزَّن» لا «المفعَّل»:
         // صفة وحدها (بلا اسم) لا تُحفظ، فمسح/إخفاء قيمة لها فقدان صامت.
         const aRepStored = hasStoredRepresentative(a);
-        const hasEstate = isEstateRepresentation(a.representationType)
-          || (a.heirs?.length ?? 0) > 0;
+        const hasEstate = isEstateRepresentation(a.representationType);
         const aIsLegal = a.nature === 'legal';
         return (
           <div key={i} className="border border-gray-200 rounded-xl p-4 mb-4">
@@ -155,20 +147,10 @@ export function ExecutedApplicantSection({
                   <div className="mt-4 rounded-lg bg-white border border-gray-200 p-4 grid md:grid-cols-3 gap-3">
                     {([['deceasedName', 'اسم المورث المتوفى'], ['deceasedFather', 'اسم أب المورث'], ['deceasedFamily', 'نسبة المورث']] as const).map(([k, label]) => (
                       <div key={k}>
-                        <label className="block text-xs font-bold text-gray-600 mb-1">{label}</label>
-<input value={a[k] ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                        <label htmlFor={`applicant-${k}-${i}`} className="block text-xs font-bold text-gray-600 mb-1">{label}</label>
+<input id={`applicant-${k}-${i}`} value={a[k] ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                       </div>
                     ))}
-                    <div className="md:col-span-3">
-                      <ExecutedHeirsEditor
-                        idPrefix={`applicant-${i}`}
-                        heirs={a.heirs ?? []}
-                        onSet={(hi, k, v) => onApplicantHeirSet(i, hi, k, v)}
-                        onAdd={() => onApplicantHeirAdd(i)}
-                        onRemove={(hi) => onApplicantHeirRemove(i, hi)}
-                        locked={isMirror}
-                      />
-                    </div>
                   </div>
                 )}
                 {aHasRep && (

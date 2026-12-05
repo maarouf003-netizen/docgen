@@ -435,7 +435,6 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
             .Include(d => d.ExecutionApplicants)
             .Include(d => d.ExecutedPublicEntities)
             .Include(d => d.ExecutedNaturalPersons)
-            .Include(d => d.ExecutedHeirs)
             .Include(d => d.Occurrences)
             .ThenInclude(o => o.CreatedBy)
             .Include(d => d.Interventions)

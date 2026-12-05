@@ -63,14 +63,14 @@ public class HeirRepresentativeTests
     }
 
     [Fact]
-    public void NormalizeExecutedHeirs_FillsRepresentativeAndSkipsNamelessHeir()
+    public void NormalizeHeirs_FillsRepresentativeAndSkipsNamelessHeir()
     {
-        var heirs = DocumentText.NormalizeExecutedHeirs(new[]
+        var heirs = DocumentText.NormalizeHeirs(new[]
         {
-            new ExecutedHeirDto(null, "", null, null, "عنوان", "", "ممثل", "أب", "عائلة", "ولي", "عنوان", "عنوان"),
-            new ExecutedHeirDto(null, "وريث", "أب", "عائلة", "وكيل", "المحامي سامر",
+            new HeirDto(null, "", null, null, "أصالة", "عنوان", "", "ممثل", "أب", "عائلة", "ولي", "عنوان", "عنوان"),
+            new HeirDto(null, "وريث", "أب", "عائلة", "أصالة", "وكيل", "المحامي سامر",
                 "سمير", "حسن", "علي", "وصي", "موطن مختار", "حلب"),
-        });
+        }, null);
 
         var heir = Assert.Single(heirs);
         Assert.Equal("وريث", heir.HeirName);
@@ -175,7 +175,7 @@ public class HeirRepresentativeTests
     [Theory]
     [InlineData("executed")]
     [InlineData("deposit")]
-    public void ValidateExclusivity_AllowsExecutedNaturalPersonHeirsWithRepresentative_OnExecutedSide(string side)
+    public void ValidateExclusivity_AllowsExecutedNaturalPersonRepresentative_OnExecutedSide(string side)
     {
         var request = new DocumentUpsertRequest
         {
@@ -189,8 +189,8 @@ public class HeirRepresentativeTests
                     Family: null,
                     AddressType: "عنوان",
                     AddressOrRepresentative: "عنوان",
-                    RepresentationType: "أصالة",
-                    DeceasedName: null,
+                    RepresentationType: "أصالة وإضافة",
+                    DeceasedName: "المورث",
                     DeceasedFather: null,
                     DeceasedFamily: null,
                     RepresentativeName: "ممثل",
@@ -198,15 +198,11 @@ public class HeirRepresentativeTests
                     RepresentativeFamily: "عائلة",
                     RepresentativeCapacity: "ولي",
                     RepresentativeAddressType: "عنوان",
-                    RepresentativeAddress: "عنوان الممثل",
-                    Heirs: new List<ExecutedHeirDto>
-                    {
-                        new(null, "وريث", null, null, "عنوان", ""),
-                    }),
+                    RepresentativeAddress: "عنوان الممثل"),
             },
         };
 
-        // المنفذ عليه الطبيعي هنا حي/وريث حي، وممثله الشرعي له لا للمورث.
+        // المنفذ عليه الطبيعي حيٌّ (وارث/صاحب مصلحة)، وممثله الشرعي له لا للمورث.
         DocumentValidator.ValidateRepresentativeHeirExclusivity(request);
     }
 

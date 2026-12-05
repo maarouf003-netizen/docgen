@@ -1824,7 +1824,7 @@ public class DocumentsIntegrationTests : IAsyncLifetime
     }
 
     [PostgresFact]
-    public async Task Create_ExecutedSide_AllowsRepresentativeWithEstateAndHeirs()
+    public async Task Create_ExecutedSide_AllowsRepresentativeWithEstate()
     {
         var token = (await _factory.LoginAsync("lawyer1", "123456"))!.Token!;
         var client = _factory.ClientWithToken(token);
@@ -1851,10 +1851,6 @@ public class DocumentsIntegrationTests : IAsyncLifetime
                     deceasedFamily = "معروف",
                     representativeName = "الممثل",
                     representativeCapacity = "ولي",
-                    heirs = new[]
-                    {
-                        new { heirName = "علي", heirFather = "محمد", heirFamily = "معروف" },
-                    },
                 },
             },
             executedNaturalPersons = new[]
@@ -1871,10 +1867,6 @@ public class DocumentsIntegrationTests : IAsyncLifetime
                     deceasedFamily = "نسبة المورث",
                     representativeName = "ولي",
                     representativeCapacity = "ولي",
-                    heirs = new[]
-                    {
-                        new { heirName = "وريث", heirFather = "أب", heirFamily = "عائلة" },
-                    },
                 },
             },
         });
@@ -1884,11 +1876,101 @@ public class DocumentsIntegrationTests : IAsyncLifetime
 
         var applicant = root.GetProperty("executionApplicants")[0];
         Assert.Equal("الممثل", applicant.GetProperty("representativeName").GetString());
-        Assert.Equal("علي", applicant.GetProperty("heirs")[0].GetProperty("heirName").GetString());
+        Assert.Equal("محمد", applicant.GetProperty("deceasedName").GetString());
 
         var person = root.GetProperty("executedNaturalPersons")[0];
         Assert.Equal("ولي", person.GetProperty("representativeName").GetString());
-        Assert.Equal("وريث", person.GetProperty("heirs")[0].GetProperty("heirName").GetString());
+        Assert.Equal("المورث", person.GetProperty("deceasedName").GetString());
+    }
+
+    [PostgresFact]
+    public async Task Create_ExecutedSide_WithoutApplicant_Returns400()
+    {
+        var token = (await _factory.LoginAsync("lawyer1", "123456"))!.Token!;
+        var client = _factory.ClientWithToken(token);
+        var number = $"76{System.Threading.Interlocked.Increment(ref CirculatingNumberSeq):D4}";
+        var response = await client.PostAsJsonAsync("/api/documents", new
+        {
+            generalEntitySide = "executed",
+            fileNumber = number,
+            fileYear = "2024",
+            contractTypeSelector = "عادي",
+            executedNaturalPersons = new[]
+            {
+                new { name = "سامر", father = "حسن", family = "علي", addressType = "عنوان", representationType = "أصالة" },
+            },
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("طالب تنفيذ", await response.Content.ReadAsStringAsync());
+    }
+
+    [PostgresFact]
+    public async Task Create_ExecutedSide_WithoutExecuted_Returns400()
+    {
+        var token = (await _factory.LoginAsync("lawyer1", "123456"))!.Token!;
+        var client = _factory.ClientWithToken(token);
+        var number = $"76{System.Threading.Interlocked.Increment(ref CirculatingNumberSeq):D4}";
+        var response = await client.PostAsJsonAsync("/api/documents", new
+        {
+            generalEntitySide = "executed",
+            fileNumber = number,
+            fileYear = "2024",
+            contractTypeSelector = "عادي",
+            executionApplicants = new[]
+            {
+                new { name = "طالب", father = "محمد", family = "معروف", representationType = "أصالة" },
+            },
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("منفذ عليه", await response.Content.ReadAsStringAsync());
+    }
+
+    [PostgresFact]
+    public async Task Update_ExecutedSide_RemovingApplicant_Returns400()
+    {
+        var token = (await _factory.LoginAsync("lawyer1", "123456"))!.Token!;
+        var client = _factory.ClientWithToken(token);
+        var number = $"76{System.Threading.Interlocked.Increment(ref CirculatingNumberSeq):D4}";
+        var create = await client.PostAsJsonAsync("/api/documents", new
+        {
+            generalEntitySide = "executed",
+            fileNumber = number,
+            fileYear = "2024",
+            contractTypeSelector = "عادي",
+            court = "دمشق",
+            executionApplicants = new[]
+            {
+                new { name = "طالب", father = "محمد", family = "معروف", representationType = "أصالة" },
+            },
+            executedNaturalPersons = new[]
+            {
+                new { name = "سامر", father = "حسن", family = "علي", addressType = "عنوان", representationType = "أصالة" },
+            },
+        });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        using var createdBody = await create.Content.ReadFromJsonAsync<JsonDocument>();
+        var id = createdBody!.RootElement.GetProperty("id").GetInt32();
+        var version = createdBody.RootElement.GetProperty("version").GetInt64();
+
+        var update = await client.PutAsJsonAsync($"/api/documents/{id}", new
+        {
+            generalEntitySide = "executed",
+            version,
+            fileNumber = number,
+            fileYear = "2024",
+            contractTypeSelector = "عادي",
+            court = "دمشق",
+            executionApplicants = Array.Empty<object>(),
+            executedNaturalPersons = new[]
+            {
+                new { name = "سامر", father = "حسن", family = "علي", addressType = "عنوان", representationType = "أصالة" },
+            },
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, update.StatusCode);
+        Assert.Contains("طالب تنفيذ", await update.Content.ReadAsStringAsync());
     }
 
     [PostgresFact]

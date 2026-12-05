@@ -36,7 +36,6 @@ public class DocGeneratorDbContext : DbContext
     public DbSet<ExecutionApplicant> ExecutionApplicants => Set<ExecutionApplicant>();
     public DbSet<ExecutedPublicEntity> ExecutedPublicEntities => Set<ExecutedPublicEntity>();
     public DbSet<ExecutedNaturalPerson> ExecutedNaturalPersons => Set<ExecutedNaturalPerson>();
-    public DbSet<ExecutedHeir> ExecutedHeirs => Set<ExecutedHeir>();
     public DbSet<DocumentOccurrence> DocumentOccurrences => Set<DocumentOccurrence>();
     public DbSet<DocumentIntervention> DocumentInterventions => Set<DocumentIntervention>();
     public DbSet<DocumentInterventionHeir> DocumentInterventionHeirs => Set<DocumentInterventionHeir>();

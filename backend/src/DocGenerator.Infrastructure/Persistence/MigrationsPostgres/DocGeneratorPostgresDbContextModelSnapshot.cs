@@ -2022,78 +2022,6 @@ namespace DocGenerator.Infrastructure.Persistence.MigrationsPostgres
                     b.ToTable("DocumentRegistrationDates", (string)null);
                 });
 
-            modelBuilder.Entity("DocGenerator.Domain.Entities.ExecutedHeir", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("AddressType")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<int>("DocumentId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("ExecutedNaturalPersonId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("ExecutionApplicantId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("HeirAddress")
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)");
-
-                    b.Property<string>("HeirFamily")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("HeirFather")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("HeirName")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("RepresentativeAddress")
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)");
-
-                    b.Property<string>("RepresentativeAddressType")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<string>("RepresentativeCapacity")
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
-
-                    b.Property<string>("RepresentativeFamily")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("RepresentativeFather")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("RepresentativeName")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DocumentId");
-
-                    b.HasIndex("ExecutedNaturalPersonId");
-
-                    b.HasIndex("ExecutionApplicantId");
-
-                    b.ToTable("ExecutedHeirs", (string)null);
-                });
-
             modelBuilder.Entity("DocGenerator.Domain.Entities.ExecutedNaturalPerson", b =>
                 {
                     b.Property<int>("Id")
@@ -4182,31 +4110,6 @@ namespace DocGenerator.Infrastructure.Persistence.MigrationsPostgres
                     b.Navigation("Document");
                 });
 
-            modelBuilder.Entity("DocGenerator.Domain.Entities.ExecutedHeir", b =>
-                {
-                    b.HasOne("DocGenerator.Domain.Entities.Document", "Document")
-                        .WithMany("ExecutedHeirs")
-                        .HasForeignKey("DocumentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("DocGenerator.Domain.Entities.ExecutedNaturalPerson", "ExecutedNaturalPerson")
-                        .WithMany("Heirs")
-                        .HasForeignKey("ExecutedNaturalPersonId")
-                        .OnDelete(DeleteBehavior.Cascade);
-
-                    b.HasOne("DocGenerator.Domain.Entities.ExecutionApplicant", "ExecutionApplicant")
-                        .WithMany("Heirs")
-                        .HasForeignKey("ExecutionApplicantId")
-                        .OnDelete(DeleteBehavior.Cascade);
-
-                    b.Navigation("Document");
-
-                    b.Navigation("ExecutedNaturalPerson");
-
-                    b.Navigation("ExecutionApplicant");
-                });
-
             modelBuilder.Entity("DocGenerator.Domain.Entities.ExecutedNaturalPerson", b =>
                 {
                     b.HasOne("DocGenerator.Domain.Entities.Document", "Document")
@@ -4693,8 +4596,6 @@ namespace DocGenerator.Infrastructure.Persistence.MigrationsPostgres
 
                     b.Navigation("Delegations");
 
-                    b.Navigation("ExecutedHeirs");
-
                     b.Navigation("ExecutedNaturalPersons");
 
                     b.Navigation("ExecutedPublicEntities");
@@ -4729,16 +4630,6 @@ namespace DocGenerator.Infrastructure.Persistence.MigrationsPostgres
                 });
 
             modelBuilder.Entity("DocGenerator.Domain.Entities.DocumentIntervention", b =>
-                {
-                    b.Navigation("Heirs");
-                });
-
-            modelBuilder.Entity("DocGenerator.Domain.Entities.ExecutedNaturalPerson", b =>
-                {
-                    b.Navigation("Heirs");
-                });
-
-            modelBuilder.Entity("DocGenerator.Domain.Entities.ExecutionApplicant", b =>
                 {
                     b.Navigation("Heirs");
                 });

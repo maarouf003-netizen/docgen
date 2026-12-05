@@ -69,29 +69,26 @@ public static class DocumentSearchTextBuilder
         if (GeneralEntitySideCatalog.IsExecutedLike(doc.GeneralEntitySide))
         {
             // ملف «منفذ عليه»/«عرض وايداع»: اسم البحث يضم أسماء طلبات التنفيذ/العرض
-            // والجهات/الأشخاص المنفذ عليهم وأرقام تسجيلهم وورثة الجهات.
+            // (بما فيها المورث المتوفى الذي يمثّله كل وارث) والجهات/الأشخاص المنفذ عليهم
+            // وأرقام تسجيلهم.
             var applicantNames = doc.ExecutionApplicants
-                .Select(a => string.Join(' ', a.Name, a.Father, a.Family))
+                .Select(a => string.Join(' ', a.Name, a.Father, a.Family, a.DeceasedName, a.DeceasedFather, a.DeceasedFamily))
                 .Where(v => !string.IsNullOrWhiteSpace(v));
             var applicantLegalFields = doc.ExecutionApplicants
                 .SelectMany(a => new[] { a.ApplicantRegistrationNumber, a.ApplicantRepresentedBy })
                 .Where(v => !string.IsNullOrWhiteSpace(v));
             var executedNames = doc.ExecutedPublicEntities
                 .Select(e => string.Join(' ', e.EntityName, e.Governorate))
-                .Concat(doc.ExecutedNaturalPersons.Select(p => string.Join(' ', p.Name, p.Father, p.Family)))
+                .Concat(doc.ExecutedNaturalPersons.Select(p => string.Join(' ', p.Name, p.Father, p.Family, p.DeceasedName, p.DeceasedFather, p.DeceasedFamily)))
                 .Where(v => !string.IsNullOrWhiteSpace(v));
             var entityLegalFields = doc.ExecutedPublicEntities
                 .SelectMany(e => new[] { e.RegistrationNumber, e.RepresentedBy })
-                .Where(v => !string.IsNullOrWhiteSpace(v));
-            var executedHeirNames = doc.ExecutedHeirs
-                .Select(h => string.Join(' ', h.HeirName, h.HeirFather, h.HeirFamily))
                 .Where(v => !string.IsNullOrWhiteSpace(v));
             parts = parts
                 .Concat(applicantNames)
                 .Concat(applicantLegalFields)
                 .Concat(executedNames)
-                .Concat(entityLegalFields)
-                .Concat(executedHeirNames);
+                .Concat(entityLegalFields);
         }
         // `PB-001`: البلوب مطبَّع — كلمة البحث تُطبَّع بدورها في المستودعات
         // فيُصاب المتغير ويبقى العرض خامًا (لا شيء يعرض `SearchText`).

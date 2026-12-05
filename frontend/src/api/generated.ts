@@ -4120,21 +4120,6 @@ export interface components {
             version?: number | null;
             warningToken?: string | null;
         };
-        ExecutedHeirDto: {
-            addressType?: string | null;
-            heirAddress?: string | null;
-            heirFamily?: string | null;
-            heirFather?: string | null;
-            heirName?: string | null;
-            /** Format: int32 */
-            id?: number | null;
-            representativeAddress?: string | null;
-            representativeAddressType?: string | null;
-            representativeCapacity?: string | null;
-            representativeFamily?: string | null;
-            representativeFather?: string | null;
-            representativeName?: string | null;
-        };
         ExecutedNaturalPersonDto: {
             addressOrRepresentative?: string | null;
             addressType?: string | null;
@@ -4143,7 +4128,6 @@ export interface components {
             deceasedName?: string | null;
             family?: string | null;
             father?: string | null;
-            heirs?: components["schemas"]["ExecutedHeirDto"][] | null;
             /** Format: int32 */
             id?: number | null;
             name?: string | null;
@@ -4221,7 +4205,6 @@ export interface components {
             deceasedName?: string | null;
             family?: string | null;
             father?: string | null;
-            heirs?: components["schemas"]["ExecutedHeirDto"][] | null;
             /** Format: int32 */
             id?: number | null;
             legalRepresentative?: string | null;

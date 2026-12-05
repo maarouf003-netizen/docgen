@@ -1,3 +1,4 @@
+using DocGenerator.Application.Common;
 using DocGenerator.Application.DTOs;
 using DocGenerator.Application.Services;
 using DocGenerator.Domain.Entities;
@@ -7,67 +8,61 @@ using Xunit;
 namespace DocGenerator.Application.Tests;
 
 /// <summary>
-/// `W11-F2`: الورثة دليل وفاة. صفٌّ يصل عبر `API`/استيراد بصفة «أصالة» مع ورثة صفٌّ متناقض
-/// (شخص حيّ + ورثة مورث) وكان يُخزَّن ثم يعيد «المتوفى + ورثته»؛ يُرفض الآن صراحةً بدل
-/// تحويل الصفة صامتًا خلف ظهر المستخدم.
+/// «الوارث أولًا» (W12): الطرف في «منفذ عليه/عرض وايداع» حيٌّ دائمًا، وصفته تصف مظهره في
+/// الملف. «إضافة لتركة»/«أصالة وإضافة» تملأ اسم المورث المتوفى (`Deceased*`)، و«أصالة»
+/// تُصفّره — ولا قائمة ورثة تحت الطرف (كل وريث صفّ طرف مستقل بصفته ومورثه).
 /// </summary>
 public sealed class DocumentHeirsRepresentationTests
 {
-    private static ExecutedHeirDto Heir(string name = "وريث") =>
-        new(null, name, "مورث", "العائلة", "عنوان", "دمشق");
-
-    private static ExecutionApplicantDto Applicant(string representation, bool withHeirs) =>
+    private static ExecutionApplicantDto Applicant(string representation, string? nature = null) =>
         new(
             Id: null,
-            Name: "طالب",
-            Father: "حي",
-            Family: "الثاني",
+            Name: "ياسر محمد علي",
+            Father: "محمد",
+            Family: "علي",
             LegalRepresentative: null,
             RepresentationType: representation,
-            DeceasedName: null,
-            DeceasedFather: null,
-            DeceasedFamily: null,
+            DeceasedName: "محمد ياسر علي",
+            DeceasedFather: "ياسر",
+            DeceasedFamily: "علي",
             RepresentativeName: null,
             RepresentativeFather: null,
             RepresentativeFamily: null,
             RepresentativeCapacity: null,
             RepresentativeLegalRepresentative: null,
-            Heirs: withHeirs ? new List<ExecutedHeirDto> { Heir() } : new List<ExecutedHeirDto>());
+            Nature: nature ?? PartyNatureCatalog.Natural);
 
-    private static ExecutedNaturalPersonDto Person(string representation, bool withHeirs) =>
+    private static ExecutedNaturalPersonDto Person(string representation) =>
         new(
             Id: null,
-            Name: "سامر",
+            Name: "سامر نبيل الحلبي",
             Father: "نبيل",
             Family: "الحلبي",
             AddressType: "عنوان",
             AddressOrRepresentative: "دمشق",
             RepresentationType: representation,
-            DeceasedName: null,
-            DeceasedFather: null,
-            DeceasedFamily: null,
+            DeceasedName: "نبيل سامر الحلبي",
+            DeceasedFather: "سامر",
+            DeceasedFamily: "الحلبي",
             RepresentativeName: null,
             RepresentativeFather: null,
             RepresentativeFamily: null,
             RepresentativeCapacity: null,
             RepresentativeAddressType: null,
-            RepresentativeAddress: null,
-            Heirs: withHeirs ? new List<ExecutedHeirDto> { Heir("وريث سامر") } : new List<ExecutedHeirDto>());
+            RepresentativeAddress: null);
 
     private static DocumentUpsertRequest Build(
-        ExecutionApplicantDto? applicant,
-        ExecutedNaturalPersonDto? person)
+        ExecutionApplicantDto applicant,
+        ExecutedNaturalPersonDto? person = null)
     {
         var request = new DocumentUpsertRequest
         {
             GeneralEntitySide = GeneralEntitySideCatalog.Executed,
-            ExecutionApplicants = new List<ExecutionApplicantDto>(),
-            ExecutedNaturalPersons = new List<ExecutedNaturalPersonDto>(),
+            ExecutionApplicants = new List<ExecutionApplicantDto> { applicant },
+            ExecutedNaturalPersons = person is null
+                ? new List<ExecutedNaturalPersonDto>()
+                : new List<ExecutedNaturalPersonDto> { person },
         };
-        if (applicant is not null)
-            request.ExecutionApplicants.Add(applicant);
-        if (person is not null)
-            request.ExecutedNaturalPersons.Add(person);
         return request;
     }
 
@@ -79,46 +74,77 @@ public sealed class DocumentHeirsRepresentationTests
     }
 
     [Fact]
-    public void ApplyRequest_ApplicantOriginalWithHeirs_Throws()
+    public void ApplyRequest_Original_ClearsDeceased()
     {
-        var ex = Assert.Throws<ArgumentException>(() =>
-            Apply(Build(Applicant("أصالة", withHeirs: true), Person("أصالة", withHeirs: false))));
+        var doc = Apply(Build(Applicant("أصالة"), Person("أصالة")));
 
-        Assert.Contains("طالب التنفيذ", ex.Message);
-        Assert.Contains("إضافة لتركة", ex.Message);
+        var applicant = Assert.Single(doc.ExecutionApplicants);
+        Assert.Equal(RepresentationTypeCatalog.Original, applicant.RepresentationType);
+        Assert.Null(applicant.DeceasedName);
+        Assert.Null(applicant.DeceasedFather);
+        Assert.Null(applicant.DeceasedFamily);
+
+        var person = Assert.Single(doc.ExecutedNaturalPersons);
+        Assert.Equal(RepresentationTypeCatalog.Original, person.RepresentationType);
+        Assert.Null(person.DeceasedName);
     }
 
     [Fact]
-    public void ApplyRequest_ExecutedPersonOriginalWithHeirs_Throws()
+    public void ApplyRequest_EstateOnly_KeepsDeceased()
     {
-        var ex = Assert.Throws<ArgumentException>(() =>
-            Apply(Build(Applicant("أصالة", withHeirs: false), Person("أصالة", withHeirs: true))));
+        var doc = Apply(Build(Applicant("إضافة لتركة"), Person("إضافة لتركة")));
 
-        Assert.Contains("المنفذ عليه", ex.Message);
-        Assert.Contains("إضافة لتركة", ex.Message);
+        var applicant = Assert.Single(doc.ExecutionApplicants);
+        Assert.Equal(RepresentationTypeCatalog.EstateOnly, applicant.RepresentationType);
+        Assert.Equal("محمد ياسر علي", applicant.DeceasedName);
+        Assert.Equal("ياسر", applicant.DeceasedFather);
+
+        var person = Assert.Single(doc.ExecutedNaturalPersons);
+        Assert.Equal(RepresentationTypeCatalog.EstateOnly, person.RepresentationType);
+        Assert.Equal("نبيل سامر الحلبي", person.DeceasedName);
     }
 
     [Fact]
-    public void ApplyRequest_OriginalWithoutHeirs_StaysOriginal()
+    public void ApplyRequest_OriginalAndEstate_KeepsDeceased()
     {
-        var doc = Apply(Build(Applicant("أصالة", withHeirs: false), Person("أصالة", withHeirs: false)));
+        var doc = Apply(Build(Applicant("أصالة وإضافة"), Person("أصالة وإضافة")));
 
-        Assert.Equal("أصالة", Assert.Single(doc.ExecutionApplicants).RepresentationType);
-        Assert.Empty(Assert.Single(doc.ExecutionApplicants).Heirs);
-        Assert.Equal("أصالة", Assert.Single(doc.ExecutedNaturalPersons).RepresentationType);
-        Assert.Empty(Assert.Single(doc.ExecutedNaturalPersons).Heirs);
+        var applicant = Assert.Single(doc.ExecutionApplicants);
+        Assert.Equal(RepresentationTypeCatalog.OriginalAndEstate, applicant.RepresentationType);
+        Assert.Equal("محمد ياسر علي", applicant.DeceasedName);
+
+        var person = Assert.Single(doc.ExecutedNaturalPersons);
+        Assert.Equal(RepresentationTypeCatalog.OriginalAndEstate, person.RepresentationType);
+        Assert.Equal("نبيل سامر الحلبي", person.DeceasedName);
     }
 
     [Fact]
-    public void ApplyRequest_OriginalAndEstateWithHeirs_StaysOriginalAndEstate()
+    public void ApplyRequest_EstateWithoutName_Throws()
     {
-        var doc = Apply(Build(
-            Applicant("أصالة وإضافة", withHeirs: true),
-            Person("أصالة وإضافة", withHeirs: true)));
+        var applicant = Applicant("إضافة لتركة") with { DeceasedName = null, DeceasedFather = null, DeceasedFamily = null };
 
-        Assert.Equal("أصالة وإضافة", Assert.Single(doc.ExecutionApplicants).RepresentationType);
-        Assert.Single(Assert.Single(doc.ExecutionApplicants).Heirs);
-        Assert.Equal("أصالة وإضافة", Assert.Single(doc.ExecutedNaturalPersons).RepresentationType);
-        Assert.Single(Assert.Single(doc.ExecutedNaturalPersons).Heirs);
+        var ex = Assert.Throws<ArgumentException>(() => Apply(Build(applicant)));
+        Assert.Contains("اسم المورث المتوفى مطلوب", ex.Message);
+    }
+
+    [Fact]
+    public void ApplyRequest_LegalEntity_ForcedOriginalNoDeceased()
+    {
+        var doc = Apply(Build(Applicant("إضافة لتركة", PartyNatureCatalog.Legal)));
+
+        var saved = Assert.Single(doc.ExecutionApplicants);
+        Assert.Equal(PartyNatureCatalog.Legal, saved.ApplicantNature);
+        Assert.Equal(RepresentationTypeCatalog.Original, saved.RepresentationType);
+        Assert.Null(saved.DeceasedName);
+    }
+
+    [Fact]
+    public void ApplyRequest_UnknownRepresentation_NormalizesToOriginal()
+    {
+        var doc = Apply(Build(Applicant("صفة غير معروفة")));
+
+        var saved = Assert.Single(doc.ExecutionApplicants);
+        Assert.Equal(RepresentationTypeCatalog.Original, saved.RepresentationType);
+        Assert.Null(saved.DeceasedName);
     }
 }

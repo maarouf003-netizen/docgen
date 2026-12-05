@@ -2,7 +2,6 @@ import type { Dispatch, SetStateAction } from 'react';
 import type {
   DocumentUpsertRequest,
   EntityNature,
-  ExecutedHeirDto,
   ExecutedNaturalPersonDto,
   ExecutedPublicEntityDto,
   ExecutionApplicantDto,
@@ -33,9 +32,6 @@ export interface ExecutedSideSectionsProps {
   onApplicantSet: (i: number, key: keyof ExecutionApplicantDto, value: string) => void;
   onApplicantAdd: (nature?: PartyNature) => void;
   onApplicantRemove: (i: number) => void;
-  onApplicantHeirSet: (i: number, hi: number, key: keyof ExecutedHeirDto, value: string) => void;
-  onApplicantHeirAdd: (i: number) => void;
-  onApplicantHeirRemove: (i: number, hi: number) => void;
   onApplicantRepActivate: (i: number) => void;
   onApplicantRepRemove: (i: number) => void;
   executedPublicEntities: ExecutedPublicEntityDto[];
@@ -50,9 +46,6 @@ export interface ExecutedSideSectionsProps {
   onPersonSet: (i: number, key: keyof ExecutedNaturalPersonDto, value: string) => void;
   onPersonAdd: () => void;
   onPersonRemove: (i: number) => void;
-  onPersonHeirSet: (i: number, hi: number, key: keyof ExecutedHeirDto, value: string) => void;
-  onPersonHeirAdd: (i: number) => void;
-  onPersonHeirRemove: (i: number, hi: number) => void;
   onPersonRepActivate: (i: number) => void;
   onPersonRepRemove: (i: number) => void;
   /** عدد خانات المبلغ المدفوع المعروضة (1 إلى 3) في وضع «منفذ عليها»/«عرض وايداع». */
@@ -83,9 +76,6 @@ export function ExecutedSideSections({
   onApplicantSet,
   onApplicantAdd,
   onApplicantRemove,
-  onApplicantHeirSet,
-  onApplicantHeirAdd,
-  onApplicantHeirRemove,
   onApplicantRepActivate,
   onApplicantRepRemove,
   executedPublicEntities,
@@ -98,9 +88,6 @@ export function ExecutedSideSections({
   onPersonSet,
   onPersonAdd,
   onPersonRemove,
-  onPersonHeirSet,
-  onPersonHeirAdd,
-  onPersonHeirRemove,
   onPersonRepActivate,
   onPersonRepRemove,
   paidAmountSlots,
@@ -131,9 +118,6 @@ export function ExecutedSideSections({
         onApplicantSet={onApplicantSet}
         onApplicantAdd={onApplicantAdd}
         onApplicantRemove={onApplicantRemove}
-        onApplicantHeirSet={onApplicantHeirSet}
-        onApplicantHeirAdd={onApplicantHeirAdd}
-        onApplicantHeirRemove={onApplicantHeirRemove}
         onApplicantRepActivate={onApplicantRepActivate}
         onApplicantRepRemove={onApplicantRepRemove}
       />
@@ -153,9 +137,6 @@ export function ExecutedSideSections({
         executedNaturalPersons={executedNaturalPersons}
         onPersonSet={onPersonSet}
         onPersonRemove={onPersonRemove}
-        onPersonHeirSet={onPersonHeirSet}
-        onPersonHeirAdd={onPersonHeirAdd}
-        onPersonHeirRemove={onPersonHeirRemove}
         onPersonRepActivate={onPersonRepActivate}
         onPersonRepRemove={onPersonRepRemove}
       />

@@ -574,16 +574,16 @@ public class DocumentUseCaseTests : PostgresDbTest
     }
 
     [PostgresFact]
-    public async Task Search_ByExecutedHeirName_FiltersResults()
+    public async Task Search_ByExecutedPartyName_FiltersResults()
     {
         var req = ExecutedSample();
         req.ExecutionApplicants[0] = req.ExecutionApplicants[0] with
         {
+            Name = "وريث أول",
+            Father = "والد1",
+            Family = "عائلة1",
             RepresentationType = "إضافة لتركة",
-            Heirs = new List<ExecutedHeirDto>
-            {
-                new(null, "وريث أول", "والد1", "عائلة1", "عنوان", "دمشق"),
-            },
+            DeceasedName = "المورث",
         };
         await _create.CreateAsync(req, 1, "lawyer1", 1);
 
@@ -593,16 +593,16 @@ public class DocumentUseCaseTests : PostgresDbTest
     }
 
     [PostgresFact]
-    public async Task Search_ByExecutedHeirTripleName_FiltersResults()
+    public async Task Search_ByExecutedPartyTripleName_FiltersResults()
     {
         var req = ExecutedSample();
         req.ExecutionApplicants[0] = req.ExecutionApplicants[0] with
         {
+            Name = "وريث أول",
+            Father = "والد1",
+            Family = "عائلة1",
             RepresentationType = "إضافة لتركة",
-            Heirs = new List<ExecutedHeirDto>
-            {
-                new(null, "وريث أول", "والد1", "عائلة1", null, null),
-            },
+            DeceasedName = "المورث",
         };
         await _create.CreateAsync(req, 1, "lawyer1", 1);
 
@@ -1994,7 +1994,7 @@ public class DocumentUseCaseTests : PostgresDbTest
         ExecutedRequiredAmount = 1000m,
         ExecutionApplicants = new()
         {
-            new ExecutionApplicantDto(null, "أحمد", "خالد", "الخطيب", null, "أصالة", null, null, null, null, null, null, null, null, new()),
+            new ExecutionApplicantDto(null, "أحمد", "خالد", "الخطيب", null, "أصالة", null, null, null, null, null, null, null, null),
         },
         ExecutedPublicEntities = new()
         {
@@ -2002,7 +2002,7 @@ public class DocumentUseCaseTests : PostgresDbTest
         },
         ExecutedNaturalPersons = new()
         {
-            new ExecutedNaturalPersonDto(null, "سامر", "حسن", "علي", "عنوان", "دمشق - المزة", "أصالة", null, null, null, null, null, null, null, null, null, new()),
+            new ExecutedNaturalPersonDto(null, "سامر", "حسن", "علي", "عنوان", "دمشق - المزة", "أصالة", null, null, null, null, null, null, null, null, null),
         },
     };
 
@@ -4020,7 +4020,7 @@ public class DocumentUseCaseTests : PostgresDbTest
         ExecutedPaidAmount = null,
         ExecutionApplicants = new()
         {
-            new ExecutionApplicantDto(null, "أحمد", "خالد", "الخطيب", null, "أصالة", null, null, null, null, null, null, null, null, new()),
+            new ExecutionApplicantDto(null, "أحمد", "خالد", "الخطيب", null, "أصالة", null, null, null, null, null, null, null, null),
         },
         ExecutedPublicEntities = new()
         {
@@ -4028,7 +4028,7 @@ public class DocumentUseCaseTests : PostgresDbTest
         },
         ExecutedNaturalPersons = new()
         {
-            new ExecutedNaturalPersonDto(null, "سامر", "حسن", "علي", "عنوان", "دمشق - المزة", "أصالة", null, null, null, null, null, null, null, null, null, new()),
+            new ExecutedNaturalPersonDto(null, "سامر", "حسن", "علي", "عنوان", "دمشق - المزة", "أصالة", null, null, null, null, null, null, null, null, null),
         },
     };
 
@@ -4047,7 +4047,7 @@ public class DocumentUseCaseTests : PostgresDbTest
         ExecutedPaidAmount = null,
         ExecutionApplicants = new()
         {
-            new ExecutionApplicantDto(null, "هاني", "سامر", "النجار", null, "أصالة", null, null, null, null, null, null, null, null, new()),
+            new ExecutionApplicantDto(null, "هاني", "سامر", "النجار", null, "أصالة", null, null, null, null, null, null, null, null),
         },
         ExecutedPublicEntities = new()
         {
@@ -4055,7 +4055,7 @@ public class DocumentUseCaseTests : PostgresDbTest
         },
         ExecutedNaturalPersons = new()
         {
-            new ExecutedNaturalPersonDto(null, "رامي", "سالم", "عبد", "عنوان", "دمشق - المدينة", "أصالة", null, null, null, null, null, null, null, null, null, new()),
+            new ExecutedNaturalPersonDto(null, "رامي", "سالم", "عبد", "عنوان", "دمشق - المدينة", "أصالة", null, null, null, null, null, null, null, null, null),
         },
     };
 
@@ -4079,17 +4079,13 @@ public class DocumentUseCaseTests : PostgresDbTest
     }
 
     [PostgresFact]
-    public async Task Create_ExecutedSide_WithDeceasedAndHeirs_MapsThem()
+    public async Task Create_ExecutedSide_WithDeceased_MapsDeceasedName()
     {
         var req = ExecutedSample();
         req.ExecutionApplicants = new()
         {
             new ExecutionApplicantDto(null, "أحمد", "خالد", "الخطيب", "الوكيل", "إضافة لتركة",
-                "مورث", "م1", "م2", null, null, null, null, null, new()
-                {
-                    new ExecutedHeirDto(null, "وريث أول", "والد1", "عائلة1", "عنوان", "دمشق"),
-                    new ExecutedHeirDto(null, "وريث ثان", "والد2", "عائلة2", null, null),
-                }),
+                "مورث", "م1", "م2", null, null, null, null, null),
         };
 
         var doc = await _create.CreateAsync(req, 1, "lawyer1", 1);
@@ -4097,25 +4093,18 @@ public class DocumentUseCaseTests : PostgresDbTest
         var applicant = Assert.Single(doc.ExecutionApplicants);
         Assert.Equal("إضافة لتركة", applicant.RepresentationType);
         Assert.Equal("مورث", applicant.DeceasedName);
-        Assert.NotNull(applicant.Heirs);
-        Assert.Equal(2, applicant.Heirs.Count);
-        Assert.Equal("عنوان", applicant.Heirs[0].AddressType);
-        Assert.Equal("وريث أول", applicant.Heirs[0].HeirName);
-        Assert.Equal("والد1", applicant.Heirs[0].HeirFather);
-        Assert.Equal("عائلة1", applicant.Heirs[0].HeirFamily);
+        Assert.Equal("م1", applicant.DeceasedFather);
+        Assert.Equal("م2", applicant.DeceasedFamily);
     }
 
     [PostgresFact]
-    public async Task Update_ExecutedSide_ReplacingDeceased_RemovesOldHeirs()
+    public async Task Update_ExecutedSide_ReplacingDeceased_ClearsDeceased()
     {
         var req = ExecutedSample();
         req.ExecutionApplicants = new()
         {
             new ExecutionApplicantDto(null, "أحمد", "خالد", "الخطيب", "الوكيل", "إضافة لتركة",
-                "مورث", "م1", "م2", null, null, null, null, null, new()
-                {
-                    new ExecutedHeirDto(null, "وريث أول", "والد1", "عائلة1", "عنوان", "دمشق"),
-                }),
+                "مورث", "م1", "م2", null, null, null, null, null),
         };
 
         var doc = await _create.CreateAsync(req, 1, "lawyer1", 1);
@@ -4123,30 +4112,28 @@ public class DocumentUseCaseTests : PostgresDbTest
         req.ExecutionApplicants = new()
         {
             new ExecutionApplicantDto(null, "بديل", "خالد", "الخطيب", null, "أصالة",
-                null, null, null, null, null, null, null, null, new()),
+                null, null, null, null, null, null, null, null),
         };
 
         var updated = await _update.UpdateAsync(doc.Id, req, "lawyer1");
         Assert.NotNull(updated);
 
-        var storedHeirs = await _db.ExecutedHeirs
+        var stored = await _db.ExecutionApplicants
             .AsNoTracking()
-            .Where(h => h.DocumentId == doc.Id)
-            .ToListAsync();
-        Assert.Empty(storedHeirs);
+            .SingleAsync(a => a.DocumentId == doc.Id);
+        Assert.Equal("بديل", stored.Name);
+        Assert.Equal("أصالة", stored.RepresentationType);
+        Assert.Null(stored.DeceasedName);
     }
 
     [PostgresFact]
-    public async Task Update_ExecutedSide_ReplacingNaturalPerson_RemovesOldHeirs()
+    public async Task Update_ExecutedSide_ReplacingNaturalPerson_ClearsDeceased()
     {
         var req = ExecutedSample();
         req.ExecutedNaturalPersons = new()
         {
             new ExecutedNaturalPersonDto(null, "منفذ", "والد", "عائلة", "أم", "دمشق", "إضافة لتركة",
-                null, null, null, null, null, null, null, null, null, new()
-                {
-                    new ExecutedHeirDto(null, "وريث أول", "والد1", "عائلة1", "عنوان", "دمشق"),
-                }),
+                "المورث", "أب المورث", "عائلة المورث", null, null, null, null, null, null),
         };
 
         var doc = await _create.CreateAsync(req, 1, "lawyer1", 1);
@@ -4154,17 +4141,18 @@ public class DocumentUseCaseTests : PostgresDbTest
         req.ExecutedNaturalPersons = new()
         {
             new ExecutedNaturalPersonDto(null, "بديل", "والد", "عائلة", null, null, null,
-                null, null, null, null, null, null, null, null, null, new()),
+                null, null, null, null, null, null, null, null, null),
         };
 
         var updated = await _update.UpdateAsync(doc.Id, req, "lawyer1");
         Assert.NotNull(updated);
 
-        var storedHeirs = await _db.ExecutedHeirs
+        var stored = await _db.ExecutedNaturalPersons
             .AsNoTracking()
-            .Where(h => h.DocumentId == doc.Id)
-            .ToListAsync();
-        Assert.Empty(storedHeirs);
+            .SingleAsync(p => p.DocumentId == doc.Id);
+        Assert.Equal("بديل", stored.Name);
+        Assert.Equal("أصالة", stored.RepresentationType);
+        Assert.Null(stored.DeceasedName);
     }
 
     [PostgresFact]

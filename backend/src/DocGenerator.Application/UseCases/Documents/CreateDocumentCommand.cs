@@ -76,13 +76,9 @@ public sealed class CreateDocumentCommandHandler : CommandHandlerBase<CreateDocu
         var branchId = command.BranchId;
         var idempotencyKey = command.IdempotencyKey;
 
-        if (string.IsNullOrWhiteSpace(request.BorrowerName)
-            && (request.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
-                || string.IsNullOrEmpty(request.GeneralEntitySide)))
-            throw new ArgumentException("اسم المقترض مطلوب");
-
         DocumentValidator.NormalizeCollections(request);
         DocumentValidator.ValidateSide(request);
+        DocumentValidator.ValidatePartiesPresent(request);
         DocumentValidator.ValidateExecutedRequest(request);
         DocumentValidator.ValidateGuarantorCount(request);
         DocumentValidator.ValidateRegistrationDate(request);

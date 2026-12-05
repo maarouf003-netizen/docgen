@@ -3,7 +3,6 @@ import type {
   ApplicantPublicEntityDto,
   DocumentResponse,
   DocumentUpsertRequest,
-  ExecutedHeirDto,
   ExecutedNaturalPersonDto,
   ExecutedPublicEntityDto,
   ExecutionApplicantDto,
@@ -207,10 +206,6 @@ export function hasHeirName(h: { name?: string | null; father?: string | null; f
   return Boolean((h.name ?? '').trim() || (h.father ?? '').trim() || (h.family ?? '').trim());
 }
 
-/** رفض «أصالة» + ورثة: الحارس الخلفي يرفضها (W11-F2)، فنمنع بناء الطلب أصلًا. */
-export const originalHeirsConflictMessage =
-  'لا يجمع «أصالة» مع ورثة — احذف الورثة أو اختر «إضافة لتركة»/«أصالة وإضافة»';
-
 /**
  * رسالة تعارض «الممثل الشرعي + الورثة» في الواجهة لطرفي «طالبة تنفيذ»
  * (المقترض/الكفيل). أطراف «منفذ عليها/عرض وايداع» مستثناة: الممثل للحي لا للمتوفى.
@@ -235,14 +230,6 @@ export function representativeHeirConflictMessage(input: {
   // أطراف «منفذ عليها/عرض وايداع» خارج هذا الفحص: الممثل الشرعي هناك للحي لا للمتوفى،
   // فيجتمع مع ورثة المورث (الحارس الخلفي يطبّق القاعدة نفسها).
   return null;
-}
-
-export function emptyExecutedHeir(): ExecutedHeirDto {
-  return {
-    heirName: '', heirFather: '', heirFamily: '', addressType: 'عنوان', heirAddress: '',
-    representativeName: '', representativeFather: '', representativeFamily: '',
-    representativeCapacity: '', representativeAddressType: '', representativeAddress: '',
-  };
 }
 
 /**
@@ -275,31 +262,7 @@ export function toHeirPayload(h: HeirDto): HeirDto {
   };
 }
 
-/** حمولة ورثة وضع «منفذ عليه» — نفس قاعدة {@link toHeirPayload} بحقول العنوان الخاصة به. */
-export function toExecutedHeirPayload(h: ExecutedHeirDto): ExecutedHeirDto {
-  const {
-    representativeName,
-    representativeFather,
-    representativeFamily,
-    representativeCapacity,
-    representativeAddressType,
-    representativeAddress,
-    ...core
-  } = h;
-  if (!hasStoredRepresentative(h)) return core;
-
-  return {
-    ...core,
-    addressType: '',
-    heirAddress: '',
-    representativeName,
-    representativeFather,
-    representativeFamily,
-    representativeCapacity,
-    representativeAddressType,
-    representativeAddress,
-  };
-}
+// حمولة ورثة وضع «منفذ عليه» أُزيلت مع نموذج «الوارث أولًا»؛ كل وريث صفّ طرف مستقل.
 
 export function emptyExecutionApplicant(): ExecutionApplicantDto {
   return {
@@ -311,7 +274,6 @@ export function emptyExecutionApplicant(): ExecutionApplicantDto {
     deceasedName: '',
     deceasedFather: '',
     deceasedFamily: '',
-    heirs: [],
     nature: 'natural',
     registrationNumber: '',
     representedBy: '',
@@ -339,7 +301,6 @@ export function emptyExecutedNaturalPerson(): ExecutedNaturalPersonDto {
     deceasedName: '',
     deceasedFather: '',
     deceasedFamily: '',
-    heirs: [],
   };
 }
 

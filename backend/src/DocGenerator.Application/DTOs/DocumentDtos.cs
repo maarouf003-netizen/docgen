@@ -455,7 +455,6 @@ public class DocumentResponse : IDocumentSheetFields
                 a.DeceasedName, a.DeceasedFather, a.DeceasedFamily,
                 a.RepresentativeName, a.RepresentativeFather, a.RepresentativeFamily,
                 a.RepresentativeCapacity, a.RepresentativeLegalRepresentative,
-                ToExecutedHeirDtos(d.ExecutedHeirs, a.Id, null),
                 a.ApplicantNature, a.ApplicantRegistrationNumber, a.ApplicantRepresentedBy,
                 a.ApplicantAddressType, a.ApplicantAddress))
             .ToList(),
@@ -469,8 +468,7 @@ public class DocumentResponse : IDocumentSheetFields
                 p.AddressType, p.AddressOrRepresentative, p.RepresentationType,
                 p.DeceasedName, p.DeceasedFather, p.DeceasedFamily,
                 p.RepresentativeName, p.RepresentativeFather, p.RepresentativeFamily,
-                p.RepresentativeCapacity, p.RepresentativeAddressType, p.RepresentativeAddress,
-                ToExecutedHeirDtos(d.ExecutedHeirs, null, p.Id)))
+                p.RepresentativeCapacity, p.RepresentativeAddressType, p.RepresentativeAddress))
             .ToList(),
             ApplicantPublicEntities = d.ApplicantPublicEntities
             .Select(e => new ApplicantPublicEntityDto(e.Id, e.Name, e.Branch, e.Governorate, e.RegistryId))
@@ -548,18 +546,6 @@ public class DocumentResponse : IDocumentSheetFields
     private static List<HeirDto> ToHeirDtos(IEnumerable<Heir> heirs, int? guarantorNumber) =>
         heirs.Where(h => h.GuarantorNumber == guarantorNumber)
             .Select(h => new HeirDto(h.Id, h.HeirName, h.HeirFather, h.HeirFamily, h.HeirCapacity, h.AddressType, h.HeirAddress,
-                h.RepresentativeName, h.RepresentativeFather, h.RepresentativeFamily,
-                h.RepresentativeCapacity, h.RepresentativeAddressType, h.RepresentativeAddress))
-            .ToList();
-
-    /// <summary>
-    /// ورثة مورثٍ محدد في وضع «منفذ عليه» (طالب تنفيذ متوفى أو منفذ عليه طبيعي متوفى)،
-    /// مرتبة بترتيب الإدخال.
-    /// </summary>
-    private static List<ExecutedHeirDto> ToExecutedHeirDtos(
-        IEnumerable<ExecutedHeir> heirs, int? applicantId, int? naturalPersonId) =>
-        heirs.Where(h => h.ExecutionApplicantId == applicantId && h.ExecutedNaturalPersonId == naturalPersonId)
-            .Select(h => new ExecutedHeirDto(h.Id, h.HeirName, h.HeirFather, h.HeirFamily, h.AddressType, h.HeirAddress,
                 h.RepresentativeName, h.RepresentativeFather, h.RepresentativeFamily,
                 h.RepresentativeCapacity, h.RepresentativeAddressType, h.RepresentativeAddress))
             .ToList();

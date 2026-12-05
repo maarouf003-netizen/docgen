@@ -2958,61 +2958,6 @@
         ],
         "type": "object"
       },
-      "ExecutedHeirDto": {
-        "additionalProperties": false,
-        "properties": {
-          "addressType": {
-            "nullable": true,
-            "type": "string"
-          },
-          "heirAddress": {
-            "nullable": true,
-            "type": "string"
-          },
-          "heirFamily": {
-            "nullable": true,
-            "type": "string"
-          },
-          "heirFather": {
-            "nullable": true,
-            "type": "string"
-          },
-          "heirName": {
-            "nullable": true,
-            "type": "string"
-          },
-          "id": {
-            "format": "int32",
-            "nullable": true,
-            "type": "integer"
-          },
-          "representativeAddress": {
-            "nullable": true,
-            "type": "string"
-          },
-          "representativeAddressType": {
-            "nullable": true,
-            "type": "string"
-          },
-          "representativeCapacity": {
-            "nullable": true,
-            "type": "string"
-          },
-          "representativeFamily": {
-            "nullable": true,
-            "type": "string"
-          },
-          "representativeFather": {
-            "nullable": true,
-            "type": "string"
-          },
-          "representativeName": {
-            "nullable": true,
-            "type": "string"
-          }
-        },
-        "type": "object"
-      },
       "ExecutedNaturalPersonDto": {
         "additionalProperties": false,
         "properties": {
@@ -3043,13 +2988,6 @@
           "father": {
             "nullable": true,
             "type": "string"
-          },
-          "heirs": {
-            "items": {
-              "$ref": "#/components/schemas/ExecutedHeirDto"
-            },
-            "nullable": true,
-            "type": "array"
           },
           "id": {
             "format": "int32",
@@ -3321,13 +3259,6 @@
           "father": {
             "nullable": true,
             "type": "string"
-          },
-          "heirs": {
-            "items": {
-              "$ref": "#/components/schemas/ExecutedHeirDto"
-            },
-            "nullable": true,
-            "type": "array"
           },
           "id": {
             "format": "int32",

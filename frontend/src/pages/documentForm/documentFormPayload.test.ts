@@ -3,7 +3,6 @@ import {
   bankingCurrencyKeys,
   emptyApplicantPublicEntity,
   emptyAsset,
-  emptyExecutedHeir,
   emptyExecutedNaturalPerson,
   emptyExecutedPublicEntity,
   emptyExecutionApplicant,
@@ -215,23 +214,18 @@ describe('buildDocumentPayload · وضع منفذ عليه/عرض وايداع',
     expect(payload.renewalYear).toBe(2026);
   });
 
-  it('يمسح الوكيل القانوني لممثل مخزَّن فقط ويفلتر ورثة طالبي التنفيذ', () => {
+  it('يمسح الوكيل القانوني لممثل مخزَّن فقط ويفلتر طالبي التنفيذ بلا اسم', () => {
     const withRepresentative: ExecutionApplicantDto = {
       ...emptyExecutionApplicant(),
       name: 'طالب',
       legalRepresentative: 'وكيل',
       representativeName: 'ممثل',
-      heirs: [
-        { ...emptyExecutedHeir(), heirName: 'وريث' },
-        emptyExecutedHeir(),
-      ],
     };
     const draftRepresentative: ExecutionApplicantDto = {
       ...emptyExecutionApplicant(),
       name: 'طالب بلا اسم ممثل',
       legalRepresentative: 'وكيل',
       representativeCapacity: 'ولي',
-      heirs: [emptyExecutedHeir()],
     };
     const form = {
       ...createEmptyUpsertForm(2026, 'دمشق'),
@@ -246,10 +240,7 @@ describe('buildDocumentPayload · وضع منفذ عليه/عرض وايداع',
 
     expect(payload.executionApplicants).toHaveLength(2);
     expect(payload.executionApplicants[0].legalRepresentative).toBe('');
-    expect(payload.executionApplicants[0].heirs).toHaveLength(1);
-    expect(payload.executionApplicants[0].heirs?.[0].heirName).toBe('وريث');
     expect(payload.executionApplicants[1].legalRepresentative).toBe('وكيل');
-    expect(payload.executionApplicants[1].heirs).toEqual([]);
   });
 
   it('يحفظ عدّاد التزامن المتفائل من النموذج (RF-010)', () => {

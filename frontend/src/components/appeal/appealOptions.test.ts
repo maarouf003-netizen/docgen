@@ -38,7 +38,7 @@ describe('buildAppellantOptions', () => {
     expect(options[1].name).toBe('وارث أحمد الخطيب');
   });
 
-  it('في وضع «منفذ عليه»: الجهات ثم كل الورثة (المتوفى صاحب الورثة لا يظهر كطرف)', () => {
+  it('في وضع «منفذ عليه»: الجهات ثم الأشخاص الطبيعيون كلهم كأطراف', () => {
     const doc = {
       ...makeDocument(),
       generalEntitySide: 'executed',
@@ -49,7 +49,7 @@ describe('buildAppellantOptions', () => {
           father: 'نبيل',
           family: 'الحلبي',
           representationType: 'إضافة لتركة',
-          heirs: [{ id: 31, heirName: 'وريث سامر' }],
+          deceasedName: 'المورث',
         },
       ],
       executedPublicEntities: [{ id: 41, entityName: 'شركة المياه' }],
@@ -60,21 +60,17 @@ describe('buildAppellantOptions', () => {
           father: 'تنفيذ',
           family: 'عام',
           representationType: 'إضافة لتركة',
-          heirs: [{ id: 71, heirName: 'وريث طالب' }],
+          deceasedName: 'المورث',
         },
       ],
     } as unknown as DocumentResponse;
 
     const options = buildAppellantOptions(doc, APPEAL_DIRECTION_AGAINST_US);
-    expect(options.map((o) => o.kind)).toEqual([
-      'executed-public',
-      'executed-heir',
-      'executed-heir',
-    ]);
-    expect(options.map((o) => o.partyId)).toEqual([41, 71, 31]);
+    expect(options.map((o) => o.kind)).toEqual(['executed-natural', 'executed-public']);
+    expect(options.map((o) => o.partyId)).toEqual([21, 41]);
   });
 
-  it('يبقي من كان «أصالة وإضافة» كطرف حيّ حتى مع وجود ورثة', () => {
+  it('يبقي «أصالة وإضافة» كطرف حيّ (الوارث هو الطرف)', () => {
     const doc = {
       ...makeDocument(),
       generalEntitySide: 'executed',
@@ -85,7 +81,7 @@ describe('buildAppellantOptions', () => {
           father: 'نبيل',
           family: 'الحلبي',
           representationType: 'أصالة وإضافة',
-          heirs: [{ id: 31, heirName: 'وريث سامر' }],
+          deceasedName: 'المورث',
         },
       ],
     } as unknown as DocumentResponse;

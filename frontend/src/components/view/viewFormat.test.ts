@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildExecutedHeirLines,
   buildHeirLines,
   buildStatusSummary,
   heirRepresentativeDetail,
@@ -373,28 +372,5 @@ describe('viewFormat · سطر الممثل الشرعي للوريث', () => {
         representativeCapacity: 'وصي',
       }),
     ).toBe('ممثله الشرعي الوصي سمير حسن علي');
-  });
-
-  it('يعمل لورثة وضع «منفذ عليه»', () => {
-    const lines = buildExecutedHeirLines([
-      {
-        heirName: 'محمود',
-        heirFather: 'سامي',
-        heirFamily: 'الحلبي',
-        representativeName: 'سمير',
-        representativeFather: 'حسن',
-        representativeFamily: 'علي',
-        representativeCapacity: 'قيم',
-        representativeAddressType: 'وكيل قانوني',
-        representativeAddress: 'المحامي سامر',
-      },
-    ]);
-
-    expect(lines).toEqual([
-      {
-        name: 'محمود سامي الحلبي',
-        detail: 'ممثله الشرعي القيم سمير حسن علي، وكيله القانوني المحامي سامر',
-      },
-    ]);
   });
 });

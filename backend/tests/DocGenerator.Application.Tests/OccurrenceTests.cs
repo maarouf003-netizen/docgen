@@ -66,7 +66,7 @@ public class OccurrenceTests : PostgresDbTest
         ExecutedRequiredAmount = 1000m,
         ExecutionApplicants = new()
         {
-            new ExecutionApplicantDto(null, "أحمد", "خالد", "الخطيب", null, "أصالة", null, null, null, null, null, null, null, null, new()),
+            new ExecutionApplicantDto(null, "أحمد", "خالد", "الخطيب", null, "أصالة", null, null, null, null, null, null, null, null),
         },
         ExecutedPublicEntities = new()
         {
@@ -74,7 +74,7 @@ public class OccurrenceTests : PostgresDbTest
         },
         ExecutedNaturalPersons = new()
         {
-            new ExecutedNaturalPersonDto(null, "سامر", "حسن", "علي", "عنوان", "دمشق - المزة", "أصالة", null, null, null, null, null, null, null, null, null, new()),
+            new ExecutedNaturalPersonDto(null, "سامر", "حسن", "علي", "عنوان", "دمشق - المزة", "أصالة", null, null, null, null, null, null, null, null, null),
         },
     };
 
@@ -344,7 +344,7 @@ public class OccurrenceTests : PostgresDbTest
         ExecutedRequiredAmount = 1500m,
         ExecutionApplicants = new()
         {
-            new ExecutionApplicantDto(null, "هاني", "سامر", "النجار", null, "أصالة", null, null, null, null, null, null, null, null, new()),
+            new ExecutionApplicantDto(null, "هاني", "سامر", "النجار", null, "أصالة", null, null, null, null, null, null, null, null),
         },
         ExecutedPublicEntities = new()
         {
@@ -352,7 +352,7 @@ public class OccurrenceTests : PostgresDbTest
         },
         ExecutedNaturalPersons = new()
         {
-            new ExecutedNaturalPersonDto(null, "رامي", "سالم", "عبد", "عنوان", "دمشق - المدينة", "أصالة", null, null, null, null, null, null, null, null, null, new()),
+            new ExecutedNaturalPersonDto(null, "رامي", "سالم", "عبد", "عنوان", "دمشق - المدينة", "أصالة", null, null, null, null, null, null, null, null, null),
         },
     };
 
