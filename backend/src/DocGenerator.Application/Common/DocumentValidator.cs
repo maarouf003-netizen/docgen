@@ -109,7 +109,7 @@ public static class DocumentValidator
 
         // الطرف الجهة العامة يجب أن يكون مربوطًا بالسجل المرجعي (وإلا لا يُحلّ اسمه/فرعه).
         if (parties.Any(p => p is not null
-            && p.Nature == PartyNatureCatalog.PublicEntity
+            && PartyNatureCatalog.IsPublic(p.Nature)
             && !string.IsNullOrWhiteSpace(p.Name)
             && p.RegistryId is null))
             throw new ArgumentException("الطرف الجهة العامة يجب أن يكون مربوطًا بالسجل المرجعي");

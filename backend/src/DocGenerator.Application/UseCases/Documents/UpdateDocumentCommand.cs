@@ -112,6 +112,7 @@ public sealed class UpdateDocumentCommandHandler
         {
             var (entities, parties) = await DocumentIntervenerRules.ResolveRegistryAsync(
                 request.IntervenerPublicEntities, request.IntervenerParties,
+                DocumentIntervenerRules.CollectExistingRegistryIds(doc),
                 _publicEntities, _publicEntityGroups, ct);
             request.IntervenerPublicEntities = entities;
             request.IntervenerParties = parties;

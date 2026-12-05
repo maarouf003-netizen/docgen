@@ -322,4 +322,11 @@ describe('صفة «الجهة العامة متدخلة»', () => {
     );
     expect(result?.message).toContain('السجل المرجعي');
   });
+
+  it('رسالة رقم/سنة الملف تستخدم تسمية «الجهة العامة متدخلة»', () => {
+    const result = validateDocumentForm(
+      validationInput({ form: intervenerForm({ fileNumber: '', fileYear: '' }) }),
+    );
+    expect(result?.message).toContain('الجهة العامة متدخلة');
+  });
 });

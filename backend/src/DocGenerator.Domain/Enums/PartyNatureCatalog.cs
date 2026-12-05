@@ -43,6 +43,13 @@ public static class PartyNatureCatalog
     public static bool IsLegal(string? nature) => nature == Legal;
 
     /// <summary>
+    /// هل الطبيعة «جهة عامة»؟ تُقيَّم بعد التشذيب (Ordinal) كي لا تتجاوز قيمة محشوّة
+    /// بمسافات (« public ») فحوص الربط السجلي الإلزامي.
+    /// </summary>
+    public static bool IsPublic(string? nature)
+        => string.Equals((nature ?? string.Empty).Trim(), PublicEntity, StringComparison.Ordinal);
+
+    /// <summary>
     /// التسمية العربية للطبيعة — الغائب (`null`) هو «شخص طبيعي» بالتصميم (الافتراضي في
     /// `DocumentContextBuilder`)؛ والقيمة المجهولة غير الفارغة تُعرض خامها.
     /// </summary>

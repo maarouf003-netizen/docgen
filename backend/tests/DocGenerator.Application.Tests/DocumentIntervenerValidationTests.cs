@@ -116,6 +116,21 @@ public sealed class DocumentIntervenerValidationTests
     }
 
     [Fact]
+    public void Padded_Public_Nature_Without_Registry_Throws()
+    {
+        var request = Base();
+        request.IntervenerParties = new()
+        {
+            new IntervenerPartyDto(null, Role: IntervenerPartyRoleCatalog.Applicant,
+                Nature: " public ", Name: "جهة عامة"),
+            new IntervenerPartyDto(null, Role: IntervenerPartyRoleCatalog.Executed,
+                Nature: PartyNatureCatalog.Natural, Name: "منفذ عليه"),
+        };
+        var ex = Assert.Throws<ArgumentException>(() => DocumentValidator.ValidateIntervenerRequest(request));
+        Assert.Contains("السجل المرجعي", ex.Message);
+    }
+
+    [Fact]
     public void Public_Party_Without_Registry_Throws()
     {
         var request = Base();
