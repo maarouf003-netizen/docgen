@@ -1,5 +1,6 @@
 import { isExecutedLike } from '../../utils/documentDisplay';
 import { APPEAL_DIRECTION_APPELLANTS } from '../../utils/appealStatus';
+import { RepresentationType } from '../form/representationTypes';
 import type {
   AppealDirection,
   DocumentResponse,
@@ -25,7 +26,7 @@ function triple(...parts: Array<string | null | undefined>): string {
 
 /** متوفى حلّ ورثته محله: «إضافة لتركة» مع ورثة فقط (مطابق لعرض أطراف الملف). */
 function isEstateOnly(p: { representationType?: string | null; heirs?: unknown[] | null }): boolean {
-  return (p.heirs?.length ?? 0) > 0 && p.representationType === 'إضافة لتركة';
+  return (p.heirs?.length ?? 0) > 0 && p.representationType === RepresentationType.EstateOnly;
 }
 
 /** ورثة «المنفذ عليه» (الاسم ثلاثي بصيغة `heirName`/`heirFather`/`heirFamily`). */

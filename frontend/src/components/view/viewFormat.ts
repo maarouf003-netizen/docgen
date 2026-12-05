@@ -5,6 +5,7 @@ import type {
   ExecutedNaturalPersonDto,
   HeirDto,
 } from '../../types';
+import { RepresentationType, isEstateRepresentation } from '../form/representationTypes';
 import {
   EXECUTED_STATUS_EXECUTED,
   EXEC_STATUS_DEFERRED,
@@ -210,10 +211,10 @@ export function representationSuffix(p: {
   deceasedFamily?: string | null;
 }): string {
   const type = p.representationType;
-  if (type !== 'إضافة لتركة' && type !== 'أصالة وإضافة') return '';
+  if (!isEstateRepresentation(type)) return '';
   const deceased = fullName({ name: p.deceasedName, father: p.deceasedFather, family: p.deceasedFamily });
-  if (!deceased) return type === 'أصالة وإضافة' ? 'أصالة وإضافة' : 'إضافة لتركة';
-  return type === 'أصالة وإضافة'
+  if (!deceased) return type === RepresentationType.OriginalAndEstate ? 'أصالة وإضافة' : 'إضافة لتركة';
+  return type === RepresentationType.OriginalAndEstate
     ? `أصالة وإضافة لتركة المتوفى ${deceased}`
     : `إضافة لتركة المتوفى ${deceased}`;
 }

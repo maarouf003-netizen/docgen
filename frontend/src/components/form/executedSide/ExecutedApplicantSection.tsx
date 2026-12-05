@@ -1,4 +1,5 @@
 import type { ExecutedHeirDto, ExecutionApplicantDto, PartyNature } from '../../../types';
+import { isEstateRepresentation } from '../representationTypes';
 import {
   ADDRESS_TYPE_OPTIONS,
   PARTY_NATURE_OPTIONS,
@@ -52,8 +53,7 @@ export function ExecutedApplicantSection({
         // الحقول التي تُصفَّر في الحمولة (الوكيل القانوني) تتبع «المخزَّن» لا «المفعَّل»:
         // صفة وحدها (بلا اسم) لا تُحفظ، فمسح/إخفاء قيمة لها فقدان صامت.
         const aRepStored = hasStoredRepresentative(a);
-        const hasEstate = a.representationType === 'إضافة لتركة'
-          || a.representationType === 'أصالة وإضافة'
+        const hasEstate = isEstateRepresentation(a.representationType)
           || (a.heirs?.length ?? 0) > 0;
         const aIsLegal = a.nature === 'legal';
         return (

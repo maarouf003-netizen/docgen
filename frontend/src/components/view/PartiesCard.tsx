@@ -6,6 +6,7 @@ import type {
   ExecutionApplicantDto,
 } from '../../types';
 import { isExecutedLike } from '../../utils/documentDisplay';
+import { RepresentationType } from '../form/representationTypes';
 import {
   applicantNaturalRows,
   buildExecutedHeirLines,
@@ -182,7 +183,7 @@ function ExecutedDebtors({
     const full = fullName(p);
     const deceased = fullName({ name: p.deceasedName, father: p.deceasedFather, family: p.deceasedFamily }) || full;
     const heirs = (p.heirs ?? []).filter((h) => (h.heirName ?? '').trim());
-    if (p.representationType === 'إضافة لتركة' && heirs.length > 0) {
+    if (p.representationType === RepresentationType.EstateOnly && heirs.length > 0) {
       entries.push(
         <PartyRow
           key={`person-heirs-${p.id ?? i}`}
