@@ -87,7 +87,11 @@
   داخلي، والفهرس `IX_Documents_CreatedAt_Id` موجود و`indisvalid = true`، و`pg_trgm` مفعّل.
   الدليل: `docs/audit/436-migrations-applied-render-20261130.md`. **لا هجرة معلّقة على تلك
   البيئة**، وآخر نشر (`50abd5ce`) أقلع بنجاح.
-- **سجل الهجرات العشر (مرجع أي بيئة جديدة):**
+- **الحالة (2026-12-06):** أُضيفت هجرتا `AddPublicEntityIntervener` و`AddPublicEntityRestoration`
+  وطُبّقتا على البيئة الحية (أمر `dotnet ef database update --context DocGeneratorPostgresDbContext`
+  فقط) ⇒ `__EFMigrationsHistory` = **13 صفًّا**، و`dotnet ef migrations list` = 13 مطبّقة و**0
+  معلّقة**. الهجرتان غير هدّامتين للبيانات (الأولى جداول/أعمدة + قيد، والثانية قيد `CHECK` فقط).
+- **سجل الهجرات الثلاث عشرة (مرجع أي بيئة جديدة):**
   - `20261114101737_InitialPostgresBaseline`
   - `20261114140029_AddIdempotencyResponseMetadata` (`P0-04`)
   - `20261114160957_P0_06_OptimisticConcurrency` (`P0-06`: 12 عمود `Version`)
@@ -104,13 +108,13 @@
     `ExecutedHeirs` بعد نمذجة «الوارث أولًا» لأطراف «منفذ عليه/عرض وايداع». **هجرة حذف** —
     نسخة احتياطية مُتحقَّقة إلزامية قبلها. تُطبّق قبل نشر نسخة `W13` فقط بـ
     `dotnet ef database update --context DocGeneratorPostgresDbContext`.
-  - **`20261205180913_AddPublicEntityIntervener` («الجهة العامة متدخلة» — معلّقة، لم تُطبّق بعد):**
+  - **`20261205180913_AddPublicEntityIntervener` («الجهة العامة متدخلة» — مطبّقة 2026-12-06):**
     جدولان (`IntervenerPublicEntities`, `IntervenerParties`) + أربعة أعمدة على `Documents`
     (`InterventionDate`, `PublicEntityLetterNumber`, `PublicEntityLetterDate`, `InterventionSubject`)
     + إعادة قيد `CK_Documents_GeneralEntitySide` ليشمل `intervener`. إعادة بناء القيد تقتضي قفلًا
     لحظيًا (`ACCESS EXCLUSIVE`) على `Documents`. تُطبّق قبل النشر بـ
     `dotnet ef database update --context DocGeneratorPostgresDbContext`.
-  - **`20261206104946_AddPublicEntityRestoration` («الجهة العامة طالبة ترميم» — معلّقة):**
+  - **`20261206104946_AddPublicEntityRestoration` («الجهة العامة طالبة ترميم» — مطبّقة 2026-12-06):**
     صفر جداول/أعمدة: إعادة بناء قيد `CK_Documents_GeneralEntitySide` فقط ليشمل `restoration`
     (صفة خامسة نسخة طبق الأصل من `applicant`). إعادة بناء القيد تقتضي قفلًا لحظيًا
     (`ACCESS EXCLUSIVE`) على `Documents`. تُطبّق قبل النشر بـ
@@ -118,7 +122,7 @@
 - **لأي بيئة جديدة (staging/إنتاج فعلي):** ابدأ من الصفر وطبّق القائمة بالترتيب عبر
   `dotnet ef database update --context DocGeneratorPostgresDbContext`، بعد نسخة احتياطية
   مُتحقَّقة وفحص `p0-07b` إن كانت البيانات قائمة.
-- **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 وتأكد أن البيئة المستهدفة على 10 صفوف.
+- **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 وتأكد أن البيئة المستهدفة على 13 صفًّا.
 - **عند إنشاء هجرة جديدة:** أضِف سطرها إلى القائمة **في نفس التغيير**.
 - **⚠️生产工艺:** `Database:AutoMigrate=false` في الإنتاج ⇒ التطبيق **يرفض الإقلاع** إن كانت
   الهجرات غير مطبّقة. **طبّق قبل نشر النسخة، وإلا انقطاع إقلاع مقصود.**
