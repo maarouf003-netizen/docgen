@@ -45,6 +45,32 @@ public class DocumentChangeTrackerTests
     }
 
     [Fact]
+    public void Diff_ReportsIntervenerPartyAddressAndRepresentativeChanges()
+    {
+        var doc = NewDocument();
+        doc.IntervenerParties.Add(new IntervenerParty
+        {
+            Role = IntervenerPartyRoleCatalog.Applicant,
+            PartyNature = PartyNatureCatalog.Natural,
+            Name = "طالب",
+            AddressType = "عنوان",
+            Address = "دمشق",
+        });
+        var before = DocumentChangeTracker.Capture(doc);
+
+        var party = doc.IntervenerParties.First();
+        party.AddressType = "موطن مختار";
+        party.RepresentativeName = "ممثل";
+        party.RepresentativeCapacity = "وصي";
+
+        var changes = DocumentChangeTracker.Diff(before, doc);
+
+        var row = Assert.Single(changes, c => c.FieldKey == "__Col_IntervenerParties");
+        Assert.Contains("موطن مختار", row.NewValue);
+        Assert.Contains("ممثل", row.NewValue);
+    }
+
+    [Fact]
     public void Diff_ReportsAnnexCollectionChanges()
     {
         var doc = NewDocument();

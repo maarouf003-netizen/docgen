@@ -264,25 +264,32 @@ describe('«الجهة العامة متدخلة» — جولة العنوان �
           nature: 'natural',
           name: 'طالب',
           addressType: 'موطن مختار',
+          address: 'دمشق',
           representativeName: 'ممثل',
+          representativeFather: 'أب',
+          representativeFamily: 'عائلة',
           representativeCapacity: 'وصي',
           representativeAddressType: 'وكيل قانوني',
+          representativeAddress: 'حلب',
         },
       ],
     } as unknown as DocumentResponse;
 
-    const form = toUpsert(response);
-    expect(form.intervenerParties?.[0]).toMatchObject({
+    const expected = {
       addressType: 'موطن مختار',
+      address: 'دمشق',
+      representativeName: 'ممثل',
+      representativeFather: 'أب',
+      representativeFamily: 'عائلة',
       representativeCapacity: 'وصي',
       representativeAddressType: 'وكيل قانوني',
-    });
+      representativeAddress: 'حلب',
+    };
+
+    const form = toUpsert(response);
+    expect(form.intervenerParties?.[0]).toMatchObject(expected);
 
     const payload = buildDocumentPayload(payloadInput({ form }));
-    expect(payload.intervenerParties?.[0]).toMatchObject({
-      addressType: 'موطن مختار',
-      representativeCapacity: 'وصي',
-      representativeAddressType: 'وكيل قانوني',
-    });
+    expect(payload.intervenerParties?.[0]).toMatchObject(expected);
   });
 });

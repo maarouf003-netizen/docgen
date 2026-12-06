@@ -6,12 +6,16 @@ import type { DocumentUpsertRequest, IntervenerPartyDto } from '../../types';
 import { createEmptyUpsertForm } from '../../pages/documentForm/documentFormPayload';
 import { IntervenerSideSections } from './IntervenerSideSections';
 
-function buildForm(parties: IntervenerPartyDto[]): DocumentUpsertRequest {
+function buildForm(
+  parties: IntervenerPartyDto[],
+  overrides: Partial<DocumentUpsertRequest> = {},
+): DocumentUpsertRequest {
   return {
     ...createEmptyUpsertForm(2026, 'دمشق'),
     generalEntitySide: 'intervener',
     intervenerPublicEntities: [{ name: 'وزارة', branch: 'دمشق', governorate: 'دمشق', registryId: 7 }],
     intervenerParties: parties,
+    ...overrides,
   };
 }
 
@@ -75,9 +79,12 @@ describe('IntervenerSideSections · نوع العنوان والممثل الش�
 
   it('يسمّي المبالغ ويستبعد العملة المستعملة ويعزل مفاتيح مصرفي/عادي', async () => {
     const user = userEvent.setup();
-    render(<Harness initial={buildForm([naturalApplicant()])} />);
+    // بذرة amountNumeric: تكشف عكس المفاتيح حرفيًا (القيمة تظهر في «مصرفي» لا «عادي»).
+    render(<Harness initial={buildForm([naturalApplicant()], { amountNumeric: 111 })} />);
 
     expect(screen.getByText('المبلغ المطالب به')).toBeTruthy();
+    const amountField = () => screen.getByLabelText('المبلغ المطالب به') as HTMLInputElement;
+    expect(amountField().value).toBe('111');
 
     // لا تكرار للعملة: الخانة الثانية لا تعرض «ليرة سورية» (المستعملة في الأولى).
     await user.click(screen.getByRole('button', { name: /مبلغ آخر/ }));
@@ -89,13 +96,20 @@ describe('IntervenerSideSections · نوع العنوان والممثل الش�
     expect(secondOptions).not.toContain('ليرة سورية');
     expect(secondOptions).toContain('دولار أمريكي');
 
-    // عزل المفاتيح: قيمة «عادي» لا تظهر في «مصرفي» والعكس.
-    const amountField = () => screen.getByLabelText('المبلغ المطالب به') as HTMLInputElement;
-    await user.type(amountField(), '111');
+    // اقتران المفاتيح: مبلغ «مصرفي» يغيب في «عادي» ويعود في «مصرفي».
     await user.selectOptions(screen.getByLabelText('نوع السند'), 'عادي');
     expect(amountField().value).toBe('');
-    await user.type(amountField(), '222');
     await user.selectOptions(screen.getByLabelText('نوع السند'), 'مصرفي');
     expect(amountField().value).toBe('111');
+  });
+
+  it('يعرض الخانات المحفوظة عند التعديل (الثانية/الثالثة) بلا إخفاء', () => {
+    render(
+      <Harness initial={buildForm([naturalApplicant()], { amountNumeric: 100, amount3Numeric: 300 })} />,
+    );
+
+    expect(screen.getByText('المبلغ الثاني')).toBeTruthy();
+    expect(screen.getByText('المبلغ الثالث')).toBeTruthy();
+    expect((screen.getByLabelText('المبلغ الثالث') as HTMLInputElement).value).toBe('300');
   });
 });
