@@ -55,11 +55,24 @@ public static class GeneralEntitySideCatalog
     public static bool IsRestoration(string? side) => side == Restoration;
 
     /// <summary>
-    /// عائلة «طالبة تنفيذ» (Applicant + Intervener + Restoration): تُستخدم في المواضع التي
-    /// تفحص الصفة صراحةً بـ`== Applicant` ولا بد أن تشمل الصفتين الجديدتين (القوائم/الأرشيف/
-    /// البحث وتذكيرات الشطب)؛ لا تخلط بينها وبين `IsExecutedLike`. تنبيه: بعض المواضع
-    /// (حقول الملف الخاصة بالطالبة) تستثني `intervener` وتقبل `Applicant || Restoration`
-    /// صراحةً — فلا تُستبدل بتلك العائلة هناك.
+    /// عائلة «طالبة تنفيذ» (Applicant + Intervener + Restoration): مساعد دلالي للاستهلاك
+    /// في C# والاختبارات فقط. تعبيرات EF `Where` تُكتب صريحةً (`== Applicant || == Restoration`
+    /// ...) لأن دوال C# لا تُترجم إلى SQL؛ ولا تُستخدم في مواضع حقول «الطالبة» التي تستثني
+    /// `intervener` (ورود الملف/قائمة الجهات) — تُكتب هناك `Applicant || Restoration`.
     /// </summary>
     public static bool IsApplicantLike(string? side) => side is Applicant or Intervener or Restoration;
+
+    /// <summary>
+    /// تعقيم فلتر صفة الجهة العامة: الفارغ/الأبيض = بلا فلتر (null)، وغير الصالح = 400 صريح
+    /// (لا سقوط صامت). مصدر واحد لطبقتَي الفلترة (الملفات والبوابة) — لا تكرار للرسالة.
+    /// </summary>
+    public static string? NormalizeFilter(string? side)
+    {
+        var value = side?.Trim();
+        if (string.IsNullOrEmpty(value))
+            return null;
+        if (!ValidSides.Contains(value))
+            throw new ArgumentException("قيمة فلتر صفة الجهة العامة غير صالح");
+        return value;
+    }
 }

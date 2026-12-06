@@ -402,7 +402,7 @@ describe('Rotation — عقد P6-01g/13 (TanStack Query)', () => {
     renderWithQueryClient(<Rotation />);
     await screen.findByRole('table');
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'فلتر مرمم' }), 'مرمم');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'فلترة مرمم' }), 'مرمم');
 
     await waitFor(() => {
       const [url, config] = vi.mocked(api.get).mock.calls.at(-1) as [

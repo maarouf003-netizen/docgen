@@ -144,7 +144,7 @@ export default function StrikeOffRemindersPage() {
       </div>
 
       <div className="mb-4">
-        <label htmlFor="reminders-side" className="sr-only">فلتر مرمم</label>
+        <label htmlFor="reminders-side" className="sr-only">فلترة مرمم</label>
         <select
           id="reminders-side"
           name="side"

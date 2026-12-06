@@ -65,11 +65,13 @@ public class PB002StatusCheckTests : PostgresDbTest
         var constraint = table.CheckConstraints
             .Single(c => c.Name == "CK_Documents_GeneralEntitySide");
 
+        var expectedSql = "\"GeneralEntitySide\" IN ("
+            + string.Join(", ", GeneralEntitySideCatalog.OrderedSides.Select(v => $"'{v}'"))
+            + ")";
+        Assert.Equal(expectedSql, constraint.Sql);
+        // الترتيب مُثبَّت صراحةً (الترتيب مرجع قيد CHECK في الهجرة) — إضافة صفة تُحدَّث هنا.
         Assert.Equal(
-            "\"GeneralEntitySide\" IN ('applicant', 'executed', 'deposit', 'intervener')",
-            constraint.Sql);
-        Assert.Equal(
-            new[] { "applicant", "executed", "deposit", "intervener" },
+            new[] { "applicant", "executed", "deposit", "intervener", "restoration" },
             GeneralEntitySideCatalog.OrderedSides);
     }
 
@@ -93,7 +95,9 @@ public class PB002StatusCheckTests : PostgresDbTest
             "\"ExecutedStatus\" IN ('', 'منفذ', 'مشطوب')",
             constraints["CK_Documents_ExecutedStatus"]);
         Assert.Equal(
-            "\"GeneralEntitySide\" IN ('applicant', 'executed', 'deposit', 'intervener')",
+            "\"GeneralEntitySide\" IN ("
+                + string.Join(", ", GeneralEntitySideCatalog.OrderedSides.Select(v => $"'{v}'"))
+                + ")",
             constraints["CK_Documents_GeneralEntitySide"]);
         Assert.Equal(
             "\"Status\" IN ('pending', 'decided', 'struck-off')",

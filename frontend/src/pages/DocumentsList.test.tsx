@@ -954,6 +954,48 @@ describe('DocumentsList', () => {
     });
   });
 
+  it('يعقّم فلتر الصفة المستعاد من الجلسة: البائد يُهمل وrestoration يُرسل', async () => {
+    const position = {
+      query: '', status: '', applicant: '', court: '', lawyer: '',
+      administrativeBranch: '', executedEntity: '', publicEntityBranch: '', page: 1,
+    };
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.resolve({
+          data: {
+            applicants: [],
+            courts: [],
+            lawyers: [],
+            administrativeBranches: [],
+            branches: [],
+            executedEntities: [],
+            publicEntityBranches: [],
+          },
+        });
+      }
+      return Promise.resolve({
+        data: { page: 1, perPage: 20, totalCount: 0, totalPages: 1, items: [] },
+      });
+    });
+
+    const sideParamOfLastListCall = () => {
+      const calls = vi.mocked(api.get).mock.calls.filter(([url]) =>
+        String(url).startsWith('/documents/list'),
+      );
+      const url = String(calls.at(-1)?.[0] ?? '');
+      return new URLSearchParams(url.split('?')[1] ?? '').get('generalEntitySide');
+    };
+
+    sessionStorage.setItem('documentsListPosition', JSON.stringify({ ...position, side: 'bogus' }));
+    const first = renderList();
+    await waitFor(() => expect(sideParamOfLastListCall()).toBeNull());
+    first.unmount();
+
+    sessionStorage.setItem('documentsListPosition', JSON.stringify({ ...position, side: 'restoration' }));
+    renderList();
+    await waitFor(() => expect(sideParamOfLastListCall()).toBe('restoration'));
+  });
+
   it('يعرض شارة «مرمم» في صف ملف «طالبة ترميم» فقط', async () => {
     (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
       if (url.startsWith('/documents/filter-options')) {
@@ -985,8 +1027,9 @@ describe('DocumentsList', () => {
 
     renderList();
 
-    expect(await screen.findByText('مرمم')).toBeInTheDocument();
-    expect(screen.getAllByText('مرمم')).toHaveLength(1);
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('مرمم')).toBeInTheDocument();
+    expect(within(table).getAllByText('مرمم')).toHaveLength(1);
   });
 
   it('يُفلتر بفرع الجهة العامة عند الاختيار من عمود «فرع الجهة العامة»', async () => {

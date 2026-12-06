@@ -273,17 +273,6 @@ describe('allowedTargetsOf + filterTargetsByPartial (آلة الانتقال)', 
     ]);
   });
 
-  it('ملف «طالبة ترميم» يملك آلة «طالبة تنفيذ» الكاملة (لا تقييد التدخل)', () => {
-    // الواجهة تمرّر `isIntervener` فقط لصفة التدخل، فالترميم يأخذ المسار العام كاملًا.
-    expect(allowedTargetsOf(STATE_CIRCULATING, false, false, false)).toEqual([
-      EXEC_STATUS_DEFERRED,
-      EXEC_STATUS_SETTLED,
-      EXEC_STATUS_FORCIBLY,
-      EXEC_STATUS_STRUCK_OFF,
-      EXEC_STATUS_REFERRED_TO_START,
-    ]);
-  });
-
   it('من التريث تسوية وتراجع ومحال، ومن التسوية تراجع فقط', () => {
     expect(allowedTargetsOf(EXEC_STATUS_DEFERRED, false, false)).toEqual([
       EXEC_STATUS_SETTLED,

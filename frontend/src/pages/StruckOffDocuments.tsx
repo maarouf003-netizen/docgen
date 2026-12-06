@@ -39,6 +39,7 @@ export default function StruckOffDocuments() {
     canRestoreRow: (d) => d.sourceDelegationId == null,
     requiresRenewal: true,
     restorationFilter: true,
+    restorationBadge: true,
   };
 
   return <ArchivedDocumentsList config={config} />;

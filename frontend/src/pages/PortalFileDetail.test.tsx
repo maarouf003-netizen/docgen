@@ -147,6 +147,22 @@ beforeEach(() => {
 });
 
 describe('PortalFileDetail المرآة القرائية', () => {
+  it('يعرض شارة «مرمم» في ترويسة ملف «طالبة ترميم»', async () => {
+    setEndpoints({ doc: portalDoc({ generalEntitySide: 'restoration' }) });
+    renderPage();
+
+    await screen.findByText('بيانات الملف');
+    expect(screen.getByText('مرمم').closest('h2')).not.toBeNull();
+  });
+
+  it('لا يعرض شارة «مرمم» لملف «طالبة تنفيذ»', async () => {
+    setEndpoints({ doc: portalDoc({ generalEntitySide: 'applicant' }) });
+    renderPage();
+
+    await screen.findByText('بيانات الملف');
+    expect(screen.queryByText('مرمم')).not.toBeInTheDocument();
+  });
+
   it('يعرض بطاقات المرآة القرائية السبع ويجلب نقاط البوابة الجديدة', async () => {
     setEndpoints({
       doc: portalDoc(),

@@ -187,6 +187,7 @@ public static class DocumentChangeTracker
                 ["executed"] = "الجهة العامة منفذ عليها",
                 ["deposit"] = "عرض وايداع",
                 ["intervener"] = "الجهة العامة متدخلة",
+                ["restoration"] = "الجهة العامة طالبة ترميم",
             },
             [nameof(Document.BorrowerNature)] = new(StringComparer.OrdinalIgnoreCase)
             {

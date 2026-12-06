@@ -40,6 +40,23 @@ describe('StatusChangeModal', () => {
     expect(options).toEqual(['تريث', 'منفذ بالتسوية']);
   });
 
+  it('ملف «طالبة ترميم» يعرض آلة «طالبة تنفيذ» الكاملة (لا تقييد التدخل)', () => {
+    renderModal({ isDraft: false, execStatus: '', generalEntitySide: 'restoration' });
+
+    const select = screen.getByLabelText('الإجراء') as HTMLSelectElement;
+    const options = Array.from(select.options).map((o) => o.textContent);
+    expect(options).toEqual(['تريث', 'منفذ بالتسوية', 'منفذ جبريا', 'مشطوب', 'محال الى البداية']);
+  });
+
+  it('ملف «الجهة العامة متدخلة» يبقى مقيدًا (شاهد مضاد)', () => {
+    renderModal({ isDraft: false, execStatus: '', generalEntitySide: 'intervener' });
+
+    const select = screen.getByLabelText('الإجراء') as HTMLSelectElement;
+    const options = Array.from(select.options).map((o) => o.textContent);
+    expect(options).not.toContain('تريث');
+    expect(options).not.toContain('محال الى البداية');
+  });
+
   it('يرسل حقول التريث عند الاختيار مع حفظ الحالة', async () => {
     const user = userEvent.setup();
     renderModal({ isDraft: false, execStatus: '' });

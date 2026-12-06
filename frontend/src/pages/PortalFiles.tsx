@@ -160,7 +160,7 @@ export default function PortalFiles() {
           </select>
         </div>
         <div>
-          <label htmlFor="portal-side" className="sr-only">فلتر مرمم</label>
+          <label htmlFor="portal-side" className="sr-only">فلترة مرمم</label>
           <select
             id="portal-side"
             name="side"

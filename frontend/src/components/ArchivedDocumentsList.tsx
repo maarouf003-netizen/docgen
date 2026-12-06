@@ -50,6 +50,8 @@ export interface ArchivedDocumentsListConfig {
   requiresRenewal?: boolean;
   /** هل يُعرض فلتر «مرمم» في هذه القائمة؟ (المنفذة/المشطوبة/المحال — لا المحذوفة). */
   restorationFilter?: boolean;
+  /** هل تُعرض شارة «مرمم» في الصفوف؟ (المنفذة/المشطوبة/المحال — لا المحذوفة، وفق نطاق الخطة). */
+  restorationBadge?: boolean;
 }
 
 export default function ArchivedDocumentsList({ config }: { config: ArchivedDocumentsListConfig }) {
@@ -207,6 +209,8 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
         />
         {config.restorationFilter && (
           <select
+            id="archived-side"
+            name="side"
             value={side === 'restoration' ? 'مرمم' : ''}
             onChange={(e) => { setSide(e.target.value === 'مرمم' ? 'restoration' : ''); setPage(1); }}
             aria-label="فلترة مرمم"
@@ -235,7 +239,7 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       {nameOnCard(d)}
-                      <RestorationBadge side={d.generalEntitySide} />
+                      {config.restorationBadge && <RestorationBadge side={d.generalEntitySide} />}
                     </div>
                     {config.cardTopRight(d)}
                   </div>
@@ -278,7 +282,7 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
                       <td className="px-4 py-3 font-medium text-gray-800">
                         <span className="inline-flex flex-wrap items-center gap-1.5">
                           {nameOnTable(d)}
-                          <RestorationBadge side={d.generalEntitySide} />
+                          {config.restorationBadge && <RestorationBadge side={d.generalEntitySide} />}
                         </span>
                       </td>
                       <td className="px-4 py-3">{applicantName(d) || '—'}</td>

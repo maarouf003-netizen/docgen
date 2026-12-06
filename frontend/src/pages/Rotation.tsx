@@ -143,7 +143,7 @@ export default function Rotation() {
       </p>
 
       <div className="mb-4">
-        <label htmlFor="rotation-side" className="sr-only">فلتر مرمم</label>
+        <label htmlFor="rotation-side" className="sr-only">فلترة مرمم</label>
         <select
           id="rotation-side"
           name="side"

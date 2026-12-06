@@ -31,6 +31,7 @@ export default function ReferredToStartDocuments() {
     linkToDocument: true,
     canRestore: false,
     restorationFilter: true,
+    restorationBadge: true,
   };
 
   return <ArchivedDocumentsList config={config} />;

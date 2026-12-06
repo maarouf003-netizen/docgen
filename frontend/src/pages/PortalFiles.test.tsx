@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import PortalFiles from './PortalFiles';
@@ -222,7 +222,7 @@ describe('PortalFiles', () => {
     renderPage();
 
     await screen.findByText('أحمد خالد الخطيب');
-    await user.selectOptions(screen.getByLabelText('فلتر مرمم'), 'مرمم');
+    await user.selectOptions(screen.getByLabelText('فلترة مرمم'), 'مرمم');
 
     const calls = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
       (c: unknown[]) => c[0] === '/portal/files',
@@ -260,7 +260,9 @@ describe('PortalFiles', () => {
 
     renderPage();
 
-    expect(await screen.findByText('مرمم')).toBeInTheDocument();
+    await screen.findByText('أحمد خالد الخطيب');
+    const list = screen.getByRole('list');
+    expect(within(list).getByText('مرمم')).toBeInTheDocument();
   });
 
   it('يؤخر البحث النصي فلا طلب لكل حرف', async () => {

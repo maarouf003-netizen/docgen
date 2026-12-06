@@ -167,6 +167,29 @@ beforeEach(() => {
 });
 
 describe('DocumentView', () => {
+  it('يعرض شارة «مرمم» في ترويسة ملف «طالبة ترميم»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { ...mockDoc, generalEntitySide: 'restoration' },
+    });
+
+    renderView();
+
+    await screen.findByText('بيانات الملف');
+    const badge = screen.getByText('مرمم');
+    expect(badge.closest('h2')).not.toBeNull();
+  });
+
+  it('لا يعرض شارة «مرمم» لملف «طالبة تنفيذ»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { ...mockDoc, generalEntitySide: 'applicant' },
+    });
+
+    renderView();
+
+    await screen.findByText('بيانات الملف');
+    expect(screen.queryByText('مرمم')).not.toBeInTheDocument();
+  });
+
   it('يعرض عناوين بطاقات التفاصيل بلون أخضر غامق', async () => {
     renderView();
 

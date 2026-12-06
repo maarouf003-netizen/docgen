@@ -107,11 +107,10 @@ public sealed class UpdateDocumentStatusCommandHandler
         }
 
         // آلة الحالات: تُمنع الانتقالات غير المسموحة من الحالة الحالية صراحةً.
-        // صفة «الجهة العامة متدخلة» تستخدم مجموعة فرعية (بلا تريث/محال الى البداية).
+        // صفة «الجهة العامة متدخلة» تستخدم مجموعة فرعية (بلا تريث/محال الى البداية)،
+        // و«طالبة ترميم» تأخذ آلة الطالبة الكاملة (`AllowedStatusChangesForSide`).
         var current = ExecutionStatusCatalog.CurrentState(doc.IsDraft, doc.ExecStatus, doc.ExecutedStatus);
-        var allowed = GeneralEntitySideCatalog.IsIntervener(doc.GeneralEntitySide)
-            ? ExecutionStatusCatalog.AllowedStatusChangesForIntervener(current)
-            : ExecutionStatusCatalog.AllowedStatusChanges(current);
+        var allowed = ExecutionStatusCatalog.AllowedStatusChangesForSide(doc.GeneralEntitySide, current);
         if (!allowed.Contains(status))
             throw new ArgumentException(
                 $"لا يمكن الانتقال من الحالة «{ExecutionStatusCatalog.ToStateLabel(current)}» إلى «{ExecutionStatusCatalog.ToStatusLabel(status)}»");

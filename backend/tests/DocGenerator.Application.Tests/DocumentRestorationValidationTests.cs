@@ -167,14 +167,21 @@ public sealed class DocumentRestorationValidationTests
     }
 
     [Fact]
-    public void StatusMachine_Is_The_Full_Applicant_Machine()
+    public void StatusMachine_Selection_Is_Full_For_Restoration_And_Restricted_For_Intervener()
     {
-        // القرار في `DocumentStatusCommands`: التقييد للتدخل فقط، وغير ذلك آلة الطالبة الكاملة.
-        var circulating = ExecutionStatusCatalog.AllowedStatusChanges(ExecutionStatusCatalog.StateCirculating);
-        Assert.Contains(ExecutionStatusCatalog.Deferred, circulating);
-        Assert.Contains(ExecutionStatusCatalog.ExecutedBySettlement, circulating);
-        Assert.Contains(ExecutionStatusCatalog.ExecutedForcibly, circulating);
-        Assert.Contains(ExecutionStatusCatalog.StateStruckOff, circulating);
-        Assert.Contains(ExecutionStatusCatalog.ReferredToStart, circulating);
+        // نقطة الاختيار الفعلية التي يستخدمها مسار تغيير الحالة.
+        var restoration = ExecutionStatusCatalog.AllowedStatusChangesForSide(
+            GeneralEntitySideCatalog.Restoration, ExecutionStatusCatalog.StateCirculating);
+        Assert.Contains(ExecutionStatusCatalog.Deferred, restoration);
+        Assert.Contains(ExecutionStatusCatalog.ExecutedBySettlement, restoration);
+        Assert.Contains(ExecutionStatusCatalog.ExecutedForcibly, restoration);
+        Assert.Contains(ExecutionStatusCatalog.StateStruckOff, restoration);
+        Assert.Contains(ExecutionStatusCatalog.ReferredToStart, restoration);
+
+        // المقارنة الحاكمة: التدخل آلة مُقيّدة — تُثبت أن الاختيار يفرّق فعلًا.
+        var intervener = ExecutionStatusCatalog.AllowedStatusChangesForSide(
+            GeneralEntitySideCatalog.Intervener, ExecutionStatusCatalog.StateCirculating);
+        Assert.DoesNotContain(ExecutionStatusCatalog.Deferred, intervener);
+        Assert.DoesNotContain(ExecutionStatusCatalog.ReferredToStart, intervener);
     }
 }

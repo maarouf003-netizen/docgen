@@ -215,12 +215,8 @@ public class PortalRepository : IPortalRepository
     private static IQueryable<Document> ApplyGeneralEntitySideFilter(
         IQueryable<Document> q, string? generalEntitySide)
     {
-        var side = generalEntitySide?.Trim();
-        if (string.IsNullOrEmpty(side))
-            return q;
-        if (!GeneralEntitySideCatalog.ValidSides.Contains(side))
-            throw new ArgumentException("قيمة فلتر صفة الجهة العامة غير صالح");
-        return q.Where(d => d.GeneralEntitySide == side);
+        var side = GeneralEntitySideCatalog.NormalizeFilter(generalEntitySide);
+        return side is null ? q : q.Where(d => d.GeneralEntitySide == side);
     }
 
     /// <inheritdoc />
