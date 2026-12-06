@@ -307,7 +307,9 @@ public sealed class RestorationFilterPostgresTests
         {
             Year = now.Year - 1,
             BaseNumber = "77",
+            NumberKey = "77",
             ExecutionCircuitId = circuit.Id,
+            CreatedById = user.Id,
         });
 
         var applicant = NewDoc(GeneralEntitySideCatalog.Applicant, "A1", now.Year);
