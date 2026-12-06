@@ -121,18 +121,21 @@ public interface IPortalRepository
     /// <summary>قائمة ملفات النطاق مع عدّادها الكامل — إسقاط قراءة بلا كيان كامل.</summary>
     Task<(int TotalCount, List<PortalListRow> Items)> SearchScopedAsync(
         IReadOnlyCollection<int> entryIds, string? query, string? status,
-        int page, int perPage, CancellationToken ct = default);
+        int page, int perPage, CancellationToken ct = default,
+        string? generalEntitySide = null);
 
     /// <summary>
     /// ملفات النطاق للتصدير بلا صفحات (السقف تتحقق منه الخدمة قبل الجلب) — صفوف
     /// القائمة المُسقَطة نفسها (`P3-04d`) بلا `Include` للشجرة الكاملة.
     /// </summary>
     Task<List<DocumentListRow>> ExportScopedAsync(
-        IReadOnlyCollection<int> entryIds, string? query, string? status, CancellationToken ct = default);
+        IReadOnlyCollection<int> entryIds, string? query, string? status, CancellationToken ct = default,
+        string? generalEntitySide = null);
 
     /// <summary>عدد ملفات النطاق المطابقة (للتحقق من سقف التصدير قبل الجلب).</summary>
     Task<int> CountScopedAsync(
-        IReadOnlyCollection<int> entryIds, string? query, string? status, CancellationToken ct = default);
+        IReadOnlyCollection<int> entryIds, string? query, string? status, CancellationToken ct = default,
+        string? generalEntitySide = null);
 
     // ── إحصاءات الجهة (المرحلة 4) — كلها فوق ScopePredicate الموحد وبلا صفحات ──
 

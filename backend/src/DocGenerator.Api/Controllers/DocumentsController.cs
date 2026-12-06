@@ -312,7 +312,8 @@ public class DocumentsController : ControllerBase
         [FromQuery] string? administrativeBranch, [FromQuery] string? executedEntity,
         [FromQuery] string? publicEntityBranch,
         [FromQuery] int page = 1, [FromQuery] int perPage = 20,
-        [FromQuery] string? cursor = null, CancellationToken ct = default)
+        [FromQuery] string? cursor = null, [FromQuery] string? generalEntitySide = null,
+        CancellationToken ct = default)
     {
         if (RejectUnsupportedGeneralListStatus(status) is { } statusRejected)
             return statusRejected;
@@ -326,7 +327,7 @@ public class DocumentsController : ControllerBase
 
         var result = await _searchDocumentList.HandleAsync(new SearchDocumentListQuery(
             q, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch,
-            page, perPage, scope.VisibleBranchId, scope.VisibleUserId, scope.OwnerSectionId, cursor), ct);
+            page, perPage, scope.VisibleBranchId, scope.VisibleUserId, scope.OwnerSectionId, cursor, generalEntitySide), ct);
         return Ok(result);
     }
 
@@ -366,7 +367,8 @@ public class DocumentsController : ControllerBase
         [FromQuery] string? applicant, [FromQuery] string? court,
         [FromQuery] string? lawyer, [FromQuery] string? branch,
         [FromQuery] string? administrativeBranch, [FromQuery] string? executedEntity,
-        [FromQuery] string? publicEntityBranch, CancellationToken ct)
+        [FromQuery] string? publicEntityBranch, [FromQuery] string? generalEntitySide = null,
+        CancellationToken ct = default)
     {
         if (RejectUnsupportedGeneralListStatus(status) is { } statusRejected)
             return statusRejected;
@@ -385,7 +387,8 @@ public class DocumentsController : ControllerBase
             && string.IsNullOrWhiteSpace(branch)
             && string.IsNullOrWhiteSpace(administrativeBranch)
             && string.IsNullOrWhiteSpace(executedEntity)
-            && string.IsNullOrWhiteSpace(publicEntityBranch))
+            && string.IsNullOrWhiteSpace(publicEntityBranch)
+            && string.IsNullOrWhiteSpace(generalEntitySide))
         {
             return ApiProblem.Result(
                 HttpContext,
@@ -399,7 +402,7 @@ public class DocumentsController : ControllerBase
 
         var items = await _exportDocuments.HandleAsync(new ExportDocumentsQuery(
             q, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch,
-            scope.VisibleBranchId, scope.VisibleUserId, ActorName, scope.OwnerSectionId), ct);
+            scope.VisibleBranchId, scope.VisibleUserId, ActorName, scope.OwnerSectionId, generalEntitySide), ct);
         // بلا Sanitize هنا: ورقة التصدير لا تحمل أي عدّاد (لا مشاهدة ولا طباعة) — فلا شيء يُعقَّم.
 
         var stream = _excel.BuildDocumentsWorkbook(
@@ -475,7 +478,8 @@ public class DocumentsController : ControllerBase
     public async Task<ActionResult<PagedResult<DocumentListItemDto>>> GetStruckOffList(
         [FromQuery] string? q,
         [FromQuery] int page = 1, [FromQuery] int perPage = 20,
-        [FromQuery] string? cursor = null, CancellationToken ct = default)
+        [FromQuery] string? cursor = null, [FromQuery] string? generalEntitySide = null,
+        CancellationToken ct = default)
     {
         if (!_authorization.Has(User, UserCapability.CanViewDeletedDocuments))
             return Forbid();
@@ -485,7 +489,7 @@ public class DocumentsController : ControllerBase
 
         var result = await _searchStruckOffDocumentList.HandleAsync(new SearchStruckOffDocumentListQuery(
             q, page, perPage, scope.VisibleBranchId, scope.VisibleUserId,
-            scope.OwnerSectionId, cursor), ct);
+            scope.OwnerSectionId, cursor, generalEntitySide), ct);
         return Ok(result);
     }
 
@@ -510,14 +514,15 @@ public class DocumentsController : ControllerBase
     public async Task<ActionResult<PagedResult<DocumentListItemDto>>> GetExecutedList(
         [FromQuery] string? q,
         [FromQuery] int page = 1, [FromQuery] int perPage = 20,
-        [FromQuery] string? cursor = null, CancellationToken ct = default)
+        [FromQuery] string? cursor = null, [FromQuery] string? generalEntitySide = null,
+        CancellationToken ct = default)
     {
         var scope = _authorization.ResolveListScope(User);
         if (scope is null) return Forbid();
 
         var result = await _searchExecutedDocumentList.HandleAsync(new SearchExecutedDocumentListQuery(
             q, page, perPage, scope.VisibleBranchId, scope.VisibleUserId,
-            scope.OwnerSectionId, cursor), ct);
+            scope.OwnerSectionId, cursor, generalEntitySide), ct);
         return Ok(result);
     }
 
@@ -542,14 +547,15 @@ public class DocumentsController : ControllerBase
     public async Task<ActionResult<PagedResult<DocumentListItemDto>>> GetReferredToStartList(
         [FromQuery] string? q,
         [FromQuery] int page = 1, [FromQuery] int perPage = 20,
-        [FromQuery] string? cursor = null, CancellationToken ct = default)
+        [FromQuery] string? cursor = null, [FromQuery] string? generalEntitySide = null,
+        CancellationToken ct = default)
     {
         var scope = _authorization.ResolveListScope(User);
         if (scope is null) return Forbid();
 
         var result = await _searchReferredToStartDocumentList.HandleAsync(new SearchReferredToStartDocumentListQuery(
             q, page, perPage, scope.VisibleBranchId, scope.VisibleUserId,
-            scope.OwnerSectionId, cursor), ct);
+            scope.OwnerSectionId, cursor, generalEntitySide), ct);
         return Ok(result);
     }
 
@@ -577,14 +583,15 @@ public class DocumentsController : ControllerBase
     [HttpGet("strike-off-reminders/list")]
     public async Task<ActionResult<PagedResult<DocumentListItemDto>>> GetStrikeOffRemindersList(
         [FromQuery] int page = 1, [FromQuery] int perPage = 20,
-        [FromQuery] string? cursor = null, CancellationToken ct = default)
+        [FromQuery] string? cursor = null, [FromQuery] string? generalEntitySide = null,
+        CancellationToken ct = default)
     {
         if (!_authorization.Has(User, UserCapability.CanViewStrikeOffReminders))
             return Forbid();
 
         var result = await _strikeOffReminderList.HandleAsync(
             new GetStrikeOffReminderListQuery(
-                page, perPage, User.GetBranchId(), User.GetUserId(), OwnerSectionId: null, cursor), ct);
+                page, perPage, User.GetBranchId(), User.GetUserId(), OwnerSectionId: null, cursor, generalEntitySide), ct);
         return Ok(result);
     }
 
@@ -784,14 +791,16 @@ public class DocumentsController : ControllerBase
     }
 
     [HttpGet("rotate")]
-    public async Task<IActionResult> GetRotationList([FromQuery] int page = 1, [FromQuery] int perPage = 20, CancellationToken ct = default)
+    public async Task<IActionResult> GetRotationList(
+        [FromQuery] int page = 1, [FromQuery] int perPage = 20,
+        [FromQuery] string? generalEntitySide = null, CancellationToken ct = default)
     {
         // تدوير أرقام الأساس للمحامي فقط — على ملفاته.
         if (!_authorization.Has(User, UserCapability.CanRotate))
             return Forbid();
 
         return Ok(await _rotationList.HandleAsync(
-            new GetDocumentRotationListQuery(User.GetUserId(), page, perPage), ct));
+            new GetDocumentRotationListQuery(User.GetUserId(), page, perPage, generalEntitySide), ct));
     }
 
     [HttpPut("rotate")]
@@ -951,6 +960,15 @@ public class DocumentsController : ControllerBase
                 StatusCodes.Status400BadRequest,
                 ApiErrorCodes.GenerationNotAllowed,
                 "لا يُولَّد مستند لملفات وضع «الجهة العامة منفذ عليها» و«عرض وايداع»");
+
+        // صفة «الجهة العامة طالبة ترميم»: التوليد مؤجَّل بقرار المالك (صيغة القالب مختلفة
+        // وستُعاد هيكلتها لاحقًا) — منع صريح برسالة مفهومة بدل توليد قالب الطالبة المضلل.
+        if (GeneralEntitySideCatalog.IsRestoration(doc.GeneralEntitySide))
+            return ApiProblem.Result(
+                HttpContext,
+                StatusCodes.Status400BadRequest,
+                ApiErrorCodes.GenerationNotAllowed,
+                "توليد مستندات صفة «الجهة العامة طالبة ترميم» قيد الإعداد");
 
         try
         {

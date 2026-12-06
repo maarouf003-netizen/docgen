@@ -105,7 +105,10 @@ export function validateDocumentForm(input: DocumentFormValidationInput): Docume
     && !intervenerSubmit
     && input.applicantPublicEntities.some((a) => (a.name ?? '').trim() && a.registryId == null)
   ) {
-    return { message: 'يجب اختيار جميع الجهات العامة الطالبة للتنفيذ من السجل المرجعي قبل الحفظ' };
+    // الرسالة تتبع صفة الملف: «طالبة الترميم» لملفات الترميم، «طالبة التنفيذ» لغيرها.
+    // (بلا أداة تعريف بعد «لل» كي لا تتكرر: «للترميم»/«للتنفيذ» لا «للالترميم».)
+    const purpose = form.generalEntitySide === 'restoration' ? 'ترميم' : 'تنفيذ';
+    return { message: `يجب اختيار جميع الجهات العامة الطالبة لل${purpose} من السجل المرجعي قبل الحفظ` };
   }
   if (
     executedSubmit

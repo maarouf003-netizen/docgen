@@ -11,7 +11,7 @@ describe('listSession', () => {
     sessionStorage.clear();
   });
 
-  it('يحفظ ويستعيد موضع القائمة كاملًا', () => {
+  it('يحفظ ويستعيد موضع القائمة كاملًا (ومنها فلتر الصفة «مرمم»)', () => {
     saveDocumentsListPosition({
       query: 'محمود',
       status: 'منفذ',
@@ -21,6 +21,7 @@ describe('listSession', () => {
       administrativeBranch: 'الفرع الرئيسي - دمشق',
       executedEntity: 'المصرف العقاري',
       publicEntityBranch: 'فرع المزة',
+      side: 'restoration',
       page: 3,
     });
 
@@ -33,6 +34,7 @@ describe('listSession', () => {
       administrativeBranch: 'الفرع الرئيسي - دمشق',
       executedEntity: 'المصرف العقاري',
       publicEntityBranch: 'فرع المزة',
+      side: 'restoration',
       page: 3,
     });
   });
@@ -52,6 +54,7 @@ describe('listSession', () => {
       administrativeBranch: '',
       executedEntity: '',
       publicEntityBranch: '',
+      side: '',
       page: 1,
     });
   });

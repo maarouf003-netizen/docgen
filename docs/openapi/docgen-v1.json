@@ -8685,6 +8685,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "generalEntitySide",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8782,6 +8789,13 @@
           {
             "in": "query",
             "name": "publicEntityBranch",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "generalEntitySide",
             "schema": {
               "type": "string"
             }
@@ -8966,6 +8980,13 @@
           {
             "in": "query",
             "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "generalEntitySide",
             "schema": {
               "type": "string"
             }
@@ -9157,6 +9178,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "generalEntitySide",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -9211,6 +9239,13 @@
               "default": 20,
               "format": "int32",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "generalEntitySide",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -9365,6 +9400,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "generalEntitySide",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -9493,6 +9535,13 @@
           {
             "in": "query",
             "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "generalEntitySide",
             "schema": {
               "type": "string"
             }
@@ -13874,6 +13923,13 @@
               "format": "int32",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "generalEntitySide",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13933,6 +13989,13 @@
             "schema": {
               "format": "int32",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "generalEntitySide",
+            "schema": {
+              "type": "string"
             }
           }
         ],

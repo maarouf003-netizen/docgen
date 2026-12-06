@@ -102,6 +102,9 @@ export function useDocumentsList() {
   const [administrativeBranch, setAdministrativeBranch] = useState(saved?.administrativeBranch ?? '');
   const [executedEntity, setExecutedEntity] = useState(saved?.executedEntity ?? '');
   const [publicEntityBranch, setPublicEntityBranch] = useState(saved?.publicEntityBranch ?? '');
+  // فلتر «مرمم» (صفة الجهة العامة): قيمة واحدة معتمدة — القيمة المستعادة غير الصالحة تُهمل
+  // (تعقيم الجلسة) كي لا يعلق المستخدم في فلتر بائد أو مكتوب يدويًا.
+  const [side, setSide] = useState(() => (saved?.side === 'restoration' ? 'restoration' : ''));
   const [extraItems, setExtraItems] = useState<DocumentListItemDto[]>([]);
   const [extraCursors, setExtraCursors] = useState<string[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -133,7 +136,7 @@ export function useDocumentsList() {
   // يُمنع تصدير كل الملفات: يتطلب التصدير تطبيق فلتر واحد على الأقل (بحث أو أي فلتر منسدل)،
   // وإلا يُعطَّل الزر ويُعترض الطلب دفاعيًا قبل الإرسال.
   const hasActiveFilter = Boolean(
-    query || status || applicant || court || lawyer || administrativeBranch || executedEntity || publicEntityBranch,
+    query || status || applicant || court || lawyer || administrativeBranch || executedEntity || publicEntityBranch || side,
   );
 
   const buildListParams = useCallback((cursor?: string) => {
@@ -146,11 +149,12 @@ export function useDocumentsList() {
     if (administrativeBranch) params.set('administrativeBranch', administrativeBranch);
     if (executedEntity) params.set('executedEntity', executedEntity);
     if (publicEntityBranch) params.set('publicEntityBranch', publicEntityBranch);
+    if (side) params.set('generalEntitySide', side);
     params.set('perPage', '20');
     if (cursor) params.set('cursor', cursor);
     else params.set('page', '1');
     return params;
-  }, [debouncedQuery, status, applicant, court, lawyer, administrativeBranch, executedEntity, publicEntityBranch]);
+  }, [debouncedQuery, status, applicant, court, lawyer, administrativeBranch, executedEntity, publicEntityBranch, side]);
 
   // مفتاح الفلتر الحالي: أي «تحميل المزيد» يبدأ بسباق فلتر آخر يُسقط استجابته
   // بدل إلحاق صفوف فلتر قديم بقائمة جديد (فجوة/تلوّث نتائج). وهو نفسه مفتاح
@@ -207,7 +211,7 @@ export function useDocumentsList() {
     && query === saved.query && persistedStatus === savedStatus && applicant === saved.applicant
     && court === saved.court && lawyer === saved.lawyer
     && administrativeBranch === saved.administrativeBranch && executedEntity === saved.executedEntity
-    && publicEntityBranch === saved.publicEntityBranch;
+    && publicEntityBranch === saved.publicEntityBranch && side === saved.side;
   const restoreReady = data != null && !loading && query === debouncedQuery;
   // السلسلة تبدأ من مؤشر الصفحة الأولى نفسه؛ أي اختلاف يعني أن القائمة تغيّرت فلا استعادة.
   const canRestoreChain = restoreReady && filtersMatchSaved && extraCursors.length === 0
@@ -280,10 +284,10 @@ export function useDocumentsList() {
       return;
     saveDocumentsListPosition({
       query, status: persistedStatus, applicant, court, lawyer, administrativeBranch,
-      executedEntity, publicEntityBranch, page: 1,
+      executedEntity, publicEntityBranch, side, page: 1,
       ...(appendedCursors.length > 0 ? { cursors: appendedCursors } : {}),
     });
-  }, [query, persistedStatus, applicant, court, lawyer, administrativeBranch, executedEntity, publicEntityBranch, appendedCursors, restoreAttempted, saved]);
+  }, [query, persistedStatus, applicant, court, lawyer, administrativeBranch, executedEntity, publicEntityBranch, side, appendedCursors, restoreAttempted, saved]);
 
   // «تحميل المزيد»: يجلب الصفحة التالية بالمؤشر ويُلحقها بلا إزاحة (P3-05b).
   const loadMore = async () => {
@@ -323,7 +327,7 @@ export function useDocumentsList() {
   const openDocument = (id: number) => {
     saveDocumentsListPosition({
       query, status: persistedStatus, applicant, court, lawyer, administrativeBranch,
-      executedEntity, publicEntityBranch, page: 1,
+      executedEntity, publicEntityBranch, side, page: 1,
       ...(appendedCursors.length > 0 ? { cursors: appendedCursors } : {}),
     });
     saveLastViewedDocumentId(id, user?.id ?? null);
@@ -462,7 +466,7 @@ export function useDocumentsList() {
     // ولا يكرر قراءة مفتاح التوكن يدويًا.
     api
       .get('/documents/export', {
-        params: { q: query, status, applicant, court, lawyer, administrativeBranch, executedEntity, publicEntityBranch },
+        params: { q: query, status, applicant, court, lawyer, administrativeBranch, executedEntity, publicEntityBranch, generalEntitySide: side },
         responseType: 'blob',
       })
       .then((res) => {
@@ -499,6 +503,8 @@ export function useDocumentsList() {
     setExecutedEntity,
     publicEntityBranch,
     setPublicEntityBranch,
+    side,
+    setSide,
     applicants,
     courts,
     lawyers,

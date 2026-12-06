@@ -15,7 +15,7 @@ public sealed record ExportDocumentsQuery(
     string? Query, string? Status, string? Applicant, string? Court, string? Lawyer,
     string? Branch, string? AdministrativeBranch, string? ExecutedEntity, string? PublicEntityBranch,
     int? VisibleBranchId = null, int? VisibleUserId = null, string? ActorName = null,
-    int? OwnerSectionId = null) : IQuery<List<DocumentExportRow>>;
+    int? OwnerSectionId = null, string? GeneralEntitySide = null) : IQuery<List<DocumentExportRow>>;
 
 /// <summary>
 /// استعلام التصدير — **الاستثناء الوحيد** بين استعلامات البحث: يكتب سجل تدقيق
@@ -52,13 +52,13 @@ internal sealed class ExportDocumentsQueryHandler
         // سقف التصدير: يُعدَّل عدد النتائج المطابقة أولًا قبل جلب أي صف إلى الذاكرة،
         // فيُرفض التصدير الواسع برسالة واضحة بدل ذروة ذاكرة غير محصورة على الخادم.
         var total = await _documents.CountExportAsync(
-            query.Query, query.Status, query.Applicant, query.Court, query.Lawyer, query.Branch, query.AdministrativeBranch, query.ExecutedEntity, query.PublicEntityBranch, query.VisibleBranchId, query.VisibleUserId, ct, query.OwnerSectionId);
+            query.Query, query.Status, query.Applicant, query.Court, query.Lawyer, query.Branch, query.AdministrativeBranch, query.ExecutedEntity, query.PublicEntityBranch, query.VisibleBranchId, query.VisibleUserId, ct, query.OwnerSectionId, query.GeneralEntitySide);
         if (total > _maxExportRows)
             throw new ArgumentException($"عدد النتائج يتجاوز الحد الأقصى للتصدير ({_maxExportRows:N0}) — طبّق فلترًا أضيق");
 
         var currentYear = ServerClock.CurrentYear(_clock, _timeZone);
         var rows = await _documents.ExportRowsAsync(
-            query.Query, query.Status, query.Applicant, query.Court, query.Lawyer, query.Branch, query.AdministrativeBranch, query.ExecutedEntity, query.PublicEntityBranch, query.VisibleBranchId, query.VisibleUserId, ct, query.OwnerSectionId);
+            query.Query, query.Status, query.Applicant, query.Court, query.Lawyer, query.Branch, query.AdministrativeBranch, query.ExecutedEntity, query.PublicEntityBranch, query.VisibleBranchId, query.VisibleUserId, ct, query.OwnerSectionId, query.GeneralEntitySide);
         // الرقم الفعّال (LatestFrom) على البذور المسقطة — نفس منطق `FromEntity` حرفيًا،
         // في الذاكرة (رخيص: بضعة أرقام أساس لكل صف).
         foreach (var row in rows)
@@ -70,7 +70,7 @@ internal sealed class ExportDocumentsQueryHandler
         // RF-017 (SEC-002): التصدير قراءة بلا كتابة عمل — تدقيقه حفظة واحدة بلا معاملة.
         // W2/F7: لا تُسجَّل **قيم** الفلاتر (نص البحث الحر قد يكون اسم شخص/رقمًا وطنيًا)،
         // بل عددها فقط — التدقيق يثبت أن تصديرًا وقع وبأي حجم، لا محتوى ما بحث عنه.
-        var activeFilters = new[] { query.Query, query.Status, query.Applicant, query.Court, query.Lawyer, query.Branch, query.AdministrativeBranch, query.ExecutedEntity, query.PublicEntityBranch }
+        var activeFilters = new[] { query.Query, query.Status, query.Applicant, query.Court, query.Lawyer, query.Branch, query.AdministrativeBranch, query.ExecutedEntity, query.PublicEntityBranch, query.GeneralEntitySide }
             .Count(s => !string.IsNullOrWhiteSpace(s));
         await _audit.LogAsync(query.ActorName, "export_documents",
             details: $"صدّر {rows.Count} صفًا" + (activeFilters == 0 ? " (بلا فلاتر)" : $" بفلاتر مفعّلة: {activeFilters}"), ct: ct);

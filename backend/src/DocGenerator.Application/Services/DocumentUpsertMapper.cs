@@ -127,9 +127,11 @@ internal static class DocumentUpsertMapper
         doc.ImmediateActions = r.ImmediateActions;
         doc.Notes = r.Notes;
 
-        // حقلا ورود الملف خاصان بوضع «طالبة تنفيذ» فقط ويُصفَّران بغيرها
-        // («منفذ عليها/عرض وايداع» و«الجهة العامة متدخلة»).
-        if (doc.GeneralEntitySide == GeneralEntitySideCatalog.Applicant)
+        // حقلا ورود الملف خاصان بوضع «طالبة تنفيذ» و«طالبة ترميم» فقط ويُصفَّران بغيرهما
+        // («منفذ عليها/عرض وايداع» و«الجهة العامة متدخلة»). لا تُستخدم `IsApplicantLike` هنا
+        // لأنها تشمل «الجهة العامة متدخلة» التي لا تحمل هذين الحقلين.
+        if (doc.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
+            || doc.GeneralEntitySide == GeneralEntitySideCatalog.Restoration)
         {
             var arrivalNumber = (r.FileArrivalNumber ?? string.Empty).Trim();
             var arrivalDate = (r.FileArrivalDate ?? string.Empty).Trim();
@@ -249,11 +251,13 @@ internal static class DocumentUpsertMapper
         foreach (var e in NormalizeExecutedPublicEntities(r.ExecutedPublicEntities))
             doc.ExecutedPublicEntities.Add(e);
 
-        // قائمة الجهات طالبة التنفيذ: تخص وضع «طالبة تنفيذ» فقط وتُصفَّر بغيره.
-        // لا تُستخدم `!IsExecutedLike` هنا: أي صفة مستقبلية ليست منفذًا عليها كانت
-        // ستُحوِّل نص `Applicant` القديم إلى صف جهة عامة وهمي بلا RegistryId.
+        // قائمة الجهات طالبة التنفيذ/الترميم: تخص وضعي «طالبة تنفيذ» و«طالبة ترميم» فقط
+        // وتُصفَّر بغيرهما. لا تُستخدم `!IsExecutedLike` هنا: أي صفة مستقبلية ليست منفذًا
+        // عليها كانت ستُحوِّل نص `Applicant` القديم إلى صف جهة عامة وهمي بلا RegistryId،
+        // ولا تُستخدم `IsApplicantLike` لأنها تشمل «الجهة العامة متدخلة» ذات القائمة الخاصة.
         doc.ApplicantPublicEntities.Clear();
-        if (doc.GeneralEntitySide == GeneralEntitySideCatalog.Applicant)
+        if (doc.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
+            || doc.GeneralEntitySide == GeneralEntitySideCatalog.Restoration)
         {
             var applicantList = r.ApplicantPublicEntities;
             // توافق مع الطلبات القديمة: نص «طالب التنفيذ» المرسل بلا قائمة يُعامَل كجهة واحدة.

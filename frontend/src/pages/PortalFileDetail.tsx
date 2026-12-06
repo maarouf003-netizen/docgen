@@ -5,6 +5,7 @@ import { api, getApiErrorMessage } from '../api/client';
 import { normalizeDocumentResponse } from '../utils/apiNormalization';
 import { getDocumentBadge } from '../utils/documentStatus';
 import { isExecutedLike } from '../utils/documentDisplay';
+import RestorationBadge from '../components/RestorationBadge';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { rovingTabIndex, useTabListKeyboard } from '../hooks/useTabListKeyboard';
 import { executedTitle } from '../components/view/viewTitle';
@@ -358,6 +359,7 @@ export default function PortalFileDetail() {
             <span className={`rounded-full px-3 py-1 text-sm ${statusBadge.cls}`}>
               {statusBadge.text}
             </span>
+            <RestorationBadge side={doc.generalEntitySide} />
             <span className="min-w-0 truncate">{title}</span>
           </h2>
           <div className="flex gap-2 flex-wrap">

@@ -18,7 +18,7 @@ public interface IPortalService
     /// مصنّف Excel لملفات النطاق وفق فلاتر القائمة نفسها، مع سقف
     /// ExportOptions.MaxRows وتدقيق export_entity_portal_excel.
     /// </summary>
-    Task<Stream> ExportWorkbookAsync(int userId, string? query, string? status, string? viewerName, CancellationToken ct = default, int? entryId = null);
+    Task<Stream> ExportWorkbookAsync(int userId, string? query, string? status, string? viewerName, CancellationToken ct = default, int? entryId = null, string? generalEntitySide = null);
 }
 
 /// <summary>

@@ -15,7 +15,8 @@ public sealed record GetStrikeOffReminderListQuery(
     int? VisibleBranchId,
     int? VisibleUserId,
     int? OwnerSectionId,
-    string? Cursor) : IQuery<PagedResult<DocumentListItemDto>>;
+    string? Cursor,
+    string? GeneralEntitySide = null) : IQuery<PagedResult<DocumentListItemDto>>;
 
 internal sealed class GetStrikeOffReminderListQueryHandler
     : QueryHandlerBase<GetStrikeOffReminderListQuery, PagedResult<DocumentListItemDto>>
@@ -54,7 +55,7 @@ internal sealed class GetStrikeOffReminderListQueryHandler
 
         var keyset = _cursorCodec.DecodeOptional(cursor, DocumentListCursorKinds.ReminderLastActivity);
         var (total, rows, hasMore) = await _documents.SearchStrikeOffReminderIdsAsync(
-            cutoff, visibleBranchId, visibleUserId, safePage, safePerPage, ct, ownerSectionId, keyset);
+            cutoff, visibleBranchId, visibleUserId, safePage, safePerPage, ct, ownerSectionId, keyset, request.GeneralEntitySide);
 
         var items = new List<DocumentListItemDto>(rows.Count);
         if (rows.Count > 0)

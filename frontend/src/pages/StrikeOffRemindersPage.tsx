@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
 import ExecutionActionsModal from '../components/ExecutionActionsModal';
+import RestorationBadge from '../components/RestorationBadge';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { formatDate } from '../utils/dates';
 import { applicantName, fullName } from '../utils/documentDisplay';
@@ -23,15 +24,18 @@ function sourceLabel(source?: LastActivitySource | string | null): string | null
 export default function StrikeOffRemindersPage() {
   const isMobile = useIsMobile();
   const [page, setPage] = useState(1);
+  // فلتر «مرمم» (صفة الجهة العامة) — القيمة المعتمدة الوحيدة.
+  const [side, setSide] = useState('');
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [actionsDocId, setActionsDocId] = useState<number | null>(null);
   const [message, setMessage] = useState('');
   const queryClient = useQueryClient();
 
   const listQuery = useQuery({
-    queryKey: ['strike-off-reminders', page],
+    queryKey: ['strike-off-reminders', side, page],
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams({ page: String(page), perPage: '20' });
+      if (side) params.set('generalEntitySide', side);
       const response = await api.get<PagedResult<DocumentListItemDto>>(
         `/documents/strike-off-reminders/list?${params.toString()}`,
         { signal },
@@ -139,6 +143,20 @@ export default function StrikeOffRemindersPage() {
         </Link>
       </div>
 
+      <div className="mb-4">
+        <label htmlFor="reminders-side" className="sr-only">فلترة مرمم</label>
+        <select
+          id="reminders-side"
+          name="side"
+          value={side === 'restoration' ? 'مرمم' : ''}
+          onChange={(e) => { setSide(e.target.value === 'مرمم' ? 'restoration' : ''); setPage(1); }}
+          className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+        >
+          <option value="">كل الملفات</option>
+          <option value="مرمم">مرمم</option>
+        </select>
+      </div>
+
       {listError && (
         <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm mb-4">
           {listError}
@@ -167,9 +185,12 @@ export default function StrikeOffRemindersPage() {
               {data.items.map((d) => (
                 <article key={d.id} className="bg-white rounded-xl shadow p-4">
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <Link to={`/documents/${d.id}`} className="text-emerald-800 font-bold text-lg hover:underline">
-                      {d.displayFileNumber ?? d.fileNumber ?? `ملف ${d.id}`}
-                    </Link>
+                    <span className="inline-flex flex-wrap items-center gap-1.5 min-w-0">
+                      <Link to={`/documents/${d.id}`} className="text-emerald-800 font-bold text-lg hover:underline">
+                        {d.displayFileNumber ?? d.fileNumber ?? `ملف ${d.id}`}
+                      </Link>
+                      <RestorationBadge side={d.generalEntitySide} />
+                    </span>
                     <span className="text-xs px-2 py-1 rounded-full shrink-0 bg-amber-100 text-amber-800">
                       {d.fileType || '—'}
                     </span>
@@ -213,9 +234,12 @@ export default function StrikeOffRemindersPage() {
                   {data.items.map((d) => (
                     <tr key={d.id} className="hover:bg-gray-50 align-top">
                       <td className="px-4 py-3 font-medium whitespace-nowrap">
-                        <Link to={`/documents/${d.id}`} className="text-emerald-800 hover:underline">
-                          {d.displayFileNumber ?? d.fileNumber ?? `ملف ${d.id}`}
-                        </Link>
+                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                          <Link to={`/documents/${d.id}`} className="text-emerald-800 hover:underline">
+                            {d.displayFileNumber ?? d.fileNumber ?? `ملف ${d.id}`}
+                          </Link>
+                          <RestorationBadge side={d.generalEntitySide} />
+                        </span>
                       </td>
                       <td className="px-4 py-3">{d.fileType || '—'}</td>
                       <td className="px-4 py-3">{d.court || '—'}</td>

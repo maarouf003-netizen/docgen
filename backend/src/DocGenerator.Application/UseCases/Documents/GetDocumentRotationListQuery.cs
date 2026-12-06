@@ -13,7 +13,8 @@ namespace DocGenerator.Application.UseCases.Documents;
 public sealed record GetDocumentRotationListQuery(
     int UserId,
     int Page,
-    int PerPage) : IQuery<PagedResult<RotationDocumentDto>>;
+    int PerPage,
+    string? GeneralEntitySide = null) : IQuery<PagedResult<RotationDocumentDto>>;
 
 internal sealed class GetDocumentRotationListQueryHandler
     : QueryHandlerBase<GetDocumentRotationListQuery, PagedResult<RotationDocumentDto>>
@@ -44,7 +45,7 @@ internal sealed class GetDocumentRotationListQueryHandler
 
         var currentYear = ServerClock.CurrentYear(_clock, _timeZone);
         var (total, docs) = await _documents.GetRotationCandidatesAsync(
-            query.UserId, currentYear, page, perPage, _numberRegistry.AllowsCircuitlessLegacy, ct);
+            query.UserId, currentYear, page, perPage, _numberRegistry.AllowsCircuitlessLegacy, ct, query.GeneralEntitySide);
         var items = docs
             .Select(d => new RotationDocumentDto(
                 d.Id,
@@ -57,7 +58,8 @@ internal sealed class GetDocumentRotationListQueryHandler
                 EffectiveFileIdentity.Latest(d, currentYear)?.BaseNumber,
                 DocumentText.RotationDisplayName(d),
                 EffectiveFileIdentity.Number(d, currentYear),
-                EffectiveFileIdentity.Year(d, currentYear)))
+                EffectiveFileIdentity.Year(d, currentYear),
+                d.GeneralEntitySide))
             .ToList();
 
         return new PagedResult<RotationDocumentDto>

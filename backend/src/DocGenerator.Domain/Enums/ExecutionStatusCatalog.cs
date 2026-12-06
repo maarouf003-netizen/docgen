@@ -198,6 +198,16 @@ public static class ExecutionStatusCatalog
     public static bool IsAllowedStatusChangeForIntervener(string currentState, string target) =>
         AllowedStatusChangesForIntervener(currentState).Contains(target);
 
+    /// <summary>
+    /// الانتقالات المسموحة حسب صفة الملف (نقطة الاختيار الوحيدة التي يستخدمها مسار تغيير
+    /// الحالة): «الجهة العامة متدخلة» وحدها آلة مُقيّدة، وما عداها (طالبة تنفيذ/طالبة ترميم)
+    /// آلة الطالبة الكاملة. صفة «منفذ عليها/عرض وايداع» لا تمرّ من هنا (آلتها `ExecutedStatus`).
+    /// </summary>
+    public static IReadOnlySet<string> AllowedStatusChangesForSide(string? side, string currentState)
+        => GeneralEntitySideCatalog.IsIntervener(side)
+            ? AllowedStatusChangesForIntervener(currentState)
+            : AllowedStatusChanges(currentState);
+
     /// <summary>هل يجوز «التراجع» (إعادة إلى متداول بحقوقه) من الحالة الحالية؟</summary>
     public static bool CanRevert(string currentState) =>
         currentState == Deferred || currentState == ExecutedBySettlement || currentState == ExecutedForcibly;

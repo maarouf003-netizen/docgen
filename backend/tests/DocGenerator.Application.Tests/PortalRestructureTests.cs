@@ -849,6 +849,8 @@ public class PortalRestructureTests : PostgresDbTest
             "ExecStatus", "DisplayStatus",
             "FileType", "Court", "DisplayBaseNumber", "DisplayBaseYear",
             "MatchedEntries",
+            // شارة «مرمم» في بطاقة القائمة (`PortalFileCard`) — صفة الملف كما في التفاصيل.
+            "GeneralEntitySide",
         };
         var accepted = new HashSet<string>(StringComparer.Ordinal)
         {

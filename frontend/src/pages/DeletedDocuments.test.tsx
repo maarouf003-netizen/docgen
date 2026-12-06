@@ -53,6 +53,15 @@ describe('DeletedDocuments', () => {
     expect(within(table).getByText('99 حقوق')).toBeInTheDocument();
   });
 
+  it('لا يعرض شارة «مرمم» في «المحذوفة» (خارج نطاق الشارة وفق الخطة)', async () => {
+    mockPage([makeDeletedDocument({ id: 7, generalEntitySide: 'restoration' })]);
+
+    renderWithQueryClient(<DeletedDocuments />);
+
+    const table = await screen.findByRole('table');
+    expect(within(table).queryByText('مرمم')).not.toBeInTheDocument();
+  });
+
   it('يعرض اسم المنفذ عليه (الجهة العامة) للملفات المحذوفة في وضع «منفذ عليه»', async () => {
     mockPage([
       makeDeletedDocument({

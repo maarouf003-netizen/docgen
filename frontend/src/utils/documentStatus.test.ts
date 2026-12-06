@@ -200,6 +200,10 @@ describe('canDelegateSource', () => {
     expect(canDelegateSource(doc({ generalEntitySide: 'intervener' as const }))).toBe(false);
   });
 
+  it('يسمح بالتسطير على ملف «الجهة العامة طالبة ترميم» كملف طالبة تنفيذ حرفيًا', () => {
+    expect(canDelegateSource(doc({ generalEntitySide: 'restoration' as const }))).toBe(true);
+  });
+
   it('يسمح بالتسطير للمتداول فقط (وليس التريث/المسترد)', () => {
     expect(canDelegateSource(doc({}))).toBe(true);
   });
