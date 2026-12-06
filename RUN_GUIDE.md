@@ -646,20 +646,21 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   التطبيق: `dotnet ef database update --context DocGeneratorPostgresDbContext`.
   (مطبّقة على بيئة Supabase الحية — 11 صفًّا في `__EFMigrationsHistory`.)
   المرجع: `docs/audit/463-w13-executed-parties-heir-first-20261205.md`.
-- [ ] **2026-12-05 — `AddPublicEntityIntervener` («الجهة العامة متدخلة»)** — جدولان
+- [x] **2026-12-05 — `AddPublicEntityIntervener` («الجهة العامة متدخلة» — مطبّقة 2026-12-06):** جدولان
   (`IntervenerPublicEntities` صف واحد لكل ملف، `IntervenerParties` موحّد بعمودي الدور/الطبيعة)
   + أربعة أعمدة على `Documents` (`InterventionDate` مرساة الفترة، `PublicEntityLetterNumber`,
   `PublicEntityLetterDate`, `InterventionSubject`) + إعادة بناء قيد
-  `CK_Documents_GeneralEntitySide` ليشمل `intervener`. **إلزامي قبل نشر النسخة**:
+  `CK_Documents_GeneralEntitySide` ليشمل `intervener`. التطبيق:
   `dotnet ef database update --context DocGeneratorPostgresDbContext`.
   (إعادة بناء القيد تتطلب `ACCESS EXCLUSIVE` لحظيًا على `Documents` — خطّط نافذة نشر.)
   المرجع: `docs/audit/464-public-entity-intervener-20261205.md`.
-- [ ] **2026-12-06 — `AddPublicEntityRestoration` («الجهة العامة طالبة ترميم»)** — صفر جداول
-  وأعمدة: إعادة بناء قيد `CK_Documents_GeneralEntitySide` فقط ليشمل `restoration` (صفة خامسة
-  نسخة طبق الأصل من `applicant`). **إلزامي قبل نشر النسخة**:
-  `dotnet ef database update --context DocGeneratorPostgresDbContext`.
-  (إعادة بناء القيد تتطلب `ACCESS EXCLUSIVE` لحظيًا على `Documents` — خطّط نافذة نشر.)
-  المرجع: `docs/audit/465-public-entity-restoration-20261206.md`.
+- [x] **2026-12-06 — `AddPublicEntityRestoration` («الجهة العامة طالبة ترميم» — مطبّقة 2026-12-06):**
+  صفر جداول وأعمدة: إعادة بناء قيد `CK_Documents_GeneralEntitySide` فقط ليشمل `restoration`
+  (صفة خامسة نسخة طبق الأصل من `applicant`). التطبيق:
+  `dotnet ef database update --context DocGeneratorPostgresDbContext` (بعد نسخة احتياطية
+  مُتحقَّقة؛ قفل `ACCESS EXCLUSIVE` لحظي على `Documents`). `__EFMigrationsHistory` = **13 صفًّا،
+  0 معلّقة** (`migrations list`).
+  المرجع: `docs/audit/465-public-entity-restoration-20261206.md` وملاحقها.
 - [ ] **أي هجرة جديدة بعد Baseline** — تُضاف هنا فور إنشائها، وتُطبَّق قبل نشر النسخة،
   ثم تُشطب بعد `dotnet ef database update --context DocGeneratorPostgresDbContext`.
 
