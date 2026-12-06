@@ -98,6 +98,9 @@ public sealed partial class DocumentDelegationService
             if (!adjustedLabelsByDelegation.TryGetValue(delegation.Id, out var labels) || labels.Count == 0)
                 continue;
             var target = delegation.TargetDocument;
+            // ملف مناب نهائي (مشطوب/مسترد/منفذ إنابة): لا حاجة لإخطار محاميه — لا إشعار.
+            if (DelegationActivityPolicy.IsTargetTerminal(target))
+                continue;
             var recipientBranch = target.BranchId ?? doc.BranchId ?? delegation.ExternalBranchId;
             notifications.Add(new MirrorNotification(
                 delegation.Id,

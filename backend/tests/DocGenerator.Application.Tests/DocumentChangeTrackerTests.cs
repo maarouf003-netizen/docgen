@@ -129,6 +129,42 @@ public class DocumentChangeTrackerTests
     }
 
     [Fact]
+    public void Diff_ReportsAssetIdentityChanges_NumberDistrictAndCase()
+    {
+        // R1: الحقول التي تُطلق إشعار «تعديل أصل الإنابة» يجب أن تترك صف تدقيق حقلي
+        // (قرار المالك D3: تدقيق + إخطار). رقم العقار والمنطقة كانا خارج التوقيع سابقًا.
+        var doc = NewDocument();
+        doc.Assets.Add(new Asset
+        {
+            AssetKind = AssetKindCatalog.RealEstate,
+            PropertyNumber = "77",
+            PropertyDistrict = "المزة",
+            CaseNumber = "45/2026",
+        });
+        var before = DocumentChangeTracker.Capture(doc);
+
+        var asset = doc.Assets.First();
+        asset.PropertyNumber = "78";
+        asset.PropertyDistrict = "الميدان";
+
+        var changes = DocumentChangeTracker.Diff(before, doc);
+        var row = Assert.Single(changes);
+        Assert.Equal("__Col_Assets", row.FieldKey);
+        Assert.Contains("77", row.OldValue);
+        Assert.Contains("المزة", row.OldValue);
+        Assert.Contains("78", row.NewValue);
+        Assert.Contains("الميدان", row.NewValue);
+
+        // رقم المحضر وحده أيضًا يُسجَّل.
+        var beforeCase = DocumentChangeTracker.Capture(doc);
+        asset.CaseNumber = "46/2026";
+        var caseRow = Assert.Single(DocumentChangeTracker.Diff(beforeCase, doc));
+        Assert.Equal("__Col_Assets", caseRow.FieldKey);
+        Assert.Contains("45/2026", caseRow.OldValue);
+        Assert.Contains("46/2026", caseRow.NewValue);
+    }
+
+    [Fact]
     public void Capture_FormatsBooleans_AndDatesWithTime()
     {
         var doc = NewDocument();
