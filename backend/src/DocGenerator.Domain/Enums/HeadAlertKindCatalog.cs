@@ -6,7 +6,7 @@ namespace DocGenerator.Domain.Enums;
 ///
 /// القواعد الحاكمة (خطة إعادة هيكلة التنبيهات §5):
 /// <list type="bullet">
-/// <item>40 رمزًا نظاميًا/يدويًا + الرمز المحجوز <see cref="Legacy"/>.</item>
+/// <item>41 رمزًا نظاميًا/يدويًا + الرمز المحجوز <see cref="Legacy"/>.</item>
 /// <item>لا يُكتب <see cref="Legacy"/> في أي مسار تشغيل — للصفوف التاريخية فقط.</item>
 /// <item>الرمزان <see cref="EntityRegistryEntryReview"/> و<see cref="EntityEditProposalReview"/>
 /// متقاعدان: لا كتابة جديدة لهما (نُقل أثرهما إلى سجل المراجعة).</item>
@@ -15,7 +15,7 @@ namespace DocGenerator.Domain.Enums;
 /// </summary>
 public static class HeadAlertKindCatalog
 {
-    // ── أ. الإنابة (14) ──
+    // ── أ. الإنابة (15) ──
 
     public const string DelegationPendingApproval = "delegation_pending_approval";
     public const string DelegationSentToSubhead = "delegation_sent_to_subhead";
@@ -32,6 +32,10 @@ public static class HeadAlertKindCatalog
     public const string DelegationMirrorUpdated = "delegation_mirror_updated";
     public const string DelegationMirrorLocalAddition = "delegation_mirror_local_addition";
     public const string DelegationMirrorStatusChanged = "delegation_mirror_status_changed";
+
+    /// <summary>عدّل المنيب هوية أصلٍ موضوع إنابة (رقم المحضر/رقم العقار/المنطقة العقارية) بعد
+    /// الاعتماد — يُخطَر محامي الملف المناب وحده (لا يُزامَن نصًّا؛ اللقطة تُحدَّث وتُعلَّم).</summary>
+    public const string DelegationAssetAdjusted = "delegation_asset_adjusted";
 
     // ── ب. دوائر التنفيذ (2) ──
 
@@ -80,7 +84,7 @@ public static class HeadAlertKindCatalog
     /// <summary>الرمز المحجوز للصفوف القديمة غير القابلة للتصنيف — لا يُكتب في أي مسار جديد.</summary>
     public const string Legacy = "legacy";
 
-    /// <summary>كل الرموز المعتمدة (40) — بلا الرمز المحجوز <see cref="Legacy"/>.</summary>
+    /// <summary>كل الرموز المعتمدة (41) — بلا الرمز المحجوز <see cref="Legacy"/>.</summary>
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
         // الإنابة
@@ -98,6 +102,7 @@ public static class HeadAlertKindCatalog
         DelegationMirrorUpdated,
         DelegationMirrorLocalAddition,
         DelegationMirrorStatusChanged,
+        DelegationAssetAdjusted,
         // دوائر التنفيذ
         CircuitPendingDocuments,
         CircuitTransferred,
@@ -165,6 +170,7 @@ public static class HeadAlertKindCatalog
         DelegationMirrorUpdated,
         DelegationMirrorLocalAddition,
         DelegationMirrorStatusChanged,
+        DelegationAssetAdjusted,
     };
 
     /// <summary>عائلة تنبيهات مرايا الإنابة — يُستبدل بعضها ببعض عند تغيّر الحالة.</summary>
@@ -177,6 +183,13 @@ public static class HeadAlertKindCatalog
         DelegationMirrorUpdated,
         DelegationMirrorLocalAddition,
         DelegationMirrorStatusChanged,
+    };
+
+    /// <summary>عائلة تنبيه تعديل هوية أصل الإنابة — مستقلة عن مرايا الحالة فلا يستبدل
+    /// أحدهما الآخر، فيصل الإخطاران معًا عند تعديلٍ واحد يمسّ الاثنين.</summary>
+    public static readonly IReadOnlySet<string> DelegationAssetKinds = new HashSet<string>(StringComparer.Ordinal)
+    {
+        DelegationAssetAdjusted,
     };
 
     /// <summary>عائلة تنبيهات الاستئناف — تُستخدم في <c>ArchiveByAppealAsync</c>.</summary>
@@ -227,6 +240,7 @@ public static class HeadAlertKindCatalog
             [DelegationMirrorUpdated] = Set(HeadAlertAudience.SingleLawyer),
             [DelegationMirrorLocalAddition] = Set(HeadAlertAudience.SingleLawyer),
             [DelegationMirrorStatusChanged] = Set(HeadAlertAudience.SingleLawyer),
+            [DelegationAssetAdjusted] = Set(HeadAlertAudience.SingleLawyer),
             [CircuitPendingDocuments] = Set(HeadAlertAudience.SingleLawyer),
             [AppealAssignedToLawyer] = Set(HeadAlertAudience.SingleLawyer),
 
@@ -265,7 +279,7 @@ public static class HeadAlertKindCatalog
     private static IReadOnlySet<HeadAlertAudience> Set(params HeadAlertAudience[] audiences)
         => new HashSet<HeadAlertAudience>(audiences);
 
-    /// <summary>هل الرمز معروف (من الـ40)؟ الرمز المحجوز <see cref="Legacy"/> ليس جزءًا منه.</summary>
+    /// <summary>هل الرمز معروف (من الـ41)؟ الرمز المحجوز <see cref="Legacy"/> ليس جزءًا منه.</summary>
     public static bool IsValid(string? kind) => kind is not null && All.Contains(kind);
 
     /// <summary>
@@ -314,6 +328,7 @@ public static class HeadAlertKindCatalog
         DelegationMirrorUpdated => "تحديث نسخة المناب",
         DelegationMirrorLocalAddition => "إضافة محلية على المناب",
         DelegationMirrorStatusChanged => "تغيّر حالة المنيب العام",
+        DelegationAssetAdjusted => "تعديل بيانات أصل الإنابة",
         CircuitPendingDocuments => "ملفات دائرة بانتظار التحديث",
         CircuitTransferred => "نقل دائرة",
         AppealReferralToHead => "إحالة استئناف للإسناد",

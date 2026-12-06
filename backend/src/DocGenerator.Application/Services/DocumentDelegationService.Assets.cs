@@ -11,10 +11,11 @@ namespace DocGenerator.Application.Services;
 public sealed partial class DocumentDelegationService : IDocumentDelegationService
 {
     /// <summary>حارس التسطير عند الإنشاء/التعديل: يرفض الكفالة (لا إنابة عليها أبدًا)
-    /// ويرفض الأموال بلا تاريخ القاء حجز (لا إنابة عليها قانونًا) ويرفض الأموال
+    /// ويرفض الأموال بلا تاريخ القاء حجز (لا إنابة عليها قانونًا) ويرفض أصول العقار بلا هوية
+    /// كاملة (رقم العقار + المنطقة العقارية — شرط إلزامي في أي إنابة) ويرفض الأموال
     /// المحجوبة بإنابة سارية أخرى — مسح اللقطات حصرًا (مطابقة واحد-لواحد بالنوع والوصف —
     /// مرآة matchDelegationAssets الأمامية — فالتوأم السليم لا يُحجب). ترتيب الرسائل:
-    /// كفالة ← حجز ← حجب. صفوف الحجوزات (B3)
+    /// كفالة ← حجز ← هوية ← حجب. صفوف الحجوزات (B3)
     /// عمدًا خارج الحارس: مرجعها فيزيائي والمسح وصفي، واتحادهما يختلف على أي توأم
     /// محجوب فيحجب التوأمين معًا — القيد الفريد وحده يحسم السباق عند الكتابة.
     /// تُستثنى الإنابة ذاتها عند التعديل. يعمل على قراءة طازجة بلا تتبع
@@ -28,8 +29,10 @@ public sealed partial class DocumentDelegationService : IDocumentDelegationServi
         var selected = source.Assets.Where(a => ids.Contains(a.Id)).ToList();
         if (selected.Any(a => a.AssetKind == AssetKindCatalog.SalaryGuarantee))
             throw new ArgumentException("كفالة الرواتب لا يجري عليها إنابة — أزلها من الأموال موضوع الإنابة");
-        // قاعدة «لا إنابة على مالٍ بلا حجز»: تُفحص بعد الكفالة وقبل الحجب.
+        // قاعدة «لا إنابة على مالٍ بلا حجز»: تُفحص بعد الكفالة وقبل الهوية.
         ValidateAssetsHaveSeizureDate(source, assetIds);
+        // شرط هوية العقار: رقم العقار + المنطقة العقارية إلزاميان في أي إنابة.
+        ValidateAssetsHavePropertyIdentity(source, assetIds);
         var blockedIds = ComputeBlockedIds(source, excludeDelegationId);
         if (blockedIds.Count == 0)
             return Task.CompletedTask;
@@ -52,6 +55,26 @@ public sealed partial class DocumentDelegationService : IDocumentDelegationServi
             .ToList();
         if (missing.Count > 0)
             throw new ArgumentException($"يرجى ادخال تاريخ القاء الحجز لتسطير الانابة: {string.Join("، ", missing.Select(AssetDisplay.Label))}");
+    }
+
+    /// <summary>حارس هوية العقار عند التسطير (قرار المالك): كل أصلٍ من نوع «عقار» موضوع إنابة
+    /// يلزمه «رقم العقار» و«المنطقة العقارية» — فالمنطقة العقارية هوية للعقار إذ يتشابه رقم
+    /// العقار بين مناطق عقارية عدة. يشمل هذا الحارس أصول العقار فقط (لأن هذين الحقلين
+    /// خاصّان بها)، والأنواع الأخرى تبقى على تعريفها الخاص. فاحص مستقل يُستدعى من حارس
+    /// التسطير بعد حارس الحجز وقبل حارس الحجب.</summary>
+    internal static void ValidateAssetsHavePropertyIdentity(Document source, List<int>? assetIds)
+    {
+        var ids = (assetIds ?? new List<int>()).Distinct().ToList();
+        if (ids.Count == 0)
+            return; // الفراغ يرفضه ApplyDelegationAssets برسالتها («يجب اختيار الأموال موضوع الإنابة»).
+        var missing = source.Assets
+            .Where(a => ids.Contains(a.Id)
+                && a.AssetKind == AssetKindCatalog.RealEstate
+                && (string.IsNullOrWhiteSpace(a.PropertyNumber) || string.IsNullOrWhiteSpace(a.PropertyDistrict)))
+            .ToList();
+        if (missing.Count > 0)
+            throw new ArgumentException(
+                $"يرجى ادخال رقم العقار والمنطقة العقارية لتسطير الانابة: {string.Join("، ", missing.Select(AssetDisplay.Label))}");
     }
 
     /// <summary>

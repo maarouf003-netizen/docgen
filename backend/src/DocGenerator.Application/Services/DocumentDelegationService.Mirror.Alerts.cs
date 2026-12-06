@@ -34,7 +34,13 @@ public sealed partial class DocumentDelegationService
     }
 
     private Task EnqueueMirrorAlertAsync(MirrorNotification intent, CancellationToken ct)
-        => _alertOutbox.EnqueueSystemAsync(
+    {
+        // عائلة الاستبدال بحسب النوع: تعديل هوية أصل الإنابة له عائلته المستقلة فلا يستبدل
+        // إشعار «تحديث نسخة المناب» ولا يُستبدل به — فيصل الإخطاران معًا عند تعديل واحد.
+        var (archiveKinds, reason) = HeadAlertKindCatalog.DelegationAssetKinds.Contains(intent.Kind)
+            ? (HeadAlertKindCatalog.DelegationAssetKinds, "delegation_asset_adjusted")
+            : (HeadAlertKindCatalog.DelegationMirrorKinds, "delegation_mirror_updated");
+        return _alertOutbox.EnqueueSystemAsync(
             new CreateSystemHeadAlertRequest(
                 intent.Kind,
                 intent.Message,
@@ -46,10 +52,11 @@ public sealed partial class DocumentDelegationService
             new HeadAlertSupersedePlan(
                 intent.DelegationId,
                 AppealId: null,
-                HeadAlertKindCatalog.DelegationMirrorKinds,
-                "delegation_mirror_updated"),
+                archiveKinds,
+                reason),
             occurredAt: DateTime.UtcNow,
             ct: ct);
+    }
 
     /// <summary>تنبيه تغيّر حالة المنيب إلى مناباته المعلقة (مسار StatusChangeModal المنفصل عن التعديل).
     /// الصيغ T2-T5 بصياغات المستخدم المقفلة؛ المشطوب (N7) والجزئيا (N1) لا يصلان هنا أصلًا

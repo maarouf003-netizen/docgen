@@ -286,4 +286,28 @@ describe('DelegationFormModal', () => {
     expect(screen.getByText(/لا توجد أموال مؤهلة للإنابة/)).toBeInTheDocument();
     expect(screen.queryByText('لا توجد أموال مسجلة على هذا الملف')).not.toBeInTheDocument();
   });
+
+  it('يعطّل أصل العقار الناقص الهوية ويعرض السبب، ويتيح العقار الكامل', async () => {
+    const realEstate = (id: number, propertyNumber: string, propertyDistrict: string): AssetDto =>
+      ({ id, assetKind: 'عقار', propertyNumber, propertyDistrict } as AssetDto);
+
+    renderWithQueryClient(
+      <DelegationFormModal
+        documentId={10}
+        assets={[realEstate(1, '77', 'المزة'), realEstate(2, '88', '')]}
+        onClose={noop}
+        onSaved={noop}
+      />,
+    );
+
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/branches', expect.anything()));
+
+    // العقار الناقص الهوية (بلا منطقة) معطّل ومعه سبب واضح.
+    expect(screen.getByRole('checkbox', { name: /العقار 88/ })).toBeDisabled();
+    expect(screen.getByText('يجب إدخال رقم العقار والمنطقة العقارية أولًا')).toBeInTheDocument();
+    // العقار الكامل الهوية قابل للاختيار.
+    expect(
+      screen.getByRole('checkbox', { name: /العقار 77 من المنطقة العقارية المزة/ }),
+    ).not.toBeDisabled();
+  });
 });

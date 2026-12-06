@@ -2,6 +2,7 @@
 import type { AssetDto, DelegationAssetDto, DelegationDto } from '../types';
 import {
   availableDelegationAssets,
+  assetHasDelegationIdentity,
   blockedAssetIds,
   delegationAssetLabel,
   delegationAssetsLine,
@@ -38,6 +39,20 @@ describe('delegationAssetLabel', () => {
   });
 });
 
+describe('assetHasDelegationIdentity', () => {
+  it('العقار يلزمه رقم العقار والمنطقة العقارية معًا', () => {
+    expect(assetHasDelegationIdentity(asset(1, 'عقار', { propertyNumber: '77', propertyDistrict: 'المزة' }))).toBe(true);
+    expect(assetHasDelegationIdentity(asset(1, 'عقار', { propertyNumber: '77' }))).toBe(false);
+    expect(assetHasDelegationIdentity(asset(1, 'عقار', { propertyDistrict: 'المزة' }))).toBe(false);
+    expect(assetHasDelegationIdentity(asset(1, 'عقار', { propertyNumber: '  ', propertyDistrict: 'المزة' }))).toBe(false);
+  });
+
+  it('الأنواع غير العقارية لا يلزمها هذا الشرط', () => {
+    expect(assetHasDelegationIdentity(asset(1, 'مركبة', { plateNumber: '123' }))).toBe(true);
+    expect(assetHasDelegationIdentity(asset(1, 'متجر', { registerNumber: '3' }))).toBe(true);
+  });
+});
+
 describe('matchDelegationAssets', () => {
   it('يطابق الأصول الموجودة بالنوع والوصف معًا', () => {
     const snapshots = [snapshot(10, 'مركبة', 'مركبة سيارة — لوحة 123')];
@@ -51,9 +66,9 @@ describe('matchDelegationAssets', () => {
     });
   });
 
-  it('E2: رقم عقاري بمسافات محيطة يُطابَق (اللقطة مخزنة مطبّعة خلفيًا)', () => {
-    const snapshots = [snapshot(10, 'عقار', 'عقار رقم 77')];
-    const current = [asset(5, 'عقار', { propertyNumber: '77 ' })];
+  it('E2: رقم ومنطقة بمسافات محيطة يُطابَقان (اللقطة مخزنة مطبّعة خلفيًا)', () => {
+    const snapshots = [snapshot(10, 'عقار', 'العقار 77 من المنطقة العقارية المزة')];
+    const current = [asset(5, 'عقار', { propertyNumber: '77 ', propertyDistrict: ' المزة ' })];
     expect(matchDelegationAssets(snapshots, current)).toEqual({
       matchedIds: [5],
       unmatched: [],
@@ -169,8 +184,8 @@ describe('blockedAssetIds', () => {
   });
 
   it('E2: الأصل المحجوب ذو الرقم المباعد يُحجب في المرآة', () => {
-    const assets = [asset(5, 'عقار', { propertyNumber: ' 77 ' })];
-    const delegations = [blockingDelegation(1, [snapshot(10, 'عقار', 'عقار رقم 77')])];
+    const assets = [asset(5, 'عقار', { propertyNumber: ' 77 ', propertyDistrict: 'المزة' })];
+    const delegations = [blockingDelegation(1, [snapshot(10, 'عقار', 'العقار 77 من المنطقة العقارية المزة')])];
     expect(blockedAssetIds(delegations, assets)).toEqual(new Set([5]));
   });
 

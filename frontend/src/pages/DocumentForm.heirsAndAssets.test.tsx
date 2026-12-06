@@ -588,7 +588,7 @@ describe('DocumentForm · قفل تاريخ القاء الحجز بعد الت�
     propertyNumber: '88', propertyDistrict: 'المزة', seizureDate: '',
   };
   const docWithAssets = { ...mockDoc, assets: [seizedAsset, freeAsset] } as DocumentResponse;
-  // إنابة سارية على «عقار رقم 77» (مطابقة اللقطة بالنوع والوصف).
+  // إنابة سارية على «العقار 77 من المنطقة العقارية المزة» (مطابقة اللقطة بالنوع والوصف).
   const blockingDelegation = {
     id: 9,
     sourceDocumentId: 1,
@@ -597,7 +597,7 @@ describe('DocumentForm · قفل تاريخ القاء الحجز بعد الت�
     createdById: 7,
     createdAt: '2026-08-01',
     blocksAssets: true,
-    assets: [{ id: 90, assetKind: 'عقار', assetLabel: 'عقار رقم 77', snapshotAdjusted: false }],
+    assets: [{ id: 90, assetKind: 'عقار', assetLabel: 'العقار 77 من المنطقة العقارية المزة', snapshotAdjusted: false }],
   };
 
   function mockEditGets(doc: DocumentResponse, delegations: unknown, failDelegations = false) {

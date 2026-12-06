@@ -13,15 +13,42 @@ function asset(overrides: Partial<AssetDto> & { id?: number }): AssetDto {
  * (وهو حاضر دائمًا في مسارات الإنابة). حالة غياب id موثقة حدًّا لا إصلاحًا.
  */
 describe('assetDisplayName — parity with backend AssetDisplay.Label', () => {
-  it('عقار: الوصف ثم الرقم ثم المعرف', () => {
-    expect(assetDisplayName(asset({ property: 'بيت المزة' }))).toBe('بيت المزة');
-    expect(assetDisplayName(asset({ property: '  ', propertyNumber: '77' }))).toBe('عقار رقم 77');
-    expect(assetDisplayName(asset({ propertyNumber: '  ' }))).toBe('عقار 5');
+  it('عقار: الهوية بترتيب المحضر ← رقم العقار ← المنطقة العقارية', () => {
+    expect(
+      assetDisplayName(
+        asset({ caseNumber: '45/2026', propertyNumber: '77', propertyDistrict: 'المزة' }),
+      ),
+    ).toBe('المحضر 45/2026 من العقار 77 من المنطقة العقارية المزة');
+    expect(
+      assetDisplayName(asset({ propertyNumber: '77', propertyDistrict: 'المزة' })),
+    ).toBe('العقار 77 من المنطقة العقارية المزة');
+    expect(assetDisplayName(asset({ caseNumber: '45/2026', propertyNumber: '77' }))).toBe(
+      'المحضر 45/2026 من العقار 77',
+    );
+    expect(assetDisplayName(asset({ caseNumber: '45/2026' }))).toBe('المحضر 45/2026');
+    expect(assetDisplayName(asset({ propertyNumber: '77' }))).toBe('العقار 77');
+    expect(assetDisplayName(asset({ propertyDistrict: 'المزة' }))).toBe(
+      'المنطقة العقارية المزة',
+    );
   });
 
-  it('E2: رقم عقاري بمسافات محيطة يُطبَّع (مرآة التقليم الخلفي)', () => {
-    expect(assetDisplayName(asset({ propertyNumber: ' 77 ' }))).toBe('عقار رقم 77');
-    expect(assetDisplayName(asset({ propertyNumber: '  78  ' }))).toBe('عقار رقم 78');
+  it('E2: أجزاء الهوية تُطبَّع (مرآة التقليم الخلفي) وتُهمَل إن كانت مسافات فقط', () => {
+    expect(
+      assetDisplayName(
+        asset({ caseNumber: ' 45/2026 ', propertyNumber: ' 77 ', propertyDistrict: ' المزة ' }),
+      ),
+    ).toBe('المحضر 45/2026 من العقار 77 من المنطقة العقارية المزة');
+    expect(
+      assetDisplayName(asset({ caseNumber: '  ', propertyNumber: '   ', propertyDistrict: 'المزة' })),
+    ).toBe('المنطقة العقارية المزة');
+  });
+
+  it('عقار: الوصف الحر خيار أخير عند غياب الهوية، ولا يظهر عند وجودها', () => {
+    expect(assetDisplayName(asset({ property: 'بيت المزة' }))).toBe('بيت المزة');
+    expect(assetDisplayName(asset({ property: 'بيت المزة', propertyNumber: '77' }))).toBe(
+      'العقار 77',
+    );
+    expect(assetDisplayName(asset({ propertyNumber: '  ' }))).toBe('عقار 5');
   });
 
   it('مركبة: النوع واللوحة ثم اللوحة ثم النوع ثم المعرف', () => {

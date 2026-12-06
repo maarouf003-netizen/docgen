@@ -203,7 +203,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         Assert.Equal("2026-08-02", dto.DepositBookDate);
         var asset = Assert.Single(dto.Assets);
         Assert.Equal(AssetKindCatalog.RealEstate, asset.AssetKind);
-        Assert.Equal("عقار رقم 77", asset.AssetLabel);
+        Assert.Equal("العقار 77 من المنطقة العقارية المزة", asset.AssetLabel);
         Assert.Equal("أحمد خالد الخطيب", dto.SourceDocumentLabel);
         Assert.Equal("520", dto.SourceFileNumber);
         Assert.Equal("2024", dto.SourceFileYear);
@@ -415,7 +415,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
             _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id));
         Assert.Contains("لا يمكن حذف تاريخ القاء الحجز على مال مسطر به انابة", ex.Message);
-        Assert.Contains("عقار رقم 77", ex.Message);
+        Assert.Contains("العقار 77 من المنطقة العقارية المزة", ex.Message);
     }
 
     [PostgresFact]
@@ -488,7 +488,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
             _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id));
         Assert.Contains("لا يمكن حذف هذا المال لأن هناك انابة سارية", ex.Message);
-        Assert.Contains("عقار رقم 77", ex.Message);
+        Assert.Contains("العقار 77 من المنطقة العقارية المزة", ex.Message);
     }
 
     [PostgresFact]
@@ -560,7 +560,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         Assert.Equal("تصحيح العقار", updated!.DelegationText);
         var asset = Assert.Single(updated.Assets);
         Assert.Equal(AssetKindCatalog.RealEstate, asset.AssetKind);
-        Assert.Equal("عقار رقم 78", asset.AssetLabel);
+        Assert.Equal("العقار 78 من المنطقة العقارية المزة", asset.AssetLabel);
     }
 
     [PostgresFact]
@@ -834,7 +834,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
             _delegationCreate.CreateAsync(source.Id, SampleRequest(assetId), _lawyer1.Id, "lawyer1"));
         Assert.Contains("إنابة سارية", ex.Message);
-        Assert.Contains("عقار رقم 77", ex.Message);
+        Assert.Contains("العقار 77 من المنطقة العقارية المزة", ex.Message);
     }
 
     [PostgresFact]
@@ -877,6 +877,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
             DocumentId = source.Id,
             AssetKind = AssetKindCatalog.RealEstate,
             PropertyNumber = "78",
+            PropertyDistrict = "المزة",
             // بذرة محجوزة ليتجاوز التسطير حارس «لا إنابة على مالٍ بلا حجز».
             SeizureDate = new DateTime(2026, 8, 1),
         });
@@ -900,6 +901,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
             DocumentId = source.Id,
             AssetKind = AssetKindCatalog.RealEstate,
             PropertyNumber = "78",
+            PropertyDistrict = "المزة",
             // بذرة محجوزة ليتجاوز التسطير حارس «لا إنابة على مالٍ بلا حجز».
             SeizureDate = new DateTime(2026, 8, 1),
         });
@@ -929,6 +931,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
             DocumentId = source.Id,
             AssetKind = AssetKindCatalog.RealEstate,
             PropertyNumber = "78",
+            PropertyDistrict = "المزة",
             // بذرة محجوزة ليتجاوز التسطير حارس «لا إنابة على مالٍ بلا حجز».
             SeizureDate = new DateTime(2026, 8, 1),
         });
@@ -958,13 +961,14 @@ public class DocumentDelegationServiceTests : PostgresDbTest
     [PostgresFact]
     public async Task DuplicateLabels_OneToOneBlocking_KeepsHealthyTwin()
     {
-        // توأمان متطابقا التسمية («عقار رقم 77» مرتين): حجب أحدهما لا يحجب الآخر.
+        // توأمان متطابقا التسمية («العقار 77 من المنطقة العقارية المزة» مرتين): حجب أحدهما لا يحجب الآخر.
         var source = await CreateSourceAsync();
         _db.Assets.Add(new Asset
         {
             DocumentId = source.Id,
             AssetKind = AssetKindCatalog.RealEstate,
             PropertyNumber = "77",
+            PropertyDistrict = "المزة",
             // توأم محجوز ليتجاوز التسطير حارس «لا إنابة على مالٍ بلا حجز».
             SeizureDate = new DateTime(2026, 8, 1),
         });
@@ -996,6 +1000,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
                 DocumentId = source.Id,
                 AssetKind = AssetKindCatalog.RealEstate,
                 PropertyNumber = "77",
+                PropertyDistrict = "المزة",
                 // توأم محجوز ليتجاوز التسطير حارس «لا إنابة على مالٍ بلا حجز».
                 SeizureDate = new DateTime(2026, 8, 1),
             });
@@ -1048,6 +1053,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
             DocumentId = source.Id,
             AssetKind = AssetKindCatalog.RealEstate,
             PropertyNumber = " 78 ",
+            PropertyDistrict = "المزة",
             // بذرة محجوزة ليتجاوز التسطير حارس «لا إنابة على مالٍ بلا حجز».
             SeizureDate = new DateTime(2026, 8, 1),
         });
@@ -1057,7 +1063,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
             .Select(a => a.Id).SingleAsync();
 
         var first = await _delegationCreate.CreateAsync(source.Id, SampleRequest(spacedId), _lawyer1.Id, "lawyer1");
-        Assert.Equal("عقار رقم 78", Assert.Single(first.Assets).AssetLabel);
+        Assert.Equal("العقار 78 من المنطقة العقارية المزة", Assert.Single(first.Assets).AssetLabel);
 
         var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
             _delegationCreate.CreateAsync(source.Id, SampleRequest(spacedId), _lawyer1.Id, "lawyer1"));
@@ -1834,7 +1840,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         Assert.Contains("غطى كامل المديونية", alert.Message);
         Assert.Contains("يرجى تحديث حالة الملف", alert.Message);
         Assert.Contains("المناب: ملف 890/2026", alert.Message);
-        Assert.Contains("عقار رقم 77", alert.Message);
+        Assert.Contains("العقار 77 من المنطقة العقارية المزة", alert.Message);
     }
 
     [PostgresFact]
@@ -1865,7 +1871,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         Assert.Contains(_lawyer1.Id, alert.Recipients.Select(r => r.UserId));
         Assert.Contains("أُعيدت الإنابة المسطرة إلى دائرة تنفيذ حلب", alert.Message);
         Assert.Contains("لم يغطِ كامل المديونية", alert.Message);
-        Assert.Contains("للتنفيذ على عقار رقم 77", alert.Message);
+        Assert.Contains("للتنفيذ على العقار 77 من المنطقة العقارية المزة", alert.Message);
     }
 
     [PostgresFact]
@@ -2231,7 +2237,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
 
         var snap = (await _documentDelegations.ListForDocumentAsync(source.Id)).Single(d => d.Id == created.Id).Assets.Single();
-        Assert.Equal("عقار رقم 77", snap.AssetLabel);
+        Assert.Equal("العقار 77 من المنطقة العقارية المزة", snap.AssetLabel);
         Assert.False(snap.SnapshotAdjusted);
 
         // الأثر الوظيفي المقرّ: الأصل الجديد حرّ فعليًا (لا يطابقه شيء).
@@ -2261,8 +2267,280 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
 
         var snap = (await _documentDelegations.ListForDocumentAsync(source.Id)).Single(d => d.Id == created.Id).Assets.Single();
-        Assert.Equal("عقار رقم 771", snap.AssetLabel);
+        Assert.Equal("العقار 771 من المنطقة العقارية المزة", snap.AssetLabel);
         Assert.True(snap.SnapshotAdjusted);
+    }
+
+    [PostgresFact]
+    public async Task Create_OnRealEstateWithoutDistrict_ThrowsIdentityRequired()
+    {
+        // هوية العقار إلزامية في أي إنابة: رقم العقار وحده بلا منطقة عقارية مرفوض —
+        // المنطقة هوية للعقار إذ يتشابه رقمه بين مناطق عقارية عدة.
+        var source = await CreateSourceAsync();
+        _db.Assets.Add(new Asset
+        {
+            DocumentId = source.Id,
+            AssetKind = AssetKindCatalog.RealEstate,
+            PropertyNumber = "200",
+            // حجز مُبذَّر ليتجاوز حارس الحجز ويصل إلى حارس الهوية.
+            SeizureDate = new DateTime(2026, 8, 1),
+        });
+        await _db.SaveChangesAsync();
+        var id = await _db.Assets
+            .Where(a => a.DocumentId == source.Id && a.PropertyNumber == "200")
+            .Select(a => a.Id).SingleAsync();
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _delegationCreate.CreateAsync(source.Id, SampleRequest(id), _lawyer1.Id, "lawyer1"));
+        Assert.Contains("رقم العقار والمنطقة العقارية", ex.Message);
+        Assert.Contains("العقار 200", ex.Message);
+    }
+
+    [PostgresFact]
+    public async Task UpdateSource_ClearsDelegatedAssetDistrict_ThrowsIdentityLocked()
+    {
+        // هوية العقار المسطَّر به إنابة لا تُفرَّغ: إفراغ المنطقة العقارية مرفوض
+        // (التعديل بتغيير القيمة مسموح كما في الهجرة/التصحيح).
+        var (source, seizedId, _) = await CreateSourceWithDelegatedAndFreeAssetsAsync();
+        var request = await SourceEditRequestAsync(source.Id);
+        request.Assets = request.Assets
+            .Select(a => a.Id == seizedId ? a with { PropertyDistrict = "" } : a)
+            .ToList();
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id));
+        Assert.Contains("لا يمكن حذف رقم العقار أو المنطقة العقارية", ex.Message);
+    }
+
+    [PostgresFact]
+    public async Task UpdateSource_ChangesDelegatedAssetIdentity_NotifiesTargetLawyer()
+    {
+        // تصحيح هوية الأصل بعد الاعتماد يبقى مسموحًا، ويُخطر محامي الملف المناب وحده.
+        var source = await CreateSourceAsync();
+        var assetId = await _db.Assets.Where(a => a.DocumentId == source.Id).Select(a => a.Id).SingleAsync();
+        var created = await _delegationCreate.CreateAsync(source.Id, SampleRequest(assetId), _lawyer1.Id, "lawyer1");
+        await _delegationAssign.AssignAsync(created.Id, new AssignDelegationRequest(_lawyer2.Id),
+            _head1.Id, _branch.Id, "head1");
+
+        var template = (await _documentService.GetAsync(source.Id))!.Assets.Single();
+        var request = MirrorRequest(await _db.Documents
+            .Include(d => d.RegistrationDate)
+            .SingleAsync(d => d.Id == source.Id));
+        request.Assets = new List<AssetDto> { template with { PropertyNumber = "500" } };
+        await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
+        await FlushAlertsAsync();
+
+        var alert = await _db.HeadAlerts
+            .Include(a => a.Recipients)
+            .SingleAsync(a => a.DelegationId == created.Id
+                && a.Kind == HeadAlertKindCatalog.DelegationAssetAdjusted);
+        Assert.Contains(_lawyer2.Id, alert.Recipients.Select(r => r.UserId));
+        Assert.Contains("العقار 500 من المنطقة العقارية المزة", alert.Message);
+
+        var snap = (await _documentDelegations.ListForDocumentAsync(source.Id))
+            .Single(d => d.Id == created.Id).Assets.Single();
+        Assert.Equal("العقار 500 من المنطقة العقارية المزة", snap.AssetLabel);
+        Assert.True(snap.SnapshotAdjusted);
+    }
+
+    [PostgresFact]
+    public async Task UpdateSource_UnchangedDelegatedAssetIdentity_SendsNoAssetAlert()
+    {
+        // تعديل لا يمسّ هوية الأصل (اسم المقترض فقط) لا يُطلق إشعار «تعديل أصل».
+        var source = await CreateSourceAsync();
+        var assetId = await _db.Assets.Where(a => a.DocumentId == source.Id).Select(a => a.Id).SingleAsync();
+        var created = await _delegationCreate.CreateAsync(source.Id, SampleRequest(assetId), _lawyer1.Id, "lawyer1");
+        await _delegationAssign.AssignAsync(created.Id, new AssignDelegationRequest(_lawyer2.Id),
+            _head1.Id, _branch.Id, "head1");
+
+        var request = await SourceEditRequestAsync(source.Id);
+        request.BorrowerName = "اسم معدّل";
+        await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
+        await FlushAlertsAsync();
+
+        Assert.Empty(await _db.HeadAlerts
+            .Where(a => a.DelegationId == created.Id && a.Kind == HeadAlertKindCatalog.DelegationAssetAdjusted)
+            .ToListAsync());
+    }
+
+    [PostgresFact]
+    public async Task UpdateSource_AssetIdentityChanged_PendingWithoutTarget_SendsNoAssetAlert()
+    {
+        // الإنابة المعلّقة بلا مناب (لم تُعتمد) لا محامي مناب لإخطاره — تُحدَّث اللقطة بلا إشعار.
+        var source = await CreateSourceAsync();
+        var assetId = await _db.Assets.Where(a => a.DocumentId == source.Id).Select(a => a.Id).SingleAsync();
+        await _delegationCreate.CreateAsync(source.Id, SampleRequest(assetId), _lawyer1.Id, "lawyer1");
+
+        var request = await SourceEditRequestAsync(source.Id);
+        request.Assets = request.Assets
+            .Select(a => a.Id == assetId ? a with { PropertyNumber = "555" } : a)
+            .ToList();
+        await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
+        await FlushAlertsAsync();
+
+        Assert.Empty(await _db.HeadAlerts
+            .Where(a => a.Kind == HeadAlertKindCatalog.DelegationAssetAdjusted)
+            .ToListAsync());
+    }
+
+    [PostgresFact]
+    public async Task UpdateSource_BorrowerAndAssetIdentity_SendsBothAlerts()
+    {
+        // تعديل واحد يمسّ المرآة وهوية الأصل معًا: يصل الإخطاران (عائلتان مستقلتان، مفتاحان مستقلان).
+        var source = await CreateSourceAsync();
+        var assetId = await _db.Assets.Where(a => a.DocumentId == source.Id).Select(a => a.Id).SingleAsync();
+        var created = await _delegationCreate.CreateAsync(source.Id, SampleRequest(assetId), _lawyer1.Id, "lawyer1");
+        await _delegationAssign.AssignAsync(created.Id, new AssignDelegationRequest(_lawyer2.Id),
+            _head1.Id, _branch.Id, "head1");
+
+        var request = await SourceEditRequestAsync(source.Id);
+        request.BorrowerName = "اسم جديد";
+        request.Assets = request.Assets
+            .Select(a => a.Id == assetId ? a with { PropertyNumber = "777" } : a)
+            .ToList();
+        await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
+        await FlushAlertsAsync();
+
+        var kinds = await _db.HeadAlerts
+            .Where(a => a.DelegationId == created.Id && !a.IsArchived)
+            .Select(a => a.Kind)
+            .ToListAsync();
+        Assert.Contains(HeadAlertKindCatalog.DelegationAssetAdjusted, kinds);
+        Assert.Contains(HeadAlertKindCatalog.DelegationMirrorUpdated, kinds);
+    }
+
+    [PostgresFact]
+    public async Task Create_OnVehicleWithoutPropertyIdentity_Succeeds()
+    {
+        // الإلزام يخص أصول العقار فقط — المركبة تُسطَّر بلا رقم عقار/منطقة.
+        var source = await CreateSourceAsync();
+        _db.Assets.Add(new Asset
+        {
+            DocumentId = source.Id,
+            AssetKind = AssetKindCatalog.Vehicle,
+            PlateNumber = "123",
+            SeizureDate = new DateTime(2026, 8, 1),
+        });
+        await _db.SaveChangesAsync();
+        var id = await _db.Assets
+            .Where(a => a.DocumentId == source.Id && a.PlateNumber == "123")
+            .Select(a => a.Id).SingleAsync();
+
+        var dto = await _delegationCreate.CreateAsync(source.Id, SampleRequest(id), _lawyer1.Id, "lawyer1");
+        Assert.Equal(AssetKindCatalog.Vehicle, Assert.Single(dto.Assets).AssetKind);
+    }
+
+    [PostgresFact]
+    public async Task UpdateSource_TerminalTarget_SnapshotUpdatedButNoAssetAlert()
+    {
+        // R6: ملف المناب نهائي (مسترد) ⇒ اللقطة تُحدَّث لكن لا يُخطَر محاميه.
+        var source = await CreateSourceAsync();
+        var assetId = await _db.Assets.Where(a => a.DocumentId == source.Id).Select(a => a.Id).SingleAsync();
+        var created = await _delegationCreate.CreateAsync(source.Id, SampleRequest(assetId), _lawyer1.Id, "lawyer1");
+        await _delegationAssign.AssignAsync(created.Id, new AssignDelegationRequest(_lawyer2.Id),
+            _head1.Id, _branch.Id, "head1");
+
+        var target = await _db.Documents.SingleAsync(d => d.SourceDelegationId == created.Id);
+        target.ExecStatus = ExecutionStatusCatalog.Recovered;
+        await _db.SaveChangesAsync();
+
+        var request = await SourceEditRequestAsync(source.Id);
+        request.Assets = request.Assets
+            .Select(a => a.Id == assetId ? a with { PropertyNumber = "909" } : a)
+            .ToList();
+        await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
+        await FlushAlertsAsync();
+
+        Assert.Empty(await _db.HeadAlerts
+            .Where(a => a.DelegationId == created.Id && a.Kind == HeadAlertKindCatalog.DelegationAssetAdjusted)
+            .ToListAsync());
+        var snap = (await _documentDelegations.ListForDocumentAsync(source.Id))
+            .Single(d => d.Id == created.Id).Assets.Single();
+        Assert.Equal("العقار 909 من المنطقة العقارية المزة", snap.AssetLabel);
+        Assert.True(snap.SnapshotAdjusted);
+    }
+
+    [PostgresFact]
+    public async Task UpdateSource_ChangedAssetAmongTwo_NoLabelSwap_NotifiesOnlyItsDelegation()
+    {
+        // أصلان عقاريان + إنابتان: تغيير هوية أصلٍ واحد يجب ألّا يتبادل تسميات اللقطتين
+        // ولا يُخطِر صاحب الأصل غير المتغيّر (مطابقة تامّة أولًا ثم المرشّح الوحيد).
+        var source = await CreateSourceAsync(); // "77" (ثابت، id أصغر)
+        _db.Assets.Add(new Asset
+        {
+            DocumentId = source.Id,
+            AssetKind = AssetKindCatalog.RealEstate,
+            PropertyNumber = "88", // المتغيّر (id أكبر)
+            PropertyDistrict = "المزة",
+            SeizureDate = new DateTime(2026, 8, 1),
+        });
+        await _db.SaveChangesAsync();
+        var unchangedB = await _db.Assets
+            .Where(a => a.DocumentId == source.Id && a.PropertyNumber == "77").Select(a => a.Id).SingleAsync();
+        var changedA = await _db.Assets
+            .Where(a => a.DocumentId == source.Id && a.PropertyNumber == "88").Select(a => a.Id).SingleAsync();
+
+        // إنابة المتغيّر A أولًا (لقطتها أولًا)، ثم إنابة الثابت B — لتفعيل سيناريو التبادل.
+        var dA = await _delegationCreate.CreateAsync(source.Id, SampleRequest(changedA), _lawyer1.Id, "lawyer1");
+        await _delegationAssign.AssignAsync(dA.Id, new AssignDelegationRequest(_lawyer2.Id), _head1.Id, _branch.Id, "head1");
+        var dB = await _delegationCreate.CreateAsync(source.Id, SampleRequest(unchangedB), _lawyer1.Id, "lawyer1");
+        await _delegationAssign.AssignAsync(dB.Id, new AssignDelegationRequest(_lawyer2.Id), _head1.Id, _branch.Id, "head1");
+
+        var request = await SourceEditRequestAsync(source.Id);
+        request.Assets = request.Assets
+            .Select(a => a.Id == changedA ? a with { PropertyNumber = "888" } : a)
+            .ToList();
+        await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
+        await FlushAlertsAsync();
+
+        var cardA = (await _documentDelegations.ListForDocumentAsync(source.Id)).Single(d => d.Id == dA.Id);
+        var cardB = (await _documentDelegations.ListForDocumentAsync(source.Id)).Single(d => d.Id == dB.Id);
+        Assert.Equal("العقار 888 من المنطقة العقارية المزة", cardA.Assets.Single().AssetLabel);
+        Assert.Equal("العقار 77 من المنطقة العقارية المزة", cardB.Assets.Single().AssetLabel);
+
+        var alert = Assert.Single(await _db.HeadAlerts
+            .Where(a => a.Kind == HeadAlertKindCatalog.DelegationAssetAdjusted)
+            .ToListAsync());
+        Assert.Equal(dA.Id, alert.DelegationId);
+        Assert.Contains("888", alert.Message);
+        Assert.DoesNotContain("العقار 77", alert.Message);
+    }
+
+    [PostgresFact]
+    public async Task UpdateSource_CountChanged_FrozenKind_NoAssetAlert()
+    {
+        // تغيير عدد أصول النوع في التعديل نفسه يُجمّد إعادة التسمية (سلامة اللقطات اليتيمة)
+        // فلا يُبنى إخطار تعديل أصل — سلوك متحفظ موثّق.
+        var source = await CreateSourceAsync();
+        var assetId = await _db.Assets.Where(a => a.DocumentId == source.Id).Select(a => a.Id).SingleAsync();
+        var created = await _delegationCreate.CreateAsync(source.Id, SampleRequest(assetId), _lawyer1.Id, "lawyer1");
+        await _delegationAssign.AssignAsync(created.Id, new AssignDelegationRequest(_lawyer2.Id),
+            _head1.Id, _branch.Id, "head1");
+
+        // إضافة أصل عقاري ثانٍ (تغيّر العدد 1→2) مع تعديل هوية الأول.
+        var request = await SourceEditRequestAsync(source.Id);
+        request.Assets = request.Assets
+            .Select(a => a.Id == assetId ? a with { PropertyNumber = "444" } : a)
+            .Append(new AssetDto(null, AssetKindCatalog.RealEstate, new List<string> { "مالك" }, "تمام العقار",
+                null, "555", "المزة", null,
+                null, null, null, null,
+                null, null, null, null, null,
+                null,
+                null, null, null,
+                null, "1/8/2026"))
+            .ToList();
+        await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
+        await FlushAlertsAsync();
+
+        // اللقطة المجمّدة تبقى كما سُطّرت (بلا إعادة تسمية ولا علامة تعديل).
+        var frozen = (await _documentDelegations.ListForDocumentAsync(source.Id))
+            .Single(d => d.Id == created.Id).Assets.Single();
+        Assert.Equal("العقار 77 من المنطقة العقارية المزة", frozen.AssetLabel);
+        Assert.False(frozen.SnapshotAdjusted);
+
+        Assert.Empty(await _db.HeadAlerts
+            .Where(a => a.DelegationId == created.Id && a.Kind == HeadAlertKindCatalog.DelegationAssetAdjusted)
+            .ToListAsync());
     }
 
     [PostgresFact]
@@ -2360,6 +2638,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
             DocumentId = source.Id,
             AssetKind = AssetKindCatalog.RealEstate,
             PropertyNumber = "78",
+            PropertyDistrict = "المزة",
             // بذرة محجوزة ليتجاوز التسطير حارس «لا إنابة على مالٍ بلا حجز».
             SeizureDate = new DateTime(2026, 8, 1),
         });

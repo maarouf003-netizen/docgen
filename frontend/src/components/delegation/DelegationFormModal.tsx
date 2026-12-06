@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../../api/client';
 import { normalizeArabicDigits } from '../../utils/arabicDigits';
 import { assetDisplayName } from '../../utils/assetDisplay';
-import { delegationAssetLabel, matchDelegationAssets } from '../../utils/delegationAssets';
+import { delegationAssetLabel, matchDelegationAssets, assetHasDelegationIdentity } from '../../utils/delegationAssets';
 import CircuitPickerModal from '../circuit/CircuitPickerModal';
 import type { AssetDto, BranchDto, DelegationDto, ExecutionCircuitDto, UpsertDelegationRequest } from '../../types';
 
@@ -82,6 +82,9 @@ export default function DelegationFormModal({
   const dateRef = useRef<HTMLInputElement>(null);
 
   const toggleAsset = (id: number) => {
+    const asset = assets.find((a) => (a.id ?? 0) === id);
+    // حارس أمامي: الأصل الناقص الهوية (عقار بلا رقم/منطقة) لا يُختار — الخلفية ترفضه.
+    if (asset && !assetHasDelegationIdentity(asset)) return;
     setSelectedAssetIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -98,6 +101,11 @@ export default function DelegationFormModal({
     if (isExternal && externalBranchId === '') return 'الإنابة الخارجية تتطلب تحديد الفرع المناب';
     if (!delegationDate.trim()) return 'تاريخ الإنابة مطلوب';
     if (selectedAssetIds.size === 0) return 'يجب اختيار الأموال موضوع الإنابة';
+    const missingIdentity = assets.filter(
+      (a) => selectedAssetIds.has(a.id ?? 0) && !assetHasDelegationIdentity(a),
+    );
+    if (missingIdentity.length > 0)
+      return 'بعض الأموال المحددة لا تملك رقم العقار والمنطقة العقارية — أكملها من الملف أولًا';
     return '';
   };
 
@@ -346,16 +354,29 @@ export default function DelegationFormModal({
                     {assets.map((asset) => {
                       const id = asset.id ?? 0;
                       const label = id ? assetDisplayName(asset) : asset.assetKind;
+                      const eligible = assetHasDelegationIdentity(asset);
                       return (
                         <li key={id || label}>
-                          <label className="flex items-center gap-2 px-3 py-2 min-h-11 cursor-pointer hover:bg-gray-50">
+                          <label
+                            className={`flex items-center gap-2 px-3 py-2 min-h-11 ${
+                              eligible ? 'cursor-pointer hover:bg-gray-50' : 'cursor-not-allowed opacity-70'
+                            }`}
+                          >
                             <input
                               type="checkbox"
                               checked={selectedAssetIds.has(id)}
                               onChange={() => toggleAsset(id)}
-                              className="h-5 w-5 rounded border-gray-300 text-emerald-700"
+                              disabled={!eligible}
+                              className="h-5 w-5 rounded border-gray-300 text-emerald-700 disabled:cursor-not-allowed"
                             />
-                            <span className="text-sm text-gray-800">{label}</span>
+                            <span className="text-sm text-gray-800 min-w-0 break-words">
+                              {label}
+                              {!eligible && (
+                                <span className="block text-xs text-amber-700">
+                                  يجب إدخال رقم العقار والمنطقة العقارية أولًا
+                                </span>
+                              )}
+                            </span>
                           </label>
                         </li>
                       );

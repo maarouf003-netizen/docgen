@@ -1710,10 +1710,11 @@ public class DocumentUseCaseTests : PostgresDbTest
 
         var updated = await _service.GetAsync(doc.Id);
         Assert.Equal(2, updated!.SoldAssetIds.Count);
-        Assert.Contains("بيت", updated.Occurrences
+        // تسمية الأصل صارت هوية (رقم العقار + المنطقة) — يُتحقق من الاسم المخزَّن بها.
+        Assert.Contains("12345", updated.Occurrences
             .Where(o => o.Details != null)
             .Select(o => string.Join(' ', o.Details!.Values))
-            .FirstOrDefault(v => v.Contains("بيت")) ?? "");
+            .FirstOrDefault(v => v.Contains("12345")) ?? "");
     }
 
     [PostgresFact]
@@ -5796,7 +5797,7 @@ public class ConsiderDelegationExecutedTests : PostgresDbTest
         var doc = await CreateSourceAsync();
         var asset = await _db.Assets.SingleAsync(a => a.DocumentId == doc.Id);
         var originalLabel = AssetDisplay.Label(asset);
-        Assert.Equal("بيت", originalLabel);
+        Assert.Equal("العقار 12345 من المنطقة العقارية المزة", originalLabel);
 
         _db.DocumentDelegations.AddRange(
             new DocumentDelegation
@@ -5845,7 +5846,7 @@ public class ConsiderDelegationExecutedTests : PostgresDbTest
             Assets = new()
             {
                 new AssetDto(asset.Id, AssetKindCatalog.RealEstate, new List<string> { "المدعى عليه" },
-                    "تمام العقار", "بيت — المزة 77", asset.PropertyNumber, asset.PropertyDistrict, asset.LandRegistry,
+                    "تمام العقار", "بيت — المزة 77", "99999", asset.PropertyDistrict, asset.LandRegistry,
                     null, null, null, null,
                     null, null, null, null, null,
                     null,
@@ -5857,7 +5858,7 @@ public class ConsiderDelegationExecutedTests : PostgresDbTest
 
         var pendingSnapshot = await _db.DelegationAssets
             .SingleAsync(a => a.DelegationId == pendingDelegationId);
-        Assert.Equal("بيت — المزة 77", pendingSnapshot.AssetLabel);
+        Assert.Equal("العقار 99999 من المنطقة العقارية المزة", pendingSnapshot.AssetLabel);
         Assert.True(pendingSnapshot.SnapshotAdjusted);
 
         var executedSnapshot = await _db.DelegationAssets

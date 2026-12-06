@@ -49,12 +49,12 @@ const toPendingDocuments = (): string => '/pending-registrations';
 const text = (label: string): AlertKindDefinition => ({ label, route: null });
 
 /**
- * الكتالوج: 40 رمزًا نظاميًا/يدويًا + الرمز المحجوز `legacy`.
+ * الكتالوج: 41 رمزًا نظاميًا/يدويًا + الرمز المحجوز `legacy`.
  * الترتيب مطابق لتجميعات المصدر الخلفي (إنابة ← دوائر ← استئناف ← مطالعة ←
  * جهات ← يدوي ← تعميمات ← محجوز).
  */
 export const ALERT_KINDS: Readonly<Record<string, AlertKindDefinition>> = {
-  // ── أ. الإنابة (14) ──
+  // ── أ. الإنابة (15) ──
   delegation_pending_approval: text('بانتظار اعتماد الإنابة'),
   delegation_sent_to_subhead: text('إنابة من اختصاص الشعبة'),
   delegation_assigned_to_lawyer: text('إسناد ملف إنابة'),
@@ -69,6 +69,7 @@ export const ALERT_KINDS: Readonly<Record<string, AlertKindDefinition>> = {
   delegation_mirror_updated: text('تحديث نسخة المناب'),
   delegation_mirror_local_addition: text('إضافة محلية على المناب'),
   delegation_mirror_status_changed: text('تغيّر حالة المنيب العام'),
+  delegation_asset_adjusted: text('تعديل بيانات أصل الإنابة'),
 
   // ── ب. دوائر التنفيذ (2) ──
   circuit_pending_documents: { label: 'ملفات دائرة بانتظار التحديث', route: toPendingDocuments },

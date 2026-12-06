@@ -321,6 +321,7 @@ public static class DocumentChangeTracker
                     h.RepresentativeCapacity, h.RepresentativeAddressType, h.RepresentativeAddress)),
             ["__Col_Assets"] = d => Signature(d.Assets,
                 a => Join(a.AssetKind, a.CaseNumber, RightTypeCatalog.Normalize(a.AssetKind, a.RightType),
+                    a.PropertyNumber, a.PropertyDistrict, a.LandRegistry,
                     FirstNonEmpty(a.Property, a.PlateNumber, a.RegisterNumber, a.LicenseNumber, a.ShopDescription))),
             ["__Col_ExecutionApplicants"] = d => Signature(d.ExecutionApplicants,
                 e => Join(e.Name, e.Father, e.Family, e.RepresentationType,
