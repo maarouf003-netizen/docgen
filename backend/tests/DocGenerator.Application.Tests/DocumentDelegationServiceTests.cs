@@ -2461,6 +2461,83 @@ public class DocumentDelegationServiceTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public async Task UpdateSource_ChangedAssetAmongTwo_NoLabelSwap_NotifiesOnlyItsDelegation()
+    {
+        // أصلان عقاريان + إنابتان: تغيير هوية أصلٍ واحد يجب ألّا يتبادل تسميات اللقطتين
+        // ولا يُخطِر صاحب الأصل غير المتغيّر (مطابقة تامّة أولًا ثم المرشّح الوحيد).
+        var source = await CreateSourceAsync(); // "77" (ثابت، id أصغر)
+        _db.Assets.Add(new Asset
+        {
+            DocumentId = source.Id,
+            AssetKind = AssetKindCatalog.RealEstate,
+            PropertyNumber = "88", // المتغيّر (id أكبر)
+            PropertyDistrict = "المزة",
+            SeizureDate = new DateTime(2026, 8, 1),
+        });
+        await _db.SaveChangesAsync();
+        var unchangedB = await _db.Assets
+            .Where(a => a.DocumentId == source.Id && a.PropertyNumber == "77").Select(a => a.Id).SingleAsync();
+        var changedA = await _db.Assets
+            .Where(a => a.DocumentId == source.Id && a.PropertyNumber == "88").Select(a => a.Id).SingleAsync();
+
+        // إنابة المتغيّر A أولًا (لقطتها أولًا)، ثم إنابة الثابت B — لتفعيل سيناريو التبادل.
+        var dA = await _delegationCreate.CreateAsync(source.Id, SampleRequest(changedA), _lawyer1.Id, "lawyer1");
+        await _delegationAssign.AssignAsync(dA.Id, new AssignDelegationRequest(_lawyer2.Id), _head1.Id, _branch.Id, "head1");
+        var dB = await _delegationCreate.CreateAsync(source.Id, SampleRequest(unchangedB), _lawyer1.Id, "lawyer1");
+        await _delegationAssign.AssignAsync(dB.Id, new AssignDelegationRequest(_lawyer2.Id), _head1.Id, _branch.Id, "head1");
+
+        var request = await SourceEditRequestAsync(source.Id);
+        request.Assets = request.Assets
+            .Select(a => a.Id == changedA ? a with { PropertyNumber = "888" } : a)
+            .ToList();
+        await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
+        await FlushAlertsAsync();
+
+        var cardA = (await _documentDelegations.ListForDocumentAsync(source.Id)).Single(d => d.Id == dA.Id);
+        var cardB = (await _documentDelegations.ListForDocumentAsync(source.Id)).Single(d => d.Id == dB.Id);
+        Assert.Equal("العقار 888 من المنطقة العقارية المزة", cardA.Assets.Single().AssetLabel);
+        Assert.Equal("العقار 77 من المنطقة العقارية المزة", cardB.Assets.Single().AssetLabel);
+
+        var alert = Assert.Single(await _db.HeadAlerts
+            .Where(a => a.Kind == HeadAlertKindCatalog.DelegationAssetAdjusted)
+            .ToListAsync());
+        Assert.Equal(dA.Id, alert.DelegationId);
+        Assert.Contains("888", alert.Message);
+        Assert.DoesNotContain("العقار 77", alert.Message);
+    }
+
+    [PostgresFact]
+    public async Task UpdateSource_CountChanged_FrozenKind_NoAssetAlert()
+    {
+        // تغيير عدد أصول النوع في التعديل نفسه يُجمّد إعادة التسمية (سلامة اللقطات اليتيمة)
+        // فلا يُبنى إخطار تعديل أصل — سلوك متحفظ موثّق.
+        var source = await CreateSourceAsync();
+        var assetId = await _db.Assets.Where(a => a.DocumentId == source.Id).Select(a => a.Id).SingleAsync();
+        var created = await _delegationCreate.CreateAsync(source.Id, SampleRequest(assetId), _lawyer1.Id, "lawyer1");
+        await _delegationAssign.AssignAsync(created.Id, new AssignDelegationRequest(_lawyer2.Id),
+            _head1.Id, _branch.Id, "head1");
+
+        // إضافة أصل عقاري ثانٍ (تغيّر العدد 1→2) مع تعديل هوية الأول.
+        var request = await SourceEditRequestAsync(source.Id);
+        request.Assets = request.Assets
+            .Select(a => a.Id == assetId ? a with { PropertyNumber = "444" } : a)
+            .Append(new AssetDto(null, AssetKindCatalog.RealEstate, new List<string> { "مالك" }, "تمام العقار",
+                null, "555", "المزة", null,
+                null, null, null, null,
+                null, null, null, null, null,
+                null,
+                null, null, null,
+                null, "1/8/2026"))
+            .ToList();
+        await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
+        await FlushAlertsAsync();
+
+        Assert.Empty(await _db.HeadAlerts
+            .Where(a => a.DelegationId == created.Id && a.Kind == HeadAlertKindCatalog.DelegationAssetAdjusted)
+            .ToListAsync());
+    }
+
+    [PostgresFact]
     public async Task Create_External_PersistsBranchAndDepositBook()
     {
         var source = await CreateSourceAsync();
