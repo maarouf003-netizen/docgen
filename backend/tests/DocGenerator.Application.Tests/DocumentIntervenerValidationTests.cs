@@ -1,5 +1,7 @@
 using DocGenerator.Application.Common;
 using DocGenerator.Application.DTOs;
+using DocGenerator.Application.Services;
+using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
 using Xunit;
 
@@ -177,6 +179,32 @@ public sealed class DocumentIntervenerValidationTests
             ExecutionStatusCatalog.ExecutedForcibly));
         Assert.Empty(ExecutionStatusCatalog.AllowedStatusChangesForIntervener(
             ExecutionStatusCatalog.ExecutedBySettlement));
+    }
+
+    [Fact]
+    public void Mapper_Keeps_Extended_Address_And_Representative_Values()
+    {
+        var request = Base();
+        request.IntervenerParties = new()
+        {
+            new IntervenerPartyDto(null, Role: IntervenerPartyRoleCatalog.Applicant,
+                Nature: PartyNatureCatalog.Natural, Name: "طالب",
+                AddressType: "موطن مختار",
+                RepresentativeName: "ممثل",
+                RepresentativeCapacity: "وصي",
+                RepresentativeAddressType: "وكيل قانوني"),
+            new IntervenerPartyDto(null, Role: IntervenerPartyRoleCatalog.Executed,
+                Nature: PartyNatureCatalog.Natural, Name: "منفذ عليه"),
+        };
+
+        var doc = new Document();
+        DocumentUpsertMapper.ApplyRequest(doc, request);
+
+        var applicant = Assert.Single(
+            doc.IntervenerParties, p => p.Role == IntervenerPartyRoleCatalog.Applicant);
+        Assert.Equal("موطن مختار", applicant.AddressType);
+        Assert.Equal("وصي", applicant.RepresentativeCapacity);
+        Assert.Equal("وكيل قانوني", applicant.RepresentativeAddressType);
     }
 
     [Fact]

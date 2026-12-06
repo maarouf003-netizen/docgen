@@ -610,12 +610,9 @@ internal static class DocumentUpsertMapper
         return value;
     }
 
-    /// <summary>نوع عنوان الشخص الطبيعي: «وكيل» أو «عنوان» (الافتراضي «عنوان»).</summary>
+    /// <summary>نوع عنوان الطرف الأصلي: عنوان / موطن مختار / وكيل (الافتراضي «عنوان»).</summary>
     private static string NormalizeIntervenerAddressType(string? value)
-    {
-        var addressType = (value ?? string.Empty).Trim();
-        return addressType == "وكيل" ? "وكيل" : "عنوان";
-    }
+        => DocumentText.NormalizeHeirAddressType(value);
 
     /// <summary>نص اختياري: الفارغ/الأبيض → null، وإلا يُشذَّب.</summary>
     private static string? NormalizeOptionalText(string? value)

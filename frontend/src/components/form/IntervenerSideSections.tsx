@@ -1,7 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { FieldInput, SelectInput } from './FormInputs';
 import { FormSectionTitle } from './FormSectionTitle';
 import { PublicEntityPickerModal } from '../entity/PublicEntityPickerModal';
+import { RepresentativeEditor } from './RepresentativeEditor';
+import MultiAmountEditor from '../MultiAmountEditor';
+import {
+  HEIR_ADDRESS_TYPE_OPTIONS,
+  bankingAmountKeys,
+  bankingCurrencyKeys,
+  hasRepresentative,
+  heirAddressLabelOf,
+  ordinaryAmountKeys,
+  ordinaryCurrencyKeys,
+} from './documentFormConstants';
 import { REPRESENTATION_TYPES, isEstateRepresentation } from './representationTypes';
 import type {
   DocumentUpsertRequest,
@@ -11,7 +22,6 @@ import type {
   PublicEntityEntryDto,
 } from '../../types';
 
-const CURRENCIES = ['ليرة سورية', 'دولار أمريكي', 'يورو'] as const;
 const NATURE_OPTIONS = ['شخص طبيعي', 'شخص اعتباري', 'جهة عامة'] as const;
 const NATURE_VALUES: Record<(typeof NATURE_OPTIONS)[number], IntervenerPartyNature> = {
   'شخص طبيعي': 'natural',
@@ -23,7 +33,6 @@ const NATURE_LABELS: Record<IntervenerPartyNature, (typeof NATURE_OPTIONS)[numbe
   legal: 'شخص اعتباري',
   public: 'جهة عامة',
 };
-const ADDRESS_TYPE_OPTIONS = ['عنوان', 'وكيل'] as const;
 const ROLE_LABEL: Record<IntervenerPartyRole, string> = {
   applicant: 'طالب التنفيذ',
   executed: 'المنفذ عليه',
@@ -31,10 +40,15 @@ const ROLE_LABEL: Record<IntervenerPartyRole, string> = {
 
 type PickTarget = { kind: 'entity' } | { kind: 'party'; index: number };
 
+const selectCls =
+  'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
+
 /**
  * أقسام صفة «الجهة العامة متدخلة»: المعلومات الخاصة (تاريخ التدخل/كتاب الجهة)،
  * الجهة العامة طالبة التدخل (من السجل)، الأطراف الأصلية (طالب/منفذ عليه بنموذج
  * كامل و«الوارث أولًا»)، موضوع التدخل والمبالغ، والملاحظات.
+ * تعيد استخدام مكوّنات التطبيق القائمة: `RepresentativeEditor` و`MultiAmountEditor`
+ * وثوابت العناوين (نفس النمط المعمول به في بقية الصفات).
  */
 export function IntervenerSideSections({
   form,
@@ -49,11 +63,6 @@ export function IntervenerSideSections({
   const [amountSlots, setAmountSlots] = useState(1);
 
   const isBanking = (form.contractTypeSelector ?? 'مصرفي') !== 'عادي';
-  const baseAmountKey = isBanking ? 'amountNumeric' : 'inclusionAmountNumeric';
-  const amountLabels = useMemo(
-    () => ['المبلغ', 'المبلغ الثاني', 'المبلغ الثالث'],
-    [],
-  );
 
   const setEntities = (next: typeof entities) => set('intervenerPublicEntities', next);
   const setParties = (next: IntervenerPartyDto[]) => set('intervenerParties', next);
@@ -69,6 +78,16 @@ export function IntervenerSideSections({
 
   const removeParty = (index: number) =>
     setParties(parties.filter((_, i) => i !== index));
+
+  const removeRepresentative = (index: number) =>
+    updateParty(index, {
+      representativeName: '',
+      representativeFather: '',
+      representativeFamily: '',
+      representativeCapacity: '',
+      representativeAddressType: '',
+      representativeAddress: '',
+    });
 
   const applyPick = (entry: PublicEntityEntryDto) => {
     if (!pickTarget) return;
@@ -93,18 +112,10 @@ export function IntervenerSideSections({
     setPickTarget(null);
   };
 
-  const amountValue = (slot: number) =>
-    (form[`${baseAmountKey}${slot === 0 ? '' : slot + 1}` as keyof DocumentUpsertRequest] as
-      | number
-      | undefined) ?? undefined;
-  const amountKey = (slot: number) =>
-    `${baseAmountKey}${slot === 0 ? '' : slot + 1}` as keyof DocumentUpsertRequest;
-  const currencyKey = (slot: number) =>
-    `${isBanking ? 'currency' : 'inclusionCurrency'}${slot === 0 ? '' : slot + 1}` as keyof DocumentUpsertRequest;
-
   const renderParty = (party: IntervenerPartyDto, index: number) => {
     const nature = party.nature ?? 'natural';
     const isEstate = isEstateRepresentation(party.representationType);
+    const repPresent = hasRepresentative(party);
     return (
       <div key={index} className="rounded-lg border border-gray-200 p-3 mb-3 space-y-2">
         <div className="flex flex-wrap items-end gap-2">
@@ -158,21 +169,42 @@ export function IntervenerSideSections({
                   <FieldInput id={`intervener-party-${index}-birth`} label="مكان وتاريخ الولادة" value={party.birth ?? ''} onChange={(v) => updateParty(index, { birth: v })} />
                   <FieldInput id={`intervener-party-${index}-register`} label="مكان ورقم القيد" value={party.register ?? ''} onChange={(v) => updateParty(index, { register: v })} />
                   <FieldInput id={`intervener-party-${index}-national`} label="الرقم الوطني" value={party.nationalId ?? ''} onChange={(v) => updateParty(index, { nationalId: v })} />
-                  <SelectInput
-                    id={`intervener-party-${index}-address-type`}
-                    label="نوع العنوان"
-                    value={(party.addressType as string) ?? 'عنوان'}
-                    options={ADDRESS_TYPE_OPTIONS}
-                    onChange={(v) => updateParty(index, { addressType: v })}
+                  <div>
+                    <label htmlFor={`intervener-party-${index}-address-type`} className="block text-xs font-bold text-gray-600 mb-1">
+                      نوع العنوان
+                    </label>
+                    <select
+                      id={`intervener-party-${index}-address-type`}
+                      value={party.addressType ?? 'عنوان'}
+                      onChange={(e) => updateParty(index, { addressType: e.target.value })}
+                      className={selectCls}
+                    >
+                      {HEIR_ADDRESS_TYPE_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <FieldInput
+                    id={`intervener-party-${index}-address`}
+                    label={heirAddressLabelOf(party.addressType)}
+                    value={party.address ?? ''}
+                    onChange={(v) => updateParty(index, { address: v })}
                   />
-                  <FieldInput id={`intervener-party-${index}-address`} label="العنوان / الوكيل" value={party.address ?? ''} onChange={(v) => updateParty(index, { address: v })} />
-                  <SelectInput
-                    id={`intervener-party-${index}-representation`}
-                    label="صفة التمثيل"
-                    value={party.representationType ?? 'أصالة'}
-                    options={REPRESENTATION_TYPES}
-                    onChange={(v) => updateParty(index, { representationType: v })}
-                  />
+                  <div>
+                    <label htmlFor={`intervener-party-${index}-representation`} className="block text-xs font-bold text-gray-600 mb-1">
+                      صفة التمثيل
+                    </label>
+                    <select
+                      id={`intervener-party-${index}-representation`}
+                      value={party.representationType ?? 'أصالة'}
+                      onChange={(e) => updateParty(index, { representationType: e.target.value })}
+                      className={selectCls}
+                    >
+                      {REPRESENTATION_TYPES.map((o) => (
+                        <option key={o}>{o}</option>
+                      ))}
+                    </select>
+                  </div>
                   {isEstate && (
                     <>
                       <FieldInput id={`intervener-party-${index}-deceased-name`} label="اسم المورث" value={party.deceasedName ?? ''} onChange={(v) => updateParty(index, { deceasedName: v })} />
@@ -203,14 +235,27 @@ export function IntervenerSideSections({
 
         {nature === 'natural' && (
           <div className="border-t border-dashed border-gray-200 pt-2">
-            <p className="text-xs font-bold text-gray-600 mb-2">الممثل الشرعي (اختياري)</p>
-            <div className="flex flex-wrap gap-2">
-              <FieldInput id={`intervener-party-${index}-rep-name`} label="اسم الممثل" value={party.representativeName ?? ''} onChange={(v) => updateParty(index, { representativeName: v })} />
-              <FieldInput id={`intervener-party-${index}-rep-father`} label="أب الممثل" value={party.representativeFather ?? ''} onChange={(v) => updateParty(index, { representativeFather: v })} />
-              <FieldInput id={`intervener-party-${index}-rep-family`} label="عائلة الممثل" value={party.representativeFamily ?? ''} onChange={(v) => updateParty(index, { representativeFamily: v })} />
-              <FieldInput id={`intervener-party-${index}-rep-capacity`} label="صفته" value={party.representativeCapacity ?? ''} onChange={(v) => updateParty(index, { representativeCapacity: v })} />
-              <FieldInput id={`intervener-party-${index}-rep-address`} label="عنوان الممثل" value={party.representativeAddress ?? ''} onChange={(v) => updateParty(index, { representativeAddress: v })} />
-            </div>
+            {!repPresent ? (
+              <button
+                type="button"
+                onClick={() =>
+                  updateParty(index, { representativeCapacity: 'ولي', representativeAddressType: 'عنوان' })
+                }
+                className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+              >
+                ＋ إضافة ممثل شرعي
+              </button>
+            ) : (
+              <RepresentativeEditor
+                idPrefix={`intervener-party-${index}`}
+                mode="address"
+                representative={party}
+                onSet={(key, value) =>
+                  updateParty(index, { [key]: value } as Partial<IntervenerPartyDto>)
+                }
+                onRemove={() => removeRepresentative(index)}
+              />
+            )}
           </div>
         )}
       </div>
@@ -330,34 +375,19 @@ export function IntervenerSideSections({
           onChange={(v) => set('contractTypeSelector', v)}
         />
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-        {Array.from({ length: amountSlots }).map((_, slot) => (
-          <div key={slot} className="flex flex-wrap items-end gap-2">
-            <FieldInput
-              id={`intervener-amount-${slot}`}
-              label={amountLabels[slot] ?? `المبلغ ${slot + 1}`}
-              value={String(amountValue(slot) ?? '')}
-              onChange={(v) => set(amountKey(slot), v === '' ? undefined : Number(v.replace(/[^\d.]/g, '')))}
-            />
-            <SelectInput
-              id={`intervener-currency-${slot}`}
-              label="العملة"
-              value={(form[currencyKey(slot)] as string) ?? CURRENCIES[0]}
-              options={CURRENCIES}
-              onChange={(v) => set(currencyKey(slot), v)}
-            />
-          </div>
-        ))}
+      <div className="rounded-lg bg-gray-50 border border-gray-200 p-4 mb-3">
+        <MultiAmountEditor
+          idPrefix="intervener"
+          amountKeys={isBanking ? bankingAmountKeys : ordinaryAmountKeys}
+          currencyKeys={isBanking ? bankingCurrencyKeys : ordinaryCurrencyKeys}
+          values={form}
+          onSet={(k, v) => set(k as keyof DocumentUpsertRequest, v)}
+          slots={amountSlots}
+          onSlotsChange={setAmountSlots}
+          firstLabel="المبلغ المطالب به"
+          otherLabel={(i) => (i === 1 ? 'المبلغ الثاني' : 'المبلغ الثالث')}
+        />
       </div>
-      {amountSlots < 3 && (
-        <button
-          type="button"
-          onClick={() => setAmountSlots((n) => Math.min(3, n + 1))}
-          className="border border-emerald-200 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-2 text-xs min-h-11 mb-3"
-        >
-          ➕ إضافة مبلغ
-        </button>
-      )}
       {!isBanking && (
         <div className="mb-3">
           <FieldInput
