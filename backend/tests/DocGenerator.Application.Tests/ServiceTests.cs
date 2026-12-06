@@ -1710,10 +1710,11 @@ public class DocumentUseCaseTests : PostgresDbTest
 
         var updated = await _service.GetAsync(doc.Id);
         Assert.Equal(2, updated!.SoldAssetIds.Count);
-        Assert.Contains("بيت", updated.Occurrences
+        // تسمية الأصل صارت هوية (رقم العقار + المنطقة) — يُتحقق من الاسم المخزَّن بها.
+        Assert.Contains("12345", updated.Occurrences
             .Where(o => o.Details != null)
             .Select(o => string.Join(' ', o.Details!.Values))
-            .FirstOrDefault(v => v.Contains("بيت")) ?? "");
+            .FirstOrDefault(v => v.Contains("12345")) ?? "");
     }
 
     [PostgresFact]

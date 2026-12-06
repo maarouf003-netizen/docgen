@@ -1000,6 +1000,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
                 DocumentId = source.Id,
                 AssetKind = AssetKindCatalog.RealEstate,
                 PropertyNumber = "77",
+                PropertyDistrict = "المزة",
                 // توأم محجوز ليتجاوز التسطير حارس «لا إنابة على مالٍ بلا حجز».
                 SeizureDate = new DateTime(2026, 8, 1),
             });
