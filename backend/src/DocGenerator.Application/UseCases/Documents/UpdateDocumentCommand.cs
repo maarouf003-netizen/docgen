@@ -194,10 +194,10 @@ public sealed class UpdateDocumentCommandHandler
             // تبديل الدائرة من التعديل يسجل الوقوعتين تلقائيًا (قديم/جديد) — وإلا قفزت بلا أثر.
             if (circuitSwitched)
                 await _writeGuard.AddCircuitSwitchOccurrencesAsync(doc, oldCircuitName, command.UserId, token);
-            await _delegationService.SyncSnapshotsAsync(doc, token);
+            mirrorNotifications.AddRange(await _delegationService.SyncSnapshotsAsync(doc, token));
             // المرآة: نسخ تغييرات المنيب إلى مناباته المعلقة (داخل المعاملة نفسها) وإعادة اشتقاق
             // الحقول المحسوبة فيها — تعيد إشعارات تُطلق بعد نجاح المعاملة.
-            mirrorNotifications = await _delegationService.MirrorSourceEditsAsync(doc, token);
+            mirrorNotifications.AddRange(await _delegationService.MirrorSourceEditsAsync(doc, token));
             await _writeGuard.LogDocumentChangesAsync(before, doc, command.ActorName, "update",
                 $"عدّل المستند (رقم {doc.Id})", token);
             // التنبيهات تُسجَّل في Outbox داخل معاملة الحفظ نفسها:

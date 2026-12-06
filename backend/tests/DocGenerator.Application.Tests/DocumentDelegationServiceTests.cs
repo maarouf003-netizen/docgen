@@ -203,7 +203,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         Assert.Equal("2026-08-02", dto.DepositBookDate);
         var asset = Assert.Single(dto.Assets);
         Assert.Equal(AssetKindCatalog.RealEstate, asset.AssetKind);
-        Assert.Equal("عقار رقم 77", asset.AssetLabel);
+        Assert.Equal("العقار 77 من المنطقة العقارية المزة", asset.AssetLabel);
         Assert.Equal("أحمد خالد الخطيب", dto.SourceDocumentLabel);
         Assert.Equal("520", dto.SourceFileNumber);
         Assert.Equal("2024", dto.SourceFileYear);
@@ -415,7 +415,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
             _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id));
         Assert.Contains("لا يمكن حذف تاريخ القاء الحجز على مال مسطر به انابة", ex.Message);
-        Assert.Contains("عقار رقم 77", ex.Message);
+        Assert.Contains("العقار 77 من المنطقة العقارية المزة", ex.Message);
     }
 
     [PostgresFact]
@@ -488,7 +488,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
             _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id));
         Assert.Contains("لا يمكن حذف هذا المال لأن هناك انابة سارية", ex.Message);
-        Assert.Contains("عقار رقم 77", ex.Message);
+        Assert.Contains("العقار 77 من المنطقة العقارية المزة", ex.Message);
     }
 
     [PostgresFact]
@@ -560,7 +560,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         Assert.Equal("تصحيح العقار", updated!.DelegationText);
         var asset = Assert.Single(updated.Assets);
         Assert.Equal(AssetKindCatalog.RealEstate, asset.AssetKind);
-        Assert.Equal("عقار رقم 78", asset.AssetLabel);
+        Assert.Equal("العقار 78 من المنطقة العقارية المزة", asset.AssetLabel);
     }
 
     [PostgresFact]
@@ -834,7 +834,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
             _delegationCreate.CreateAsync(source.Id, SampleRequest(assetId), _lawyer1.Id, "lawyer1"));
         Assert.Contains("إنابة سارية", ex.Message);
-        Assert.Contains("عقار رقم 77", ex.Message);
+        Assert.Contains("العقار 77 من المنطقة العقارية المزة", ex.Message);
     }
 
     [PostgresFact]
@@ -877,6 +877,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
             DocumentId = source.Id,
             AssetKind = AssetKindCatalog.RealEstate,
             PropertyNumber = "78",
+            PropertyDistrict = "المزة",
             // بذرة محجوزة ليتجاوز التسطير حارس «لا إنابة على مالٍ بلا حجز».
             SeizureDate = new DateTime(2026, 8, 1),
         });
@@ -900,6 +901,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
             DocumentId = source.Id,
             AssetKind = AssetKindCatalog.RealEstate,
             PropertyNumber = "78",
+            PropertyDistrict = "المزة",
             // بذرة محجوزة ليتجاوز التسطير حارس «لا إنابة على مالٍ بلا حجز».
             SeizureDate = new DateTime(2026, 8, 1),
         });
@@ -929,6 +931,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
             DocumentId = source.Id,
             AssetKind = AssetKindCatalog.RealEstate,
             PropertyNumber = "78",
+            PropertyDistrict = "المزة",
             // بذرة محجوزة ليتجاوز التسطير حارس «لا إنابة على مالٍ بلا حجز».
             SeizureDate = new DateTime(2026, 8, 1),
         });
@@ -958,13 +961,14 @@ public class DocumentDelegationServiceTests : PostgresDbTest
     [PostgresFact]
     public async Task DuplicateLabels_OneToOneBlocking_KeepsHealthyTwin()
     {
-        // توأمان متطابقا التسمية («عقار رقم 77» مرتين): حجب أحدهما لا يحجب الآخر.
+        // توأمان متطابقا التسمية («العقار 77 من المنطقة العقارية المزة» مرتين): حجب أحدهما لا يحجب الآخر.
         var source = await CreateSourceAsync();
         _db.Assets.Add(new Asset
         {
             DocumentId = source.Id,
             AssetKind = AssetKindCatalog.RealEstate,
             PropertyNumber = "77",
+            PropertyDistrict = "المزة",
             // توأم محجوز ليتجاوز التسطير حارس «لا إنابة على مالٍ بلا حجز».
             SeizureDate = new DateTime(2026, 8, 1),
         });
@@ -1048,6 +1052,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
             DocumentId = source.Id,
             AssetKind = AssetKindCatalog.RealEstate,
             PropertyNumber = " 78 ",
+            PropertyDistrict = "المزة",
             // بذرة محجوزة ليتجاوز التسطير حارس «لا إنابة على مالٍ بلا حجز».
             SeizureDate = new DateTime(2026, 8, 1),
         });
@@ -1057,7 +1062,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
             .Select(a => a.Id).SingleAsync();
 
         var first = await _delegationCreate.CreateAsync(source.Id, SampleRequest(spacedId), _lawyer1.Id, "lawyer1");
-        Assert.Equal("عقار رقم 78", Assert.Single(first.Assets).AssetLabel);
+        Assert.Equal("العقار 78 من المنطقة العقارية المزة", Assert.Single(first.Assets).AssetLabel);
 
         var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
             _delegationCreate.CreateAsync(source.Id, SampleRequest(spacedId), _lawyer1.Id, "lawyer1"));
@@ -1834,7 +1839,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         Assert.Contains("غطى كامل المديونية", alert.Message);
         Assert.Contains("يرجى تحديث حالة الملف", alert.Message);
         Assert.Contains("المناب: ملف 890/2026", alert.Message);
-        Assert.Contains("عقار رقم 77", alert.Message);
+        Assert.Contains("العقار 77 من المنطقة العقارية المزة", alert.Message);
     }
 
     [PostgresFact]
@@ -1865,7 +1870,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         Assert.Contains(_lawyer1.Id, alert.Recipients.Select(r => r.UserId));
         Assert.Contains("أُعيدت الإنابة المسطرة إلى دائرة تنفيذ حلب", alert.Message);
         Assert.Contains("لم يغطِ كامل المديونية", alert.Message);
-        Assert.Contains("للتنفيذ على عقار رقم 77", alert.Message);
+        Assert.Contains("للتنفيذ على العقار 77 من المنطقة العقارية المزة", alert.Message);
     }
 
     [PostgresFact]
@@ -2231,7 +2236,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
 
         var snap = (await _documentDelegations.ListForDocumentAsync(source.Id)).Single(d => d.Id == created.Id).Assets.Single();
-        Assert.Equal("عقار رقم 77", snap.AssetLabel);
+        Assert.Equal("العقار 77 من المنطقة العقارية المزة", snap.AssetLabel);
         Assert.False(snap.SnapshotAdjusted);
 
         // الأثر الوظيفي المقرّ: الأصل الجديد حرّ فعليًا (لا يطابقه شيء).
@@ -2261,7 +2266,79 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
 
         var snap = (await _documentDelegations.ListForDocumentAsync(source.Id)).Single(d => d.Id == created.Id).Assets.Single();
-        Assert.Equal("عقار رقم 771", snap.AssetLabel);
+        Assert.Equal("العقار 771 من المنطقة العقارية المزة", snap.AssetLabel);
+        Assert.True(snap.SnapshotAdjusted);
+    }
+
+    [PostgresFact]
+    public async Task Create_OnRealEstateWithoutDistrict_ThrowsIdentityRequired()
+    {
+        // هوية العقار إلزامية في أي إنابة: رقم العقار وحده بلا منطقة عقارية مرفوض —
+        // المنطقة هوية للعقار إذ يتشابه رقمه بين مناطق عقارية عدة.
+        var source = await CreateSourceAsync();
+        _db.Assets.Add(new Asset
+        {
+            DocumentId = source.Id,
+            AssetKind = AssetKindCatalog.RealEstate,
+            PropertyNumber = "200",
+            // حجز مُبذَّر ليتجاوز حارس الحجز ويصل إلى حارس الهوية.
+            SeizureDate = new DateTime(2026, 8, 1),
+        });
+        await _db.SaveChangesAsync();
+        var id = await _db.Assets
+            .Where(a => a.DocumentId == source.Id && a.PropertyNumber == "200")
+            .Select(a => a.Id).SingleAsync();
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _delegationCreate.CreateAsync(source.Id, SampleRequest(id), _lawyer1.Id, "lawyer1"));
+        Assert.Contains("رقم العقار والمنطقة العقارية", ex.Message);
+        Assert.Contains("العقار 200", ex.Message);
+    }
+
+    [PostgresFact]
+    public async Task UpdateSource_ClearsDelegatedAssetDistrict_ThrowsIdentityLocked()
+    {
+        // هوية العقار المسطَّر به إنابة لا تُفرَّغ: إفراغ المنطقة العقارية مرفوض
+        // (التعديل بتغيير القيمة مسموح كما في الهجرة/التصحيح).
+        var (source, seizedId, _) = await CreateSourceWithDelegatedAndFreeAssetsAsync();
+        var request = await SourceEditRequestAsync(source.Id);
+        request.Assets = request.Assets
+            .Select(a => a.Id == seizedId ? a with { PropertyDistrict = "" } : a)
+            .ToList();
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id));
+        Assert.Contains("لا يمكن حذف رقم العقار أو المنطقة العقارية", ex.Message);
+    }
+
+    [PostgresFact]
+    public async Task UpdateSource_ChangesDelegatedAssetIdentity_NotifiesTargetLawyer()
+    {
+        // تصحيح هوية الأصل بعد الاعتماد يبقى مسموحًا، ويُخطر محامي الملف المناب وحده.
+        var source = await CreateSourceAsync();
+        var assetId = await _db.Assets.Where(a => a.DocumentId == source.Id).Select(a => a.Id).SingleAsync();
+        var created = await _delegationCreate.CreateAsync(source.Id, SampleRequest(assetId), _lawyer1.Id, "lawyer1");
+        await _delegationAssign.AssignAsync(created.Id, new AssignDelegationRequest(_lawyer2.Id),
+            _head1.Id, _branch.Id, "head1");
+
+        var template = (await _documentService.GetAsync(source.Id))!.Assets.Single();
+        var request = MirrorRequest(await _db.Documents
+            .Include(d => d.RegistrationDate)
+            .SingleAsync(d => d.Id == source.Id));
+        request.Assets = new List<AssetDto> { template with { PropertyNumber = "500" } };
+        await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
+        await FlushAlertsAsync();
+
+        var alert = await _db.HeadAlerts
+            .Include(a => a.Recipients)
+            .SingleAsync(a => a.DelegationId == created.Id
+                && a.Kind == HeadAlertKindCatalog.DelegationAssetAdjusted);
+        Assert.Contains(_lawyer2.Id, alert.Recipients.Select(r => r.UserId));
+        Assert.Contains("العقار 500 من المنطقة العقارية المزة", alert.Message);
+
+        var snap = (await _documentDelegations.ListForDocumentAsync(source.Id))
+            .Single(d => d.Id == created.Id).Assets.Single();
+        Assert.Equal("العقار 500 من المنطقة العقارية المزة", snap.AssetLabel);
         Assert.True(snap.SnapshotAdjusted);
     }
 
@@ -2360,6 +2437,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
             DocumentId = source.Id,
             AssetKind = AssetKindCatalog.RealEstate,
             PropertyNumber = "78",
+            PropertyDistrict = "المزة",
             // بذرة محجوزة ليتجاوز التسطير حارس «لا إنابة على مالٍ بلا حجز».
             SeizureDate = new DateTime(2026, 8, 1),
         });

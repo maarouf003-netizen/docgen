@@ -16,7 +16,7 @@ public class DelegationAsset
     /// <summary>نوع الأصل (AssetKindCatalog): عقار/مركبة/متجر/كفالة رواتب/متجر غير مسجل.</summary>
     public string AssetKind { get; set; } = string.Empty;
 
-    /// <summary>وصف قراءة للأصل موضوع الإنابة (مثال: «عقار رقم 77 — المزة»).</summary>
+    /// <summary>وصف قراءة للأصل موضوع الإنابة (مثال: «المحضر 45/2026 من العقار 77 من المنطقة العقارية المزة»).</summary>
     public string AssetLabel { get; set; } = string.Empty;
 
     /// <summary>بدل المبيع لهذا الأصل بالمزاد العلني (بالليرة السورية) — يُملأ عند إتمام الإنابة.</summary>

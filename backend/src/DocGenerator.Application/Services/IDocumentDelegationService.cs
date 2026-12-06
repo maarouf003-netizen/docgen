@@ -34,9 +34,10 @@ public interface IDocumentDelegationService
 
     /// <summary>
     /// مزامنة لقطات أصول الإنابات غير المنفذة للملف المنيب بعد تعديل أصوله —
-    /// داخل معاملة المستدعي حصرًا (لا تفتح معاملة خاصة).
+    /// داخل معاملة المستدعي حصرًا (لا تفتح معاملة خاصة). تُعيد إخطارات تعديل هوية الأصل
+    /// للإنابات المعتمدة (ذات مناب) لتُطلق بعد نجاح المعاملة (محامي المناب وحده يُخطَر).
     /// </summary>
-    Task SyncSnapshotsAsync(Document doc, CancellationToken ct);
+    Task<List<MirrorNotification>> SyncSnapshotsAsync(Document doc, CancellationToken ct);
 
     /// <summary>
     /// نسخ تغييرات المنيب إلى مناباته المعلقة (داخل معاملة المستدعي حصرًا) وإعادة اشتقاق

@@ -18,8 +18,10 @@ export function assetKindLabel(kind: string | null | undefined): string {
 }
 
 /**
- * تسمية قراءة للأصل في قوائم الاختيار والعرض (مثال: «مركبة سيارة — لوحة 123»):
- * تُستعمل في «منفذ جبريا» وفي بطاقات الأموال. قيمة النوع تُقدَّم قبل التفاصيل الخاصة به.
+ * تسمية قراءة للأصل في قوائم الاختيار والعرض (مثال مركبة: «مركبة سيارة — لوحة 123»).
+ * للعقار تُبنى الهوية من رقم المحضر ثم رقم العقار ثم المنطقة العقارية بترتيب «الأساس» —
+ * مرآة حرفية لـ `AssetDisplay.Label` الخلفية (شرطُ مطابقة أموال الإنابة). قيمة النوع تُقدَّم
+ * قبل التفاصيل الخاصة به.
  */
 export function assetDisplayName(a: AssetDto): string {
   if (a.assetKind === ASSET_KINDS.vehicle) {
@@ -42,9 +44,16 @@ export function assetDisplayName(a: AssetDto): string {
     const license = (a.licenseNumber ?? '').trim();
     return license ? `متجر غير مسجل ترخيص رقم ${license}` : `متجر غير مسجل ${a.id ?? ''}`.trim();
   }
-  const property = (a.property ?? '').trim();
-  if (property) return property;
-  // E2: مطابقة حرفية للخلفية (AssetDisplay.Label): التقليم قبل الفحص والإخراج معًا.
+  // العقار: الهوية بترتيب «الأساس» — المحضر ← رقم العقار ← المنطقة العقارية (بلا أجزاء فارغة).
+  const parts: string[] = [];
+  const caseNumber = (a.caseNumber ?? '').trim();
   const propertyNumber = (a.propertyNumber ?? '').trim();
-  return propertyNumber ? `عقار رقم ${propertyNumber}` : `عقار ${a.id ?? ''}`.trim();
+  const district = (a.propertyDistrict ?? '').trim();
+  if (caseNumber) parts.push(`المحضر ${caseNumber}`);
+  if (propertyNumber) parts.push(`العقار ${propertyNumber}`);
+  if (district) parts.push(`المنطقة العقارية ${district}`);
+  if (parts.length > 0) return parts.join(' من ');
+  // لا هوية متاحة: يبقى مسار الوصف الحر ثم المعرف (أصول وصفية/قديمة) — مرآة الخلفية.
+  const property = (a.property ?? '').trim();
+  return property || `عقار ${a.id ?? ''}`.trim();
 }

@@ -46,6 +46,8 @@ public static class HeadAlertMessages
 
     public sealed record DelegationMirrorStatusChangedContext(string Status);
 
+    public sealed record DelegationAssetAdjustedContext(string AssetLabels);
+
     // ── سياقات الدوائر والاستئناف والمطالعة ──
 
     public sealed record CircuitPendingDocumentsContext(string Circuit);
@@ -126,6 +128,9 @@ public static class HeadAlertMessages
 
     public static string DelegationMirrorStatusChanged(DelegationMirrorStatusChangedContext context)
         => $"تغيّرت حالة الملف المنيب إلى «{context.Status}»";
+
+    public static string DelegationAssetAdjusted(DelegationAssetAdjustedContext context)
+        => $"عُدّلت بيانات أصل موضوع الإنابة في الملف المنيب: {context.AssetLabels}";
 
     // ── دوائر التنفيذ ──
 

@@ -4,7 +4,13 @@ import { AssetsSection } from './AssetsSection';
 import type { AssetDto, DelegationDto, DocumentResponse } from '../../types';
 
 function asset(id: number, overrides: Record<string, unknown> = {}): AssetDto {
-  return { id, assetKind: 'عقار', propertyNumber: '77', ...overrides } as unknown as AssetDto;
+  return {
+    id,
+    assetKind: 'عقار',
+    propertyNumber: '77',
+    propertyDistrict: 'المزة',
+    ...overrides,
+  } as unknown as AssetDto;
 }
 
 function doc(assets: AssetDto[]): DocumentResponse {
@@ -76,7 +82,7 @@ describe('AssetsSection', () => {
     render(
       <AssetsSection
         doc={doc([asset(5, { propertyNumber: '77' }), asset(6, { propertyNumber: '78' })])}
-        delegations={[blockingDelegation([snapshot(10, 'عقار رقم 77')])]}
+        delegations={[blockingDelegation([snapshot(10, 'العقار 77 من المنطقة العقارية المزة')])]}
       />,
     );
 
@@ -87,7 +93,7 @@ describe('AssetsSection', () => {
     render(
       <AssetsSection
         doc={doc([asset(5, { propertyNumber: '77' })])}
-        delegations={[blockingDelegation([snapshot(10, 'عقار رقم 77')], false)]}
+        delegations={[blockingDelegation([snapshot(10, 'العقار 77 من المنطقة العقارية المزة')], false)]}
       />,
     );
 
@@ -101,7 +107,7 @@ describe('AssetsSection', () => {
           asset(5, { propertyNumber: '77' }),
           asset(6, { propertyNumber: '77' }),
         ])}
-        delegations={[blockingDelegation([snapshot(10, 'عقار رقم 77')])]}
+        delegations={[blockingDelegation([snapshot(10, 'العقار 77 من المنطقة العقارية المزة')])]}
       />,
     );
 

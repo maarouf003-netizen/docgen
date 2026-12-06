@@ -74,6 +74,17 @@ export function blockedAssetIds(
 }
 
 /**
+ * هل يملك الأصل هوية إنابة صالحة؟ — العقار وحده يلزمه «رقم العقار» و«المنطقة العقارية»
+ * (شرط إلزامي في أي إنابة: المنطقة العقارية هوية للعقار إذ يتشابه رقمه بين مناطق عدة).
+ * الأنواع الأخرى (مركبة/متجر/…) لا يُطبَّق عليها هذا الشرط. مرآة حارس الخلفية
+ * `ValidateAssetsHavePropertyIdentity`.
+ */
+export function assetHasDelegationIdentity(a: AssetDto): boolean {
+  if (a.assetKind !== ASSET_KINDS.realEstate) return true;
+  return Boolean((a.propertyNumber ?? '').trim()) && Boolean((a.propertyDistrict ?? '').trim());
+}
+
+/**
  * الأموال المتاحة للاختيار في نافذة التسطير: بلا «كفالة رواتب» أبدًا (لا إنابة عليها)
  * وبلا المحجوب بإنابة سارية — إخفاء تام.
  * قانونًا لا يمكن تسطير إنابة على مال ما لم يتم القاء الحجز عليه (seizureDate فارغ = غير مؤهل).

@@ -2012,7 +2012,7 @@ it('يُسجّل الملف كآخر ما فُتح في الجلسة ليُمي�
               createdByName: 'سامر',
               createdById: 7,
               blocksAssets: true,
-              assets: [{ id: 100, assetKind: 'عقار', assetLabel: 'منزل', snapshotAdjusted: false }],
+              assets: [{ id: 100, assetKind: 'عقار', assetLabel: 'العقار 12 من المنطقة العقارية المزة', snapshotAdjusted: false }],
             },
           ],
         });
@@ -2035,10 +2035,10 @@ it('يُسجّل الملف كآخر ما فُتح في الجلسة ليُمي�
     await user.click(screen.getByRole('button', { name: 'تسطير إنابة' }));
     const dialog = screen.getByRole('dialog', { name: 'تسطير إنابة' });
 
-    // المحجوب («منزل») والكفالة لا يظهران في النافذة، والحر («أرض») يبقى لأن له حجزًا.
-    expect(within(dialog).queryByText('منزل')).not.toBeInTheDocument();
+    // المحجوب («العقار 12 …») والكفالة لا يظهران في النافذة، والحر («العقار 34 …») يبقى لأن له حجزًا.
+    expect(within(dialog).queryByText('العقار 12 من المنطقة العقارية المزة')).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/كفالة رواتب/)).not.toBeInTheDocument();
-    expect(within(dialog).getByText('أرض')).toBeInTheDocument();
+    expect(within(dialog).getByText('العقار 34 من المنطقة العقارية المزة')).toBeInTheDocument();
   });
 
   it('لا يعرض زر «تسطير إنابة» لغير المالك ولا لملف منفذ', async () => {

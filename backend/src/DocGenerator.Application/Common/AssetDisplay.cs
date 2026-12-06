@@ -5,7 +5,10 @@ namespace DocGenerator.Application.Common;
 
 /// <summary>
 /// تسمية قراءة لأصل (عقار/مركبة/متجر/متجر غير مسجل) — مصدر الحقيقة الوحيد لوصف الأصل
-/// في النصوص والإنابات (مثال: «عقار رقم 77 — المزة»). يُستخدم لتقط لقطة أصول الإنابة.
+/// في النصوص والإنابات. للعقار تُبنى هويته من رقم المحضر ثم رقم العقار ثم المنطقة العقارية
+/// بترتيب «الأساس»: رقم المحضر (إن وُجد) يفرّد العقارَ الواحد متعدّد المحاضر، ورقم العقار
+/// يتشابه بين مناطق عقارية فتلزم المنطقة. تبقى الأنواع الأخرى (مركبة/متجر/كفالة/غير مسجل)
+/// كما هي.
 /// </summary>
 public static class AssetDisplay
 {
@@ -14,12 +17,25 @@ public static class AssetDisplay
         var kind = a.AssetKind;
         if (kind == AssetKindCatalog.RealEstate)
         {
-            var property = (a.Property ?? string.Empty).Trim();
-            if (property.Length > 0) return property;
-            // E2: التقليم قبل الفحص والإخراج معًا — فيطابق المرآة الأمامية حرفيًا
-            // حتى مع أرقام عقارية مدخلة بمسافات محيطة.
+            // الهوية بترتيب «الأساس»: المحضر ← رقم العقار ← المنطقة العقارية، بلا أجزاء فارغة.
+            var parts = new List<string>(3);
+            var caseNumber = (a.CaseNumber ?? string.Empty).Trim();
             var propertyNumber = (a.PropertyNumber ?? string.Empty).Trim();
-            return propertyNumber.Length == 0 ? $"عقار {a.Id}" : $"عقار رقم {propertyNumber}";
+            var district = (a.PropertyDistrict ?? string.Empty).Trim();
+            if (caseNumber.Length > 0)
+                parts.Add($"المحضر {caseNumber}");
+            if (propertyNumber.Length > 0)
+                parts.Add($"العقار {propertyNumber}");
+            if (district.Length > 0)
+                parts.Add($"المنطقة العقارية {district}");
+            if (parts.Count > 0)
+                return string.Join(" من ", parts);
+
+            // لا هوية متاحة: يبقى مسار الوصف الحر ثم المعرف (أصول وصفية/قديمة) بلا تغيير.
+            var property = (a.Property ?? string.Empty).Trim();
+            if (property.Length > 0)
+                return property;
+            return $"عقار {a.Id}";
         }
         if (kind == AssetKindCatalog.Vehicle)
         {

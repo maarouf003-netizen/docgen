@@ -84,6 +84,7 @@ public class DelegationConcurrencyTests : IAsyncLifetime
                 DocumentId = source.Id,
                 AssetKind = AssetKindCatalog.RealEstate,
                 PropertyNumber = (77 + i).ToString(),
+                PropertyDistrict = "المزة",
                 // بذور محجوزة ليتجاوز السباق حارس «لا إنابة على مالٍ بلا حجز».
                 SeizureDate = new DateTime(2026, 8, 1),
             };
@@ -400,6 +401,7 @@ public class DelegationConcurrencyTests : IAsyncLifetime
             DocumentId = source.Id,
             AssetKind = AssetKindCatalog.RealEstate,
             PropertyNumber = "901",
+            PropertyDistrict = "المزة",
             // حجز مُبذَّر ليتجاوز حارس «لا إنابة على مالٍ بلا حجز».
             SeizureDate = new DateTime(2026, 8, 1),
         };

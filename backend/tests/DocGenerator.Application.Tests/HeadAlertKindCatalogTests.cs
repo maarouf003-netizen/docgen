@@ -3,7 +3,7 @@ using DocGenerator.Domain.Enums;
 namespace DocGenerator.Application.Tests;
 
 /// <summary>
-/// حراسة كتالوج أنواع التنبيهات (الخطة §5 و§14.1): 40 رمزًا + الرمز المحجوز،
+/// حراسة كتالوج أنواع التنبيهات (الخطة §5 و§14.1): 41 رمزًا + الرمز المحجوز،
 /// ومصفوفة الجمهور لكل رمز نظامي، ومجموعات العائلات، والرموز المتقاعدة.
 /// </summary>
 [Trait("Category", "Unit")]
@@ -12,7 +12,7 @@ public class HeadAlertKindCatalogTests
     [Fact]
     public void All_ContainsExactlyFortyCodes()
     {
-        Assert.Equal(40, HeadAlertKindCatalog.All.Count);
+        Assert.Equal(41, HeadAlertKindCatalog.All.Count);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public class HeadAlertKindCatalogTests
             Assert.False(HeadAlertKindCatalog.IsWritable(retired));
         }
 
-        Assert.Equal(38, HeadAlertKindCatalog.All.Count - HeadAlertKindCatalog.Retired.Count);
+        Assert.Equal(39, HeadAlertKindCatalog.All.Count - HeadAlertKindCatalog.Retired.Count);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class HeadAlertKindCatalogTests
             .Where(k => !HeadAlertKindCatalog.ManualKinds.Contains(k))
             .ToList();
 
-        Assert.Equal(36, systemCodes.Count);
+        Assert.Equal(37, systemCodes.Count);
 
         foreach (var kind in systemCodes)
         {
@@ -86,7 +86,7 @@ public class HeadAlertKindCatalogTests
                 covered.Add(kind);
         }
 
-        Assert.Equal(36, covered.Count);
+        Assert.Equal(37, covered.Count);
         Assert.Equal(
             HeadAlertKindCatalog.All.Where(k => !HeadAlertKindCatalog.ManualKinds.Contains(k)).OrderBy(k => k),
             covered.OrderBy(k => k));
@@ -122,6 +122,7 @@ public class HeadAlertKindCatalogTests
     [InlineData(HeadAlertKindCatalog.DelegationMirrorUpdated, HeadAlertAudience.SingleLawyer)]
     [InlineData(HeadAlertKindCatalog.DelegationMirrorLocalAddition, HeadAlertAudience.SingleLawyer)]
     [InlineData(HeadAlertKindCatalog.DelegationMirrorStatusChanged, HeadAlertAudience.SingleLawyer)]
+    [InlineData(HeadAlertKindCatalog.DelegationAssetAdjusted, HeadAlertAudience.SingleLawyer)]
     [InlineData(HeadAlertKindCatalog.CircuitPendingDocuments, HeadAlertAudience.SingleLawyer)]
     [InlineData(HeadAlertKindCatalog.AppealAssignedToLawyer, HeadAlertAudience.SingleLawyer)]
     [InlineData(HeadAlertKindCatalog.DelegationAssignedToLawyer, HeadAlertAudience.DocumentCreator)]
@@ -170,10 +171,11 @@ public class HeadAlertKindCatalogTests
     [Fact]
     public void FamilySets_AreSubsetsOfAll_WithExpectedCounts()
     {
-        Assert.Equal(14, HeadAlertKindCatalog.DelegationKinds.Count);
+        Assert.Equal(15, HeadAlertKindCatalog.DelegationKinds.Count);
         Assert.Equal(5, HeadAlertKindCatalog.AppealKinds.Count);
         Assert.Equal(2, HeadAlertKindCatalog.CircuitKinds.Count);
         Assert.Single(HeadAlertKindCatalog.ReviewLetterKinds);
+        Assert.Single(HeadAlertKindCatalog.DelegationAssetKinds);
 
         foreach (var family in new[]
         {
@@ -181,6 +183,7 @@ public class HeadAlertKindCatalogTests
             HeadAlertKindCatalog.AppealKinds,
             HeadAlertKindCatalog.CircuitKinds,
             HeadAlertKindCatalog.ReviewLetterKinds,
+            HeadAlertKindCatalog.DelegationAssetKinds,
         })
         {
             Assert.NotEmpty(family);
