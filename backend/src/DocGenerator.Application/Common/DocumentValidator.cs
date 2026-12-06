@@ -12,7 +12,8 @@ public static class DocumentValidator
 {
 
     /// <summary>
-    /// صفة الملف تُثبَّت عند الإنشاء: تُقبل القيم الصالحة فقط (applicant/executed)،
+    /// صفة الملف تُثبَّت عند الإنشاء: تُقبل القيم الصالحة فقط
+    /// (applicant/executed/deposit/intervener/restoration)،
     /// والقيمة الفارغة تُفسَّر على أنها «الجهة العامة طالبة التنفيذ» للحفاظ على توافق الطلبات القائمة.
     /// </summary>
     public static void ValidateSide(DocumentUpsertRequest request)

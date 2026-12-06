@@ -27,7 +27,7 @@ export type AssetDto = components['schemas']['AssetDto'];
 export type ExecutionActionDto = components['schemas']['ExecutionActionDto'];
 
 /** صفة الملف الثابتة (تُثبَّت عند الإنشاء ولا تتغير أثناء التعديل). */
-export type GeneralEntitySide = 'applicant' | 'executed' | 'deposit' | 'intervener';
+export type GeneralEntitySide = 'applicant' | 'executed' | 'deposit' | 'intervener' | 'restoration';
 
 /** طبيعة طرف الملف: شخص طبيعي أو شخص اعتباري. */
 export type PartyNature = 'natural' | 'legal';
@@ -436,6 +436,8 @@ export interface RotationDocumentDto {
   effectiveFileNumber?: string;
   /** سنة الرقم الفعّال المعروض في صفحة التدوير. */
   effectiveFileYear?: string;
+  /** صفة الجهة العامة — لتمييز «المرمم» بشارة في صفحة التدوير. */
+  generalEntitySide?: string;
 }
 
 /** مدخل رقم أساس في طلب الحفظ — نوعه مولَّد من OpenAPI (P6-06). */

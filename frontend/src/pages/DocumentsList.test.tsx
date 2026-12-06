@@ -921,6 +921,74 @@ describe('DocumentsList', () => {
     expect(select).toBeInTheDocument();
   });
 
+  it('يُفلتر بصفة «مرمم» ويرسل generalEntitySide=restoration', async () => {
+    const user = userEvent.setup();
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.resolve({
+          data: {
+            applicants: [],
+            courts: [],
+            lawyers: [],
+            administrativeBranches: [],
+            branches: [],
+            executedEntities: [],
+            publicEntityBranches: [],
+          },
+        });
+      }
+      return Promise.resolve({
+        data: { page: 1, perPage: 20, totalCount: 1, totalPages: 1, items: [makeDocument({ id: 1 })] },
+      });
+    });
+
+    renderList();
+
+    const select = await screen.findByRole('combobox', { name: 'فلترة مرمم' });
+    await user.selectOptions(select, 'مرمم');
+
+    await waitFor(() => {
+      const [url] = vi.mocked(api.get).mock.calls.at(-1) as [string];
+      const params = new URLSearchParams(url.split('?')[1] ?? '');
+      expect(params.get('generalEntitySide')).toBe('restoration');
+    });
+  });
+
+  it('يعرض شارة «مرمم» في صف ملف «طالبة ترميم» فقط', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.resolve({
+          data: {
+            applicants: [],
+            courts: [],
+            lawyers: [],
+            administrativeBranches: [],
+            branches: [],
+            executedEntities: [],
+            publicEntityBranches: [],
+          },
+        });
+      }
+      return Promise.resolve({
+        data: {
+          page: 1,
+          perPage: 20,
+          totalCount: 2,
+          totalPages: 1,
+          items: [
+            makeDocument({ id: 1, generalEntitySide: 'restoration' }),
+            makeDocument({ id: 2, generalEntitySide: 'applicant' }),
+          ],
+        },
+      });
+    });
+
+    renderList();
+
+    expect(await screen.findByText('مرمم')).toBeInTheDocument();
+    expect(screen.getAllByText('مرمم')).toHaveLength(1);
+  });
+
   it('يُفلتر بفرع الجهة العامة عند الاختيار من عمود «فرع الجهة العامة»', async () => {
     const user = userEvent.setup();
     (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {

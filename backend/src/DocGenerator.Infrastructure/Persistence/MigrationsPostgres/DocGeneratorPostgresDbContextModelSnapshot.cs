@@ -1227,7 +1227,7 @@ namespace DocGenerator.Infrastructure.Persistence.MigrationsPostgres
 
                             t.HasCheckConstraint("CK_Documents_ExecutedStatus", "\"ExecutedStatus\" IN ('', 'منفذ', 'مشطوب')");
 
-                            t.HasCheckConstraint("CK_Documents_GeneralEntitySide", "\"GeneralEntitySide\" IN ('applicant', 'executed', 'deposit', 'intervener')");
+                            t.HasCheckConstraint("CK_Documents_GeneralEntitySide", "\"GeneralEntitySide\" IN ('applicant', 'executed', 'deposit', 'intervener', 'restoration')");
 
                             t.HasCheckConstraint("CK_Documents_InclusionAmount2Numeric_NonNegative", "\"InclusionAmount2Numeric\" >= 0");
 

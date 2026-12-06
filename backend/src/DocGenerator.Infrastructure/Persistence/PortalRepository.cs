@@ -108,9 +108,11 @@ public class PortalRepository : IPortalRepository
 
     public async Task<(int TotalCount, List<PortalListRow> Items)> SearchScopedAsync(
         IReadOnlyCollection<int> entryIds, string? query, string? status,
-        int page, int perPage, CancellationToken ct = default)
+        int page, int perPage, CancellationToken ct = default,
+        string? generalEntitySide = null)
     {
-        var baseQuery = ScopedQuery(entryIds, query, status);
+        var baseQuery = ApplyGeneralEntitySideFilter(
+            ScopedQuery(entryIds, query, status), generalEntitySide);
         var total = await baseQuery.CountAsync(ct);
         var items = await baseQuery
             .OrderByDescending(d => d.CreatedAt)
@@ -183,12 +185,14 @@ public class PortalRepository : IPortalRepository
     }
 
     public async Task<List<DocumentListRow>> ExportScopedAsync(
-        IReadOnlyCollection<int> entryIds, string? query, string? status, CancellationToken ct = default)
+        IReadOnlyCollection<int> entryIds, string? query, string? status, CancellationToken ct = default,
+        string? generalEntitySide = null)
     {
         // إسقاط صف القائمة نفسه (P3-04d) بدل تحميل الشجرة الكاملة: السقف يحكم عدد
         // الصفوف، لكن الذاكرة لكل صف تنخفض من عشرات الكيلوبايتات إلى حقول البطاقة،
         // وتُستكمل الأطراف/الإجراءات بقراءات دفعية مفهرسة.
-        var rows = await ScopedQuery(entryIds, query, status)
+        var rows = await ApplyGeneralEntitySideFilter(
+                ScopedQuery(entryIds, query, status), generalEntitySide)
             .OrderByDescending(d => d.CreatedAt)
             .Select(DocumentListRowProjection.Selector)
             .ToListAsync(ct);
@@ -198,8 +202,26 @@ public class PortalRepository : IPortalRepository
     }
 
     public Task<int> CountScopedAsync(
-        IReadOnlyCollection<int> entryIds, string? query, string? status, CancellationToken ct = default)
-        => ScopedQuery(entryIds, query, status).CountAsync(ct);
+        IReadOnlyCollection<int> entryIds, string? query, string? status, CancellationToken ct = default,
+        string? generalEntitySide = null)
+        => ApplyGeneralEntitySideFilter(ScopedQuery(entryIds, query, status), generalEntitySide)
+            .CountAsync(ct);
+
+    /// <summary>
+    /// فلتر صفة الجهة العامة (اختياري — فلتر «مرمم» في بوابة المندوبين): الفارغ/الأبيض =
+    /// بلا فلتر، وأي قيمة خارج <see cref="GeneralEntitySideCatalog.ValidSides"/> تُرفض
+    /// (400 عبر معالج الأخطاء العام) بدل السقوط الصامت. شرط مساوة قابل للترجمة في EF.
+    /// </summary>
+    private static IQueryable<Document> ApplyGeneralEntitySideFilter(
+        IQueryable<Document> q, string? generalEntitySide)
+    {
+        var side = generalEntitySide?.Trim();
+        if (string.IsNullOrEmpty(side))
+            return q;
+        if (!GeneralEntitySideCatalog.ValidSides.Contains(side))
+            throw new ArgumentException("قيمة فلتر صفة الجهة العامة غير صالح");
+        return q.Where(d => d.GeneralEntitySide == side);
+    }
 
     /// <inheritdoc />
     public async Task<PortalScopeResolution?> ResolveForUserAsync(int userId, CancellationToken ct = default)

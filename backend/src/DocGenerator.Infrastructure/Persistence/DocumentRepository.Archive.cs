@@ -57,10 +57,12 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         int perPage,
         CancellationToken ct = default,
         int? ownerSectionId = null,
-        KeysetCursor? cursor = null)
+        KeysetCursor? cursor = null,
+        string? generalEntitySide = null)
     {
         var q = BuildStruckOffQuery(query, applicant, court, lawyer, branch, administrativeBranch,
             visibleBranchId, visibleUserId, ownerSectionId);
+        q = ApplyGeneralEntitySideFilter(q, generalEntitySide);
 
         var total = await q.CountAsync(ct);
 
@@ -89,7 +91,7 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
 
     /// <summary>
     /// باني استعلام المشطوبة المشترك: ملفات «منفذ عليها»/«عرض وايداع» المشطوبة وملفات
-    /// «طالبة تنفيذ» المشطوبة فقط، غير المحذوفة (Query Filter مطبق تلقائيًا)، بنفس
+    /// «طالبة تنفيذ/ترميم» المشطوبة فقط، غير المحذوفة (Query Filter مطبق تلقائيًا)، بنفس
     /// النطاق والفلاتر النصية للصفحة. البحث النصي عبر الكتلة الموحدة نفسها المستخدمة
     /// في القائمة الرئيسية فتتكافأ التغطية.
     /// </summary>
@@ -109,7 +111,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
                 || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit)
                 && d.ExecutedStatus == ExecutedStatusCatalog.StruckOff
                 || ((d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
-                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener)
+                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener
+                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Restoration)
                     && d.ExecStatus == ExecutionStatusCatalog.StateStruckOff));
 
         q = ApplyOwnerScope(q, visibleBranchId, visibleUserId, ownerSectionId);
@@ -162,14 +165,16 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         int perPage,
         CancellationToken ct = default,
         int? ownerSectionId = null,
-        KeysetCursor? cursor = null)
+        KeysetCursor? cursor = null,
+        string? generalEntitySide = null)
     {
-        // ملفات «طالبة تنفيذ» النشطة فقط: المسودات والمشطوبة والمنفذة (بالتسوية/الإنابة/المسترد/
+        // ملفات «طالبة تنفيذ/ترميم» النشطة فقط: المسودات والمشطوبة والمنفذة (بالتسوية/الإنابة/المسترد/
         // الجبري الكامل) و«محال الى البداية» خارج التذكير — والجزئي/المتريث داخلان (متداولان).
         // التعريف مطابق لمفهوم «الملف المخفي» في ApplySearchFilters، ولا يشمل عائلة «منفذ عليه».
         IQueryable<Document> q = Db.Documents.AsNoTracking()
             .Where(d => d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
-                || d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener)
+                || d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener
+                || d.GeneralEntitySide == GeneralEntitySideCatalog.Restoration)
             .Where(d => !d.IsDraft)
             .Where(d => d.ExecStatus != ExecutionStatusCatalog.StateStruckOff
                 && d.ExecStatus != ExecutionStatusCatalog.ReferredToStart
@@ -179,6 +184,9 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
                 && !(d.ExecStatus == ExecutionStatusCatalog.ExecutedForcibly
                     && (d.ExecSubStatus == null
                         || d.ExecSubStatus != ExecutionStatusCatalog.SubPartiallyExecuted)));
+
+        // فلتر صفة الجهة العامة (اختياري — فلتر «مرمم» في صفحة تذكيرات الشطب).
+        q = ApplyGeneralEntitySideFilter(q, generalEntitySide);
 
         q = ApplyOwnerScope(q, visibleBranchId, visibleUserId, ownerSectionId);
 
@@ -261,9 +269,11 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         int perPage,
         CancellationToken ct = default,
         int? ownerSectionId = null,
-        KeysetCursor? cursor = null)
+        KeysetCursor? cursor = null,
+        string? generalEntitySide = null)
     {
         var q = BuildExecutedQuery(query, visibleBranchId, visibleUserId, ownerSectionId);
+        q = ApplyGeneralEntitySideFilter(q, generalEntitySide);
 
         var total = await q.CountAsync(ct);
 
@@ -291,7 +301,7 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
 
     /// <summary>
     /// باني استعلام «الملفات المنفذة» المشترك: ملفات «منفذ عليها»/«عرض وايداع» بحالة
-    /// «منفذ» فقط، وملفات «طالبة تنفيذ» المنفذة (بالتسوية أو الجبري الكامل). غير المحذوفة
+    /// «منفذ» فقط، وملفات «طالبة تنفيذ/ترميم» المنفذة (بالتسوية أو الجبري الكامل). غير المحذوفة
     /// (Query Filter مطبق تلقائيًا) وتُستبعد المشطوبة لأن حالتها «مشطوب» تُبقيها خارج
     /// شرط «منفذ». البحث النصي عبر الكتلة الموحدة نفسها المستخدمة في القائمة الرئيسية.
     /// </summary>
@@ -307,7 +317,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
                     || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit)
                     && d.ExecutedStatus == ExecutedStatusCatalog.Executed)
                 || ((d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
-                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener)
+                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener
+                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Restoration)
                     && (d.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement
                         || d.ExecStatus == ExecutionStatusCatalog.DelegationExecuted
                         || d.ExecStatus == ExecutionStatusCatalog.Recovered
@@ -364,9 +375,11 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         int perPage,
         CancellationToken ct = default,
         int? ownerSectionId = null,
-        KeysetCursor? cursor = null)
+        KeysetCursor? cursor = null,
+        string? generalEntitySide = null)
     {
         var q = BuildReferredToStartQuery(query, visibleBranchId, visibleUserId, ownerSectionId);
+        q = ApplyGeneralEntitySideFilter(q, generalEntitySide);
 
         var total = await q.CountAsync(ct);
 
@@ -399,7 +412,7 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
     }
 
     /// <summary>
-    /// باني استعلام «محال الى البداية» المشترك: ملفات «طالبة تنفيذ» بحالة «محال الى البداية»
+    /// باني استعلام «محال الى البداية» المشترك: ملفات «طالبة تنفيذ/ترميم» بحالة «محال الى البداية»
     /// فقط — ومنها القادم من «منفذ جبريا» المحال بجزئيته. البحث النصي عبر الكتلة المخصصة
     /// لهذه الصفحة (ApplyReferredPersonNameSearch: بلا فروع عائلة «منفذ عليه»).
     /// </summary>
@@ -410,7 +423,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         int? ownerSectionId)
     {
         IQueryable<Document> q = Db.Documents.AsNoTracking()
-            .Where(d => d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
+            .Where(d => (d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
+                    || d.GeneralEntitySide == GeneralEntitySideCatalog.Restoration)
                 && d.ExecStatus == ExecutionStatusCatalog.ReferredToStart);
 
         q = ApplyOwnerScope(q, visibleBranchId, visibleUserId, ownerSectionId);

@@ -200,6 +200,10 @@ describe('canDelegateSource', () => {
     expect(canDelegateSource(doc({ generalEntitySide: 'intervener' as const }))).toBe(false);
   });
 
+  it('يسمح بالتسطير على ملف «الجهة العامة طالبة ترميم» كملف طالبة تنفيذ حرفيًا', () => {
+    expect(canDelegateSource(doc({ generalEntitySide: 'restoration' as const }))).toBe(true);
+  });
+
   it('يسمح بالتسطير للمتداول فقط (وليس التريث/المسترد)', () => {
     expect(canDelegateSource(doc({}))).toBe(true);
   });
@@ -266,6 +270,17 @@ describe('allowedTargetsOf + filterTargetsByPartial (آلة الانتقال)', 
     expect(allowedTargetsOf(STATE_DRAFT, false, false)).toEqual([
       EXEC_STATUS_DEFERRED,
       EXEC_STATUS_SETTLED,
+    ]);
+  });
+
+  it('ملف «طالبة ترميم» يملك آلة «طالبة تنفيذ» الكاملة (لا تقييد التدخل)', () => {
+    // الواجهة تمرّر `isIntervener` فقط لصفة التدخل، فالترميم يأخذ المسار العام كاملًا.
+    expect(allowedTargetsOf(STATE_CIRCULATING, false, false, false)).toEqual([
+      EXEC_STATUS_DEFERRED,
+      EXEC_STATUS_SETTLED,
+      EXEC_STATUS_FORCIBLY,
+      EXEC_STATUS_STRUCK_OFF,
+      EXEC_STATUS_REFERRED_TO_START,
     ]);
   });
 

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import ExecutionActionsModal from '../components/ExecutionActionsModal';
+import RestorationBadge from '../components/RestorationBadge';
 import { STATUS_OPTIONS } from '../utils/documentStatus';
 import {
   applicantName,
@@ -45,6 +46,8 @@ export default function DocumentsList() {
     setExecutedEntity,
     publicEntityBranch,
     setPublicEntityBranch,
+    side,
+    setSide,
     applicants,
     courts,
     lawyers,
@@ -130,6 +133,15 @@ export default function DocumentsList() {
             className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 min-h-11"
           />
         </div>
+        {/* فلتر «مرمم» (صفة الجهة العامة) — ظاهر على المكتبي والجوال؛ قيمة واحدة معتمدة. */}
+        <FilterSelect
+          value={side === 'restoration' ? 'مرمم' : ''}
+          onChange={(v) => { setSide(v === 'مرمم' ? 'restoration' : ''); resetPaging(); }}
+          ariaLabel="فلترة مرمم"
+          allLabel="كل الملفات"
+          options={['مرمم']}
+          className="sm:w-44"
+        />
         {isMobile && (
           <>
             <FilterSelect
@@ -265,6 +277,7 @@ export default function DocumentsList() {
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       <StatusBadge d={d} />
+                      <RestorationBadge side={d.generalEntitySide} />
                       <AppealBadge d={d} />
                     </div>
                     <span
@@ -400,7 +413,10 @@ export default function DocumentsList() {
                         <td className="px-4 py-3">{d.administrativeBranchName || '—'}</td>
                       )}
                       <td className="px-4 py-3">
-                        <StatusBadge d={d} />
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          <StatusBadge d={d} />
+                          <RestorationBadge side={d.generalEntitySide} />
+                        </div>
                       </td>
                       <td className="px-4 py-3">{applicantName(d) || '—'}</td>
                       <td className="px-4 py-3">{entityBranchDisplay(d) || '—'}</td>

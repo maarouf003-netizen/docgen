@@ -22,7 +22,9 @@ public record RotationDocumentDto(
     string? BaseNumber,
     string? DisplayName,
     string? EffectiveFileNumber = null,
-    string? EffectiveFileYear = null);
+    string? EffectiveFileYear = null,
+    /// <summary>صفة الجهة العامة — لتمييز «المرمم» بشارة في صفحة التدوير.</summary>
+    string? GeneralEntitySide = null);
 
 /// <summary>
 /// رقم أساس مُدخل لملف واحد في سنة التدوير الحالية. القيمة الفارغة تعني

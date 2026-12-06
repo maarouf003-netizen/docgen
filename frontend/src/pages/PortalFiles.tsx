@@ -45,6 +45,8 @@ export default function PortalFiles() {
 
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
+  // فلتر «مرمم» (صفة الجهة العامة) — القيمة المعتمدة الوحيدة.
+  const [side, setSide] = useState('');
   const [entryId, setEntryId] = useState('');
   const [page, setPage] = useState(1);
   const [exporting, setExporting] = useState(false);
@@ -65,13 +67,14 @@ export default function PortalFiles() {
   // مفتاح القائمة يحمل كل الفلاتر المؤجَّلة، و`keepPreviousData` يُبقي الصفوف
   // الأخيرة أثناء الفلترة/الترقيم (لا وميض ولا صفوف صفحة سابقة تُنسب للجديدة).
   const listQuery = useQuery({
-    queryKey: ['portal', 'files', debouncedQuery.trim(), status, entryId, page],
+    queryKey: ['portal', 'files', debouncedQuery.trim(), status, side, entryId, page],
     queryFn: async ({ signal }) => {
       const { data } = await api.get<PortalFilesResponse>('/portal/files', {
         signal,
         params: {
           q: debouncedQuery.trim() || undefined,
           status: status || undefined,
+          generalEntitySide: side || undefined,
           entryId: entryId ? Number(entryId) : undefined,
           page,
           perPage: PAGE_SIZE,
@@ -99,6 +102,7 @@ export default function PortalFiles() {
           // وإلا صدّر المستخدم خلال نافذة الـ300ms مجموعةً غير ما يرى.
           q: debouncedQuery.trim() || undefined,
           status: status || undefined,
+          generalEntitySide: side || undefined,
           entryId: entryId ? Number(entryId) : undefined,
         },
         responseType: 'blob',
@@ -153,6 +157,19 @@ export default function PortalFiles() {
             {STATUS_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="portal-side" className="sr-only">فلتر مرمم</label>
+          <select
+            id="portal-side"
+            name="side"
+            value={side === 'restoration' ? 'مرمم' : ''}
+            onChange={(e) => { setSide(e.target.value === 'مرمم' ? 'restoration' : ''); setPage(1); }}
+            className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          >
+            <option value="">كل الملفات</option>
+            <option value="مرمم">مرمم</option>
           </select>
         </div>
         {showBranchSelect && (

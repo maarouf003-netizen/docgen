@@ -246,7 +246,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
 
     public async Task<(int TotalCount, List<Document> Items)> GetRotationCandidatesAsync(
         int userId, int currentYear, int page, int perPage,
-        bool allowCircuitlessLegacy = false, CancellationToken ct = default)
+        bool allowCircuitlessLegacy = false, CancellationToken ct = default,
+        string? generalEntitySide = null)
     {
         // المؤهل للتدوير: مقيد برقم ملف (ليس تحت رفع) وغير منفَّذ وغير محذوف
         // (Query Filter مطبق تلقائيًا)، ولم يُدوَّر في السنة الحالية (لا يملك رقم أساس لها).
@@ -299,6 +300,9 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
                 || (d.ExecutionCircuitId != null
                     && d.BaseNumbers.Any(b => b.VoidedAt == null
                         && b.ExecutionCircuitId == d.ExecutionCircuitId)));
+
+        // فلتر صفة الجهة العامة (اختياري — فلتر «مرمم» في صفحة التدوير).
+        q = ApplyGeneralEntitySideFilter(q, generalEntitySide);
 
         var total = await q.CountAsync(ct);
 

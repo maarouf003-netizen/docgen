@@ -217,6 +217,52 @@ describe('PortalFiles', () => {
     expect(last.params.status).toBe('منفذ');
   });
 
+  it('يفلتر بصفة «مرمم» ويرسل generalEntitySide=restoration', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByText('أحمد خالد الخطيب');
+    await user.selectOptions(screen.getByLabelText('فلتر مرمم'), 'مرمم');
+
+    const calls = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
+      (c: unknown[]) => c[0] === '/portal/files',
+    );
+    const last = calls[calls.length - 1][1] as { params: Record<string, unknown> };
+    expect(last.params.generalEntitySide).toBe('restoration');
+  });
+
+  it('يعرض شارة «مرمم» في بطاقة ملف الترميم', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/portal/my-scope') {
+        return Promise.resolve({
+          data: {
+            scopeType: 'group',
+            groupId: 5,
+            canonicalName: 'المصرف التجاري السوري',
+            entityType: 'company',
+            entries: [],
+          },
+        });
+      }
+      if (url === '/portal/files') {
+        return Promise.resolve({
+          data: {
+            items: [fileItem({ generalEntitySide: 'restoration' })],
+            page: 1,
+            perPage: 20,
+            totalCount: 1,
+            totalPages: 1,
+          },
+        });
+      }
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('مرمم')).toBeInTheDocument();
+  });
+
   it('يؤخر البحث النصي فلا طلب لكل حرف', async () => {
     // مؤقتات وهمية: حتمي بلا اعتماد على ساعة الجدار (مضاد للتقطع تحت الحمل).
     vi.useFakeTimers();

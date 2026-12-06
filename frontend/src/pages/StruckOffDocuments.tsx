@@ -38,6 +38,7 @@ export default function StruckOffDocuments() {
     // زر «إعادة الملف» لصفوف المناب (الخلفية ب3 تبقى الحماية الحقيقية).
     canRestoreRow: (d) => d.sourceDelegationId == null,
     requiresRenewal: true,
+    restorationFilter: true,
   };
 
   return <ArchivedDocumentsList config={config} />;

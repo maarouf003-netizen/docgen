@@ -51,7 +51,9 @@ public record PortalFileListItemDto(
     /// حالة العرض من المصدر الوحيد (`DocumentStatusResolver`) — تشتق منها الواجهة
     /// الشارة مباشرة بلا إعادة تصنيف (الخام `ExecStatus` للفلاتر فقط).
     /// </summary>
-    string? DisplayStatus = null);
+    string? DisplayStatus = null,
+    /// <summary>صفة الجهة العامة — لتمييز «المرمم» بشارة في قائمة البوابة (بلا تسمية داخلية).</summary>
+    string? GeneralEntitySide = null);
 
 /// <summary>
 /// سطر تصدير بوابة المندوب: استجابة الملف بعد `ScrubForPortal` (وكل حقوله

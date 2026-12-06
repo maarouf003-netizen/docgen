@@ -1,5 +1,5 @@
 ﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import StrikeOffRemindersPage from './StrikeOffRemindersPage';
@@ -229,5 +229,29 @@ describe('StrikeOffRemindersPage', () => {
     await screen.findByText('77');
     expect(get.mock.calls.filter(([url]) => String(url).includes('page=1')).length)
       .toBeGreaterThan(pageOneCallsBefore);
+  });
+
+  it('يُفلتر بصفة «مرمم» ويرسل generalEntitySide=restoration', async () => {
+    const user = userEvent.setup();
+    mockPage([makeReminderDoc()]);
+
+    renderPage();
+    await screen.findByRole('table');
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'فلتر مرمم' }), 'مرمم');
+
+    await waitFor(() => {
+      const [url] = vi.mocked(api.get).mock.calls.at(-1) as [string];
+      expect(url).toContain('generalEntitySide=restoration');
+    });
+  });
+
+  it('يعرض شارة «مرمم» لملف الترميم في الصف', async () => {
+    mockPage([makeReminderDoc({ generalEntitySide: 'restoration' })]);
+
+    renderPage();
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('مرمم')).toBeInTheDocument();
   });
 });

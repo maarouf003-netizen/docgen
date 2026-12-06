@@ -65,7 +65,8 @@ public interface IDocumentRepository : IRepository<Document>
         int perPage,
         CancellationToken ct = default,
         int? ownerSectionId = null,
-        KeysetCursor? cursor = null);
+        KeysetCursor? cursor = null,
+        string? generalEntitySide = null);
 
     /// <summary>
     /// الصفوف المُسقَطة لمجموعة معرّفات محمَّلة سلفًا (P3-04c) — تُستخدم في «تذكيرات
@@ -92,7 +93,8 @@ public interface IDocumentRepository : IRepository<Document>
         int? visibleBranchId,
         int? visibleUserId,
         CancellationToken ct = default,
-        int? ownerSectionId = null);
+        int? ownerSectionId = null,
+        string? generalEntitySide = null);
 
     /// <summary>
     /// عدد المستندات المطابقة لفلاتر التصدير نفسها — يُستخدم للتحقق من سقف الصفوف
@@ -111,7 +113,8 @@ public interface IDocumentRepository : IRepository<Document>
         int? visibleBranchId,
         int? visibleUserId,
         CancellationToken ct = default,
-        int? ownerSectionId = null);
+        int? ownerSectionId = null,
+        string? generalEntitySide = null);
 
     /// <summary>
     /// خيارات فلترة «الملفات التنفيذية» بأسلوب إكسل. كل قائمة مُقيَّدة بباقي الفلاتر
@@ -327,7 +330,8 @@ public interface IDocumentRepository : IRepository<Document>
     /// </summary>
     Task<(int TotalCount, List<Document> Items)> GetRotationCandidatesAsync(
         int userId, int currentYear, int page, int perPage,
-        bool allowCircuitlessLegacy = false, CancellationToken ct = default);
+        bool allowCircuitlessLegacy = false, CancellationToken ct = default,
+        string? generalEntitySide = null);
 
     /// <summary>
     /// بحث ترحّلي عن ملفات وضع «منفذ عليه» المشطوبة فقط (متجاوزاً Query Filter
@@ -362,7 +366,8 @@ public interface IDocumentRepository : IRepository<Document>
         int perPage,
         CancellationToken ct = default,
         int? ownerSectionId = null,
-        KeysetCursor? cursor = null);
+        KeysetCursor? cursor = null,
+        string? generalEntitySide = null);
 
     /// <summary>
     /// معرّفات ملفات «تذكيرات الشطب» المستحقة (نشطة، «طالبة تنفيذ»، مضى على آخر إجراء فيها
@@ -377,7 +382,8 @@ public interface IDocumentRepository : IRepository<Document>
         int perPage,
         CancellationToken ct = default,
         int? ownerSectionId = null,
-        KeysetCursor? cursor = null);
+        KeysetCursor? cursor = null,
+        string? generalEntitySide = null);
 
     /// <summary>
     /// بحث ترحّلي عن الملفات المنفذة: ملفات وضع «منفذ عليه»/«عرض وايداع» بحالة «منفذ» فقط،
@@ -402,7 +408,8 @@ public interface IDocumentRepository : IRepository<Document>
         int perPage,
         CancellationToken ct = default,
         int? ownerSectionId = null,
-        KeysetCursor? cursor = null);
+        KeysetCursor? cursor = null,
+        string? generalEntitySide = null);
 
     /// <summary>
     /// بحث ترحّلي عن ملفات «طالبة تنفيذ» بحالة «محال الى البداية» فقط (ومنها القادم من
@@ -427,7 +434,8 @@ public interface IDocumentRepository : IRepository<Document>
         int perPage,
         CancellationToken ct = default,
         int? ownerSectionId = null,
-        KeysetCursor? cursor = null);
+        KeysetCursor? cursor = null,
+        string? generalEntitySide = null);
 
     /// <summary>
     /// تحميل مجموعة معرّفات بشجرة التحميل المعتمدة (`WithStandardIncludes`) لعرض

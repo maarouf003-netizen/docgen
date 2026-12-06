@@ -13,7 +13,7 @@ public sealed record SearchDocumentListQuery(
     string? Query, string? Status, string? Applicant, string? Court, string? Lawyer,
     string? Branch, string? AdministrativeBranch, string? ExecutedEntity, string? PublicEntityBranch,
     int Page, int PerPage, int? VisibleBranchId = null, int? VisibleUserId = null,
-    int? OwnerSectionId = null, string? Cursor = null)
+    int? OwnerSectionId = null, string? Cursor = null, string? GeneralEntitySide = null)
     : IQuery<PagedResult<DocumentListItemDto>>;
 
 internal sealed class SearchDocumentListQueryHandler
@@ -48,7 +48,7 @@ internal sealed class SearchDocumentListQueryHandler
 
         var keyset = _cursorCodec.DecodeOptional(query.Cursor, DocumentListCursorKinds.CreatedAt);
         var (total, rows, hasMore) = await _documents.SearchListAsync(
-            query.Query, query.Status, query.Applicant, query.Court, query.Lawyer, query.Branch, query.AdministrativeBranch, query.ExecutedEntity, query.PublicEntityBranch, query.VisibleBranchId, query.VisibleUserId, page, perPage, ct, query.OwnerSectionId, keyset);
+            query.Query, query.Status, query.Applicant, query.Court, query.Lawyer, query.Branch, query.AdministrativeBranch, query.ExecutedEntity, query.PublicEntityBranch, query.VisibleBranchId, query.VisibleUserId, page, perPage, ct, query.OwnerSectionId, keyset, query.GeneralEntitySide);
 
         var result = DocumentSearchHelpers.BuildListResult(rows, total, query.Cursor is null ? page : 1, perPage,
             DocumentSearchHelpers.NextCursor(DocumentListCursorKinds.CreatedAt, rows, hasMore, _cursorCodec),

@@ -35,6 +35,11 @@ export function isIntervener(side?: string | null): boolean {
   return side === 'intervener';
 }
 
+/** هل الملف من صفة «الجهة العامة طالبة ترميم» (نسخة طبق الأصل من «طالبة تنفيذ»)؟ */
+export function isRestoration(side?: string | null): boolean {
+  return side === 'restoration';
+}
+
 /**
  * اسم منفذٍ عليه المعروض: في عائلة وضع «منفذ عليه» اسم أول منفذٍ عليه (شخصًا أو جهة)،
  * وإلا اسم المقترض الثلاثي.

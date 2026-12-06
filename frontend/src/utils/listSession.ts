@@ -8,6 +8,8 @@ export interface DocumentsListPosition {
   administrativeBranch: string;
   executedEntity: string;
   publicEntityBranch: string;
+  /** فلتر الصفة («مرمم») — قيمة صالحة واحدة معتمدة حاليًا. */
+  side: string;
   page: number;
   /** سلسلة مؤشرات صفحات «تحميل المزيد» (P3-05b) — تُعاد عند العودة لاستعادة الموضع. */
   cursors?: string[];
@@ -40,6 +42,7 @@ export function loadDocumentsListPosition(): DocumentsListPosition | null {
       administrativeBranch: typeof parsed.administrativeBranch === 'string' ? parsed.administrativeBranch : '',
       executedEntity: typeof parsed.executedEntity === 'string' ? parsed.executedEntity : '',
       publicEntityBranch: typeof parsed.publicEntityBranch === 'string' ? parsed.publicEntityBranch : '',
+      side: typeof parsed.side === 'string' ? parsed.side : '',
       page: typeof parsed.page === 'number' && parsed.page > 0 ? parsed.page : 1,
       ...(Array.isArray(parsed.cursors)
         ? { cursors: parsed.cursors.filter((c): c is string => typeof c === 'string' && c.length > 0) }
