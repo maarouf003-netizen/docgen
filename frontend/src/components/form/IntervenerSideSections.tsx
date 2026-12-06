@@ -63,6 +63,14 @@ export function IntervenerSideSections({
   const [amountSlots, setAmountSlots] = useState(1);
 
   const isBanking = (form.contractTypeSelector ?? 'مصرفي') !== 'عادي';
+  // عند التعديل نُظهر كل خانة مبلغ محفوظة (لا نخفي الثانية/الثالثة خلف زر الإضافة).
+  const activeAmountKeys = isBanking ? bankingAmountKeys : ordinaryAmountKeys;
+  let highestFilled = 0;
+  for (let i = 0; i < activeAmountKeys.length; i++) {
+    const value = form[activeAmountKeys[i] as keyof DocumentUpsertRequest];
+    if (typeof value === 'number' && value > 0) highestFilled = i + 1;
+  }
+  const visibleSlots = Math.max(amountSlots, highestFilled, 1);
 
   const setEntities = (next: typeof entities) => set('intervenerPublicEntities', next);
   const setParties = (next: IntervenerPartyDto[]) => set('intervenerParties', next);
@@ -378,11 +386,11 @@ export function IntervenerSideSections({
       <div className="rounded-lg bg-gray-50 border border-gray-200 p-4 mb-3">
         <MultiAmountEditor
           idPrefix="intervener"
-          amountKeys={isBanking ? bankingAmountKeys : ordinaryAmountKeys}
+          amountKeys={activeAmountKeys}
           currencyKeys={isBanking ? bankingCurrencyKeys : ordinaryCurrencyKeys}
           values={form}
           onSet={(k, v) => set(k as keyof DocumentUpsertRequest, v)}
-          slots={amountSlots}
+          slots={visibleSlots}
           onSlotsChange={setAmountSlots}
           firstLabel="المبلغ المطالب به"
           otherLabel={(i) => (i === 1 ? 'المبلغ الثاني' : 'المبلغ الثالث')}

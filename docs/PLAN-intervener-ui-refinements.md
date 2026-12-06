@@ -33,7 +33,7 @@
   - الممثل: إن لم يكن حاضرًا → زر «➕ إضافة ممثل شرعي» (يعيّن `representativeCapacity='ولي'`)؛ وإلا
     `RepresentativeEditor` (mode=`address`) مع «✖ حذف الممثل».
 - قسم المبالغ:
-  - `MultiAmountEditor` بمفاتيح مصرفي/عادي حسب `ContractTypeSelector`، و`firstLabel='المبالغ المطالب به'`.
+  - `MultiAmountEditor` بمفاتيح مصرفي/عادي حسب `ContractTypeSelector`، و`firstLabel='المبلغ المطالب به'`.
   - يُبقى حقل «نوع السند» (مصرفي/عادي) و«المتضمن» للعادي.
 
 ## 4) التحقق

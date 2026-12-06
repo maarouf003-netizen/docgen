@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect } from 'vitest';
 import type { DocumentUpsertRequest, IntervenerPartyDto } from '../../types';
@@ -25,42 +25,77 @@ function Harness({ initial }: { initial: DocumentUpsertRequest }) {
   );
 }
 
+const naturalApplicant = (overrides: Partial<IntervenerPartyDto> = {}): IntervenerPartyDto => ({
+  role: 'applicant',
+  nature: 'natural',
+  name: 'طالب',
+  ...overrides,
+});
+
 describe('IntervenerSideSections · نوع العنوان والممثل الشرعي والمبالغ', () => {
   it('يعرض «موطن مختار» في نوع عنوان الطرف الأصلي، ويخفي الممثل حتى الضغط', async () => {
     const user = userEvent.setup();
-    render(
-      <Harness
-        initial={buildForm([
-          { role: 'applicant', nature: 'natural', name: 'طالب', addressType: 'عنوان' },
-          { role: 'executed', nature: 'natural', name: 'منفذ عليه' },
-        ])}
-      />,
-    );
+    render(<Harness initial={buildForm([naturalApplicant()])} />);
 
-    // نوع عنوان الطرف الأصلي يضم «موطن مختار».
     expect(screen.getAllByRole('option', { name: 'موطن مختار' }).length).toBeGreaterThan(0);
-
-    // حقول الممثل مخفية افتراضيًا.
     expect(screen.queryByLabelText('اسم الممثل الشرعي')).toBeNull();
 
-    // زر الإضافة يظهر محرر الممثل الشرعي (صفة منسدلة + نوع عنوان قانوني).
     await user.click(screen.getAllByRole('button', { name: /إضافة ممثل شرعي/ })[0]);
     expect(await screen.findByLabelText('اسم الممثل الشرعي')).toBeTruthy();
     expect(screen.getByRole('option', { name: 'وصي' })).toBeTruthy();
     expect(screen.getByRole('option', { name: 'وكيل قانوني' })).toBeTruthy();
   });
 
-  it('يسمّي خانة المبلغ الأولى «المبلغ المطالب به» ثم الثاني/الثالث', async () => {
+  it('تغيّر تسمية حقل العنوان مع نوع العنوان (الطرف والممثل)', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={buildForm([naturalApplicant()])} />);
+
+    await user.selectOptions(screen.getByLabelText('نوع العنوان'), 'موطن مختار');
+    expect(screen.getByLabelText('الموطن المختار')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: /إضافة ممثل شرعي/ }));
+    const repTypes = screen.getAllByLabelText('نوع العنوان');
+    await user.selectOptions(repTypes[repTypes.length - 1], 'وكيل قانوني');
+    expect(screen.getByLabelText('الوكيل القانوني')).toBeTruthy();
+  });
+
+  it('يظهر الممثل المحمّل ويُزال فيعود زر الإضافة', async () => {
     const user = userEvent.setup();
     render(
       <Harness
-        initial={buildForm([{ role: 'applicant', nature: 'natural', name: 'طالب' }])}
+        initial={buildForm([naturalApplicant({ representativeName: 'ممثل', representativeCapacity: 'ولي' })])}
       />,
     );
 
+    expect(screen.getByLabelText('اسم الممثل الشرعي')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /حذف الممثل/ }));
+    expect(screen.queryByLabelText('اسم الممثل الشرعي')).toBeNull();
+    expect(screen.getByRole('button', { name: /إضافة ممثل شرعي/ })).toBeTruthy();
+  });
+
+  it('يسمّي المبالغ ويستبعد العملة المستعملة ويعزل مفاتيح مصرفي/عادي', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={buildForm([naturalApplicant()])} />);
+
     expect(screen.getByText('المبلغ المطالب به')).toBeTruthy();
 
+    // لا تكرار للعملة: الخانة الثانية لا تعرض «ليرة سورية» (المستعملة في الأولى).
     await user.click(screen.getByRole('button', { name: /مبلغ آخر/ }));
     expect(screen.getByText('المبلغ الثاني')).toBeTruthy();
+    const currencies = screen.getAllByLabelText('العملة');
+    const secondOptions = within(currencies[1] as HTMLElement)
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+    expect(secondOptions).not.toContain('ليرة سورية');
+    expect(secondOptions).toContain('دولار أمريكي');
+
+    // عزل المفاتيح: قيمة «عادي» لا تظهر في «مصرفي» والعكس.
+    const amountField = () => screen.getByLabelText('المبلغ المطالب به') as HTMLInputElement;
+    await user.type(amountField(), '111');
+    await user.selectOptions(screen.getByLabelText('نوع السند'), 'عادي');
+    expect(amountField().value).toBe('');
+    await user.type(amountField(), '222');
+    await user.selectOptions(screen.getByLabelText('نوع السند'), 'مصرفي');
+    expect(amountField().value).toBe('111');
   });
 });
