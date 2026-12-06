@@ -2532,6 +2532,12 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
         await FlushAlertsAsync();
 
+        // اللقطة المجمّدة تبقى كما سُطّرت (بلا إعادة تسمية ولا علامة تعديل).
+        var frozen = (await _documentDelegations.ListForDocumentAsync(source.Id))
+            .Single(d => d.Id == created.Id).Assets.Single();
+        Assert.Equal("العقار 77 من المنطقة العقارية المزة", frozen.AssetLabel);
+        Assert.False(frozen.SnapshotAdjusted);
+
         Assert.Empty(await _db.HeadAlerts
             .Where(a => a.DelegationId == created.Id && a.Kind == HeadAlertKindCatalog.DelegationAssetAdjusted)
             .ToListAsync());
