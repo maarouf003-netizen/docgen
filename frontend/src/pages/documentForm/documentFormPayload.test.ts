@@ -10,6 +10,7 @@ import {
   emptyHeir,
   ordinaryCurrencyKeys,
   requiredCurrencyKeys,
+  toUpsert,
 } from '../../components/form/documentFormConstants';
 import { buildDocumentPayload, createEmptyUpsertForm } from './documentFormPayload';
 import type { BuildDocumentPayloadInput } from './documentFormPayload';
@@ -22,6 +23,7 @@ import type {
   GuarantorDto,
   HeirDto,
   ApplicantPublicEntityDto,
+  DocumentResponse,
 } from '../../types';
 
 function payloadInput(overrides: Partial<BuildDocumentPayloadInput> = {}): BuildDocumentPayloadInput {
@@ -249,5 +251,45 @@ describe('buildDocumentPayload · وضع منفذ عليه/عرض وايداع',
       isEdit: true,
     }));
     expect(payload.version).toBe(7);
+  });
+});
+
+describe('«الجهة العامة متدخلة» — جولة العنوان والممثل', () => {
+  it('يحفظ ويعيد «موطن مختار» وبيانات الممثل عبر toUpsert وbuildDocumentPayload', () => {
+    const response = {
+      generalEntitySide: 'intervener',
+      intervenerParties: [
+        {
+          role: 'applicant',
+          nature: 'natural',
+          name: 'طالب',
+          addressType: 'موطن مختار',
+          address: 'دمشق',
+          representativeName: 'ممثل',
+          representativeFather: 'أب',
+          representativeFamily: 'عائلة',
+          representativeCapacity: 'وصي',
+          representativeAddressType: 'وكيل قانوني',
+          representativeAddress: 'حلب',
+        },
+      ],
+    } as unknown as DocumentResponse;
+
+    const expected = {
+      addressType: 'موطن مختار',
+      address: 'دمشق',
+      representativeName: 'ممثل',
+      representativeFather: 'أب',
+      representativeFamily: 'عائلة',
+      representativeCapacity: 'وصي',
+      representativeAddressType: 'وكيل قانوني',
+      representativeAddress: 'حلب',
+    };
+
+    const form = toUpsert(response);
+    expect(form.intervenerParties?.[0]).toMatchObject(expected);
+
+    const payload = buildDocumentPayload(payloadInput({ form }));
+    expect(payload.intervenerParties?.[0]).toMatchObject(expected);
   });
 });

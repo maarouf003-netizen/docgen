@@ -333,7 +333,13 @@ public static class DocumentChangeTracker
                 e => Join(e.Name, e.Branch)),
             ["__Col_IntervenerParties"] = d => Signature(d.IntervenerParties,
                 p => Join(IntervenerPartyRoleCatalog.ToLabel(p.Role), p.Name, p.Father, p.Family,
-                    p.RepresentationType, p.DeceasedName, p.DeceasedFather, p.DeceasedFamily)),
+                    p.Mother, p.Birth, p.Register, p.NationalId,
+                    p.AddressType, p.Address,
+                    p.RepresentationType, p.DeceasedName, p.DeceasedFather, p.DeceasedFamily,
+                    p.RepresentativeName, p.RepresentativeFather, p.RepresentativeFamily,
+                    p.RepresentativeCapacity, p.RepresentativeAddressType, p.RepresentativeAddress,
+                    p.RegistrationNumber, p.RepresentedBy, p.EntityBranch, p.Governorate,
+                    p.RegistryId?.ToString(CultureInfo.InvariantCulture))),
         };
 
     private static string? Signature<T>(IEnumerable<T>? items, Func<T, string> describe)
