@@ -34,6 +34,15 @@ public static class AppealSnapshotSerializer
     /// <summary>وريث متدخل متوفى كطرف استئناف.</summary>
     public const string KindInterventionHeir = "intervention-heir";
 
+    /// <summary>الجهة العامة طالبة التدخل في ملف «الجهة العامة متدخلة» كطرف استئناف (مرتبطة بالسجل).</summary>
+    public const string KindIntervenerEntity = "intervener-entity";
+
+    /// <summary>طرف أصلي في ملف «الجهة العامة متدخلة» (طالب/منفذ عليه) غير جهة عامة.</summary>
+    public const string KindIntervenerParty = "intervener-party";
+
+    /// <summary>طرف أصلي في ملف «الجهة العامة متدخلة» هو جهة عامة (مرتبط بالسجل).</summary>
+    public const string KindIntervenerPublicParty = "intervener-public-party";
+
     /// <summary>
     /// فكٌّ مع وسم الجودة (المدخل الوحيد للفكّ — لا متغيّر صامت يعيد قائمة فارغة
     /// نظيفة للتالف): تالف عندما يكون الحمل غير فارغ ولا يُنتج أطرافًا (JSON مكسور أو
@@ -114,5 +123,6 @@ public static class AppealSnapshotSerializer
 
     private static bool IsPublicEntityKind(string? kind)
         => kind == KindApplicantEntity || kind == KindExecutedPublic
-            || kind == KindExecutionApplicant || kind == KindIntervention;
+            || kind == KindExecutionApplicant || kind == KindIntervention
+            || kind == KindIntervenerEntity || kind == KindIntervenerPublicParty;
 }

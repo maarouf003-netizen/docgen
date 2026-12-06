@@ -21,7 +21,8 @@ public sealed partial class DocumentDelegationService : IDocumentDelegationServi
         if (source.IsDraft)
             throw new ArgumentException("لا يمكن تسطير إنابة على ملف تحت رفع");
         // الإنابة على ملفات «طالبة تنفيذ» فقط (البيع بالمزاد والأموال المرهونة موجودة فيها حصرًا).
-        if (GeneralEntitySideCatalog.IsExecutedLike(source.GeneralEntitySide))
+        // قائمة بيضاء: تُقصي «منفذ عليها/عرض وايداع» و«الجهة العامة متدخلة» معًا.
+        if (source.GeneralEntitySide != GeneralEntitySideCatalog.Applicant)
             throw new ArgumentException("الإنابة تخص ملفات «الجهة العامة طالبة التنفيذ» فقط");
         if (source.ExecStatus == ExecutionStatusCatalog.Deferred)
             throw new ArgumentException("لا يمكن تسطير انابة في ملف تريث");

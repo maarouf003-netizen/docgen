@@ -640,11 +640,20 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   > و`__EFMigrationsHistory` = 10). سكربت DDL غير الـidempotent (`dotnet ef migrations script`)
   > صحيح ويضع `CONCURRENTLY` خارج أي معاملة.
   > المرجع: `docs/audit/347-w8b-performance-index-20261128.md`.
-- [ ] **2026-12-05 — `RemoveExecutedHeirsTable` (`W13`)** — حذف جدول `ExecutedHeirs` بعد تصحيح
+- [x] **2026-12-05 — `RemoveExecutedHeirsTable` (`W13`)** — حذف جدول `ExecutedHeirs` بعد تصحيح
   نمذجة أطراف «منفذ عليه/عرض وايداع» إلى «الوارث أولًا» (الطرف حيٌّ يحمل صفته ومورثه، لا قائمة
   ورثة تحته). **هجرة حذف لا رجعة سهلة لها** — نسخة احتياطية مُتحقَّقة إلزامية قبل التطبيق.
   التطبيق: `dotnet ef database update --context DocGeneratorPostgresDbContext`.
+  (مطبّقة على بيئة Supabase الحية — 11 صفًّا في `__EFMigrationsHistory`.)
   المرجع: `docs/audit/463-w13-executed-parties-heir-first-20261205.md`.
+- [ ] **2026-12-05 — `AddPublicEntityIntervener` («الجهة العامة متدخلة»)** — جدولان
+  (`IntervenerPublicEntities` صف واحد لكل ملف، `IntervenerParties` موحّد بعمودي الدور/الطبيعة)
+  + أربعة أعمدة على `Documents` (`InterventionDate` مرساة الفترة، `PublicEntityLetterNumber`,
+  `PublicEntityLetterDate`, `InterventionSubject`) + إعادة بناء قيد
+  `CK_Documents_GeneralEntitySide` ليشمل `intervener`. **إلزامي قبل نشر النسخة**:
+  `dotnet ef database update --context DocGeneratorPostgresDbContext`.
+  (إعادة بناء القيد تتطلب `ACCESS EXCLUSIVE` لحظيًا على `Documents` — خطّط نافذة نشر.)
+  المرجع: `docs/audit/464-public-entity-intervener-20261205.md`.
 - [ ] **أي هجرة جديدة بعد Baseline** — تُضاف هنا فور إنشائها، وتُطبَّق قبل نشر النسخة،
   ثم تُشطب بعد `dotnet ef database update --context DocGeneratorPostgresDbContext`.
 

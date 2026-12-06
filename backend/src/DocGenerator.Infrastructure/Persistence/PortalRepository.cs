@@ -35,7 +35,18 @@ public class PortalRepository : IPortalRepository
             && e.Registry != null
             && e.Registry.Status == EntityStatusCatalog.Final
             && !e.Registry.NeedsReview
-            && ids.Contains(e.RegistryId.Value));
+            && ids.Contains(e.RegistryId.Value))
+        || d.IntervenerPublicEntities.Any(i => i.RegistryId != null
+            && i.Registry != null
+            && i.Registry.Status == EntityStatusCatalog.Final
+            && !i.Registry.NeedsReview
+            && ids.Contains(i.RegistryId.Value))
+        || d.IntervenerParties.Any(p => p.PartyNature == PartyNatureCatalog.PublicEntity
+            && p.RegistryId != null
+            && p.Registry != null
+            && p.Registry.Status == EntityStatusCatalog.Final
+            && !p.Registry.NeedsReview
+            && ids.Contains(p.RegistryId.Value));
 
     public Task<bool> IsDocumentInScopeAsync(int documentId, IReadOnlyCollection<int> entryIds, CancellationToken ct = default)
     {
@@ -67,6 +78,19 @@ public class PortalRepository : IPortalRepository
                         && e.Registry.Status == EntityStatusCatalog.Final
                         && !e.Registry.NeedsReview && e.Registry.IsActive)
                     .Select(e => e.RegistryId!.Value)))
+            .Union(_db.Documents.Where(d => d.Id == documentId)
+                .SelectMany(d => d.IntervenerPublicEntities
+                    .Where(i => i.RegistryId != null && i.Registry != null
+                        && i.Registry.Status == EntityStatusCatalog.Final
+                        && !i.Registry.NeedsReview && i.Registry.IsActive)
+                    .Select(i => i.RegistryId!.Value)))
+            .Union(_db.Documents.Where(d => d.Id == documentId)
+                .SelectMany(d => d.IntervenerParties
+                    .Where(p => p.PartyNature == PartyNatureCatalog.PublicEntity
+                        && p.RegistryId != null && p.Registry != null
+                        && p.Registry.Status == EntityStatusCatalog.Final
+                        && !p.Registry.NeedsReview && p.Registry.IsActive)
+                    .Select(p => p.RegistryId!.Value)))
             .Distinct()
             .ToListAsync(ct);
 
@@ -134,15 +158,22 @@ public class PortalRepository : IPortalRepository
                 .Select(e => new PortalRegistryRef(
                     e.DocumentId, e.RegistryId, e.EntityNature, e.EntityName, e.EntityBranch))
                 .ToListAsync(ct);
+            // صفة «الجهة العامة متدخلة»: الجهة المتدخلة تُعرض ضمن جهات الملف في البوابة.
+            var intervenerRefs = await _db.IntervenerPublicEntities.AsNoTracking()
+                .Where(i => ids.Contains(i.DocumentId))
+                .Select(i => new PortalRegistryRef(
+                    i.DocumentId, i.RegistryId, PartyNatureCatalog.PublicEntity, i.Name, i.Branch))
+                .ToListAsync(ct);
 
             var baseLookup = baseNumbers.ToLookup(b => b.DocumentId);
             var applicantLookup = applicantRefs.ToLookup(a => a.DocumentId);
             var executedLookup = executedRefs.ToLookup(e => e.DocumentId);
+            var intervenerLookup = intervenerRefs.ToLookup(e => e.DocumentId);
             items = items
                 .Select(i => i with
                 {
                     BaseNumbers = baseLookup[i.Id].ToList(),
-                    ApplicantEntities = applicantLookup[i.Id].ToList(),
+                    ApplicantEntities = applicantLookup[i.Id].Concat(intervenerLookup[i.Id]).ToList(),
                     ExecutedEntities = executedLookup[i.Id].ToList(),
                 })
                 .ToList();
@@ -385,9 +416,30 @@ public class PortalRepository : IPortalRepository
                 .Select(e => new { DocId = e.DocumentId, EntryId = e.RegistryId!.Value }))
             .ToListAsync(ct);
 
+        // ارتباطات صفة «الجهة العامة متدخلة»: الجهة المتدخلة والأطراف الأصلية العامة.
+        var intervenerEntityPairs = await StatsBase(ids)
+            .SelectMany(d => d.IntervenerPublicEntities
+                .Where(i => i.RegistryId != null && i.Registry != null
+                    && i.Registry.Status == EntityStatusCatalog.Final
+                    && !i.Registry.NeedsReview
+                    && ids.Contains(i.RegistryId.Value))
+                .Select(i => new { DocId = i.DocumentId, EntryId = i.RegistryId!.Value }))
+            .ToListAsync(ct);
+
+        var intervenerPartyPairs = await StatsBase(ids)
+            .SelectMany(d => d.IntervenerParties
+                .Where(p => p.PartyNature == PartyNatureCatalog.PublicEntity
+                    && p.RegistryId != null && p.Registry != null
+                    && p.Registry.Status == EntityStatusCatalog.Final
+                    && !p.Registry.NeedsReview
+                    && ids.Contains(p.RegistryId.Value))
+                .Select(p => new { DocId = p.DocumentId, EntryId = p.RegistryId!.Value }))
+            .ToListAsync(ct);
+
         // تمييز أزواج (ملف×قيد): الملف نفسه بتكرار صفوف لنفس القيد يُعدّ مرة واحدة،
         // بينما يُحتسب تحت كل قيد مختلف ارتبط به فعليًا (توزيع ارتباط لا تجزئة حصرية).
-        var distinctPairs = applicantPairs.Concat(executedPairs).Distinct();
+        var distinctPairs = applicantPairs.Concat(executedPairs)
+            .Concat(intervenerEntityPairs).Concat(intervenerPartyPairs).Distinct();
         var counts = new Dictionary<int, int>();
         foreach (var pair in distinctPairs)
             counts[pair.EntryId] = counts.TryGetValue(pair.EntryId, out var n) ? n + 1 : 1;

@@ -179,3 +179,46 @@ public record ExecutedNaturalPersonDto(
     string? RepresentativeCapacity,
     string? RepresentativeAddressType,
     string? RepresentativeAddress) : IExportNaturalPerson;
+
+/// <summary>الجهة العامة طالبة التدخل في وضع «الجهة العامة متدخلة» (اسم الجهة + فرعها + محافظتها).</summary>
+public record IntervenerPublicEntityDto(
+    int? Id,
+    string? Name,
+    string? Branch,
+    string? Governorate = null,
+    /// <summary>معرّف قيد الجهة في السجل المرجعي (إلزامي لهذه الصفة — من نافذة الاختيار).</summary>
+    int? RegistryId = null);
+
+/// <summary>
+/// طرف أصلي في ملف «الجهة العامة متدخلة» (طالب التنفيذ أو المنفذ عليه كما كانا في الملف
+/// الأصلي). جدول موحّد يحمل الدور والطبيعة الثلاثية: شخص طبيعي (هوية كاملة + «الوارث أولًا»
+/// + ممثل اختياري)، شخص اعتباري، أو جهة عامة مربوطة بالسجل المرجعي.
+/// </summary>
+public record IntervenerPartyDto(
+    int? Id,
+    string? Role = IntervenerPartyRoleCatalog.Applicant,
+    string? Nature = PartyNatureCatalog.Natural,
+    string? Name = null,
+    string? Father = null,
+    string? Family = null,
+    string? Mother = null,
+    string? Birth = null,
+    string? Register = null,
+    string? NationalId = null,
+    string? AddressType = null,
+    string? Address = null,
+    string? RepresentationType = null,
+    string? DeceasedName = null,
+    string? DeceasedFather = null,
+    string? DeceasedFamily = null,
+    string? RepresentativeName = null,
+    string? RepresentativeFather = null,
+    string? RepresentativeFamily = null,
+    string? RepresentativeCapacity = null,
+    string? RepresentativeAddressType = null,
+    string? RepresentativeAddress = null,
+    string? EntityBranch = null,
+    string? Governorate = null,
+    string? RegistrationNumber = null,
+    string? RepresentedBy = null,
+    int? RegistryId = null);

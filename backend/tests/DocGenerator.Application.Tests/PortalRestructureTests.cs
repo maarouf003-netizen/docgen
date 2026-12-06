@@ -812,6 +812,9 @@ public class PortalRestructureTests : PostgresDbTest
             "ApplicantPublicEntities", "Assignments",
             "FileArrivalNumber", "FileArrivalDate",
             "Occurrences", "Interventions",
+            // صفة «الجهة العامة متدخلة»: بيانات الملف نفسها (غير حساسة)، تُعرض في التفاصيل.
+            "IntervenerPublicEntities", "IntervenerParties", "IntervenerEntityName",
+            "InterventionDate", "PublicEntityLetterNumber", "PublicEntityLetterDate", "InterventionSubject",
         };
         var accepted = new HashSet<string>(StringComparer.Ordinal)
         {

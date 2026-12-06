@@ -100,9 +100,15 @@
   - `20261127105840_W1_DepositExecutedBackfill` (هجرة بيانات متكررة)
   - `20261128201441_W8b_DocumentsCreatedAtIdIndex` (فهرس `CONCURRENTLY`؛ لا تُطبّق سكربت
     `--idempotent` لها)
-  - **`20261205113752_RemoveExecutedHeirsTable` (`W13` — معلّقة، لم تُطبّق بعد):** حذف جدول
+  - **`20261205113752_RemoveExecutedHeirsTable` (`W13` — مطبّقة على Supabase):** حذف جدول
     `ExecutedHeirs` بعد نمذجة «الوارث أولًا» لأطراف «منفذ عليه/عرض وايداع». **هجرة حذف** —
     نسخة احتياطية مُتحقَّقة إلزامية قبلها. تُطبّق قبل نشر نسخة `W13` فقط بـ
+    `dotnet ef database update --context DocGeneratorPostgresDbContext`.
+  - **`20261205180913_AddPublicEntityIntervener` («الجهة العامة متدخلة» — معلّقة، لم تُطبّق بعد):**
+    جدولان (`IntervenerPublicEntities`, `IntervenerParties`) + أربعة أعمدة على `Documents`
+    (`InterventionDate`, `PublicEntityLetterNumber`, `PublicEntityLetterDate`, `InterventionSubject`)
+    + إعادة قيد `CK_Documents_GeneralEntitySide` ليشمل `intervener`. إعادة بناء القيد تقتضي قفلًا
+    لحظيًا (`ACCESS EXCLUSIVE`) على `Documents`. تُطبّق قبل النشر بـ
     `dotnet ef database update --context DocGeneratorPostgresDbContext`.
 - **لأي بيئة جديدة (staging/إنتاج فعلي):** ابدأ من الصفر وطبّق القائمة بالترتيب عبر
   `dotnet ef database update --context DocGeneratorPostgresDbContext`، بعد نسخة احتياطية

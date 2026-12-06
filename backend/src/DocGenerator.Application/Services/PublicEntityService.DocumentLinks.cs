@@ -28,6 +28,32 @@ public sealed partial class PublicEntityService
 
         return changed;
     }
+
+    /// <summary>
+    /// مزامنة الاسم المجمّد للجهة العامة المتدخلة وللأطراف الأصلية العامة عند إعادة
+    /// تسمية/دمج/حلول الهوية: تُطابق بالاسم المعياري القديم وتُعيد العدد المتغير.
+    /// </summary>
+    private static int SyncPublicIntervenerNames(Document doc, string oldNorm, string newCanonical)
+    {
+        var changed = 0;
+        foreach (var entity in doc.IntervenerPublicEntities)
+        {
+            if (ArabicNameNormalizer.Normalize(entity.Name ?? string.Empty) != oldNorm)
+                continue;
+            entity.Name = newCanonical;
+            changed++;
+        }
+
+        foreach (var party in doc.IntervenerParties.Where(p => p.PartyNature == PartyNatureCatalog.PublicEntity))
+        {
+            if (ArabicNameNormalizer.Normalize(party.Name ?? string.Empty) != oldNorm)
+                continue;
+            party.Name = newCanonical;
+            changed++;
+        }
+
+        return changed;
+    }
     // ── مساعدا الطيّ المشتركان (الدمج/النقل-طي/التوحيد) ──
     // دلالة حرفية لمنطق الدمج (المرجع الأكمل): إعادة توجيه روابط القيد الثلاث وإعادة اشتقاق
     // المركّب، ثم الأسماء البديلة (المعياري + الكامل + سوابق القيد الممتصّ) بشروط الاستثناء نفسها.
@@ -44,6 +70,12 @@ public sealed partial class PublicEntityService
         foreach (var i in doc.Interventions.Where(i =>
                      i.Nature == PartyNatureCatalog.PublicEntity && i.RegistryId == fromEntryId))
             i.RegistryId = toEntryId;
+        // صفة «الجهة العامة متدخلة»: الجهة المتدخلة والأطراف العامة تتبع القيد ذاته.
+        foreach (var i in doc.IntervenerPublicEntities.Where(i => i.RegistryId == fromEntryId))
+            i.RegistryId = toEntryId;
+        foreach (var p in doc.IntervenerParties.Where(p =>
+                     p.PartyNature == PartyNatureCatalog.PublicEntity && p.RegistryId == fromEntryId))
+            p.RegistryId = toEntryId;
         doc.ApplicantRegistryId = ApplicantRegistryIdDeriver.Derive(doc);
     }
     /// <summary>أسماء بديلة «للبحث فقط» على قيد الناجي: المعياري + الكامل + سوابق القيد الممتصّ.</summary>

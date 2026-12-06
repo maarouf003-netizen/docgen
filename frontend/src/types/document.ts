@@ -27,7 +27,7 @@ export type AssetDto = components['schemas']['AssetDto'];
 export type ExecutionActionDto = components['schemas']['ExecutionActionDto'];
 
 /** صفة الملف الثابتة (تُثبَّت عند الإنشاء ولا تتغير أثناء التعديل). */
-export type GeneralEntitySide = 'applicant' | 'executed' | 'deposit';
+export type GeneralEntitySide = 'applicant' | 'executed' | 'deposit' | 'intervener';
 
 /** طبيعة طرف الملف: شخص طبيعي أو شخص اعتباري. */
 export type PartyNature = 'natural' | 'legal';
@@ -54,6 +54,28 @@ export type ExecutedPublicEntityDto = Omit<components['schemas']['ExecutedPublic
 
 /** الجهة العامة طالبة التنفيذ في وضع «الجهة العامة طالبة تنفيذ». نوعها مولَّد من OpenAPI (P6-06). */
 export type ApplicantPublicEntityDto = components['schemas']['ApplicantPublicEntityDto'];
+
+/** دور الطرف الأصلي في ملف «الجهة العامة متدخلة». */
+export type IntervenerPartyRole = 'applicant' | 'executed';
+
+/** طبيعة الطرف الأصلي في ملف «الجهة العامة متدخلة»: طبيعي/اعتباري/جهة عامة. */
+export type IntervenerPartyNature = 'natural' | 'legal' | 'public';
+
+/** الجهة العامة طالبة التدخل في وضع «الجهة العامة متدخلة» (صف واحد). نوعها مولَّد من OpenAPI. */
+export type IntervenerPublicEntityDto = components['schemas']['IntervenerPublicEntityDto'];
+
+/**
+ * طرف أصلي (طالب/منفذ عليه) في ملف «الجهة العامة متدخلة» — جدول موحّد بعمود الدور
+ * والطبيعة الثلاثية. يتبع «الوارث أولًا» (المورث حقل، لا قائمة ورثة)، والممثل اختياري.
+ * نوعه مولَّد من OpenAPI مع تضييق `role`/`nature` إلى الاتحادين المعروفين.
+ */
+export type IntervenerPartyDto = Omit<
+  components['schemas']['IntervenerPartyDto'],
+  'role' | 'nature'
+> & {
+  role?: IntervenerPartyRole | null;
+  nature?: IntervenerPartyNature | null;
+};
 
 /** صفة المتدخل في الملف: شخص طبيعي / شخص اعتباري / جهة عامة. */
 export type InterventionNature = 'natural' | 'legal' | 'public';
@@ -310,6 +332,20 @@ fileNumber?: string;
   executedNaturalPersons: ExecutedNaturalPersonDto[];
   /** الجهات العامة طالبة التنفيذ في وضع «الجهة العامة طالبة تنفيذ» (واحدة أو أكثر). */
   applicantPublicEntities?: ApplicantPublicEntityDto[];
+  /** الجهة العامة طالبة التدخل في وضع «الجهة العامة متدخلة» (صف واحد). */
+  intervenerPublicEntities?: IntervenerPublicEntityDto[];
+  /** الأطراف الأصلية (طالب/منفذ عليه) في وضع «الجهة العامة متدخلة». */
+  intervenerParties?: IntervenerPartyDto[];
+  /** اسم الجهة العامة المتدخلة (فارغ لغير صفة «الجهة العامة متدخلة»). */
+  intervenerEntityName?: string;
+  /** تاريخ التدخل (مرساة الفترة الإحصائية لصفة «الجهة العامة متدخلة»). */
+  interventionDate?: string;
+  /** رقم كتاب الجهة العامة (طلب التدخل). */
+  publicEntityLetterNumber?: string;
+  /** تاريخ كتاب الجهة العامة. */
+  publicEntityLetterDate?: string;
+  /** موضوع التدخل (نص حر متعدد الأسطر). */
+  interventionSubject?: string;
   /** المتدخلون في الملف (شخص طبيعي/اعتباري/جهة عامة) مع بيانات طلب التدخل. */
   interventions?: DocumentInterventionDto[];
   /** سجل تعاقب المحامين على الملف (منشئ + كل المحامين المتعاقبين مع تواريخ الإحالة). */
@@ -328,7 +364,7 @@ fileNumber?: string;
 
 export type DocumentUpsertRequest = Omit<
   components['schemas']['DocumentUpsertRequest'],
-  'borrowerNature' | 'generalEntitySide' | 'initialActions'
+  'borrowerNature' | 'generalEntitySide' | 'initialActions' | 'intervenerParties' | 'intervenerPublicEntities'
 > & {
   /** طبيعة المقترض/المنفذ عليه: شخص طبيعي (natural) أو شخص اعتباري (legal). */
   borrowerNature?: PartyNature;
@@ -336,6 +372,13 @@ export type DocumentUpsertRequest = Omit<
   generalEntitySide?: GeneralEntitySide;
   /** إجراءات/ملاحظات تُزرع مع الإنشاء فقط — اختيارية واجهةً (الخلفية تقبل غيابها). */
   initialActions?: InitialActionRequest[];
+  // ── وضع «الجهة العامة متدخلة» ──
+  intervenerPublicEntities?: IntervenerPublicEntityDto[];
+  intervenerParties?: IntervenerPartyDto[];
+  interventionDate?: string;
+  publicEntityLetterNumber?: string;
+  publicEntityLetterDate?: string;
+  interventionSubject?: string;
 };
 
 /**
@@ -364,6 +407,8 @@ export type DocumentListItemDto = Omit<
   executedPublicEntities?: ExecutedPublicEntityDto[];
   executionApplicants?: ExecutionApplicantDto[];
   applicantPublicEntities?: ApplicantPublicEntityDto[];
+  /** اسم الجهة العامة المتدخلة لصفة «الجهة العامة متدخلة» (فارغ لغيرها). */
+  intervenerEntityName?: string | null;
 };
 
 export interface DocumentFilterOptionsDto {

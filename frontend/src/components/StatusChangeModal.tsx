@@ -43,7 +43,11 @@ export default function StatusChangeModal({
   // اللازمة (§2-10): «المنفذ جزئيا» على «محال» يحدد وجهة العودة (منفذ جزئيا)؛ والإحالة إلى
   // البداية من «منفذ جبريا» تخص الجزئي فحسب، أما من متداول/تريث فهي مفتوحة لهما دائمًا.
   const partial = isPartialExecSubStatus(doc.execSubStatus);
-  const targets = filterTargetsByPartial(allowedTargetsOf(state, isTarget, partial), state, partial);
+  const targets = filterTargetsByPartial(
+    allowedTargetsOf(state, isTarget, partial, doc.generalEntitySide === 'intervener'),
+    state,
+    partial,
+  );
   const [target, setTarget] = useState<string>(targets[0] ?? '');
   const [fields, setFields] = useState<StatusFields>(emptyFields());
   const [collectedSlots, setCollectedSlots] = useState(1);

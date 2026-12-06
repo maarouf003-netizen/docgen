@@ -25,6 +25,8 @@ public sealed class CreateDocumentCommandHandler : CommandHandlerBase<CreateDocu
     private readonly IDocumentRepository _documents;
     private readonly IUserRepository _users;
     private readonly IRepository<DocumentRegistrationDate> _registrationDates;
+    private readonly IRepository<PublicEntity> _publicEntities;
+    private readonly IRepository<PublicEntityGroup> _publicEntityGroups;
     private readonly IUnitOfWork _uow;
     private readonly ITransactionRunner _tx;
     private readonly IAuditLogger _audit;
@@ -40,6 +42,8 @@ public sealed class CreateDocumentCommandHandler : CommandHandlerBase<CreateDocu
         IDocumentRepository documents,
         IUserRepository users,
         IRepository<DocumentRegistrationDate> registrationDates,
+        IRepository<PublicEntity> publicEntities,
+        IRepository<PublicEntityGroup> publicEntityGroups,
         IUnitOfWork uow,
         ITransactionRunner tx,
         IAuditLogger audit,
@@ -56,6 +60,8 @@ public sealed class CreateDocumentCommandHandler : CommandHandlerBase<CreateDocu
         _documents = documents;
         _users = users;
         _registrationDates = registrationDates;
+        _publicEntities = publicEntities;
+        _publicEntityGroups = publicEntityGroups;
         _uow = uow;
         _tx = tx;
         _audit = audit;
@@ -80,11 +86,22 @@ public sealed class CreateDocumentCommandHandler : CommandHandlerBase<CreateDocu
         DocumentValidator.ValidateSide(request);
         DocumentValidator.ValidatePartiesPresent(request);
         DocumentValidator.ValidateExecutedRequest(request);
+        DocumentValidator.ValidateIntervenerRequest(request);
         DocumentValidator.ValidateGuarantorCount(request);
         DocumentValidator.ValidateRegistrationDate(request);
         DocumentValidator.ValidateFileYearNotFuture(request.FileYear, CurrentYear());
         DocumentValidator.ValidateRepresentativeHeirExclusivity(request);
         DocumentValidator.ValidateAnnexes(request);
+
+        // صفة «الجهة العامة متدخلة»: حلّ الربط المرجعي من السجل (وجود/نشاط + اعتماد الاسم).
+        if (GeneralEntitySideCatalog.IsIntervener(request.GeneralEntitySide))
+        {
+            var (entities, parties) = await DocumentIntervenerRules.ResolveRegistryAsync(
+                request.IntervenerPublicEntities, request.IntervenerParties,
+                keepExistingIds: null, _publicEntities, _publicEntityGroups, ct);
+            request.IntervenerPublicEntities = entities;
+            request.IntervenerParties = parties;
+        }
 
         // المحامي المختص هو الذي سجّل الدخول وأنشأ الملف: يُسنَد الملف إليه تلقائياً
         // باسمه الكامل (وليس من الطلب)، ويبقى محصّناً من أي كتابة عبر نموذج التعديل.

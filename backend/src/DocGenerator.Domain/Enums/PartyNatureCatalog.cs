@@ -28,7 +28,26 @@ public static class PartyNatureCatalog
         PublicEntity, Legal,
     };
 
+    /// <summary>
+    /// ترتيب ثابت لطبيعة أطراف «الجهة العامة متدخلة» الثلاث (طبيعي/اعتباري/جهة عامة) —
+    /// مصدر قيد `CHECK`، لا يعتمد على ترتيب `HashSet` غير الحتمي.
+    /// </summary>
+    public static readonly IReadOnlyList<string> OrderedPartyNatures = new[]
+    {
+        Natural, Legal, PublicEntity,
+    };
+
+    public static readonly IReadOnlySet<string> ValidPartyNatures =
+        new HashSet<string>(OrderedPartyNatures);
+
     public static bool IsLegal(string? nature) => nature == Legal;
+
+    /// <summary>
+    /// هل الطبيعة «جهة عامة»؟ تُقيَّم بعد التشذيب (Ordinal) كي لا تتجاوز قيمة محشوّة
+    /// بمسافات (« public ») فحوص الربط السجلي الإلزامي.
+    /// </summary>
+    public static bool IsPublic(string? nature)
+        => string.Equals((nature ?? string.Empty).Trim(), PublicEntity, StringComparison.Ordinal);
 
     /// <summary>
     /// التسمية العربية للطبيعة — الغائب (`null`) هو «شخص طبيعي» بالتصميم (الافتراضي في

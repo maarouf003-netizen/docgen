@@ -1,6 +1,6 @@
 import type { DocumentResponse } from '../../types';
 import { formatDate } from '../../utils/dates';
-import { isExecutedLike } from '../../utils/documentDisplay';
+import { isExecutedLike, isIntervener } from '../../utils/documentDisplay';
 import { FieldCell } from './FieldCell';
 import { RowTriple } from './RowTriple';
 import { SectionCard } from './SectionCard';
@@ -131,7 +131,14 @@ export function FileDataCard({
         </div>
       )}
 
-      {isExecuted ? (
+      {isIntervener(doc.generalEntitySide) ? (
+        <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 items-start">
+          <FieldCell label="تاريخ التدخل" value={formatDate(doc.interventionDate)} showEmpty />
+          <FieldCell label="رقم كتاب الجهة العامة" value={doc.publicEntityLetterNumber} showEmpty />
+          <FieldCell label="تاريخ كتاب الجهة العامة" value={formatDate(doc.publicEntityLetterDate)} showEmpty />
+          <FieldCell label="موضوع التدخل" value={doc.interventionSubject} showEmpty />
+        </div>
+      ) : isExecuted ? (
         <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 items-start">
           <FieldCell label="رقم ورود الاخطار التنفيذي" value={doc.fileReceiptNumber} />
           <FieldCell label="تاريخ ورود الاخطار التنفيذي" value={formatDate(doc.fileReceiptDate)} />

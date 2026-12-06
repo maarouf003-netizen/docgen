@@ -30,12 +30,18 @@ export function isExecutedLike(side?: string | null): boolean {
   return side === 'executed' || side === 'deposit';
 }
 
+/** هل الملف من صفة «الجهة العامة متدخلة»؟ */
+export function isIntervener(side?: string | null): boolean {
+  return side === 'intervener';
+}
+
 /**
  * اسم منفذٍ عليه المعروض: في عائلة وضع «منفذ عليه» اسم أول منفذٍ عليه (شخصًا أو جهة)،
  * وإلا اسم المقترض الثلاثي.
  */
 export function fullName(d: DocumentListItemDto) {
   if (isExecutedLike(d.generalEntitySide)) return executedFullName(d);
+  if (isIntervener(d.generalEntitySide)) return d.intervenerEntityName ?? '';
   return tripleName(d.borrowerName, d.borrowerFather, d.borrowerFamily);
 }
 
@@ -69,5 +75,6 @@ export function displayFileNumber(d: DocumentListItemDto) {
 /** اسم تعريف الملف: الطرف المقابل للجهة العامة أولًا، ثم الطرف الآخر — فلا يضيع أي اسم متاح. */
 export function identityName(d: DocumentListItemDto): string {
   if (isExecutedLike(d.generalEntitySide)) return applicantName(d) || fullName(d);
+  if (isIntervener(d.generalEntitySide)) return d.intervenerEntityName || fullName(d);
   return fullName(d) || applicantName(d);
 }

@@ -180,6 +180,24 @@ public static class ExecutionStatusCatalog
     public static bool IsAllowedStatusChange(string currentState, string target) =>
         AllowedStatusChanges(currentState).Contains(target);
 
+    /// <summary>
+    /// الانتقالات المسموحة لصفة «الجهة العامة متدخلة» — مجموعة فرعية من آلة «الطالبة»:
+    /// لا تريث/محال الى البداية/منفذ إنابة/مسترد. الحالة الأولى «متداول» (لا مسودة)،
+    /// و«منفذ بالتسوية»/«منفذ جبريا» حالتان نهائيتان؛ الخروج من «منفذ جبريا جزئيا»
+    /// يكون عبر «التراجع» إلى متداول ثم التنفيذ الكامل.
+    /// </summary>
+    public static IReadOnlySet<string> AllowedStatusChangesForIntervener(string currentState) => currentState switch
+    {
+        StateCirculating => new HashSet<string> { ExecutedBySettlement, ExecutedForcibly, StateStruckOff },
+        ExecutedBySettlement => new HashSet<string>(),
+        ExecutedForcibly => new HashSet<string>(),
+        StateStruckOff => new HashSet<string>(),
+        _ => new HashSet<string>(),
+    };
+
+    public static bool IsAllowedStatusChangeForIntervener(string currentState, string target) =>
+        AllowedStatusChangesForIntervener(currentState).Contains(target);
+
     /// <summary>هل يجوز «التراجع» (إعادة إلى متداول بحقوقه) من الحالة الحالية؟</summary>
     public static bool CanRevert(string currentState) =>
         currentState == Deferred || currentState == ExecutedBySettlement || currentState == ExecutedForcibly;

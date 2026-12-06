@@ -81,10 +81,12 @@ public class QueryBudgetTests
     private const int FilterOptionsBudget = 20;
 
     /// <summary>تفاصيل ملف البوابة: شجرة قراءة واحدة + تحميلات دفعية.</summary>
-    private const int PortalFileDetailBudget = 26;
+    // +1 لصفة «الجهة العامة متدخلة»: قراءة مجموعات أطرافها ضمن تفاصيل الملف (لا N+1).
+    private const int PortalFileDetailBudget = 27;
 
     /// <summary>إحصاءات البوابة: استعلامات تجميعية ثابتة.</summary>
-    private const int PortalStatsBudget = 14;
+    // +1 لصفة «الجهة العامة متدخلة»: تجميع روابط الجهة المتدخلة في إحصاءات البوابة.
+    private const int PortalStatsBudget = 15;
 
     /// <summary>قائمة البحث النصي (15 صفًا): مسار الإسقاط + مطابقة البحث.</summary>
     private const int SearchListBudgetForFifteenRows = 26;

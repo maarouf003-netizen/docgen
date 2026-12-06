@@ -127,18 +127,19 @@ internal static class DocumentUpsertMapper
         doc.ImmediateActions = r.ImmediateActions;
         doc.Notes = r.Notes;
 
-        // حقلا ورود الملف خاصان بوضع «طالبة تنفيذ» فقط ويُصفَّران بغيرها.
-        if (GeneralEntitySideCatalog.IsExecutedLike(doc.GeneralEntitySide))
-        {
-            doc.FileArrivalNumber = null;
-            doc.FileArrivalDate = null;
-        }
-        else
+        // حقلا ورود الملف خاصان بوضع «طالبة تنفيذ» فقط ويُصفَّران بغيرها
+        // («منفذ عليها/عرض وايداع» و«الجهة العامة متدخلة»).
+        if (doc.GeneralEntitySide == GeneralEntitySideCatalog.Applicant)
         {
             var arrivalNumber = (r.FileArrivalNumber ?? string.Empty).Trim();
             var arrivalDate = (r.FileArrivalDate ?? string.Empty).Trim();
             doc.FileArrivalNumber = string.IsNullOrEmpty(arrivalNumber) ? null : arrivalNumber;
             doc.FileArrivalDate = string.IsNullOrEmpty(arrivalDate) ? null : arrivalDate;
+        }
+        else
+        {
+            doc.FileArrivalNumber = null;
+            doc.FileArrivalDate = null;
         }
 
         // حقول عائلة وضع «منفذ عليه» (Executed + Deposit): تُطبَّق على ملفات هذه الصفة فقط،
@@ -216,6 +217,24 @@ internal static class DocumentUpsertMapper
             doc.ExecutedPaidCurrency3 = null;
             doc.ExecutedDepositDate = null;
             doc.ExecutedExecutionDate = null;
+            // صفة «الجهة العامة متدخلة»: تستخدم حقلي ورود الإخطار (لا ورود الملف)، وتُملأ
+            // حقولها الخاصة: تاريخ التدخل (مرساة الفترة) + كتاب الجهة العامة + موضوع التدخل.
+            if (GeneralEntitySideCatalog.IsIntervener(doc.GeneralEntitySide))
+            {
+                doc.FileReceiptDate = DocumentValidator.ParseDateTime(r.FileReceiptDate, "تاريخ ورود الاخطار");
+                doc.FileReceiptNumber = (r.FileReceiptNumber ?? string.Empty).Trim();
+                doc.InterventionDate = DocumentValidator.ParseDateTime(r.InterventionDate, "تاريخ التدخل");
+                doc.PublicEntityLetterNumber = NormalizeOptionalText(r.PublicEntityLetterNumber);
+                doc.PublicEntityLetterDate = DocumentValidator.ParseDateTime(r.PublicEntityLetterDate, "تاريخ كتاب الجهة العامة");
+                doc.InterventionSubject = NormalizeOptionalText(r.InterventionSubject);
+            }
+            else
+            {
+                doc.InterventionDate = null;
+                doc.PublicEntityLetterNumber = null;
+                doc.PublicEntityLetterDate = null;
+                doc.InterventionSubject = null;
+            }
             // لا يُمس StruckOffDate هنا: يديره DocumentStatusService، ويبقى تاريخًا
             // محفوظًا بعد إعادة الملف المشطوب إلى المتداول لعرضه في السجل.
         }
@@ -253,6 +272,17 @@ internal static class DocumentUpsertMapper
         doc.ExecutedNaturalPersons.Clear();
         foreach (var p in NormalizeExecutedNaturalPersons(r.ExecutedNaturalPersons))
             doc.ExecutedNaturalPersons.Add(p);
+
+        // صفة «الجهة العامة متدخلة»: الجهة المتدخلة (صف واحد) والأطراف الأصلية (طالب/منفذ عليه).
+        doc.IntervenerPublicEntities.Clear();
+        doc.IntervenerParties.Clear();
+        if (GeneralEntitySideCatalog.IsIntervener(doc.GeneralEntitySide))
+        {
+            foreach (var e in NormalizeIntervenerPublicEntities(r.IntervenerPublicEntities))
+                doc.IntervenerPublicEntities.Add(e);
+            foreach (var p in NormalizeIntervenerParties(r.IntervenerParties))
+                doc.IntervenerParties.Add(p);
+        }
 
         doc.Guarantors.Clear();
         foreach (var g in r.Guarantors.OrderBy(g => g.GuarantorNumber))
@@ -453,6 +483,145 @@ internal static class DocumentUpsertMapper
     {
         var value = (representationType ?? string.Empty).Trim();
         return RepresentationTypeCatalog.Normalize(value);
+    }
+
+    /// <summary>
+    /// تطبيع «الجهة العامة طالبة التدخل»: صف واحد فقط (غيرها يدخل من «إضافة متدخل»)،
+    /// ويُتجاهل الصف الفارغ تمامًا (بلا اسم وبلا قيد سجلي).
+    /// </summary>
+    private static List<IntervenerPublicEntity> NormalizeIntervenerPublicEntities(
+        IEnumerable<IntervenerPublicEntityDto>? entities)
+    {
+        var result = new List<IntervenerPublicEntity>();
+        if (entities is null)
+            return result;
+
+        var entity = entities.FirstOrDefault(e => e is not null
+            && (!string.IsNullOrWhiteSpace(e.Name) || e.RegistryId is not null));
+        if (entity is null)
+            return result;
+
+        result.Add(new IntervenerPublicEntity
+        {
+            Name = (entity.Name ?? string.Empty).Trim(),
+            Branch = (entity.Branch ?? string.Empty).Trim(),
+            Governorate = (entity.Governorate ?? string.Empty).Trim(),
+            RegistryId = entity.RegistryId,
+        });
+        return result;
+    }
+
+    /// <summary>
+    /// تطبيع الأطراف الأصلية في ملف «الجهة العامة متدخلة» (جدول موحّد بعمود الدور والطبيعة):
+    /// يُتجاهل ما بلا اسم، ويُقيَّد الدور (طالب/منفذ عليه) والطبيعة (طبيعي/اعتباري/جهة عامة)،
+    /// ويُعامل الطرف الطبيعي بـ«الوارث أولًا» (صفة تمثيل + مورث إلزامي مع صفتي التركة، بلا
+    /// قائمة ورثة)، ويُطبَّع الممثل الشرعي الاختياري. الجهة العامة تُربط بالسجل المرجعي.
+    /// </summary>
+    private static List<IntervenerParty> NormalizeIntervenerParties(
+        IEnumerable<IntervenerPartyDto>? parties)
+    {
+        var result = new List<IntervenerParty>();
+        if (parties is null)
+            return result;
+
+        foreach (var p in parties)
+        {
+            if (p is null)
+                continue;
+
+            var name = (p.Name ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(name))
+                continue;
+
+            var role = NormalizeIntervenerRole(p.Role);
+            var nature = NormalizeIntervenerPartyNature(p.Nature);
+            var isNatural = nature == PartyNatureCatalog.Natural;
+            var isLegal = nature == PartyNatureCatalog.Legal;
+            var isPublic = nature == PartyNatureCatalog.PublicEntity;
+
+            var representationType = isNatural
+                ? NormalizeApplicantRepresentation(p.RepresentationType)
+                : RepresentationTypeCatalog.Original;
+            var hasEstate = isNatural && RepresentationTypeCatalog.IsEstate(representationType);
+            // §5.2 (W13): لا وارث بلا مورث معروف.
+            if (hasEstate && string.IsNullOrWhiteSpace(p.DeceasedName))
+                throw new ArgumentException(
+                    $"اسم المورث المتوفى مطلوب عند اختيار «إضافة لتركة» أو «أصالة وإضافة» — {IntervenerPartyRoleCatalog.ToLabel(role)} {name}");
+
+            var rep = DocumentText.NormalizeRepresentativeFields(
+                p.RepresentativeName, p.RepresentativeFather, p.RepresentativeFamily,
+                p.RepresentativeCapacity, p.RepresentativeAddressType, p.RepresentativeAddress);
+
+            result.Add(new IntervenerParty
+            {
+                Role = role,
+                PartyNature = nature,
+                Name = name,
+                Father = isNatural ? (p.Father ?? string.Empty).Trim() : null,
+                Family = isNatural ? (p.Family ?? string.Empty).Trim() : null,
+                Mother = isNatural ? (p.Mother ?? string.Empty).Trim() : null,
+                Birth = isNatural ? (p.Birth ?? string.Empty).Trim() : null,
+                Register = isNatural ? (p.Register ?? string.Empty).Trim() : null,
+                NationalId = isNatural ? (p.NationalId ?? string.Empty).Trim() : null,
+                AddressType = isNatural
+                    ? NormalizeIntervenerAddressType(p.AddressType)
+                    : isLegal ? NormalizeOptionalText(p.AddressType) : null,
+                Address = isNatural || isLegal ? NormalizeOptionalText(p.Address) : null,
+                RepresentationType = representationType,
+                DeceasedName = hasEstate ? (p.DeceasedName ?? string.Empty).Trim() : null,
+                DeceasedFather = hasEstate ? (p.DeceasedFather ?? string.Empty).Trim() : null,
+                DeceasedFamily = hasEstate ? (p.DeceasedFamily ?? string.Empty).Trim() : null,
+                RepresentativeName = rep.Name,
+                RepresentativeFather = rep.Father,
+                RepresentativeFamily = rep.Family,
+                RepresentativeCapacity = rep.Capacity,
+                RepresentativeAddressType = rep.AddressType,
+                RepresentativeAddress = rep.Address,
+                EntityBranch = isPublic ? (p.EntityBranch ?? string.Empty).Trim() : null,
+                Governorate = isLegal || isPublic ? (p.Governorate ?? string.Empty).Trim() : null,
+                RegistrationNumber = isLegal ? (p.RegistrationNumber ?? string.Empty).Trim() : null,
+                RepresentedBy = isLegal ? (p.RepresentedBy ?? string.Empty).Trim() : null,
+                RegistryId = isPublic ? p.RegistryId : null,
+            });
+        }
+
+        return result;
+    }
+
+    /// <summary>دور الطرف الأصلي: applicant/executed؛ الفارغ → طالب، والمجهول غير الفارغ يُرفض.</summary>
+    private static string NormalizeIntervenerRole(string? role)
+    {
+        var value = (role ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(value))
+            return IntervenerPartyRoleCatalog.Applicant;
+        if (!IntervenerPartyRoleCatalog.ValidRoles.Contains(value))
+            throw new ArgumentException("دور الطرف في ملف التدخل غير صالح");
+        return value;
+    }
+
+    /// <summary>طبيعة الطرف الأصلي: natural/legal/public؛ الفارغ → طبيعي، والمجهول غير الفارغ يُرفض.</summary>
+    private static string NormalizeIntervenerPartyNature(string? nature)
+    {
+        var value = (nature ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(value))
+            return PartyNatureCatalog.Natural;
+        if (!PartyNatureCatalog.ValidPartyNatures.Contains(value))
+            throw new ArgumentException("طبيعة الطرف في ملف التدخل غير صالحة");
+        return value;
+    }
+
+    /// <summary>نوع عنوان الشخص الطبيعي: «وكيل» أو «عنوان» (الافتراضي «عنوان»).</summary>
+    private static string NormalizeIntervenerAddressType(string? value)
+    {
+        var addressType = (value ?? string.Empty).Trim();
+        return addressType == "وكيل" ? "وكيل" : "عنوان";
+    }
+
+    /// <summary>نص اختياري: الفارغ/الأبيض → null، وإلا يُشذَّب.</summary>
+    private static string? NormalizeOptionalText(string? value)
+    {
+        var trimmed = (value ?? string.Empty).Trim();
+        return trimmed.Length == 0 ? null : trimmed;
     }
 
     /// <summary>

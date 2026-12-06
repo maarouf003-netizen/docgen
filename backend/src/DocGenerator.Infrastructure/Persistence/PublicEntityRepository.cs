@@ -146,6 +146,17 @@ public class PublicEntityRepository : IPublicEntityRepository
             .Select(i => i.DocumentId)
             .Distinct()
             .ToListAsync(ct));
+        // صفة «الجهة العامة متدخلة»: الجهة المتدخلة أو طرف أصلي عام قد يكون رابط القيد الوحيد.
+        ids.AddRange(await _db.IntervenerPublicEntities.AsNoTracking()
+            .Where(i => i.RegistryId == entryId)
+            .Select(i => i.DocumentId)
+            .Distinct()
+            .ToListAsync(ct));
+        ids.AddRange(await _db.IntervenerParties.AsNoTracking()
+            .Where(p => p.RegistryId == entryId && p.PartyNature == PartyNatureCatalog.PublicEntity)
+            .Select(p => p.DocumentId)
+            .Distinct()
+            .ToListAsync(ct));
         var uniqueIds = ids.Distinct().ToList();
         if (uniqueIds.Count == 0)
             return new List<Document>();
@@ -180,6 +191,38 @@ public class PublicEntityRepository : IPublicEntityRepository
             .ToListAsync(ct);
     }
 
+    public async Task<List<Document>> ListDocumentsByIntervenerNameAsync(
+        string name, CancellationToken ct = default)
+    {
+        var norm = ArabicNameNormalizer.Normalize(name);
+        if (norm.Length == 0)
+            return new List<Document>();
+
+        // الاسم مجمّد بلا عمود معياري: يُطبَّع في الذاكرة كما تفعل مزامنة المتدخلين.
+        var entityCandidates = await _db.IntervenerPublicEntities.AsNoTracking()
+            .Where(e => e.Name != null && e.Name != "")
+            .Select(e => new { e.DocumentId, e.Name })
+            .ToListAsync(ct);
+        var partyCandidates = await _db.IntervenerParties.AsNoTracking()
+            .Where(p => p.PartyNature == PartyNatureCatalog.PublicEntity && p.Name != null && p.Name != "")
+            .Select(p => new { p.DocumentId, p.Name })
+            .ToListAsync(ct);
+        var ids = entityCandidates
+            .Where(e => ArabicNameNormalizer.Normalize(e.Name!) == norm)
+            .Select(e => e.DocumentId)
+            .Concat(partyCandidates
+                .Where(p => ArabicNameNormalizer.Normalize(p.Name!) == norm)
+                .Select(p => p.DocumentId))
+            .Distinct()
+            .ToList();
+        if (ids.Count == 0)
+            return new List<Document>();
+
+        return await WithSearchTextCollections(_db.Documents)
+            .Where(d => ids.Contains(d.Id))
+            .ToListAsync(ct);
+    }
+
     /// <summary>
     /// شجرة التحميل اللازمة لإعادة بناء SearchText بعد تغيير جهة: كل المجموعات التي
     /// يقرؤها الباني، ومنها المتدخلون وورثتهم — فلا تُفقد توكنات بحث غير متأثرة بالتغيير.
@@ -191,7 +234,9 @@ public class PublicEntityRepository : IPublicEntityRepository
         .Include(d => d.Guarantors)
         .Include(d => d.ExecutionApplicants)
         .Include(d => d.ExecutedNaturalPersons)
-        .Include(d => d.Interventions).ThenInclude(i => i.Heirs);
+        .Include(d => d.Interventions).ThenInclude(i => i.Heirs)
+        .Include(d => d.IntervenerPublicEntities)
+        .Include(d => d.IntervenerParties);
 
     public Task<PublicEntity?> FindEntryInGroupAsync(int groupId, string governorate, string branchName, CancellationToken ct = default)
         => _db.PublicEntities.FirstOrDefaultAsync(

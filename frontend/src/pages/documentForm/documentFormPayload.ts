@@ -42,6 +42,12 @@ export function createEmptyUpsertForm(currentYear: number, branchName: string): 
     executedPublicEntities: [],
     executedNaturalPersons: [],
     applicantPublicEntities: [],
+    intervenerPublicEntities: [],
+    intervenerParties: [],
+    interventionDate: '',
+    publicEntityLetterNumber: '',
+    publicEntityLetterDate: '',
+    interventionSubject: '',
     borrowerHeirs: [],
     annexes: [],
   };
@@ -80,6 +86,7 @@ export function buildDocumentPayload(input: BuildDocumentPayloadInput): Document
     applicantPublicEntities,
   } = input;
   const executedSubmit = form.generalEntitySide === 'executed' || form.generalEntitySide === 'deposit';
+  const intervenerSubmit = form.generalEntitySide === 'intervener';
 
   // «الإجراءات التي تمت بنتيجة التنفيذ الفوري» أُزيلت من النموذج مؤقتًا (ستُنقل إلى
   // مسار التوليد لاحقًا)، فلا تُزرع كإجراء عند الحفظ. الملاحظات تُزرع عند الإنشاء فقط
@@ -225,6 +232,19 @@ export function buildDocumentPayload(input: BuildDocumentPayloadInput): Document
     applicantPublicEntities: executedSubmit
       ? []
       : applicantPublicEntities.filter((a) => (a.name ?? '').trim()),
+    // صفة «الجهة العامة متدخلة»: تُرسل حقولها لهذه الصفة فقط وتُصفَّر بغيرها.
+    intervenerPublicEntities: intervenerSubmit
+      ? (form.intervenerPublicEntities ?? []).filter((e) => (e.name ?? '').trim() || e.registryId != null)
+      : [],
+    intervenerParties: intervenerSubmit
+      ? (form.intervenerParties ?? []).filter((p) => (p.name ?? '').trim())
+      : [],
+    interventionDate: intervenerSubmit ? normalizeArabicDigits(form.interventionDate ?? '').trim() : '',
+    publicEntityLetterNumber: intervenerSubmit ? (form.publicEntityLetterNumber ?? '').trim() : '',
+    publicEntityLetterDate: intervenerSubmit
+      ? normalizeArabicDigits(form.publicEntityLetterDate ?? '').trim()
+      : '',
+    interventionSubject: intervenerSubmit ? (form.interventionSubject ?? '').trim() : '',
     ...(initialActions.length > 0 ? { initialActions } : {}),
   };
 }

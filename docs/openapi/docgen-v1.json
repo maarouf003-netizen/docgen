@@ -1601,6 +1601,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "intervenerEntityName": {
+            "nullable": true,
+            "type": "string"
+          },
           "isDraft": {
             "type": "boolean"
           },
@@ -2288,6 +2292,31 @@
             "nullable": true,
             "type": "string"
           },
+          "intervenerEntityName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "intervenerParties": {
+            "items": {
+              "$ref": "#/components/schemas/IntervenerPartyDto"
+            },
+            "type": "array"
+          },
+          "intervenerPublicEntities": {
+            "items": {
+              "$ref": "#/components/schemas/IntervenerPublicEntityDto"
+            },
+            "type": "array"
+          },
+          "interventionDate": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "interventionSubject": {
+            "nullable": true,
+            "type": "string"
+          },
           "interventions": {
             "items": {
               "$ref": "#/components/schemas/DocumentInterventionDto"
@@ -2342,6 +2371,15 @@
           "printCount": {
             "format": "int32",
             "type": "integer"
+          },
+          "publicEntityLetterDate": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "publicEntityLetterNumber": {
+            "nullable": true,
+            "type": "string"
           },
           "referredAt": {
             "format": "date-time",
@@ -2480,6 +2518,8 @@
           "inclusionAmount2Numeric",
           "inclusionAmount3Numeric",
           "inclusionAmountNumeric",
+          "intervenerParties",
+          "intervenerPublicEntities",
           "interventions",
           "isDraft",
           "needsRegistration",
@@ -2894,7 +2934,35 @@
             },
             "type": "array"
           },
+          "intervenerParties": {
+            "items": {
+              "$ref": "#/components/schemas/IntervenerPartyDto"
+            },
+            "type": "array"
+          },
+          "intervenerPublicEntities": {
+            "items": {
+              "$ref": "#/components/schemas/IntervenerPublicEntityDto"
+            },
+            "type": "array"
+          },
+          "interventionDate": {
+            "nullable": true,
+            "type": "string"
+          },
+          "interventionSubject": {
+            "nullable": true,
+            "type": "string"
+          },
           "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "publicEntityLetterDate": {
+            "nullable": true,
+            "type": "string"
+          },
+          "publicEntityLetterNumber": {
             "nullable": true,
             "type": "string"
           },
@@ -2954,7 +3022,9 @@
           "executedPublicEntities",
           "executionApplicants",
           "guarantors",
-          "initialActions"
+          "initialActions",
+          "intervenerParties",
+          "intervenerPublicEntities"
         ],
         "type": "object"
       },
@@ -3532,6 +3602,150 @@
         "required": [
           "items"
         ],
+        "type": "object"
+      },
+      "IntervenerPartyDto": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "nullable": true,
+            "type": "string"
+          },
+          "addressType": {
+            "nullable": true,
+            "type": "string"
+          },
+          "birth": {
+            "nullable": true,
+            "type": "string"
+          },
+          "deceasedFamily": {
+            "nullable": true,
+            "type": "string"
+          },
+          "deceasedFather": {
+            "nullable": true,
+            "type": "string"
+          },
+          "deceasedName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "entityBranch": {
+            "nullable": true,
+            "type": "string"
+          },
+          "family": {
+            "nullable": true,
+            "type": "string"
+          },
+          "father": {
+            "nullable": true,
+            "type": "string"
+          },
+          "governorate": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "mother": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "nationalId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "nature": {
+            "nullable": true,
+            "type": "string"
+          },
+          "register": {
+            "nullable": true,
+            "type": "string"
+          },
+          "registrationNumber": {
+            "nullable": true,
+            "type": "string"
+          },
+          "registryId": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "representationType": {
+            "nullable": true,
+            "type": "string"
+          },
+          "representativeAddress": {
+            "nullable": true,
+            "type": "string"
+          },
+          "representativeAddressType": {
+            "nullable": true,
+            "type": "string"
+          },
+          "representativeCapacity": {
+            "nullable": true,
+            "type": "string"
+          },
+          "representativeFamily": {
+            "nullable": true,
+            "type": "string"
+          },
+          "representativeFather": {
+            "nullable": true,
+            "type": "string"
+          },
+          "representativeName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "representedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "role": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "IntervenerPublicEntityDto": {
+        "additionalProperties": false,
+        "properties": {
+          "branch": {
+            "nullable": true,
+            "type": "string"
+          },
+          "governorate": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "registryId": {
+            "format": "int32",
+            "nullable": true,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "LoginRequest": {

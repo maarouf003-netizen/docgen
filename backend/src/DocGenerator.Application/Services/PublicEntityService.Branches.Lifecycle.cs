@@ -58,6 +58,12 @@ public sealed partial class PublicEntityService
             foreach (var i in doc.Interventions.Where(i =>
                          i.RegistryId == entry.Id && i.Nature == PartyNatureCatalog.PublicEntity))
                 i.EntityBranch = newBranch;
+            // صفة «الجهة العامة متدخلة»: جهة التدخل والأطراف الأصلية العامة تتبع القيد نفسه.
+            foreach (var i in doc.IntervenerPublicEntities.Where(i => i.RegistryId == entry.Id))
+                i.Branch = newBranch;
+            foreach (var p in doc.IntervenerParties.Where(p =>
+                         p.RegistryId == entry.Id && PartyNatureCatalog.IsPublic(p.PartyNature)))
+                p.EntityBranch = newBranch;
         }
         await _uow.SaveChangesAsync(token);
         return linkedDocs;

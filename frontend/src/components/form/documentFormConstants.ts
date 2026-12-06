@@ -392,6 +392,17 @@ export function toUpsert(d: DocumentResponse): DocumentUpsertRequest {
     executedPublicEntities: [],
     executedNaturalPersons: [],
     applicantPublicEntities: [],
+    intervenerPublicEntities: d.intervenerPublicEntities?.length
+      ? d.intervenerPublicEntities.map((e) => ({ ...e }))
+      : [],
+    intervenerParties: d.intervenerParties?.length
+      ? d.intervenerParties.map((p) => ({ ...p }))
+      : [],
+    // التواريخ نص حر: تُعرض وتُحرَّر كما هي (yyyy-MM-dd من الخادم عند التحميل).
+    interventionDate: d.interventionDate?.slice(0, 10) ?? '',
+    publicEntityLetterNumber: d.publicEntityLetterNumber ?? '',
+    publicEntityLetterDate: d.publicEntityLetterDate?.slice(0, 10) ?? '',
+    interventionSubject: d.interventionSubject ?? '',
     borrowerHeirs: [],
     fileArrivalNumber: d.fileArrivalNumber ?? '',
     fileArrivalDate: d.fileArrivalDate ?? '',

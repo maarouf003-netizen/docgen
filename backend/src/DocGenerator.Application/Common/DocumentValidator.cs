@@ -56,6 +56,66 @@ public static class DocumentValidator
     }
 
     /// <summary>
+    /// قيود صفة «الجهة العامة متدخلة» (intervener): ملف مستقل مقيد برقم وسنة الملف (لا مسودة)،
+    /// يستخدم «مصرفي/عادي» معًا، ولا يتضمن مقترضًا/كفلاء/أموالًا، ويشترط جهة عامة متدخلة واحدة
+    /// مربوطة بالسجل المرجعي + تاريخ التدخل (مرساة الفترة) + طرفًا أصليًا لكل دور (طالب/منفذ عليه).
+    /// </summary>
+    public static void ValidateIntervenerRequest(DocumentUpsertRequest request)
+    {
+        if (!GeneralEntitySideCatalog.IsIntervener(request.GeneralEntitySide))
+            return;
+
+        const string sideLabel = "الجهة العامة متدخلة";
+
+        if (string.IsNullOrWhiteSpace(request.FileNumber) || string.IsNullOrWhiteSpace(request.FileYear))
+            throw new ArgumentException($"ملف «{sideLabel}» يجب أن يكون مقيدًا برقم وسنة الملف");
+
+        if (!string.IsNullOrWhiteSpace(request.BorrowerName)
+            || request.Guarantors.Count > 0
+            || request.Assets.Count > 0
+            || request.BorrowerHeirs.Count > 0)
+            throw new ArgumentException($"ملف «{sideLabel}» لا يتضمن مقترضًا أو كفلاء أو أموالًا");
+
+        // تاريخ التدخل إلزامي: مرساة الفترة الإحصائية بدل «تاريخ قيد الملف» الذي لا وجود له هنا.
+        if (string.IsNullOrWhiteSpace(request.InterventionDate))
+            throw new ArgumentException("تاريخ التدخل مطلوب لملف «الجهة العامة متدخلة»");
+
+        // الجهة العامة طالبة التدخل: صف واحد فقط، مربوطة بالسجل المرجعي (غيرها من «إضافة متدخل»).
+        var initiators = (request.IntervenerPublicEntities ?? new())
+            .Where(e => e is not null && (!string.IsNullOrWhiteSpace(e.Name) || e.RegistryId is not null))
+            .ToList();
+        if (initiators.Count == 0)
+            throw new ArgumentException("اختر الجهة العامة المتدخلة من السجل المرجعي");
+        if (initiators.Count > 1)
+            throw new ArgumentException(
+                "الجهة العامة المتدخلة واحدة فقط — أضف أي جهة أخرى من زر «إضافة متدخل»");
+        if (initiators[0].RegistryId is null)
+            throw new ArgumentException("الجهة العامة المتدخلة يجب أن تكون مربوطة بالسجل المرجعي");
+
+        // طرف أصلي لكل دور: طالب تنفيذ + منفذ عليه (كلاهما بنموذج كامل).
+        var parties = request.IntervenerParties ?? new();
+        var hasApplicant = parties.Any(p => p is not null
+            && !string.IsNullOrWhiteSpace(p.Name)
+            && (string.IsNullOrWhiteSpace(p.Role)
+                || string.Equals(p.Role.Trim(), IntervenerPartyRoleCatalog.Applicant, StringComparison.Ordinal)));
+        var hasExecuted = parties.Any(p => p is not null
+            && !string.IsNullOrWhiteSpace(p.Name)
+            && string.Equals((p.Role ?? string.Empty).Trim(), IntervenerPartyRoleCatalog.Executed, StringComparison.Ordinal));
+
+        if (!hasApplicant)
+            throw new ArgumentException("يجب إدخال طالب تنفيذ أصلي واحد على الأقل");
+        if (!hasExecuted)
+            throw new ArgumentException("يجب إدخال منفذ عليه أصلي واحد على الأقل");
+
+        // الطرف الجهة العامة يجب أن يكون مربوطًا بالسجل المرجعي (وإلا لا يُحلّ اسمه/فرعه).
+        if (parties.Any(p => p is not null
+            && PartyNatureCatalog.IsPublic(p.Nature)
+            && !string.IsNullOrWhiteSpace(p.Name)
+            && p.RegistryId is null))
+            throw new ArgumentException("الطرف الجهة العامة يجب أن يكون مربوطًا بالسجل المرجعي");
+    }
+
+    /// <summary>
     /// تطبيع القوائم القابلة للفراغ قبل أي تحقق: مُهيَّئات `= new()` لا تحمي من
     /// `null` صريح في JSON (ولا من عناصر `null` داخل المصفوفة) فينكسر `.Count`
     /// والترتيب والتكرار بـ `NullReferenceException` (500) بدل رفض 400 — تُستبدل
@@ -69,6 +129,8 @@ public static class DocumentValidator
         request.BorrowerHeirs = request.BorrowerHeirs?.Where(h => h is not null).ToList() ?? new();
         request.ExecutionApplicants = request.ExecutionApplicants?.Where(a => a is not null).ToList() ?? new();
         request.ExecutedNaturalPersons = request.ExecutedNaturalPersons?.Where(p => p is not null).ToList() ?? new();
+        request.IntervenerPublicEntities = request.IntervenerPublicEntities?.Where(e => e is not null).ToList() ?? new();
+        request.IntervenerParties = request.IntervenerParties?.Where(p => p is not null).ToList() ?? new();
     }
 
     /// <summary>
@@ -116,6 +178,11 @@ public static class DocumentValidator
     /// </summary>
     public static void ValidatePartiesPresent(DocumentUpsertRequest request)
     {
+        // صفة «الجهة العامة متدخلة»: أطرافها (طالب/منفذ عليه/جهة متدخلة) تُتحقق في
+        // `ValidateIntervenerRequest`؛ لا تتبع نموذج المقترض/الكفلاء.
+        if (GeneralEntitySideCatalog.IsIntervener(request.GeneralEntitySide))
+            return;
+
         if (GeneralEntitySideCatalog.IsExecutedLike(request.GeneralEntitySide))
         {
             var hasApplicant = request.ExecutionApplicants?
@@ -188,7 +255,10 @@ public static class DocumentValidator
     /// </summary>
     public static void ValidateRegistrationDate(DocumentUpsertRequest request)
     {
-        if (GeneralEntitySideCatalog.IsExecutedLike(request.GeneralEntitySide))
+        // عائلة «منفذ عليها/عرض وايداع» و«الجهة العامة متدخلة» بلا «تاريخ قيد الملف»
+        // (للتدخل مرساة مستقلة هي «تاريخ التدخل»).
+        if (GeneralEntitySideCatalog.IsExecutedLike(request.GeneralEntitySide)
+            || GeneralEntitySideCatalog.IsIntervener(request.GeneralEntitySide))
             return;
 
         var hasFileNumber = !string.IsNullOrWhiteSpace(request.FileNumber);
