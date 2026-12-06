@@ -6,16 +6,16 @@ namespace DocGenerator.Application.Services;
 
 public sealed partial class PortalService : IPortalService
 {
-    public async Task<Stream> ExportWorkbookAsync(int userId, string? query, string? status, string? viewerName, CancellationToken ct = default, int? entryId = null)
+    public async Task<Stream> ExportWorkbookAsync(int userId, string? query, string? status, string? viewerName, CancellationToken ct = default, int? entryId = null, string? generalEntitySide = null)
     {
         var scope = await _portal.ResolveForUserAsync(userId, ct);
         var entryIds = ResolveEffectiveIds(scope, entryId);
 
-        var total = await _portal.CountScopedAsync(entryIds, query, status, ct);
+        var total = await _portal.CountScopedAsync(entryIds, query, status, ct, generalEntitySide);
         if (total > _maxExportRows)
             throw new ArgumentException($"عدد النتائج يتجاوز الحد الأقصى للتصدير ({_maxExportRows:N0}) — طبّق فلترًا أضيق");
 
-        var docs = await _portal.ExportScopedAsync(entryIds, query, status, ct);
+        var docs = await _portal.ExportScopedAsync(entryIds, query, status, ct, generalEntitySide);
 
         // عمود «فرع الجهة» مصدره النطاق المضيَّق إلى معرّفات القواعد التي رُشِّحت
         // بها الصفوف فعلًا (`entryIds`)، لا النطاق الكامل: وإلا عرض عمود الفروع

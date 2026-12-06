@@ -8,7 +8,8 @@ namespace DocGenerator.Application.UseCases.Documents;
 /// <summary>قائمة «محال الى البداية» بإسقاط صف القائمة (P3-04c) — نفس الترقيم حرفيًا.</summary>
 public sealed record SearchReferredToStartDocumentListQuery(
     string? Query, int Page, int PerPage, int? VisibleBranchId = null,
-    int? VisibleUserId = null, int? OwnerSectionId = null, string? Cursor = null)
+    int? VisibleUserId = null, int? OwnerSectionId = null, string? Cursor = null,
+    string? GeneralEntitySide = null)
     : IQuery<PagedResult<DocumentListItemDto>>;
 
 internal sealed class SearchReferredToStartDocumentListQueryHandler
@@ -39,7 +40,7 @@ internal sealed class SearchReferredToStartDocumentListQueryHandler
         var (page, perPage) = PageRequest.Normalize(query.Page, query.PerPage);
 
         var keyset = _cursorCodec.DecodeOptional(query.Cursor, DocumentListCursorKinds.StartReferralDate);
-        var (total, rows, hasMore) = await _documents.SearchReferredToStartListAsync(query.Query, query.VisibleBranchId, query.VisibleUserId, page, perPage, ct, query.OwnerSectionId, keyset);
+        var (total, rows, hasMore) = await _documents.SearchReferredToStartListAsync(query.Query, query.VisibleBranchId, query.VisibleUserId, page, perPage, ct, query.OwnerSectionId, keyset, query.GeneralEntitySide);
         return DocumentSearchHelpers.BuildListResult(rows, total, query.Cursor is null ? page : 1, perPage,
             DocumentSearchHelpers.NextCursor(DocumentListCursorKinds.StartReferralDate, rows, hasMore, _cursorCodec),
             _clock, _timeZone);

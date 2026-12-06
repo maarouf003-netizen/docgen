@@ -110,6 +110,11 @@
     + إعادة قيد `CK_Documents_GeneralEntitySide` ليشمل `intervener`. إعادة بناء القيد تقتضي قفلًا
     لحظيًا (`ACCESS EXCLUSIVE`) على `Documents`. تُطبّق قبل النشر بـ
     `dotnet ef database update --context DocGeneratorPostgresDbContext`.
+  - **`20261206104946_AddPublicEntityRestoration` («الجهة العامة طالبة ترميم» — معلّقة):**
+    صفر جداول/أعمدة: إعادة بناء قيد `CK_Documents_GeneralEntitySide` فقط ليشمل `restoration`
+    (صفة خامسة نسخة طبق الأصل من `applicant`). إعادة بناء القيد تقتضي قفلًا لحظيًا
+    (`ACCESS EXCLUSIVE`) على `Documents`. تُطبّق قبل النشر بـ
+    `dotnet ef database update --context DocGeneratorPostgresDbContext`.
 - **لأي بيئة جديدة (staging/إنتاج فعلي):** ابدأ من الصفر وطبّق القائمة بالترتيب عبر
   `dotnet ef database update --context DocGeneratorPostgresDbContext`، بعد نسخة احتياطية
   مُتحقَّقة وفحص `p0-07b` إن كانت البيانات قائمة.

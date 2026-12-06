@@ -15,7 +15,8 @@ public sealed record ListPortalFilesQuery(
     string? Status,
     int Page,
     int PerPage,
-    int? EntryId = null) : IQuery<PagedResult<PortalFileListItemDto>>;
+    int? EntryId = null,
+    string? GeneralEntitySide = null) : IQuery<PagedResult<PortalFileListItemDto>>;
 
 internal sealed class ListPortalFilesQueryHandler
     : QueryHandlerBase<ListPortalFilesQuery, PagedResult<PortalFileListItemDto>>
@@ -35,7 +36,7 @@ internal sealed class ListPortalFilesQueryHandler
         var (page, perPage) = PageRequest.Normalize(query.Page, query.PerPage);
 
         var effectiveIds = PortalService.ResolveEffectiveIds(scope, query.EntryId);
-        var (total, items) = await _portal.SearchScopedAsync(effectiveIds, query.Query, query.Status, page, perPage, ct);
+        var (total, items) = await _portal.SearchScopedAsync(effectiveIds, query.Query, query.Status, page, perPage, ct, query.GeneralEntitySide);
         var result = new PagedResult<PortalFileListItemDto> { Page = page, PerPage = perPage, TotalCount = total };
         result.Items = items.Select(d => ToListItem(d, scope)).ToList();
         return result;
@@ -71,7 +72,9 @@ internal sealed class ListPortalFilesQueryHandler
             PortalService.BuildMatchedEntries(d, scope),
             // شارة البطاقة من المصدر الوحيد (`DocumentStatusResolver`) — لا منطق
             // تصنيف في الواجهة: الخام (`ExecStatus`) للفلترة، والمعروض للشارة.
-            DocumentStatusResolver.Resolve(d));
+            DocumentStatusResolver.Resolve(d),
+            // صفة الجهة العامة — لتمييز «المرمم» بشارة في القائمة.
+            d.GeneralEntitySide);
     }
 
     private static string ExecutedSummary(PortalListRow d) =>

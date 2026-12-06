@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import PortalFiles from './PortalFiles';
@@ -215,6 +215,54 @@ describe('PortalFiles', () => {
     );
     const last = calls[calls.length - 1][1] as { params: Record<string, unknown> };
     expect(last.params.status).toBe('منفذ');
+  });
+
+  it('يفلتر بصفة «مرمم» ويرسل generalEntitySide=restoration', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByText('أحمد خالد الخطيب');
+    await user.selectOptions(screen.getByLabelText('فلترة مرمم'), 'مرمم');
+
+    const calls = (api.get as unknown as ReturnType<typeof vi.fn>).mock.calls.filter(
+      (c: unknown[]) => c[0] === '/portal/files',
+    );
+    const last = calls[calls.length - 1][1] as { params: Record<string, unknown> };
+    expect(last.params.generalEntitySide).toBe('restoration');
+  });
+
+  it('يعرض شارة «مرمم» في بطاقة ملف الترميم', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/portal/my-scope') {
+        return Promise.resolve({
+          data: {
+            scopeType: 'group',
+            groupId: 5,
+            canonicalName: 'المصرف التجاري السوري',
+            entityType: 'company',
+            entries: [],
+          },
+        });
+      }
+      if (url === '/portal/files') {
+        return Promise.resolve({
+          data: {
+            items: [fileItem({ generalEntitySide: 'restoration' })],
+            page: 1,
+            perPage: 20,
+            totalCount: 1,
+            totalPages: 1,
+          },
+        });
+      }
+      return Promise.reject(new Error(`unexpected GET ${url}`));
+    });
+
+    renderPage();
+
+    await screen.findByText('أحمد خالد الخطيب');
+    const list = screen.getByRole('list');
+    expect(within(list).getByText('مرمم')).toBeInTheDocument();
   });
 
   it('يؤخر البحث النصي فلا طلب لكل حرف', async () => {

@@ -294,6 +294,37 @@ public class DocumentsExportIntegrationTests : IAsyncLifetime
         Assert.DoesNotContain(rows, row => row.Count > 3 && row[3] == "زبون المحامي الثاني");
     }
 
+    [PostgresFact]
+    public async Task Export_Filters_By_Restoration_Side()
+    {
+        var token = (await _factory.LoginAsync("lawyer1", "123456"))!.Token!;
+        var circuitId = await _factory.EnsureCircuitAsync("DAM", "دمشق");
+        var client = _factory.ClientWithToken(token);
+
+        var restoration = await client.PostAsJsonAsync("/api/documents", new
+        {
+            generalEntitySide = "restoration",
+            documentType = "بيان دعوى",
+            borrowerName = "مقترض ترميم تصدير",
+            contractTypeSelector = "مصرفي",
+            court = "دمشق",
+            executionCircuitId = circuitId,
+            fileNumber = $"E-{Guid.NewGuid():N}"[..10],
+            fileYear = "2026",
+            fileRegistrationDate = "1/8/2026",
+        });
+        Assert.True(restoration.IsSuccessStatusCode, await restoration.Content.ReadAsStringAsync());
+        await _factory.CreateDocumentAsync(token, "مقترض عادي تصدير", registered: true);
+
+        var response = await client.GetAsync(
+            "/api/documents/export?generalEntitySide=restoration&status=" + Uri.EscapeDataString("متداول"));
+        response.EnsureSuccessStatusCode();
+
+        var rows = DataRows(await response.Content.ReadAsByteArrayAsync());
+        Assert.Contains(rows, row => row.Count > 3 && row[3] == "مقترض ترميم تصدير");
+        Assert.DoesNotContain(rows, row => row.Count > 3 && row[3] == "مقترض عادي تصدير");
+    }
+
     private static List<List<string>> DataRows(byte[] bytes)
     {
         using var stream = new MemoryStream(bytes);

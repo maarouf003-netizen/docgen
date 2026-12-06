@@ -149,7 +149,11 @@ export function DocumentBasicsSection({
         ) : isIntervener ? null : (
           <>
             <div className="md:col-span-5">
-              <span className="block text-xs font-bold text-gray-600 mb-1">طالب التنفيذ (الجهات العامة)</span>
+              <span className="block text-xs font-bold text-gray-600 mb-1">
+                {form.generalEntitySide === 'restoration'
+                  ? 'طالب التنفيذ (طالب الترميم)'
+                  : 'طالب التنفيذ (الجهات العامة)'}
+              </span>
               {applicantPublicEntities.map((a, i) => (
                 <div key={i} className="flex flex-wrap gap-2 mb-2">
                   <input

@@ -45,6 +45,8 @@ export interface PortalFileListItemDto {
   matchedEntries?: PortalScopeEntryDto[] | null;
   /** حالة العرض من الخادم (`DocumentStatusResolver`) — تشتق منها الشارة مباشرة بلا إعادة تصنيف. */
   displayStatus?: string | null;
+  /** صفة الجهة العامة — لتمييز «المرمم» بشارة في القائمة. */
+  generalEntitySide?: string | null;
 }
 
 export type PortalFilesResponse = PagedResult<PortalFileListItemDto>;

@@ -654,6 +654,12 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   `dotnet ef database update --context DocGeneratorPostgresDbContext`.
   (إعادة بناء القيد تتطلب `ACCESS EXCLUSIVE` لحظيًا على `Documents` — خطّط نافذة نشر.)
   المرجع: `docs/audit/464-public-entity-intervener-20261205.md`.
+- [ ] **2026-12-06 — `AddPublicEntityRestoration` («الجهة العامة طالبة ترميم»)** — صفر جداول
+  وأعمدة: إعادة بناء قيد `CK_Documents_GeneralEntitySide` فقط ليشمل `restoration` (صفة خامسة
+  نسخة طبق الأصل من `applicant`). **إلزامي قبل نشر النسخة**:
+  `dotnet ef database update --context DocGeneratorPostgresDbContext`.
+  (إعادة بناء القيد تتطلب `ACCESS EXCLUSIVE` لحظيًا على `Documents` — خطّط نافذة نشر.)
+  المرجع: `docs/audit/465-public-entity-restoration-20261206.md`.
 - [ ] **أي هجرة جديدة بعد Baseline** — تُضاف هنا فور إنشائها، وتُطبَّق قبل نشر النسخة،
   ثم تُشطب بعد `dotnet ef database update --context DocGeneratorPostgresDbContext`.
 

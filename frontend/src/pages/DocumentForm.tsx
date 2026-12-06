@@ -98,7 +98,10 @@ export default function DocumentForm() {
   const canManageInterventions =
     isEdit
     && user?.role === 'lawyer'
-    && (form.generalEntitySide === 'applicant' || form.generalEntitySide === 'executed' || isIntervener);
+    && (form.generalEntitySide === 'applicant'
+      || form.generalEntitySide === 'executed'
+      || form.generalEntitySide === 'restoration'
+      || isIntervener);
   const executedSide = form.generalEntitySide === 'deposit' ? 'deposit' : 'executed';
   const sideLabel = form.generalEntitySide === 'deposit'
     ? 'عرض وايداع'
@@ -106,7 +109,9 @@ export default function DocumentForm() {
       ? 'الجهة العامة منفذ عليها'
       : form.generalEntitySide === 'intervener'
         ? 'الجهة العامة متدخلة'
-        : 'الجهة العامة طالبة التنفيذ';
+        : form.generalEntitySide === 'restoration'
+          ? 'الجهة العامة طالبة ترميم'
+          : 'الجهة العامة طالبة التنفيذ';
   const guarantorLabel = isOrdinary ? 'منفذ عليه' : 'كفيل';
 
   // قائمة الملاك المرشحة (حتى 50 طرفًا + ورثتهم): تُحسب مرة واحدة لكل تغيير أطراف
@@ -251,6 +256,16 @@ export default function DocumentForm() {
                   className="h-4 w-4 text-emerald-600"
                 />
                 الجهة العامة متدخلة
+              </label>
+              <label className="flex items-center gap-2 min-h-11 cursor-pointer text-sm text-gray-700">
+                <input
+                  type="radio"
+                  name="generalEntitySide"
+                  checked={form.generalEntitySide === 'restoration'}
+                  onChange={() => state.setSide('restoration')}
+                  className="h-4 w-4 text-emerald-600"
+                />
+                الجهة العامة طالبة ترميم
               </label>
             </div>
           )}

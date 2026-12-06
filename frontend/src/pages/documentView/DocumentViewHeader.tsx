@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { useFloatingMenu } from '../../hooks/useFloatingMenu';
 import { executedTitle } from '../../components/view/viewTitle';
 import { identityFileNumber } from '../../components/view/viewFormat';
+import RestorationBadge from '../../components/RestorationBadge';
 import type { AppealDirection, DocumentResponse } from '../../types';
 
 /** حقل هوية أخضر مضغوط للجوال: القيمة وحدها مع تسمية مخفية لقارئ الشاشة. */
@@ -129,6 +130,7 @@ export function DocumentViewHeader({
           <span className={`rounded-full px-3 py-1 text-sm ${statusBadge.cls}`}>
             {statusBadge.text}
           </span>
+          <RestorationBadge side={doc.generalEntitySide} />
           <span className="min-w-0 truncate">
             {isExecuted ? executedTitle(doc, true) : debtorFullName || doc.documentType || `مستند #${doc.id}`}
           </span>

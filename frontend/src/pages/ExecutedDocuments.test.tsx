@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, within, waitFor } from '@testing-library/react';
 import { renderWithQueryClient } from '../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -179,5 +179,29 @@ describe('ExecutedDocuments', () => {
     renderWithQueryClient(<ExecutedDocuments />);
 
     expect(await screen.findByText('لا توجد ملفات منفذة')).toBeInTheDocument();
+  });
+
+  it('يُفلتر بصفة «مرمم» ويرسل generalEntitySide=restoration', async () => {
+    const user = userEvent.setup();
+    mockPage([makeExecutedDocument({ id: 7 })]);
+
+    renderWithQueryClient(<ExecutedDocuments />);
+    await screen.findByRole('table');
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'فلترة مرمم' }), 'مرمم');
+
+    await waitFor(() => {
+      const [url] = vi.mocked(api.get).mock.calls.at(-1) as [string];
+      expect(url).toContain('generalEntitySide=restoration');
+    });
+  });
+
+  it('يعرض شارة «مرمم» لملف الترميم في الصف', async () => {
+    mockPage([makeExecutedDocument({ id: 7, generalEntitySide: 'restoration' })]);
+
+    renderWithQueryClient(<ExecutedDocuments />);
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('مرمم')).toBeInTheDocument();
   });
 });

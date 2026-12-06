@@ -67,10 +67,13 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         int perPage,
         CancellationToken ct = default,
         int? ownerSectionId = null,
-        KeysetCursor? cursor = null)
+        KeysetCursor? cursor = null,
+        string? generalEntitySide = null)
     {
         IQueryable<Document> q = ApplySearchFilters(
             Db.Documents.AsNoTracking(), query, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch, visibleBranchId, visibleUserId, ownerSectionId);
+        // فلتر صفة الجهة العامة (اختياري — فلتر «مرمم»): ثابت لا يمس الترقيم المفاتيحي.
+        q = ApplyGeneralEntitySideFilter(q, generalEntitySide);
 
         var total = await q.CountAsync(ct);
 
@@ -128,7 +131,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         int? visibleBranchId,
         int? visibleUserId,
         CancellationToken ct = default,
-        int? ownerSectionId = null)
+        int? ownerSectionId = null,
+        string? generalEntitySide = null)
     {
         // الإسقاط العمودي للتصدير الكبير: نفس فلاتر البحث وترتيب القوائم، لكن
         // بإسقاط أعمدة الورقة فقط (بلا `WithStandardIncludes` للشجرة الكاملة
@@ -139,6 +143,7 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         // `AsSplitQuery` يُبقيها حفنة استعلامات ثابتة العدد مهما بلغت الصفوف.
         IQueryable<Document> q = ApplySearchFilters(
             Db.Documents.AsNoTracking(), query, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch, visibleBranchId, visibleUserId, ownerSectionId);
+        q = ApplyGeneralEntitySideFilter(q, generalEntitySide);
 
         return await q.OrderByDescending(d => d.CreatedAt)
             .AsSplitQuery()
@@ -222,10 +227,12 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         int? visibleBranchId,
         int? visibleUserId,
         CancellationToken ct = default,
-        int? ownerSectionId = null)
+        int? ownerSectionId = null,
+        string? generalEntitySide = null)
     {
         IQueryable<Document> q = ApplySearchFilters(
             Db.Documents.AsNoTracking(), query, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch, visibleBranchId, visibleUserId, ownerSectionId);
+        q = ApplyGeneralEntitySideFilter(q, generalEntitySide);
 
         return await q.CountAsync(ct);
     }
@@ -257,6 +264,18 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         return q;
     }
 
+    /// <summary>
+    /// فلتر صفة الجهة العامة (اختياري — فلتر «مرمم» في القوائم): الفارغ/الأبيض = بلا فلتر،
+    /// وأي قيمة خارج <see cref="GeneralEntitySideCatalog.ValidSides"/> تُرفض (400 عبر معالج
+    /// الأخطاء العام) بدل السقوط الصامت في «بلا فلتر». شرط مساوة مباشر قابل للترجمة في EF.
+    /// </summary>
+    private static IQueryable<Document> ApplyGeneralEntitySideFilter(
+        IQueryable<Document> q, string? generalEntitySide)
+    {
+        var side = GeneralEntitySideCatalog.NormalizeFilter(generalEntitySide);
+        return side is null ? q : q.Where(d => d.GeneralEntitySide == side);
+    }
+
     private IQueryable<Document> ApplySearchFilters(
         IQueryable<Document> q,
         string? query,
@@ -280,8 +299,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         if (!ExecutionStatusCatalog.IsValidSearchFilter(status))
             throw new ArgumentException("قيمة فلتر الحالة غير صالح");
         q = ApplyOwnerScope(q, visibleBranchId, visibleUserId, ownerSectionId);
-        // الملفات «المنفذة» (عائلة «منفذ عليه»/«عرض وايداع» بحالة «منفذ»، وملفات «طالبة تنفيذ»
-        // المنفذة بالتسوية أو الجبري الكامل)، وملفات «طالبة تنفيذ» المشطوبة («مشطوب») أو
+        // الملفات «المنفذة» (عائلة «منفذ عليه»/«عرض وايداع» بحالة «منفذ»، وملفات «طالبة تنفيذ/ترميم»
+        // المنفذة بالتسوية أو الجبري الكامل)، وملفات «طالبة تنفيذ/ترميم» المشطوبة («مشطوب») أو
         // «محال الى البداية» تُخفى من القائمة والتصدير العام إلا عند البحث النصي عنها
         // (query)، فتظهر للعثور عليها — بحث شامل لكل الملفات غير المحذوفة أيا كانت حالتها.
         // التعريفات مطابقة تمامًا لصفحات «الملفات المنفذة» (SearchExecutedAsync) و«الملفات
@@ -297,7 +316,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
                     || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit)
                     && d.ExecutedStatus == ExecutedStatusCatalog.Executed)
                 && !((d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
-                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener)
+                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener
+                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Restoration)
                     && (d.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement
                         || d.ExecStatus == ExecutionStatusCatalog.DelegationExecuted
                         || d.ExecStatus == ExecutionStatusCatalog.Recovered

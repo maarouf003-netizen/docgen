@@ -7,6 +7,7 @@ import { useAuth } from '../auth/useAuth';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { useCurrentYear } from '../hooks/useCurrentYear';
 import { fileNumberLabel, tripleName } from '../utils/documentDisplay';
+import RestorationBadge from '../components/RestorationBadge';
 import type { PagedResult, RotationDocumentDto } from '../types';
 
 const fullName = (r: RotationDocumentDto) =>
@@ -23,6 +24,8 @@ export default function Rotation() {
   const { user } = useAuth();
   const isMobile = useIsMobile();
   const [page, setPage] = useState(1);
+  // فلتر «مرمم» (صفة الجهة العامة) — القيمة المعتمدة الوحيدة.
+  const [side, setSide] = useState('');
   const [values, setValues] = useState<Record<number, string>>({});
   const [initial, setInitial] = useState<Record<number, string>>({});
   const [message, setMessage] = useState('');
@@ -36,11 +39,11 @@ export default function Rotation() {
   // `P6-01g/13` — الصفحة في المفتاح، و`keepPreviousData` يُبقي الصفوف أثناء التنقّل،
   // و`signal` يُلغي الطلب السابق. فشل إعادة الجلب لا يُسقط آخر صفحة ناجحة.
   const rotationQuery = useQuery({
-    queryKey: ['documents', 'rotate', page],
+    queryKey: ['documents', 'rotate', side, page],
     enabled: Boolean(canRotate),
     queryFn: async ({ signal }) => {
       const { data } = await api.get<PagedResult<RotationDocumentDto>>('/documents/rotate', {
-        params: { page, perPage: PER_PAGE },
+        params: { page, perPage: PER_PAGE, ...(side ? { generalEntitySide: side } : {}) },
         signal,
       });
       return data;
@@ -139,6 +142,20 @@ export default function Rotation() {
         السنة.
       </p>
 
+      <div className="mb-4">
+        <label htmlFor="rotation-side" className="sr-only">فلترة مرمم</label>
+        <select
+          id="rotation-side"
+          name="side"
+          value={side === 'restoration' ? 'مرمم' : ''}
+          onChange={(e) => { setSide(e.target.value === 'مرمم' ? 'restoration' : ''); setPage(1); }}
+          className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+        >
+          <option value="">كل الملفات</option>
+          <option value="مرمم">مرمم</option>
+        </select>
+      </div>
+
       {(saveError || loadError) && (
         <div
           role="alert"
@@ -176,8 +193,9 @@ export default function Rotation() {
             <div className="flex flex-col gap-4">
               {rows.map((row) => (
                 <article key={row.documentId} className="bg-white rounded-xl shadow p-4">
-                  <div className="text-emerald-800 font-bold text-lg mb-1">
+                  <div className="flex flex-wrap items-center gap-1.5 text-emerald-800 font-bold text-lg mb-1">
                     {fullName(row) || displayFileNumber(row) || row.court || `مستند ${row.documentId}`}
+                    <RestorationBadge side={row.generalEntitySide} />
                   </div>
                   <div className="text-sm text-gray-600">
                     الدائرة: {row.court || '—'}
@@ -221,7 +239,10 @@ export default function Rotation() {
                     <tr key={row.documentId} className="hover:bg-gray-50">
                       <td className="px-4 py-3">{row.court || '—'}</td>
                       <td className="px-4 py-3 font-medium text-gray-800">
-                        {fullName(row) || displayFileNumber(row) || row.court || `مستند ${row.documentId}`}
+                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                          {fullName(row) || displayFileNumber(row) || row.court || `مستند ${row.documentId}`}
+                          <RestorationBadge side={row.generalEntitySide} />
+                        </span>
                       </td>
                       <td className="px-4 py-3">{displayFileNumber(row)}</td>
                       <td className="px-4 py-3">{row.fileType || '—'}</td>

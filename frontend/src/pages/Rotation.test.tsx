@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Rotation from './Rotation';
 import { renderWithQueryClient } from '../test/queryClient';
@@ -262,7 +262,7 @@ describe('Rotation — عقد P6-01g/13 (TanStack Query)', () => {
     const { queryClient } = renderWithQueryClient(<Rotation />);
 
     await screen.findByRole('table');
-    expect(queryClient.getQueryData(['documents', 'rotate', 1])).toBeTruthy();
+    expect(queryClient.getQueryData(['documents', 'rotate', '', 1])).toBeTruthy();
   });
 
   it('لا يعرض «لا توجد ملفات مؤهلة» عند فشل التحميل ويعرض الخطأ وإعادة المحاولة', async () => {
@@ -323,7 +323,7 @@ describe('Rotation — عقد P6-01g/13 (TanStack Query)', () => {
 
     (api.get as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('انقطع'));
     await act(async () => {
-      await queryClient.refetchQueries({ queryKey: ['documents', 'rotate', 1], exact: true });
+      await queryClient.refetchQueries({ queryKey: ['documents', 'rotate', '', 1], exact: true });
     });
 
     expect(await screen.findByText('انقطع')).toBeInTheDocument();
@@ -393,7 +393,35 @@ describe('Rotation — عقد P6-01g/13 (TanStack Query)', () => {
     });
     expect(await screen.findByText(/صفحة 2 من 3/)).toBeInTheDocument();
     // مفتاح الصفحة الثانية في المخزَّن مستقل عن الأولى (لا خلط بيانات صفحات).
-    expect(queryClient.getQueryData(['documents', 'rotate', 2])).toBeTruthy();
-    expect(queryClient.getQueryData(['documents', 'rotate', 1])).toBeTruthy();
+    expect(queryClient.getQueryData(['documents', 'rotate', '', 2])).toBeTruthy();
+    expect(queryClient.getQueryData(['documents', 'rotate', '', 1])).toBeTruthy();
+  });
+
+  it('يُفلتر بصفة «مرمم» ويرسل generalEntitySide=restoration', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(<Rotation />);
+    await screen.findByRole('table');
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'فلترة مرمم' }), 'مرمم');
+
+    await waitFor(() => {
+      const [url, config] = vi.mocked(api.get).mock.calls.at(-1) as [
+        string,
+        { params?: Record<string, unknown> },
+      ];
+      expect(url).toBe('/documents/rotate');
+      expect(config.params?.generalEntitySide).toBe('restoration');
+    });
+  });
+
+  it('يعرض شارة «مرمم» لصف ملف الترميم', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: page([row({ documentId: 5, generalEntitySide: 'restoration' })]),
+    });
+
+    renderWithQueryClient(<Rotation />);
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('مرمم')).toBeInTheDocument();
   });
 });

@@ -6668,6 +6668,7 @@ export interface operations {
                 page?: number;
                 perPage?: number;
                 cursor?: string;
+                generalEntitySide?: string;
             };
             header?: never;
             path?: never;
@@ -6700,6 +6701,7 @@ export interface operations {
                 administrativeBranch?: string;
                 executedEntity?: string;
                 publicEntityBranch?: string;
+                generalEntitySide?: string;
             };
             header?: never;
             path?: never;
@@ -6758,6 +6760,7 @@ export interface operations {
                 page?: number;
                 perPage?: number;
                 cursor?: string;
+                generalEntitySide?: string;
             };
             header?: never;
             path?: never;
@@ -6851,6 +6854,7 @@ export interface operations {
                 page?: number;
                 perPage?: number;
                 cursor?: string;
+                generalEntitySide?: string;
             };
             header?: never;
             path?: never;
@@ -6876,6 +6880,7 @@ export interface operations {
             query?: {
                 page?: number;
                 perPage?: number;
+                generalEntitySide?: string;
             };
             header?: never;
             path?: never;
@@ -6965,6 +6970,7 @@ export interface operations {
                 page?: number;
                 perPage?: number;
                 cursor?: string;
+                generalEntitySide?: string;
             };
             header?: never;
             path?: never;
@@ -7018,6 +7024,7 @@ export interface operations {
                 page?: number;
                 perPage?: number;
                 cursor?: string;
+                generalEntitySide?: string;
             };
             header?: never;
             path?: never;
@@ -9581,6 +9588,7 @@ export interface operations {
                 q?: string;
                 status?: string;
                 entryId?: number;
+                generalEntitySide?: string;
             };
             header?: never;
             path?: never;
@@ -9605,6 +9613,7 @@ export interface operations {
                 page?: number;
                 perPage?: number;
                 entryId?: number;
+                generalEntitySide?: string;
             };
             header?: never;
             path?: never;

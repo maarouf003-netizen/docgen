@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { PortalFileListItemDto } from '../../types';
 import { tripleName } from '../../utils/documentDisplay';
 import { publicEntityBranchLabel } from '../../utils/publicEntityBranchLabel';
+import RestorationBadge from '../RestorationBadge';
 
 /**
  * ألوان الشارة لكل قيم `DocumentStatusResolver` الثماني — النص من الخادم حصرًا
@@ -92,8 +93,11 @@ export default function PortalFileCard({
               <span className="block text-xs text-gray-500 mt-0.5 truncate">{canonicalName}</span>
             ) : null}
           </span>
-          <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${badgeCls}`}>
-            {status}
+          <span className="flex shrink-0 items-center gap-1.5">
+            <RestorationBadge side={file.generalEntitySide} />
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${badgeCls}`}>
+              {status}
+            </span>
           </span>
         </div>
         {metaParts.length > 0 && (

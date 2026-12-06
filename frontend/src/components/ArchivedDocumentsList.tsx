@@ -6,6 +6,7 @@ import { useIsMobile } from '../hooks/useMediaQuery';
 import { applicantName, displayFileNumber } from '../utils/documentDisplay';
 import type { DocumentListItemDto, PagedResult } from '../types';
 import RenewalModal from './RenewalModal';
+import RestorationBadge from './RestorationBadge';
 
 /** إعدادات قوائم الصفحات الأرشيفية (محذوفة/مشطوبة/منفذة/محالة الى البداية)؛ كل اختلاف بين الصفحات يمر عبر هذه الخيارات. */
 export interface ArchivedDocumentsListConfig {
@@ -47,11 +48,17 @@ export interface ArchivedDocumentsListConfig {
   canRestoreRow?: (d: DocumentListItemDto) => boolean;
   /** هل تستلزم الإعادة إدخال بيان تجديد (رقم ملف جديد)؟ (الملفات المشطوبة فقط). */
   requiresRenewal?: boolean;
+  /** هل يُعرض فلتر «مرمم» في هذه القائمة؟ (المنفذة/المشطوبة/المحال — لا المحذوفة). */
+  restorationFilter?: boolean;
+  /** هل تُعرض شارة «مرمم» في الصفوف؟ (المنفذة/المشطوبة/المحال — لا المحذوفة، وفق نطاق الخطة). */
+  restorationBadge?: boolean;
 }
 
 export default function ArchivedDocumentsList({ config }: { config: ArchivedDocumentsListConfig }) {
   const isMobile = useIsMobile();
   const [query, setQuery] = useState('');
+  // فلتر «مرمم» (صفة الجهة العامة) — يظهر للصفحات المفعلة فقط عبر `config.restorationFilter`.
+  const [side, setSide] = useState('');
   const [page, setPage] = useState(1);
   const [message, setMessage] = useState('');
   const [confirmId, setConfirmId] = useState<number | null>(null);
@@ -70,10 +77,11 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
   };
 
   const listQuery = useQuery({
-    queryKey: ['archived-documents', config.fetchEndpoint, query, page],
+    queryKey: ['archived-documents', config.fetchEndpoint, query, side, page],
     queryFn: async ({ signal }) => {
       const params = new URLSearchParams();
       if (query) params.set('q', query);
+      if (side) params.set('generalEntitySide', side);
       params.set('page', String(page));
       params.set('perPage', '20');
       const response = await api.get<PagedResult<DocumentListItemDto>>(
@@ -199,6 +207,19 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
           placeholder={config.searchPlaceholder}
           className="flex-1 min-w-64 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-11"
         />
+        {config.restorationFilter && (
+          <select
+            id="archived-side"
+            name="side"
+            value={side === 'restoration' ? 'مرمم' : ''}
+            onChange={(e) => { setSide(e.target.value === 'مرمم' ? 'restoration' : ''); setPage(1); }}
+            aria-label="فلترة مرمم"
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 min-h-11"
+          >
+            <option value="">كل الملفات</option>
+            <option value="مرمم">مرمم</option>
+          </select>
+        )}
       </div>
 
       {(listError || actionError) && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm mb-4">{listError || actionError}</div>}
@@ -216,7 +237,10 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
               {data.items.map((d) => (
                 <article key={d.id} className="bg-white rounded-xl shadow p-4">
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    {nameOnCard(d)}
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      {nameOnCard(d)}
+                      {config.restorationBadge && <RestorationBadge side={d.generalEntitySide} />}
+                    </div>
                     {config.cardTopRight(d)}
                   </div>
                   <div className="text-sm text-gray-600">
@@ -255,7 +279,12 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
                   {data.items.map((d) => (
                     <tr key={d.id} className="hover:bg-gray-50">
                       <td className="px-4 py-3 whitespace-nowrap text-gray-600">{config.dateCell(d)}</td>
-                      <td className="px-4 py-3 font-medium text-gray-800">{nameOnTable(d)}</td>
+                      <td className="px-4 py-3 font-medium text-gray-800">
+                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                          {nameOnTable(d)}
+                          {config.restorationBadge && <RestorationBadge side={d.generalEntitySide} />}
+                        </span>
+                      </td>
                       <td className="px-4 py-3">{applicantName(d) || '—'}</td>
                       <td className="px-4 py-3">{d.branchName || '—'}</td>
                       <td className="px-4 py-3">{d.court || '—'}</td>

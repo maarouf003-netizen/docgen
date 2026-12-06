@@ -20,6 +20,25 @@ describe('buildAppellantOptions', () => {
     expect(options[0].name).toBe('جهة أ');
   });
 
+  it('في وضع «طالبة ترميم»: نفس أطراف «طالبة تنفيذ» حرفيًا (جهات طالبة + مقترض/كفلاء/ورثة)', () => {
+    const doc = {
+      ...makeDocument({
+        borrowerName: 'أحمد',
+        borrowerFather: 'خالد',
+        borrowerFamily: 'الخطيب',
+      }),
+      generalEntitySide: 'restoration',
+      applicantPublicEntities: [{ id: 21, name: 'جهة الترميم' }],
+      guarantors: [{ id: 5, name: 'كفيل', father: 'أ', family: 'ب' }],
+    } as unknown as DocumentResponse;
+
+    const appellants = buildAppellantOptions(doc, APPEAL_DIRECTION_APPELLANTS);
+    expect(appellants.map((o) => `${o.kind}:${o.partyId}`)).toEqual(['applicant-entity:21']);
+
+    const appellees = buildAppellantOptions(doc, APPEAL_DIRECTION_AGAINST_US);
+    expect(appellees.map((o) => o.kind)).toEqual(['borrower', 'guarantor']);
+  });
+
   it('في وضع «طالبة تنفيذ» ومستأنف علينا: الكفيل وورثة المقترض (المقترض المتوفى لا يظهر)', () => {
     const doc = {
       ...makeDocument({

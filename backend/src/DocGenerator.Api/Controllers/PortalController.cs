@@ -106,10 +106,11 @@ public class PortalController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int perPage = 20,
         [FromQuery] int? entryId = null,
+        [FromQuery] string? generalEntitySide = null,
         CancellationToken ct = default)
     {
         return Ok(await _files.HandleAsync(
-            new ListPortalFilesQuery(UserId, q, status, page, perPage, entryId), ct));
+            new ListPortalFilesQuery(UserId, q, status, page, perPage, entryId, generalEntitySide), ct));
     }
 
     /// <summary>تفاصيل ملف قراءةً — 404 عند الخروج عن النطاق دون كشف الوجود.</summary>
@@ -176,9 +177,10 @@ public class PortalController : ControllerBase
         [FromQuery] string? q,
         [FromQuery] string? status,
         [FromQuery] int? entryId = null,
+        [FromQuery] string? generalEntitySide = null,
         CancellationToken ct = default)
     {
-        var stream = await _portal.ExportWorkbookAsync(UserId, q, status, ViewerName, ct, entryId);
+        var stream = await _portal.ExportWorkbookAsync(UserId, q, status, ViewerName, ct, entryId, generalEntitySide);
         return File(stream,
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"الملفات التنفيذية {ServerClock.TodayString(_clock, _timeZone, "yyyy-MM-dd")}.xlsx");
