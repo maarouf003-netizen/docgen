@@ -110,6 +110,26 @@ public class DocumentsRestorationIntegrationTests : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task Status_Transition_To_Deferred_Is_Allowed_For_Restoration()
+    {
+        // إثبات موضع الاستدعاء الفعلي في `DocumentStatusCommands`: «تريث» مسموح للترميم
+        // (آلة الطالبة الكاملة) — لو استُخدمت مجموعة التدخل المقيدة لفشل الطلب 400.
+        var token = (await _factory.LoginAsync("lawyer1", "123456"))!.Token!;
+        var (client, id) = await CreateRestorationAsync(token);
+        var doc = await client.GetFromJsonAsync<JsonElement>($"/api/documents/{id}");
+        var version = doc.GetProperty("version").GetInt64();
+
+        var response = await client.PostAsJsonAsync($"/api/documents/{id}/status", new
+        {
+            status = "تريث",
+            fields = new { tarithNumber = "5", tarithDate = "1/8/2026" },
+            version,
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [PostgresFact]
     public async Task Update_Without_Side_Returns_BadRequest()
     {
         var token = (await _factory.LoginAsync("lawyer1", "123456"))!.Token!;
@@ -121,6 +141,7 @@ public class DocumentsRestorationIntegrationTests : IAsyncLifetime
         });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("صفة الملف صراحةً", await response.Content.ReadAsStringAsync());
     }
 
     [PostgresFact]
@@ -136,5 +157,6 @@ public class DocumentsRestorationIntegrationTests : IAsyncLifetime
         });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("لا يمكن تغيير صفة الملف", await response.Content.ReadAsStringAsync());
     }
 }

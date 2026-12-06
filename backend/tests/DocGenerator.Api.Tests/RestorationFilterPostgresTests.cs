@@ -1,6 +1,7 @@
 using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
 using DocGenerator.Infrastructure.Persistence;
+using DocGenerator.TestSupport.Builders;
 using Microsoft.EntityFrameworkCore;
 
 namespace DocGenerator.Api.Tests;
@@ -125,6 +126,130 @@ public sealed class RestorationFilterPostgresTests
         {
             await PostgresTestDatabase.DropAsync(baseConnectionString, databaseName);
         }
+    }
+
+    [Fact]
+    public async Task Portal_Scoped_List_Count_And_Export_Filter_By_Restoration()
+    {
+        var baseConnectionString = PostgresTestEnvironment.RequireOrSkip();
+        if (baseConnectionString is null)
+            return;
+
+        var databaseName = "docgen_restoration_portal_" + Guid.NewGuid().ToString("N")[..12];
+        var connectionString = await PostgresTestDatabase.CreateAsync(baseConnectionString, databaseName);
+        try
+        {
+            var options = new DbContextOptionsBuilder<DocGeneratorPostgresDbContext>()
+                .UseNpgsql(connectionString)
+                .Options;
+
+            int entryId;
+            int restorationId;
+            int applicantId;
+
+            await using (var seed = new DocGeneratorPostgresDbContext(options))
+            {
+                await seed.Database.MigrateAsync();
+                (entryId, restorationId, applicantId) = await SeedPortalAsync(seed);
+            }
+
+            await using var db = new DocGeneratorPostgresDbContext(options);
+            var repository = new PortalRepository(db);
+            var ids = new[] { entryId };
+
+            var (total, items) = await repository.SearchScopedAsync(
+                ids, null, null, 1, 20, default, GeneralEntitySideCatalog.Restoration);
+            Assert.Equal(1, total);
+            Assert.Contains(items, i => i.Id == restorationId);
+            Assert.DoesNotContain(items, i => i.Id == applicantId);
+
+            var count = await repository.CountScopedAsync(
+                ids, null, null, default, GeneralEntitySideCatalog.Restoration);
+            Assert.Equal(1, count);
+
+            var exported = await repository.ExportScopedAsync(
+                ids, null, null, default, GeneralEntitySideCatalog.Restoration);
+            var exportedRow = Assert.Single(exported);
+            Assert.Equal(restorationId, exportedRow.Id);
+
+            await Assert.ThrowsAsync<ArgumentException>(() => repository.SearchScopedAsync(
+                ids, null, null, 1, 20, default, "bogus-side"));
+        }
+        finally
+        {
+            await PostgresTestDatabase.DropAsync(baseConnectionString, databaseName);
+        }
+    }
+
+    private static async Task<(int EntryId, int RestorationId, int ApplicantId)> SeedPortalAsync(
+        DocGeneratorPostgresDbContext db)
+    {
+        var branch = new Branch { Name = "فرع بوابة ترميم", Code = "RSTP" };
+        db.Branches.Add(branch);
+        await db.SaveChangesAsync();
+
+        var user = new User
+        {
+            Username = "pg_restoration_portal",
+            FullName = "فاحص بوابة ترميم",
+            Role = UserRole.Lawyer,
+            BranchId = branch.Id,
+            PasswordHash = "x",
+        };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+
+        var group = new PublicEntityGroup
+        {
+            CanonicalName = "جهة بوابة الترميم",
+            EntityType = PublicEntityTypeCatalog.Ministry,
+            CreatedAt = DateTime.UtcNow,
+        };
+        var entry = PublicEntityBuilder.Create()
+            .ForGroup(group)
+            .WithGovernorate("دمشق")
+            .WithBranchName("الفرع الرئيسي")
+            .WithStatus(EntityStatusCatalog.Final)
+            .Active()
+            .WithCreatedBy(user.Id)
+            .CreatedAt(DateTime.UtcNow)
+            .Build();
+        db.PublicEntityGroups.Add(group);
+        db.PublicEntities.Add(entry);
+        await db.SaveChangesAsync();
+
+        Document NewDoc(string side, string borrower) => new()
+        {
+            BranchId = branch.Id,
+            CreatedById = user.Id,
+            BorrowerName = borrower,
+            GeneralEntitySide = side,
+            ApplicantRegistryId = entry.Id,
+            IsDraft = false,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+        };
+
+        var restoration = NewDoc(GeneralEntitySideCatalog.Restoration, "مقترض ترميم بوابة");
+        restoration.ApplicantPublicEntities.Add(new ApplicantPublicEntity
+        {
+            Name = "جهة بوابة الترميم",
+            Governorate = "دمشق",
+            RegistryId = entry.Id,
+        });
+
+        var applicant = NewDoc(GeneralEntitySideCatalog.Applicant, "مقترض عادي بوابة");
+        applicant.ApplicantPublicEntities.Add(new ApplicantPublicEntity
+        {
+            Name = "جهة بوابة الترميم",
+            Governorate = "دمشق",
+            RegistryId = entry.Id,
+        });
+
+        db.Documents.AddRange(restoration, applicant);
+        await db.SaveChangesAsync();
+
+        return (entry.Id, restoration.Id, applicant.Id);
     }
 
     private static async Task<(
