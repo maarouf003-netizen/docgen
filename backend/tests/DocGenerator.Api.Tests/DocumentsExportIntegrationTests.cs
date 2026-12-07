@@ -312,6 +312,8 @@ public class DocumentsExportIntegrationTests : IAsyncLifetime
             fileNumber = $"E-{Guid.NewGuid():N}"[..10],
             fileYear = "2026",
             fileRegistrationDate = "1/8/2026",
+            restoredFileNumber = "901",
+            restoredFileYear = "2020",
         });
         Assert.True(restoration.IsSuccessStatusCode, await restoration.Content.ReadAsStringAsync());
         await _factory.CreateDocumentAsync(token, "مقترض عادي تصدير", registered: true);

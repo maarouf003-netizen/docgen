@@ -1,6 +1,6 @@
 import type { DocumentResponse } from '../../types';
 import { formatDate } from '../../utils/dates';
-import { isExecutedLike, isIntervener } from '../../utils/documentDisplay';
+import { isExecutedLike, isIntervener, isRestoration } from '../../utils/documentDisplay';
 import { FieldCell } from './FieldCell';
 import { RowTriple } from './RowTriple';
 import { SectionCard } from './SectionCard';
@@ -175,6 +175,16 @@ export function FileDataCard({
             <FieldCell label="تاريخ القاء حجز المنظومة" value={doc.seizureDate} />
           </div>
         </>
+      )}
+
+      {/* حقول «الملف المرمم»: صفة «الجهة العامة طالبة ترميم» فقط — بجانب بيانات
+          الملف الحالية (الرقم/النوع/السنة) مع إظهار «—» عند الفراغ. */}
+      {isRestoration(doc.generalEntitySide) && (
+        <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 items-start">
+          <FieldCell label="رقم الملف المرمم" value={doc.restoredFileNumber} showEmpty />
+          <FieldCell label="نوع الملف المرمم" value={doc.restoredFileType} showEmpty />
+          <FieldCell label="سنة الملف المرمم" value={doc.restoredFileYear} showEmpty />
+        </div>
       )}
 
       {!isLawyer && (

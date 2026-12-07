@@ -161,6 +161,23 @@ public class Document : IDocumentExecutionState, IVersionedEntity
     public string? FileNumber { get; set; }
     public string? FileType { get; set; }
     public string? FileYear { get; set; }
+
+    // ── حقول «الملف المرمم» — صفة «الجهة العامة طالبة ترميم» فقط ──────────
+    /// <summary>
+    /// رقم الملف المُرمَّم (مصدر الترميم) — نص حر اختياري على مستوى القاعدة،
+    /// وإلزامي على مستوى التحقق لصفة «الجهة العامة طالبة ترميم» فقط.
+    /// </summary>
+    public string? RestoredFileNumber { get; set; }
+
+    /// <summary>نوع الملف المُرمَّم (اختياري) — نص حر يُطبع ويُشذَّب عند الحفظ.</summary>
+    public string? RestoredFileType { get; set; }
+
+    /// <summary>
+    /// سنة الملف المُرمَّم — نص حر (القائمة المنسدلة تمنع المستقبل، والتحقق يرفضه)،
+    /// وإلزامية على مستوى التحقق لصفة الترميم فقط.
+    /// </summary>
+    public string? RestoredFileYear { get; set; }
+
     public string? FileIncoming { get; set; }
     public string? FileIncomingDate { get; set; }
     public string? UnderFilingNumber { get; set; }

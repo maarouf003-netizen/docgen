@@ -117,6 +117,28 @@ public static class DocumentValidator
     }
 
     /// <summary>
+    /// حقول «الملف المرمم» لصفة «الجهة العامة طالبة ترميم» وحدها: رقم الملف المرمم
+    /// وسنته إلزاميان (نوع الملف اختياري)، والسنة لا تكون مستقبلية. غير الترميم بلا أثر
+    /// (والمطبِّع يُصفّر الحقول الثلاثة بغيرها).
+    /// </summary>
+    public static void ValidateRestorationSourceFields(DocumentUpsertRequest request, int currentYear)
+    {
+        if (!GeneralEntitySideCatalog.IsRestoration(request.GeneralEntitySide))
+            return;
+
+        const string sideLabel = "الجهة العامة طالبة ترميم";
+
+        if (string.IsNullOrWhiteSpace(request.RestoredFileNumber))
+            throw new ArgumentException($"رقم الملف المرمم مطلوب لملف «{sideLabel}»");
+
+        if (string.IsNullOrWhiteSpace(request.RestoredFileYear))
+            throw new ArgumentException($"سنة الملف المرمم مطلوبة لملف «{sideLabel}»");
+
+        // نفس قاعدة «سنة الملف» العامة ورسالتها (متضمنة تطبيع الأرقام العربية/الفارسية).
+        ValidateFileYearNotFuture(request.RestoredFileYear, currentYear);
+    }
+
+    /// <summary>
     /// تطبيع القوائم القابلة للفراغ قبل أي تحقق: مُهيَّئات `= new()` لا تحمي من
     /// `null` صريح في JSON (ولا من عناصر `null` داخل المصفوفة) فينكسر `.Count`
     /// والترتيب والتكرار بـ `NullReferenceException` (500) بدل رفض 400 — تُستبدل

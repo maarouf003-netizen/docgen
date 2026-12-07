@@ -108,6 +108,12 @@ public class DocumentResponse : IDocumentSheetFields
     public string? DisplayFileYear { get; set; }
     public string? FileType { get; set; }
     public string? FileYear { get; set; }
+    /// <summary>رقم الملف المرمم (صفة «الجهة العامة طالبة ترميم» فقط).</summary>
+    public string? RestoredFileNumber { get; set; }
+    /// <summary>نوع الملف المرمم (صفة الترميم فقط — اختياري).</summary>
+    public string? RestoredFileType { get; set; }
+    /// <summary>سنة الملف المرمم (صفة الترميم فقط).</summary>
+    public string? RestoredFileYear { get; set; }
     public string? FileIncoming { get; set; }
     public string? FileIncomingDate { get; set; }
     public string? UnderFilingNumber { get; set; }
@@ -364,6 +370,9 @@ public class DocumentResponse : IDocumentSheetFields
             DisplayFileYear = EffectiveFileIdentity.Year(d, currentYear),
             FileType = d.FileType,
             FileYear = d.FileYear,
+            RestoredFileNumber = d.RestoredFileNumber,
+            RestoredFileType = d.RestoredFileType,
+            RestoredFileYear = d.RestoredFileYear,
             FileIncoming = d.FileIncoming,
             FileIncomingDate = d.FileIncomingDate,
             UnderFilingNumber = d.UnderFilingNumber,

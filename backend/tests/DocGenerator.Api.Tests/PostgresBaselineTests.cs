@@ -36,7 +36,7 @@ public sealed class PostgresBaselineTests
             var migrations = await db.Database
                 .SqlQueryRaw<string>("SELECT \"MigrationId\" AS \"Value\" FROM \"__EFMigrationsHistory\"")
                 .ToListAsync();
-            Assert.Equal(13, migrations.Count);
+            Assert.Equal(14, migrations.Count);
             Assert.Contains(migrations, m => m.Contains("InitialPostgresBaseline", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("AddIdempotencyResponseMetadata", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("P0_06_OptimisticConcurrency", StringComparison.Ordinal));
@@ -50,6 +50,7 @@ public sealed class PostgresBaselineTests
             Assert.Contains(migrations, m => m.Contains("RemoveExecutedHeirsTable", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("AddPublicEntityIntervener", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("AddPublicEntityRestoration", StringComparison.Ordinal));
+            Assert.Contains(migrations, m => m.Contains("AddRestorationSourceFields", StringComparison.Ordinal));
 
             // P6-01b: جدول مفاتيح Data Protection موجود بعد الهجرة.
             var dataProtectionTables = await db.Database

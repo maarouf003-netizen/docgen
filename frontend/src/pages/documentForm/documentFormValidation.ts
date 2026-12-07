@@ -70,6 +70,22 @@ export function validateDocumentForm(input: DocumentFormValidationInput): Docume
     return { message: `ملف «${sideLabel}» يجب أن يكون مقيدًا برقم وسنة الملف` };
   }
 
+  // حقول «الملف المرمم»: الرقم والسنة إلزاميان لصفة الترميم وحدها (مرآة
+  // `DocumentValidator.ValidateRestorationSourceFields` التي تُستدعى بعد تحقق
+  // التدخل وقبل تاريخ القيد/سنة الملف العامة — فالترتيب هنا مقصود)، والنوع اختياري.
+  // منع السنة المستقبلية حارس لقيمة قديمة/عبث رغم أن القائمة المنسدلة تمنعها.
+  if (form.generalEntitySide === 'restoration') {
+    if (!(form.restoredFileNumber ?? '').trim()) {
+      return { message: 'رقم الملف المرمم مطلوب لملف «الجهة العامة طالبة ترميم»' };
+    }
+    if (!(form.restoredFileYear ?? '').trim()) {
+      return { message: 'سنة الملف المرمم مطلوبة لملف «الجهة العامة طالبة ترميم»' };
+    }
+    if (isFutureFileYear((form.restoredFileYear ?? '').trim(), currentYear)) {
+      return { message: FUTURE_FILE_YEAR_MESSAGE };
+    }
+  }
+
   if (
     !executedSubmit
     && !intervenerSubmit

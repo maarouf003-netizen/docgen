@@ -277,6 +277,43 @@ describe('validateDocumentForm · الصفة والمورث', () => {
   });
 });
 
+describe('حقول «الملف المرمم» (صفة الترميم)', () => {
+  const restorationForm = (overrides: Partial<DocumentUpsertRequest> = {}): DocumentUpsertRequest => ({
+    ...createEmptyUpsertForm(2026, 'دمشق'),
+    generalEntitySide: 'restoration',
+    ...overrides,
+  });
+
+  it('يرفض الترميم بلا رقم الملف المرمم', () => {
+    const result = validateDocumentForm(validationInput({ form: restorationForm({ restoredFileYear: '2020' }) }));
+    expect(result).toEqual({ message: 'رقم الملف المرمم مطلوب لملف «الجهة العامة طالبة ترميم»' });
+  });
+
+  it('يرفض الترميم بلا سنة الملف المرمم', () => {
+    const result = validateDocumentForm(validationInput({ form: restorationForm({ restoredFileNumber: '900' }) }));
+    expect(result).toEqual({ message: 'سنة الملف المرمم مطلوبة لملف «الجهة العامة طالبة ترميم»' });
+  });
+
+  it('يقبل الترميم بالرقم والسنة (والنوع اختياري)', () => {
+    const result = validateDocumentForm(
+      validationInput({ form: restorationForm({ restoredFileNumber: '900', restoredFileYear: '2020' }) }),
+    );
+    expect(result).toBeNull();
+  });
+
+  it('يرفض سنة الملف المرمم المستقبلية بنفس رسالة سنة الملف', () => {
+    const result = validateDocumentForm(
+      validationInput({ form: restorationForm({ restoredFileNumber: '900', restoredFileYear: '٢٠٢٧' }) }),
+    );
+    expect(result).toEqual({ message: FUTURE_FILE_YEAR_MESSAGE });
+  });
+
+  it('لا يفرض الحقول على الصفات الأخرى', () => {
+    const result = validateDocumentForm(validationInput());
+    expect(result).toBeNull();
+  });
+});
+
 describe('صفة «الجهة العامة متدخلة»', () => {
   const intervenerForm = (overrides: Partial<DocumentUpsertRequest> = {}): DocumentUpsertRequest => ({
     ...createEmptyUpsertForm(2026, 'دمشق'),

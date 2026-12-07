@@ -158,6 +158,11 @@ public sealed partial class DocumentDelegationService
         changed |= CopyField(source.FileIncoming, target.FileIncoming, v => target.FileIncoming = v);
         changed |= CopyField(source.FileIncomingDate, target.FileIncomingDate, v => target.FileIncomingDate = v);
         changed |= CopyField(source.UnderFilingNumber, target.UnderFilingNumber, v => target.UnderFilingNumber = v);
+        // حقول «الملف المرمم» (صفة الترميم) بيانات الملف المصدر المرمَّم — تُزامَن مع الكتب
+        // وتُقفل على المناب مثلها (فغيابها يمنع تعديله لزوماً على صفة الترميم).
+        changed |= CopyField(source.RestoredFileNumber, target.RestoredFileNumber, v => target.RestoredFileNumber = v);
+        changed |= CopyField(source.RestoredFileType, target.RestoredFileType, v => target.RestoredFileType = v);
+        changed |= CopyField(source.RestoredFileYear, target.RestoredFileYear, v => target.RestoredFileYear = v);
         // حقلّا «ورود الإخطار التنفيذي» (FileReceiptNumber/FileReceiptDate) خارج عقد المرآة (B6):
         // خاصان بوضع «منفذ عليه» ويُصفَّران على طالبة تنفيذ (DocumentUpsertMapper.cs)، فلا
         // يُنسخان هنا كما لا يُفحصان في الحارس.

@@ -46,6 +46,9 @@ public class DocumentsRestorationIntegrationTests : IAsyncLifetime
             },
             fileArrivalNumber = "55",
             fileArrivalDate = "2/8/2026",
+            restoredFileNumber = "900",
+            restoredFileType = "صلح",
+            restoredFileYear = "2020",
         });
         var content = await response.Content.ReadAsStringAsync();
         Assert.True(response.IsSuccessStatusCode, content);
@@ -64,6 +67,10 @@ public class DocumentsRestorationIntegrationTests : IAsyncLifetime
         Assert.Equal("restoration", doc.GetProperty("generalEntitySide").GetString());
         Assert.Equal("الجهة العامة طالبة ترميم", doc.GetProperty("generalEntitySideLabel").GetString());
         Assert.Equal("55", doc.GetProperty("fileArrivalNumber").GetString());
+        // حقول «الملف المرمم» تُحفظ وتُعاد في الاستجابة (قراءة النموذج/العرض).
+        Assert.Equal("900", doc.GetProperty("restoredFileNumber").GetString());
+        Assert.Equal("صلح", doc.GetProperty("restoredFileType").GetString());
+        Assert.Equal("2020", doc.GetProperty("restoredFileYear").GetString());
         var entities = doc.GetProperty("applicantPublicEntities");
         Assert.Equal(1, entities.GetArrayLength());
         Assert.Equal("وزارة المالية", entities[0].GetProperty("name").GetString());
@@ -127,6 +134,29 @@ public class DocumentsRestorationIntegrationTests : IAsyncLifetime
         });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task Update_Restoration_Without_Source_Fields_Returns_BadRequest()
+    {
+        var token = (await _factory.LoginAsync("lawyer1", "123456"))!.Token!;
+        var (client, id) = await CreateRestorationAsync(token);
+        var doc = await client.GetFromJsonAsync<JsonElement>($"/api/documents/{id}");
+
+        // حمولة تعديل كاملة من الاستجابة نفسها، مع حذف حقول «الملف المرمم» فقط —
+        // فيُرفض الطلب من التحقق قبل أي حفظ (لا يُصفّر المخزَّن).
+        var payload = System.Text.Json.Nodes.JsonNode.Parse(doc.GetRawText())!.AsObject();
+        payload.Remove("restoredFileNumber");
+        payload.Remove("restoredFileType");
+        payload.Remove("restoredFileYear");
+
+        var response = await client.PutAsync($"/api/documents/{id}", JsonContent.Create(payload));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("رقم الملف المرمم مطلوب", await response.Content.ReadAsStringAsync());
+
+        var stored = await client.GetFromJsonAsync<JsonElement>($"/api/documents/{id}");
+        Assert.Equal("900", stored.GetProperty("restoredFileNumber").GetString());
     }
 
     [PostgresFact]

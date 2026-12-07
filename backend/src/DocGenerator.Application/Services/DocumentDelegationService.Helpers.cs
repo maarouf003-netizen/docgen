@@ -173,6 +173,12 @@ public sealed partial class DocumentDelegationService : IDocumentDelegationServi
         target.FileIncomingDate = source.FileIncomingDate;
         target.UnderFilingNumber = source.UnderFilingNumber;
         target.SeizureDate = source.SeizureDate;
+        // حقول «الملف المرمم» تنتقل مع الكتب: بيانات الملف المصدر المرمَّم تخص القضية
+        // نفسها، وإلزام الرقم/السنة على صفة الترميم يقتضي وجودهما على المناب أيضًا
+        // (وإلا رفض التعديل عليه بـ400 بلا وسيلة تعبئة محلية — الحقل مقفول للمرآة).
+        target.RestoredFileNumber = source.RestoredFileNumber;
+        target.RestoredFileType = source.RestoredFileType;
+        target.RestoredFileYear = source.RestoredFileYear;
     }
 
     /// <summary>نسخ كامِل للكفيل (تُستخدمه المرآة لنسخ الكفيل الجديد على المنيب، وللإنشاء بنفس البنية).</summary>

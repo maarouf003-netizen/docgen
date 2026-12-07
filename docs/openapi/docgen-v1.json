@@ -2412,6 +2412,18 @@
             "nullable": true,
             "type": "string"
           },
+          "restoredFileNumber": {
+            "nullable": true,
+            "type": "string"
+          },
+          "restoredFileType": {
+            "nullable": true,
+            "type": "string"
+          },
+          "restoredFileYear": {
+            "nullable": true,
+            "type": "string"
+          },
           "sayerDate": {
             "nullable": true,
             "type": "string"
@@ -2990,6 +3002,18 @@
             "format": "int32",
             "nullable": true,
             "type": "integer"
+          },
+          "restoredFileNumber": {
+            "nullable": true,
+            "type": "string"
+          },
+          "restoredFileType": {
+            "nullable": true,
+            "type": "string"
+          },
+          "restoredFileYear": {
+            "nullable": true,
+            "type": "string"
           },
           "seizureDate": {
             "nullable": true,

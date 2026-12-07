@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { FileDataCard } from './FileDataCard';
 import type { DocumentOccurrenceDto, DocumentResponse } from '../../types';
 
@@ -56,6 +56,38 @@ describe('FileDataCard (عزل مستهلكي circuit-referred — C2-ب)', () =
       />,
     );
     expect(screen.getByText(/الرقم السابق قبل النقل: 66 صلح/)).toBeInTheDocument();
+  });
+
+  it('يعرض حقول «الملف المرمم» لصفة الترميم فقط', () => {
+    const { rerender } = render(
+      <FileDataCard
+        {...baseProps}
+        doc={{
+          ...makeDoc([]),
+          generalEntitySide: 'restoration',
+          restoredFileNumber: '900',
+          restoredFileType: 'صلح',
+          restoredFileYear: '2020',
+        }}
+      />,
+    );
+    expect(screen.getByText('رقم الملف المرمم')).toBeInTheDocument();
+    expect(screen.getByText('900')).toBeInTheDocument();
+    expect(screen.getByText('نوع الملف المرمم')).toBeInTheDocument();
+    expect(screen.getByText('صلح')).toBeInTheDocument();
+    expect(screen.getByText('سنة الملف المرمم')).toBeInTheDocument();
+    expect(screen.getByText('2020')).toBeInTheDocument();
+
+    rerender(<FileDataCard {...baseProps} doc={{ ...makeDoc([]), generalEntitySide: 'applicant' }} />);
+    expect(screen.queryByText('رقم الملف المرمم')).not.toBeInTheDocument();
+
+    // الترميم بلا قيم عرضية: تُظهر الخلايا «—» بدل واجهة مكسورة/فارغة صامتة.
+    rerender(<FileDataCard {...baseProps} doc={{ ...makeDoc([]), generalEntitySide: 'restoration' }} />);
+    for (const label of ['رقم الملف المرمم', 'نوع الملف المرمم', 'سنة الملف المرمم']) {
+      const cell = screen.getByText(label).closest('div');
+      expect(cell).not.toBeNull();
+      expect(within(cell as HTMLElement).getByText('—')).toBeInTheDocument();
+    }
   });
 
   it('لا يعرض «الرقم السابق قبل النقل» بأي من النوعين الجديدين (الفلتر الحرفي لا يتأثر)', () => {

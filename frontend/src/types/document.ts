@@ -211,6 +211,12 @@ fileNumber?: string;
   displayFileYear?: string;
   fileType?: string;
   fileYear?: string;
+  /** رقم الملف المرمم (صفة «الجهة العامة طالبة ترميم» فقط). */
+  restoredFileNumber?: string;
+  /** نوع الملف المرمم (صفة الترميم فقط — اختياري). */
+  restoredFileType?: string;
+  /** سنة الملف المرمم (صفة الترميم فقط). */
+  restoredFileYear?: string;
   fileIncoming?: string;
   fileIncomingDate?: string;
   underFilingNumber?: string;

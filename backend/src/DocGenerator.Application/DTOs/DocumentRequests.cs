@@ -242,6 +242,14 @@ public class DocumentUpsertRequest : RenewalRequest
     public string? FileNumber { get; set; }
     public string? FileType { get; set; }
     public string? FileYear { get; set; }
+
+    /// <summary>رقم الملف المرمم — صفة «الجهة العامة طالبة ترميم» فقط (إلزامي فيها).</summary>
+    public string? RestoredFileNumber { get; set; }
+    /// <summary>نوع الملف المرمم — صفة الترميم فقط (اختياري).</summary>
+    public string? RestoredFileType { get; set; }
+    /// <summary>سنة الملف المرمم — صفة الترميم فقط (إلزامية، ولا تكون مستقبلية).</summary>
+    public string? RestoredFileYear { get; set; }
+
     public string? FileIncoming { get; set; }
     public string? FileIncomingDate { get; set; }
     public string? UnderFilingNumber { get; set; }

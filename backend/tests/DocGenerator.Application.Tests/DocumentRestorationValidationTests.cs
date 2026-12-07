@@ -30,6 +30,9 @@ public sealed class DocumentRestorationValidationTests
         },
         FileArrivalNumber = "55",
         FileArrivalDate = "2/8/2026",
+        // حقول «الملف المرمم» إلزامية لصفة الترميم (الرقم والسنة؛ النوع اختياري).
+        RestoredFileNumber = "900",
+        RestoredFileYear = "2020",
         AmountNumeric = 1000,
     };
 
@@ -41,6 +44,7 @@ public sealed class DocumentRestorationValidationTests
         DocumentValidator.ValidatePartiesPresent(request);
         DocumentValidator.ValidateExecutedRequest(request);
         DocumentValidator.ValidateIntervenerRequest(request);
+        DocumentValidator.ValidateRestorationSourceFields(request, 2026);
         DocumentValidator.ValidateGuarantorCount(request);
         DocumentValidator.ValidateRegistrationDate(request);
         DocumentValidator.ValidateRepresentativeHeirExclusivity(request);
@@ -72,6 +76,52 @@ public sealed class DocumentRestorationValidationTests
     public void Complete_Request_Passes()
     {
         ValidatePipeline(Base());
+    }
+
+    [Fact]
+    public void Missing_RestoredFileNumber_Throws()
+    {
+        var request = Base();
+        request.RestoredFileNumber = "  ";
+        var ex = Assert.Throws<ArgumentException>(() => ValidatePipeline(request));
+        Assert.Contains("رقم الملف المرمم مطلوب لملف «الجهة العامة طالبة ترميم»", ex.Message);
+    }
+
+    [Fact]
+    public void Missing_RestoredFileYear_Throws()
+    {
+        var request = Base();
+        request.RestoredFileYear = "";
+        var ex = Assert.Throws<ArgumentException>(() => ValidatePipeline(request));
+        Assert.Contains("سنة الملف المرمم مطلوبة لملف «الجهة العامة طالبة ترميم»", ex.Message);
+    }
+
+    [Fact]
+    public void Future_RestoredFileYear_Throws_After_DigitNormalization()
+    {
+        var request = Base();
+        // سنة عربية-هندية مستقبلية: تُطبَّع ثم تُرفض بنفس رسالة «سنة الملف» العامة.
+        request.RestoredFileYear = "٢٠٢٧";
+        var ex = Assert.Throws<ArgumentException>(() => ValidatePipeline(request));
+        Assert.Contains("لم تأتِ بعد", ex.Message);
+    }
+
+    [Fact]
+    public void RestoredFileType_Is_Optional()
+    {
+        var request = Base();
+        request.RestoredFileType = "   ";
+        ValidatePipeline(request);
+    }
+
+    [Fact]
+    public void Non_Restoration_Side_Ignores_RestoredFields()
+    {
+        var request = Base();
+        request.GeneralEntitySide = GeneralEntitySideCatalog.Applicant;
+        request.RestoredFileNumber = null;
+        request.RestoredFileYear = null;
+        ValidatePipeline(request);
     }
 
     [Fact]
@@ -123,6 +173,62 @@ public sealed class DocumentRestorationValidationTests
         Assert.Equal("55", doc.FileArrivalNumber);
         Assert.Equal("2/8/2026", doc.FileArrivalDate);
         Assert.Equal(GeneralEntitySideCatalog.Restoration, doc.GeneralEntitySide);
+    }
+
+    [Fact]
+    public void Mapper_Preserves_RestoredFileFields_And_Normalizes_Digits()
+    {
+        var request = Base();
+        request.RestoredFileNumber = " ٩٠٠ ";
+        request.RestoredFileType = "  صلح  ";
+        request.RestoredFileYear = "٢٠٢٠";
+        var doc = new Document();
+        DocumentUpsertMapper.ApplyRequest(doc, request);
+
+        Assert.Equal("900", doc.RestoredFileNumber);
+        Assert.Equal("صلح", doc.RestoredFileType);
+        Assert.Equal("2020", doc.RestoredFileYear);
+    }
+
+    [Theory]
+    [InlineData(GeneralEntitySideCatalog.Applicant)]
+    [InlineData(GeneralEntitySideCatalog.Executed)]
+    [InlineData(GeneralEntitySideCatalog.Deposit)]
+    [InlineData(GeneralEntitySideCatalog.Intervener)]
+    public void Mapper_Clears_RestoredFileFields_For_Other_Sides(string side)
+    {
+        var request = Base();
+        request.GeneralEntitySide = side;
+        var doc = new Document
+        {
+            RestoredFileNumber = "900",
+            RestoredFileType = "صلح",
+            RestoredFileYear = "2020",
+        };
+
+        DocumentUpsertMapper.ApplyRequest(doc, request);
+
+        Assert.Null(doc.RestoredFileNumber);
+        Assert.Null(doc.RestoredFileType);
+        Assert.Null(doc.RestoredFileYear);
+    }
+
+    [Fact]
+    public void Delegation_MirrorCopy_Carries_RestoredFileFields()
+    {
+        var source = new Document
+        {
+            RestoredFileNumber = "900",
+            RestoredFileType = "صلح",
+            RestoredFileYear = "2020",
+        };
+        var target = new Document();
+
+        DocumentDelegationService.CopySourcePartiesAndBond(source, target);
+
+        Assert.Equal("900", target.RestoredFileNumber);
+        Assert.Equal("صلح", target.RestoredFileType);
+        Assert.Equal("2020", target.RestoredFileYear);
     }
 
     [Fact]

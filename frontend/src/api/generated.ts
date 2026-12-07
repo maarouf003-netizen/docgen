@@ -3982,6 +3982,9 @@ export interface components {
             renewalFileReceiptDate?: string | null;
             renewalFileReceiptNumber?: string | null;
             renewalFileType?: string | null;
+            restoredFileNumber?: string | null;
+            restoredFileType?: string | null;
+            restoredFileYear?: string | null;
             sayerDate?: string | null;
             sayerNumber?: string | null;
             sayerRegDate?: string | null;
@@ -4129,6 +4132,9 @@ export interface components {
             renewalFileType?: string | null;
             /** Format: int32 */
             renewalYear?: number | null;
+            restoredFileNumber?: string | null;
+            restoredFileType?: string | null;
+            restoredFileYear?: string | null;
             seizureDate?: string | null;
             struckOffDate?: string | null;
             underFilingNumber?: string | null;
