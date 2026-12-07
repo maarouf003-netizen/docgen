@@ -529,6 +529,7 @@ describe('DocumentView', () => {
 
     await screen.findByText('بيانات الملف');
     expect(screen.getByText('المحامي المختص')).toBeInTheDocument();
+    expect(screen.queryByText('منشئ المستند')).not.toBeInTheDocument();
     expect(screen.queryByText(/أُحيل لك هذا الملف/)).not.toBeInTheDocument();
   });
 

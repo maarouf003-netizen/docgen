@@ -361,4 +361,48 @@ describe('DelegationFormModal', () => {
     expect(within(dialog).queryByText('دائرة المصدر')).not.toBeInTheDocument();
     expect(within(dialog).getByText('دائرة أخرى')).toBeInTheDocument();
   });
+
+  it('يرفض حفظ إنابة قديمة إلى نفس دائرة الملف (حارس validate — نقطة 6)', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(
+      <DelegationFormModal
+        documentId={10}
+        assets={[vehicleAsset(1, '77')]}
+        sourceCircuitId={10}
+        initial={{ ...pendingDelegation(), delegatedCircuitId: 10 }}
+        onClose={noop}
+        onSaved={noop}
+      />,
+    );
+
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/branches', expect.anything()));
+    await user.click(screen.getByRole('button', { name: 'حفظ التعديلات' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'الدائرة المنابة هي دائرة التنفيذ المختصة بالملف نفسه — اختر دائرة أخرى',
+    );
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
+  it('يرفض حفظ إنابة خارجية قديمة إلى نفس فرع الملف (حارس validate — نقطة 2)', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(
+      <DelegationFormModal
+        documentId={10}
+        assets={[vehicleAsset(1, '77')]}
+        sourceBranchId={2}
+        initial={{ ...pendingDelegation(), isExternal: true, externalBranchId: 2 }}
+        onClose={noop}
+        onSaved={noop}
+      />,
+    );
+
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/branches', expect.anything()));
+    await user.click(screen.getByRole('button', { name: 'حفظ التعديلات' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'الفرع المناب هو فرع الملف المنيب نفسه — اختر فرعًا آخر',
+    );
+    expect(api.put).not.toHaveBeenCalled();
+  });
 });
