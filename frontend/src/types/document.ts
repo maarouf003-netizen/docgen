@@ -259,7 +259,6 @@ fileNumber?: string;
   immediateActions?: string;
   notes?: string;
   printCount: number;
-  createdByName?: string;
   deletedAt?: string;
   needsRotation?: boolean;
   /** صفة الملف: applicant = الجهة العامة طالبة التنفيذ، executed = الجهة العامة منفذ عليها. */

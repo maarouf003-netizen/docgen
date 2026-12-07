@@ -20,8 +20,10 @@ public sealed partial class CorrespondenceService
             return null;
         if (recipientSectionId is null)
         {
-            // الافتراضي رئيس القسم (حسب الاعتماد): رئيس قسم فرع المنشئ المفعّل حصرًا.
-            if (target.Role != UserRole.Head || target.BranchId != actorBranchId || !target.IsActive)
+            // الافتراضي رئيس القسم: رئيس قسم فرع المنشئ المفعّل حصرًا؛ والمندوب (بلا فرع)
+            // يقبل أي رئيس قسم نشط حدّده صراحةً في البحث.
+            if (target.Role != UserRole.Head || !target.IsActive
+                || (actorBranchId is not null && target.BranchId != actorBranchId))
             {
                 // مستلم الشعبة المسمّى بالاسم: تُشتق شعبته من حسابه (قرار 24) —
                 // شعبة نشطة ورئيسها المفعّل هو المستلم نفسه، وإلا «يجب اختيار المستلم».

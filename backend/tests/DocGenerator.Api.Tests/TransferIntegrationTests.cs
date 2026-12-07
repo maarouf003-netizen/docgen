@@ -60,7 +60,6 @@ public class TransferIntegrationTests
         var doc = await response.Content.ReadFromJsonAsync<DocumentResponse>();
         Assert.Equal(target.Id, doc!.CreatedById);
         Assert.Equal("محامي النقل", doc.Lawyer);
-        Assert.Equal("محامي النقل", doc.CreatedByName);
     }
 
     [PostgresFact]
@@ -197,7 +196,6 @@ public class TransferIntegrationTests
         Assert.Equal(target.Id, moved1!.CreatedById);
         Assert.Equal(target.Id, moved2!.CreatedById);
         Assert.Equal("محامي الهدف الجماعي", moved1.Lawyer);
-        Assert.Equal("محامي الهدف الجماعي", moved1.CreatedByName);
 
         // سجل التدقيق: حدث من نوع "transfer" لكل ملف بالعبارة المطلوبة.
         var manager = _factory.AuthorizedClient("manager");

@@ -89,7 +89,6 @@ const mockDoc: DocumentResponse = {
   immediateActions: 'إجراء عاجل',
   notes: '',
   printCount: 0,
-  createdByName: 'الرئيس',
   executionActions: [],
   guarantors: [
     {
@@ -503,12 +502,11 @@ describe('DocumentView', () => {
     expect(fileInfo.compareDocumentPosition(contract) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('يخفي «المحامي» و«منشئ المستند» عن المحامي ويعرض ملاحظة الإحالة فقط إذا أُحيل إليه الملف', async () => {
+  it('يخفي «المحامي» عن المحامي ويعرض ملاحظة الإحالة فقط إذا أُحيل إليه الملف', async () => {
     const { unmount } = renderView();
 
     await screen.findByText('بيانات الملف');
     expect(screen.queryByText('المحامي')).not.toBeInTheDocument();
-    expect(screen.queryByText('منشئ المستند')).not.toBeInTheDocument();
     expect(screen.queryByText(/أُحيل لك هذا الملف/)).not.toBeInTheDocument();
     unmount();
 
@@ -519,11 +517,10 @@ describe('DocumentView', () => {
 
     await screen.findByText('بيانات الملف');
     expect(screen.queryByText('المحامي')).not.toBeInTheDocument();
-    expect(screen.queryByText('منشئ المستند')).not.toBeInTheDocument();
     expect(screen.getByText(/أُحيل لك هذا الملف من المحامي سامر بتاريخ/)).toBeInTheDocument();
   });
 
-  it('يعرض «المحامي» و«منشئ المستند» لرئيس القسم دون ملاحظة الإحالة', async () => {
+  it('يعرض «المحامي المختص» لرئيس القسم دون ملاحظة الإحالة', async () => {
     useAuthMock.mockReturnValue({ isHead: true, user: { role: 'head' } });
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { ...mockDoc, referredFromLawyer: 'المحامي سامر', referredAt: '2026-08-05' },
@@ -532,7 +529,6 @@ describe('DocumentView', () => {
 
     await screen.findByText('بيانات الملف');
     expect(screen.getByText('المحامي المختص')).toBeInTheDocument();
-    expect(screen.getByText('منشئ المستند')).toBeInTheDocument();
     expect(screen.queryByText(/أُحيل لك هذا الملف/)).not.toBeInTheDocument();
   });
 

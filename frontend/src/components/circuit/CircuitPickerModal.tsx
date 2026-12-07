@@ -15,12 +15,15 @@ export default function CircuitPickerModal({
   title = 'اختيار دائرة التنفيذ',
   fetchUrl,
   initialSelectedId = null,
+  excludeId = null,
   onSelect,
   onClose,
 }: {
   title?: string;
   fetchUrl: '/execution-circuits/for-lawyer' | '/execution-circuits/for-delegation';
   initialSelectedId?: number | null;
+  /** معرّف دائرة يُستبعد من القائمة (دائرة الملف المنيب لا تُناب لنفسها). */
+  excludeId?: number | null;
   onSelect: (circuit: ExecutionCircuitDto) => void;
   onClose: () => void;
 }) {
@@ -36,7 +39,8 @@ export default function CircuitPickerModal({
       return data ?? [];
     },
   });
-  const circuits = circuitsQuery.data ?? EMPTY_CIRCUITS;
+  // استبعاد دائرة المصدر (دائرة الملف المنيب) من وجهات الإنابة الداخلية.
+  const circuits = (circuitsQuery.data ?? EMPTY_CIRCUITS).filter((c) => c.id !== excludeId);
   const loading = circuitsQuery.isLoading;
   const loadError = circuitsQuery.isError
     ? 'تعذّر تحميل قائمة الدوائر — حاول لاحقًا'

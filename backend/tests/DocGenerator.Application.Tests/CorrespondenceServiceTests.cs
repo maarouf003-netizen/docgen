@@ -357,6 +357,20 @@ public class CorrespondenceServiceTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public async Task Create_GeneralFromDelegate_ToDepartmentHead_Succeeds()
+    {
+        // نقطة 4: المندوب (بلا فرع) يراسل رئيس قسم نشطًا حدّده صراحةً (مراسلة عامة).
+        var letter = await _createCorrespondence.CreateAsync(
+            new CreateCorrespondenceRequest(null, _head.Id, "normal", "<p>رسالة إلى رئيس القسم</p>"),
+            _delegate.Id, "مندوب الجهة", UserRole.EntityManager, null);
+
+        Assert.Null(letter.BranchId);
+        Assert.Equal("دمشق", letter.Governorate);
+        Assert.Equal(_head.Id, letter.TargetUserId);
+        Assert.Null(letter.RecipientSectionId);
+    }
+
+    [PostgresFact]
     public async Task Create_DelegateWithoutScope_Throws()
     {
         var orphan = EntityBuilders.NewUser("corr_orphan", "مندوب بلا نطاق", UserRole.EntityManager, null);

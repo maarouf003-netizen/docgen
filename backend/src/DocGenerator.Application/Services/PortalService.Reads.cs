@@ -25,14 +25,15 @@ public sealed partial class PortalService : IPortalService
         // قبل مغادرة الخادم — الواجهة ليست خط الدفاع الوحيد.
         // المحجوب: الملاحظات الداخلية (`Notes`/`ImmediateActions`), العدّادات
         // التشغيلية (`PrintCount`)، الهوية الإدارية (`AdministrativeBranchName`/
-        // `BranchId`)، هوية المنشئ (`CreatedById`/`CreatedByName`)، حقل `Lawyer` الحر،
+        // `BranchId`)، هوية المنشئ (`CreatedById`)،
         // وشارات قوائم المحامين (`NeedsRotation`/`HasAppeals`/`MatchedAppealId`)، ورابط
         // الإنابة الداخلي (`SourceDelegationId` — عرضه عبر نقطة التشعبات المخصصة)،
         // ومعرّفات الأصول المباعة (`SoldAssetIds`)، وتاريخ قرار الإحالة القطعية
         // (`ForcedExecutionDate`)، والتسمية المشتقة (`GeneralEntitySideLabel` —
         // لا يستهلكها العرض)، وختم الحذف (`DeletedAt` — دائم الفراغ هنا أصلًا)،
         // واسم الفرع (`BranchName` — العرض يستدعي `FileDataCard` بـ `showBranch={false}`).
-        // المحفوظ قصدًا رغم الشبهة (مستهلك فعلًا في العرض): `Assignments` (ومنها
+        // المحفوظ قصدًا رغم الشبهة (مستهلك فعلًا في العرض): `Lawyer` (المحامي المختص
+        // الحالي — بلاطة `FileDataCard` بـ `showLawyer={true}`)، و`Assignments` (ومنها
         // `AssignedByName` — يعرضه `TransferHistoryModal` «أحالها»)، و`ReferredFromLawyer`
         // و`UnderFilingNumber` و`FileIncoming*` و`FileArrival*` و`FileReceipt*` و`ExecutedDescription`
         // (يعرضها `FileDataCard`)، و`ExecutedRequired/Paid*` (يعرضها `ExecutoryDocumentCard`
@@ -63,8 +64,7 @@ public sealed partial class PortalService : IPortalService
         response.AdministrativeBranchName = null;
         response.BranchId = null;
         response.CreatedById = 0;
-        response.CreatedByName = null;
-        response.Lawyer = null;
+        // `Lawyer` (المحامي المختص الحالي) محفوظ للعرض في البطاقة للمندوب — لا يُصفَّر.
         response.NeedsRotation = false;
         response.HasAppeals = false;
         response.MatchedAppealId = null;
