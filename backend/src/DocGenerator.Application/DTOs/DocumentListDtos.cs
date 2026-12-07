@@ -189,7 +189,9 @@ public sealed class DocumentListItemDto
             BorrowerFamily = full.BorrowerFamily,
             Applicant = full.Applicant,
             IntervenerEntityName = full.IntervenerEntityName,
-            IntervenerExecutedName = IntervenerExecutedNameOf(full.IntervenerParties),
+            IntervenerExecutedName = GeneralEntitySideCatalog.IsIntervener(full.GeneralEntitySide)
+                ? IntervenerExecutedNameOf(full.IntervenerParties)
+                : null,
             GeneralEntitySide = full.GeneralEntitySide,
             FileNumber = full.FileNumber,
             DisplayFileNumber = full.DisplayFileNumber,

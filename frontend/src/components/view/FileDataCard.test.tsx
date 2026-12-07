@@ -150,4 +150,24 @@ describe('FileDataCard — موضوع التدخل لصفة «الجهة الع�
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('يطبّق الاقتطاع على النص الطويل دون تعارض صنف «block» (يمنع إلغاء -webkit-box)', () => {
+    render(<FileDataCard {...baseProps} doc={makeIntervener(longSubject)} />);
+
+    const label = screen.getByText('موضوع التدخل');
+    const cell = label.closest('div') as HTMLElement;
+    const clamped = cell.querySelector('.line-clamp-3') as HTMLElement | null;
+    expect(clamped).not.toBeNull();
+    // `block` يضبط display:block فيلغي display:-webkit-box الخاص بالاقتطاع — يجب ألا يجتمعا.
+    expect(clamped?.classList.contains('block')).toBe(false);
+  });
+
+  it('ينقل التركيز داخل الحوار عند الفتح (إتاحة)', async () => {
+    const user = userEvent.setup();
+    render(<FileDataCard {...baseProps} doc={makeIntervener(longSubject)} />);
+
+    await user.click(screen.getByRole('button', { name: 'عرض كامل' }));
+    const dialog = screen.getByRole('dialog', { name: 'موضوع التدخل — النص الكامل' });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
 });
