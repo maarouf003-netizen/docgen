@@ -47,7 +47,7 @@ function InterventionSubjectDialog({ text, onClose }: { text: string; onClose: (
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="bg-white w-full sm:max-w-2xl max-h-[90vh] rounded-t-2xl sm:rounded-xl shadow-xl flex flex-col overscroll-contain focus:outline-none"
+        className="bg-white w-full sm:max-w-2xl max-h-[90vh] rounded-t-2xl sm:rounded-xl shadow-xl flex flex-col overscroll-contain"
       >
         <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3 border-b border-gray-200 shrink-0">
           <h3 className="text-lg font-bold text-gray-800">موضوع التدخل</h3>

@@ -27,14 +27,14 @@ public class DocumentListItemDtoTests
         string? name,
         string? father = null,
         string? family = null) => new()
-    {
-        Id = id,
-        Role = role,
-        PartyNature = nature,
-        Name = name,
-        Father = father,
-        Family = family,
-    };
+        {
+            Id = id,
+            Role = role,
+            PartyNature = nature,
+            Name = name,
+            Father = father,
+            Family = family,
+        };
 
     [Fact]
     public void FromRow_Intervener_ComputesNaturalExecutedPartyTripleName()
