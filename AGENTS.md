@@ -91,7 +91,13 @@
   وطُبّقتا على البيئة الحية (أمر `dotnet ef database update --context DocGeneratorPostgresDbContext`
   فقط) ⇒ `__EFMigrationsHistory` = **13 صفًّا**، و`dotnet ef migrations list` = 13 مطبّقة و**0
   معلّقة**. الهجرتان غير هدّامتين للبيانات (الأولى جداول/أعمدة + قيد، والثانية قيد `CHECK` فقط).
-- **سجل الهجرات الثلاث عشرة (مرجع أي بيئة جديدة):**
+- **الحالة (2026-12-07):** أُضيفت هجرة `AddRestorationSourceFields` (ثلاثة أعمدة نصية قابلة للفراغ
+  على `Documents` لحقول «الملف المرمم») وهي **معلّقة** على البيئات الحية حتى نافذة النشر:
+  `dotnet ef database update --context DocGeneratorPostgresDbContext` فقط. إضافية وآمنة (بلا قيود/
+  فهارس/جداول وبلا إعادة كتابة جدول — `ADD COLUMN … NULL` يقفل `ACCESS EXCLUSIVE` لحظيًا)،
+  لكنها إلزامية قبل نشر نسخة الميزة لأن إلزام الرقم/السنة
+  على مستوى التحقق يمنع حفظ ملفات الترميم على مخطط قديم.
+- **سجل الهجرات (مرجع أي بيئة جديدة):**
   - `20261114101737_InitialPostgresBaseline`
   - `20261114140029_AddIdempotencyResponseMetadata` (`P0-04`)
   - `20261114160957_P0_06_OptimisticConcurrency` (`P0-06`: 12 عمود `Version`)
@@ -119,10 +125,16 @@
     (صفة خامسة نسخة طبق الأصل من `applicant`). إعادة بناء القيد تقتضي قفلًا لحظيًا
     (`ACCESS EXCLUSIVE`) على `Documents`. تُطبّق قبل النشر بـ
     `dotnet ef database update --context DocGeneratorPostgresDbContext`.
+  - **`20261207061248_AddRestorationSourceFields` (حقول «الملف المرمم» — معلّقة 2026-12-07):**
+    ثلاثة أعمدة نصية قابلة للفراغ على `Documents` (`RestoredFileNumber` varchar(100),
+    `RestoredFileType` varchar(100), `RestoredFileYear` varchar(50)) — بلا قيود/فهارس/جداول
+    وبلا إعادة كتابة جدول (`ADD COLUMN … NULL` يقفل `ACCESS EXCLUSIVE` لحظيًا). تُطبّق قبل النشر بـ
+    `dotnet ef database update --context DocGeneratorPostgresDbContext`.
 - **لأي بيئة جديدة (staging/إنتاج فعلي):** ابدأ من الصفر وطبّق القائمة بالترتيب عبر
   `dotnet ef database update --context DocGeneratorPostgresDbContext`، بعد نسخة احتياطية
   مُتحقَّقة وفحص `p0-07b` إن كانت البيانات قائمة.
-- **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 وتأكد أن البيئة المستهدفة على 13 صفًّا.
+- **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 وتأكد أن البيئة المستهدفة على 13 صفًّا مطبّقًا، ثم
+  طبّق `AddRestorationSourceFields` (السطر الرابع عشر) قبل تشغيل النسخة الجديدة.
 - **عند إنشاء هجرة جديدة:** أضِف سطرها إلى القائمة **في نفس التغيير**.
 - **⚠️生产工艺:** `Database:AutoMigrate=false` في الإنتاج ⇒ التطبيق **يرفض الإقلاع** إن كانت
   الهجرات غير مطبّقة. **طبّق قبل نشر النسخة، وإلا انقطاع إقلاع مقصود.**

@@ -119,6 +119,20 @@ internal static class DocumentUpsertMapper
         doc.FileNumber = DigitNormalizer.NormalizeDigitsOrNull(r.FileNumber);
         doc.FileType = r.FileType;
         doc.FileYear = DigitNormalizer.NormalizeDigitsOrNull(r.FileYear);
+        // حقول «الملف المرمم» تخص صفة الترميم وحدها وتُصفَّر بغيرها. الرقم/السنة
+        // يُطبَّعان رقميًا كـ`FileNumber`/`FileYear`، والنوع نص حر مشذَّب.
+        if (doc.GeneralEntitySide == GeneralEntitySideCatalog.Restoration)
+        {
+            doc.RestoredFileNumber = DigitNormalizer.NormalizeDigitsOrNull(r.RestoredFileNumber);
+            doc.RestoredFileType = NormalizeOptionalText(r.RestoredFileType);
+            doc.RestoredFileYear = DigitNormalizer.NormalizeDigitsOrNull(r.RestoredFileYear);
+        }
+        else
+        {
+            doc.RestoredFileNumber = null;
+            doc.RestoredFileType = null;
+            doc.RestoredFileYear = null;
+        }
         doc.FileIncoming = r.FileIncoming;
         doc.FileIncomingDate = r.FileIncomingDate;
         doc.UnderFilingNumber = r.UnderFilingNumber;

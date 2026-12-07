@@ -861,6 +861,48 @@ renderWithQueryClient(<DocumentForm />);
     expect(screen.queryByRole('button', { name: /إضافة ملحق|إزالة الملحق/ })).not.toBeInTheDocument();
   });
 
+  it('يقفل حقول «الملف المرمم» في المناب ويعرض قيمها بلا وسم إلزام (F3)', async () => {
+    await renderEdit({
+      ...mockDoc,
+      sourceDelegationId: 3,
+      generalEntitySide: 'restoration',
+      restoredFileNumber: '900',
+      restoredFileType: 'صلح',
+      restoredFileYear: '2020',
+    });
+
+    // مقفولة كحقول الكتب: للقراءة فقط، وتُعرض قيمها، ولا تحمل aria-required
+    // ولا نجمة إلزام (التعبئة من المنيب لا من المناب).
+    for (const label of ['رقم الملف المرمم', 'نوع الملف المرمم']) {
+      const input = screen.getByLabelText(label);
+      expect(input).toHaveAttribute('readonly');
+      expect(input).not.toHaveAttribute('aria-required');
+      expect((input as HTMLInputElement).labels?.[0]?.textContent).not.toContain('*');
+    }
+    expect(screen.getByLabelText('رقم الملف المرمم')).toHaveValue('900');
+    expect(screen.getByLabelText('نوع الملف المرمم')).toHaveValue('صلح');
+    // سنة المرمم تُعرض نصًا مقفولًا في المرآة (لا منسدلة تحرير).
+    expect(screen.getByLabelText('سنة الملف المرمم')).toHaveAttribute('readonly');
+    expect(screen.getByLabelText('سنة الملف المرمم')).toHaveValue('2020');
+  });
+
+  it('يسمح بأول تعبئة لحقول «الملف المرمم» في مناب قديم فارغ (F3)', async () => {
+    await renderEdit({
+      ...mockDoc,
+      sourceDelegationId: 3,
+      generalEntitySide: 'restoration',
+    });
+
+    // مناب سُجّل قبل الميزة: الرقم والسنة فارغان معًا ⇒ حقول التحرير متاحة مرة واحدة
+    // (الخلفية تسمح بأول تعبئة) مع وسم الإلزام، لا حقول قراءة فقط.
+    const numberInput = screen.getByLabelText(/رقم الملف المرمم/);
+    expect(numberInput).not.toHaveAttribute('readonly');
+    expect(numberInput).toHaveAttribute('aria-required', 'true');
+    const yearSelect = screen.getByLabelText(/سنة الملف المرمم/);
+    expect(yearSelect).not.toBeDisabled();
+    expect(yearSelect).toHaveAttribute('aria-required', 'true');
+  });
+
   it('يعرض الدائرة المرتبطة داخل الحقل مع زر قلم وإشارة صح (لا زر سفلي)', async () => {
     await renderEdit({ ...mockDoc, executionCircuitId: 5, court: 'دائرة دمشق' });
 

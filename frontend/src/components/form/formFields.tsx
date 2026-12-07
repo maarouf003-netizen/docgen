@@ -9,28 +9,47 @@ export type FormSet = (key: keyof DocumentUpsertRequest, value: unknown) => void
  * الحقول للعرض فقط (قفل المرآة) دون أن تُقبل تعديلًا.
  */
 export function makeFieldHelpers(form: DocumentUpsertRequest, set: FormSet, readOnly = false) {
+  /** وسم الإلزام المرئي + `aria-required`: النجمة للعرض فقط (لا تُقرأ كنص في قارئ الشاشة). */
+  const requiredMark = (required: boolean) =>
+    required ? (
+      <span className="text-red-600 ms-0.5" aria-hidden="true">*</span>
+    ) : null;
+
   const input = (
     key: keyof DocumentUpsertRequest,
     placeholder = '',
     type = 'text',
     cls = '',
+    required = false,
   ) => (
     <input
       id={key}
+      name={String(key)}
+      autoComplete="off"
       type={type}
       value={(form[key] as string | number | undefined) ?? ''}
       onChange={(e) => set(key, type === 'number' ? Number(e.target.value) : e.target.value)}
       readOnly={readOnly}
       aria-readonly={readOnly || undefined}
+      aria-required={required || undefined}
       {...(placeholder ? { placeholder } : {})}
       className={cls || 'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500'}
     />
   );
 
-  const field = (label: string, key: keyof DocumentUpsertRequest, placeholder = '', type = 'text') => (
+  const field = (
+    label: string,
+    key: keyof DocumentUpsertRequest,
+    placeholder = '',
+    type = 'text',
+    required = false,
+  ) => (
     <div>
-      <label htmlFor={key} className="block text-xs font-bold text-gray-600 mb-1">{label}</label>
-      {input(key, placeholder, type)}
+      <label htmlFor={key} className="block text-xs font-bold text-gray-600 mb-1">
+        {label}
+        {requiredMark(required)}
+      </label>
+      {input(key, placeholder, type, '', required)}
     </div>
   );
 
@@ -41,15 +60,22 @@ export function makeFieldHelpers(form: DocumentUpsertRequest, set: FormSet, read
     value: string | undefined,
     onChange: (v: string) => void,
     extraClass = '',
+    required = false,
   ) => (
     <div className={extraClass}>
-      <label htmlFor={id} className="block text-xs font-bold text-gray-600 mb-1">{label}</label>
+      <label htmlFor={id} className="block text-xs font-bold text-gray-600 mb-1">
+        {label}
+        {requiredMark(required)}
+      </label>
       <select
         id={id}
+        name={id}
+        autoComplete="off"
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value)}
         disabled={readOnly}
         aria-readonly={readOnly || undefined}
+        aria-required={required || undefined}
         className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
       >
         {options.map((o) => (
@@ -71,6 +97,8 @@ export function makeFieldHelpers(form: DocumentUpsertRequest, set: FormSet, read
       <label htmlFor={id} className="block text-xs font-bold text-gray-600 mb-1">{label}</label>
       <select
         id={id}
+        name={id}
+        autoComplete="off"
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value)}
         disabled={readOnly}

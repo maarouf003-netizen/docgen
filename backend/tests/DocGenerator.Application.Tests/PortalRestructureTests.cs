@@ -783,6 +783,9 @@ public class PortalRestructureTests : PostgresDbTest
             "ReferredFromLawyer", "ReferredAt",
             "FileNumber", "DisplayFileNumber", "DisplayFileYear",
             "FileType", "FileYear", "FileIncoming", "FileIncomingDate",
+            // حقول «الملف المرمم» (صفة الترميم): بيانات الملف المصدر نفسها، يعرضها
+            // `FileDataCard` المشترك في تفاصيل البوابة أيضًا — فتُحسب مستهلكة لا محجوبة.
+            "RestoredFileNumber", "RestoredFileType", "RestoredFileYear",
             "UnderFilingNumber", "FileRegistrationDate",
             "DisplayStatus", "ExecStatus", "ExecSubStatus",
             "CollectedAmount", "CollectedAmount2", "CollectedAmount3",

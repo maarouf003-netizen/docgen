@@ -85,6 +85,18 @@ public sealed partial class DocumentDelegationService
         // ويُصفَّران على طالبة تنفيذ عند التخزين (DocumentUpsertMapper.cs) — خارج عقد المرآة
         // (B6: لا يُفحص تكافؤهما بين النسخ والحارس ولا يُقفلان في الواجهة).
         RequireSame(errors, "تاريخ القاء الحجز", r.SeizureDate, doc.SeizureDate);
+        // حقول «الملف المرمم» (صفة الترميم): مقفولة ومُزامَنة مع الكتب — تعديلها محليًا
+        // على المناب مرفوض. استثناء «أول تعبئة» لمناب أُنشئ قبل إضافة الحقول (الرقم
+        // والسنة فارغان معًا): المزامنة لا تصل إلى المناب المكتمل، والتحقق يشترط
+        // الرقم/السنة، فبدون الاستثناء يصبح غير قابل للحفظ إطلاقًا. بعدها تُقفل.
+        var restoredLegacyFill = string.IsNullOrWhiteSpace(doc.RestoredFileNumber)
+            && string.IsNullOrWhiteSpace(doc.RestoredFileYear);
+        if (!restoredLegacyFill)
+        {
+            RequireSame(errors, "رقم الملف المرمم", r.RestoredFileNumber, doc.RestoredFileNumber);
+            RequireSame(errors, "نوع الملف المرمم", r.RestoredFileType, doc.RestoredFileType);
+            RequireSame(errors, "سنة الملف المرمم", r.RestoredFileYear, doc.RestoredFileYear);
+        }
 
         // السند التنفيذي كاملًا.
         RequireSame(errors, "نوع العقد", r.ContractType, doc.ContractType);

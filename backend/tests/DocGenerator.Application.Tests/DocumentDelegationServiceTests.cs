@@ -135,7 +135,8 @@ public class DocumentDelegationServiceTests : PostgresDbTest
     private static int s_sourceSeq;
 
     /// <summary>ملف «طالبة تنفيذ» مقيد بأصل عقار واحد، في ملكية lawyer1.</summary>
-    private async Task<Document> CreateSourceAsync(string? fileNumber = null)
+    private async Task<Document> CreateSourceAsync(
+        string? fileNumber = null, string side = GeneralEntitySideCatalog.Applicant)
     {
         // الرقم الفعلي مرة واحدة ليُستخدم في الحقول المشتقة (SearchText) كما في الإنتاج.
         var number = fileNumber ?? $"520{System.Threading.Interlocked.Increment(ref s_sourceSeq):D4}";
@@ -144,7 +145,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
             CreatedById = _lawyer1.Id,
             BranchId = _branch.Id,
             BranchName = _branch.Name,
-            GeneralEntitySide = GeneralEntitySideCatalog.Applicant,
+            GeneralEntitySide = side,
             IsDraft = false,
             BorrowerName = "أحمد",
             BorrowerFather = "خالد",
@@ -4198,6 +4199,78 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         var seq = 0;
         foreach (var c in cases)
             await AssertFieldEquivalenceAsync(c, seq++);
+    }
+
+    [PostgresFact]
+    public async Task RestorationMirror_CopiesSyncsAndLocks_RestoredFileFields()
+    {
+        // حقول «الملف المرمم» إلزامية على صفة الترميم: لو لم تنتقل للمناب لامتنع تعديله
+        // بـ400 بلا وسيلة تعبئة (مقفولة للمرآة)، ولو لم تُزامَن لتفرّعت نسخ القضية.
+        var source = await CreateSourceAsync(side: GeneralEntitySideCatalog.Restoration);
+        source.RestoredFileNumber = "900";
+        source.RestoredFileType = "صلح";
+        source.RestoredFileYear = "2020";
+        await _db.SaveChangesAsync();
+
+        var assetId = await _db.Assets.Where(a => a.DocumentId == source.Id).Select(a => a.Id).SingleAsync();
+        var created = await _delegationCreate.CreateAsync(source.Id, SampleRequest(assetId), _lawyer1.Id, "lawyer1");
+        var assigned = await _delegationAssign.AssignAsync(created.Id, new AssignDelegationRequest(_lawyer2.Id),
+            _head1.Id, _branch.Id, "head1");
+        var targetId = assigned!.TargetDocumentId!.Value;
+
+        // 1) نسخ الاعتماد: الحقول الثلاثة على المناب.
+        var copied = await _db.Documents.AsNoTracking().SingleAsync(d => d.Id == targetId);
+        Assert.Equal("900", copied.RestoredFileNumber);
+        Assert.Equal("صلح", copied.RestoredFileType);
+        Assert.Equal("2020", copied.RestoredFileYear);
+
+        await _delegationRegister.RegisterAsync(created.Id, new RegisterDelegationRequest("8909001", "2026", "5/8/2026"),
+            _lawyer2.Id, "lawyer2");
+
+        // 2) مزامنة تعديل المنيب: الرقم الجديد يصل المناب.
+        var sourceRequest = await SourceEditRequestAsync(source.Id);
+        sourceRequest.RestoredFileNumber = "901";
+        await _documentUpdate.UpdateAsync(source.Id, sourceRequest, _lawyer1.FullName, _lawyer1.Id);
+        var mirrored = await _db.Documents.AsNoTracking().SingleAsync(d => d.Id == targetId);
+        Assert.Equal("901", mirrored.RestoredFileNumber);
+
+        // 3) قفل الحارس: قلب الرقم على المناب مرفوض برسالة الحقل.
+        var flipRequest = MirrorRequest(await _db.Documents
+            .Include(d => d.RegistrationDate)
+            .SingleAsync(d => d.Id == targetId));
+        flipRequest.RestoredFileNumber = "999";
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _documentUpdate.UpdateAsync(targetId, flipRequest, _lawyer2.FullName, _lawyer2.Id));
+        Assert.Contains("لا يمكن تعديل الحقول المقفولة على الملف المناب", ex.Message);
+        Assert.Contains("رقم الملف المرمم", ex.Message);
+
+        // 4) مناب قديم (سُجّل قبل إضافة الحقول): المخزَّن فارغ ⇒ أول تعبئة مسموحة مرة
+        // واحدة (المزامنة لا تصل للمناب المكتمل)، ثم تُقفل كباقي الكتب.
+        var legacy = await _db.Documents.SingleAsync(d => d.Id == targetId);
+        legacy.RestoredFileNumber = null;
+        legacy.RestoredFileType = null;
+        legacy.RestoredFileYear = null;
+        await _db.SaveChangesAsync();
+
+        var fillRequest = MirrorRequest(await _db.Documents
+            .Include(d => d.RegistrationDate)
+            .SingleAsync(d => d.Id == targetId));
+        fillRequest.RestoredFileNumber = "777";
+        fillRequest.RestoredFileType = "صلح";
+        fillRequest.RestoredFileYear = "2019";
+        await _documentUpdate.UpdateAsync(targetId, fillRequest, _lawyer2.FullName, _lawyer2.Id);
+
+        var filled = await _db.Documents.AsNoTracking().SingleAsync(d => d.Id == targetId);
+        Assert.Equal("777", filled.RestoredFileNumber);
+        Assert.Equal("2019", filled.RestoredFileYear);
+
+        var flipAfterFill = MirrorRequest(await _db.Documents
+            .Include(d => d.RegistrationDate)
+            .SingleAsync(d => d.Id == targetId));
+        flipAfterFill.RestoredFileNumber = "888";
+        var exAfterFill = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _documentUpdate.UpdateAsync(targetId, flipAfterFill, _lawyer2.FullName, _lawyer2.Id));
+        Assert.Contains("رقم الملف المرمم", exAfterFill.Message);
     }
 
     // ── منع حذف ملفٍ فيه إنابة أو استئناف (أي حالة) ──────────────────────────

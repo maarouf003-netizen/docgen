@@ -87,6 +87,7 @@ public sealed class CreateDocumentCommandHandler : CommandHandlerBase<CreateDocu
         DocumentValidator.ValidatePartiesPresent(request);
         DocumentValidator.ValidateExecutedRequest(request);
         DocumentValidator.ValidateIntervenerRequest(request);
+        DocumentValidator.ValidateRestorationSourceFields(request, CurrentYear());
         DocumentValidator.ValidateGuarantorCount(request);
         DocumentValidator.ValidateRegistrationDate(request);
         DocumentValidator.ValidateFileYearNotFuture(request.FileYear, CurrentYear());

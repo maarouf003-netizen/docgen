@@ -354,6 +354,10 @@ export function toUpsert(d: DocumentResponse): DocumentUpsertRequest {
     fileNumber: d.fileNumber ?? '',
     fileType: d.fileType ?? '',
     fileYear: d.fileYear ?? '',
+    // حقول «الملف المرمم» تُملأ عند تحرير ملف ترميم قائم (تُرسل كما هي، والإلزام في التحقق).
+    restoredFileNumber: d.restoredFileNumber ?? '',
+    restoredFileType: d.restoredFileType ?? '',
+    restoredFileYear: d.restoredFileYear ?? '',
     fileIncoming: d.fileIncoming ?? '',
     fileIncomingDate: d.fileIncomingDate ?? '',
     underFilingNumber: d.underFilingNumber ?? '',

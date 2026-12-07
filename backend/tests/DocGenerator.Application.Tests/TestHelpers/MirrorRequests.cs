@@ -75,6 +75,11 @@ internal static class MirrorRequests
         Notes = doc.Notes,
         FileArrivalNumber = doc.FileArrivalNumber,
         FileArrivalDate = doc.FileArrivalDate,
+        // حقول «الملف المرمم» (صفة الترميم) ضمن عقد المرآة المقفول: إعادة إرسالها كما هي
+        // شرط ألا يراها الحارس فرقًا، وهي لازمة للتحقق (الرقم/السنة إلزاميان للترميم).
+        RestoredFileNumber = doc.RestoredFileNumber,
+        RestoredFileType = doc.RestoredFileType,
+        RestoredFileYear = doc.RestoredFileYear,
         FileReceiptNumber = doc.FileReceiptNumber,
         FileReceiptDate = doc.FileReceiptDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
         ApplicantPublicEntities = new List<ApplicantPublicEntityDto>(),

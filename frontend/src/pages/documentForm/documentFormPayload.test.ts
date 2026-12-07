@@ -293,3 +293,53 @@ describe('«الجهة العامة متدخلة» — جولة العنوان �
     expect(payload.intervenerParties?.[0]).toMatchObject(expected);
   });
 });
+
+describe('buildDocumentPayload · حقول «الملف المرمم»', () => {
+  it('يرسل الحقول الثلاثة لصفة الترميم ويطبّع أرقامها ويقصّ نوعها', () => {
+    const form: DocumentUpsertRequest = {
+      ...createEmptyUpsertForm(2026, 'دمشق'),
+      generalEntitySide: 'restoration',
+      restoredFileNumber: ' ٩٠٠ ',
+      restoredFileType: '  صلح  ',
+      restoredFileYear: '٢٠٢٠',
+    };
+    const payload = buildDocumentPayload(payloadInput({ form }));
+
+    expect(payload.restoredFileNumber).toBe('900');
+    expect(payload.restoredFileType).toBe('صلح');
+    expect(payload.restoredFileYear).toBe('2020');
+  });
+
+  it('يملأ الحقول عند تحرير ملف ترميم قائم ثم يعيد إرسالها كما هي', () => {
+    const form = toUpsert({
+      generalEntitySide: 'restoration',
+      restoredFileNumber: '900',
+      restoredFileType: 'صلح',
+      restoredFileYear: '2020',
+    } as unknown as DocumentResponse);
+
+    expect(form.restoredFileNumber).toBe('900');
+    expect(form.restoredFileType).toBe('صلح');
+    expect(form.restoredFileYear).toBe('2020');
+
+    const payload = buildDocumentPayload(payloadInput({ form }));
+    expect(payload.restoredFileNumber).toBe('900');
+    expect(payload.restoredFileType).toBe('صلح');
+    expect(payload.restoredFileYear).toBe('2020');
+  });
+
+  it('يصفّر الحقول الثلاثة في الصفات الأخرى (مرآة تصفير الخلفية)', () => {
+    const form: DocumentUpsertRequest = {
+      ...createEmptyUpsertForm(2026, 'دمشق'),
+      generalEntitySide: 'applicant',
+      restoredFileNumber: '900',
+      restoredFileType: 'صلح',
+      restoredFileYear: '2020',
+    };
+    const payload = buildDocumentPayload(payloadInput({ form }));
+
+    expect(payload.restoredFileNumber).toBe('');
+    expect(payload.restoredFileType).toBe('');
+    expect(payload.restoredFileYear).toBe('');
+  });
+});

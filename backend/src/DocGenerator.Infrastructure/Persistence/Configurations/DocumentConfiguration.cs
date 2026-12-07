@@ -119,6 +119,11 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(d => d.FileNumber).HasMaxLength(100);
         builder.Property(d => d.FileType).HasMaxLength(100);
         builder.Property(d => d.FileYear).HasMaxLength(50);
+        // حقول «الملف المرمم» (صفة الترميم): نصوص حرّة اختيارية بلا قيود/فهارس —
+        // إلزام الرقم/السنة على مستوى التحقق لا القاعدة.
+        builder.Property(d => d.RestoredFileNumber).HasMaxLength(100);
+        builder.Property(d => d.RestoredFileType).HasMaxLength(100);
+        builder.Property(d => d.RestoredFileYear).HasMaxLength(50);
         builder.Property(d => d.FileIncoming).HasMaxLength(100);
         builder.Property(d => d.FileIncomingDate).HasMaxLength(50);
         builder.Property(d => d.UnderFilingNumber).HasMaxLength(100);

@@ -48,6 +48,11 @@ export function createEmptyUpsertForm(currentYear: number, branchName: string): 
     publicEntityLetterNumber: '',
     publicEntityLetterDate: '',
     interventionSubject: '',
+    // حقول «الملف المرمم» (صفة الترميم): تبدأ فارغة ويختار المستخدم سنة الملف المرمم
+    // صراحةً (تاريخية غالبًا — لا تُملأ بالسنة الجارية تلقائيًا).
+    restoredFileNumber: '',
+    restoredFileType: '',
+    restoredFileYear: '',
     borrowerHeirs: [],
     annexes: [],
   };
@@ -87,6 +92,7 @@ export function buildDocumentPayload(input: BuildDocumentPayloadInput): Document
   } = input;
   const executedSubmit = form.generalEntitySide === 'executed' || form.generalEntitySide === 'deposit';
   const intervenerSubmit = form.generalEntitySide === 'intervener';
+  const restorationSubmit = form.generalEntitySide === 'restoration';
 
   // «الإجراءات التي تمت بنتيجة التنفيذ الفوري» أُزيلت من النموذج مؤقتًا (ستُنقل إلى
   // مسار التوليد لاحقًا)، فلا تُزرع كإجراء عند الحفظ. الملاحظات تُزرع عند الإنشاء فقط
@@ -245,6 +251,11 @@ export function buildDocumentPayload(input: BuildDocumentPayloadInput): Document
       ? normalizeArabicDigits(form.publicEntityLetterDate ?? '').trim()
       : '',
     interventionSubject: intervenerSubmit ? (form.interventionSubject ?? '').trim() : '',
+    // حقول «الملف المرمم»: تُرسل لصفة الترميم فقط وتُصفَّر بغيرها (مرآة تصفير الخلفية)،
+    // والرقم/السنة يُطبَّعان رقميًا كنظيريهما `fileNumber`/`fileYear`.
+    restoredFileNumber: restorationSubmit ? normalizeArabicDigits(form.restoredFileNumber ?? '').trim() : '',
+    restoredFileType: restorationSubmit ? (form.restoredFileType ?? '').trim() : '',
+    restoredFileYear: restorationSubmit ? normalizeArabicDigits(form.restoredFileYear ?? '').trim() : '',
     ...(initialActions.length > 0 ? { initialActions } : {}),
   };
 }

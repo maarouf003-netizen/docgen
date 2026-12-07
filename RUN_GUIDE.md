@@ -661,6 +661,14 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   مُتحقَّقة؛ قفل `ACCESS EXCLUSIVE` لحظي على `Documents`). `__EFMigrationsHistory` = **13 صفًّا،
   0 معلّقة** (`migrations list`).
   المرجع: `docs/audit/465-public-entity-restoration-20261206.md` وملاحقها.
+- [ ] **2026-12-07 — `AddRestorationSourceFields` (حقول «الملف المرمم» — صفة الترميم):** ثلاثة
+  أعمدة نصية قابلة للفراغ على `Documents` (`RestoredFileNumber` varchar(100) ·
+  `RestoredFileType` varchar(100) · `RestoredFileYear` varchar(50)) بلا قيود/فهارس/جداول وبلا
+  إعادة كتابة للجدول (`ADD COLUMN … NULL` يأخذ `ACCESS EXCLUSIVE` لحظيًا قصيرًا فقط).
+  **إضافي وآمن**، لكنه **إلزامي قبل نشر نسخة الميزة**
+  (إلزام الرقم/السنة على مستوى التحقق لا القاعدة):
+  `dotnet ef database update --context DocGeneratorPostgresDbContext` — **فقط**، بعد نسخة احتياطية.
+  المرجع: `docs/audit/466-restoration-source-fields-20261207.md`.
 - [ ] **أي هجرة جديدة بعد Baseline** — تُضاف هنا فور إنشائها، وتُطبَّق قبل نشر النسخة،
   ثم تُشطب بعد `dotnet ef database update --context DocGeneratorPostgresDbContext`.
 

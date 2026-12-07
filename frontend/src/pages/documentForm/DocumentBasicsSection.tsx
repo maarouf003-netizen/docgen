@@ -9,7 +9,13 @@ import type { ApplicantPublicEntityDto, DocumentUpsertRequest } from '../../type
 const FILE_NUMBER_HINT =
   'يمكن إضافة رقم الملف ونوعه لاحقًا؛ سيُدخَل الملف كـ«تحت رفع» لحين تعديله وإدخال الرقم والنوع.';
 
-type FieldHelper = (label: string, key: keyof DocumentUpsertRequest, placeholder?: string, type?: string) => ReactNode;
+type FieldHelper = (
+  label: string,
+  key: keyof DocumentUpsertRequest,
+  placeholder?: string,
+  type?: string,
+  required?: boolean,
+) => ReactNode;
 type SelectHelper = (
   label: string,
   id: string,
@@ -17,6 +23,7 @@ type SelectHelper = (
   value: string | undefined,
   onChange: (v: string) => void,
   extraClass?: string,
+  required?: boolean,
 ) => ReactNode;
 
 interface DocumentBasicsSectionProps {
@@ -66,6 +73,14 @@ export function DocumentBasicsSection({
   circuitPickerButtonRef,
   onOpenCircuitPicker,
 }: DocumentBasicsSectionProps) {
+  const isRestorationSide = form.generalEntitySide === 'restoration';
+  // مناب ترميم قديم (سُجّل قبل إضافة حقول المصدر): الرقم والسنة فارغان معًا، فتُتاح
+  // تعبئتهما مرة واحدة (الخلفية تسمح بأول تعبئة لأن المزامنة لا تصل للمناب المكتمل)،
+  // وبعدها تُقفل الحقول كباقي الكتب.
+  const restorationMirrorNeedsFill =
+    isMirror && !(form.restoredFileNumber ?? '').trim() && !(form.restoredFileYear ?? '').trim();
+  const lockRestoredFields = isMirror && !restorationMirrorNeedsFill;
+
   return (
     <>
       <FormSectionTitle title="🏛️ المعلومات الأساسية" />
@@ -141,6 +156,38 @@ export function DocumentBasicsSection({
         </div>
         {selectField('سنة الملف', 'fileYear', ['', ...fileYearsUpto(currentYear)], form.fileYear ?? '', (v) => set('fileYear', v))}
         {field('نوع الملف', 'fileType', 'نوع الملف...')}
+        {/* حقول «الملف المرمم»: صفة «الجهة العامة طالبة ترميم» فقط، في سطر مستقل تحت
+            هوية الملف الحالي. الرقم والسنة إلزاميان (وسم ظاهر + aria-required) والنوع اختياري،
+            والسنة منسدلة حتى السنة الجارية فلا تُدخل سنة مستقبلية من الواجهة.
+            على الملف المناب تكون مقفولة ومُزامَنة من المنيب (كحقول الكتب)، إلا مناباً
+            قديماً سُجّل قبل الميزة (فارغاً) فتُتاح تعبئته مرة واحدة. */}
+        {isRestorationSide && (
+          <div className="md:col-span-5 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 items-end border-t border-gray-100 pt-3">
+            <div className="sm:col-span-2 md:col-span-2">
+              {lockRestoredFields
+                ? lockField('رقم الملف المرمم', 'restoredFileNumber')
+                : field('رقم الملف المرمم', 'restoredFileNumber', 'رقم الملف المرمم…', 'text', true)}
+            </div>
+            <div className="sm:col-span-1 md:col-span-1">
+              {lockRestoredFields
+                ? lockField('سنة الملف المرمم', 'restoredFileYear')
+                : selectField(
+                    'سنة الملف المرمم',
+                    'restoredFileYear',
+                    ['', ...fileYearsUpto(currentYear)],
+                    form.restoredFileYear ?? '',
+                    (v) => set('restoredFileYear', v),
+                    '',
+                    true,
+                  )}
+            </div>
+            <div className="sm:col-span-1 md:col-span-2">
+              {lockRestoredFields
+                ? lockField('نوع الملف المرمم', 'restoredFileType')
+                : field('نوع الملف المرمم', 'restoredFileType', 'نوع الملف المرمم…')}
+            </div>
+          </div>
+        )}
         {isExecuted ? (
           <>
             {field('رقم ورود الإخطار التنفيذي', 'fileReceiptNumber', 'رقم ورود الإخطار التنفيذي...')}
