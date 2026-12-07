@@ -36,13 +36,16 @@ internal sealed class GetDocumentDelegationsQueryHandler
         GetDocumentDelegationsQuery query, CancellationToken ct)
     {
         var documentId = query.DocumentId;
-        var doc = await _documents.GetByIdAsync(documentId, ct)
-            ?? throw new ArgumentException("الملف غير موجود");
+        // إزالة قراءة مكرّرة: كان `GetByIdAsync` يجلب شجرة المستند الكاملة (نحو 20 Include)
+        // لمجرّد عمود `SourceDelegationId` واحد — هنا فحص وجود رخيص ثم قراءة العمود وحده.
+        if (!await _documents.ExistsAsync(documentId, ct))
+            throw new ArgumentException("الملف غير موجود");
+        var sourceDelegationId = await _documents.GetSourceDelegationIdAsync(documentId, ct);
 
         // الملف المناب: يُعرض «تشعباته» من إنابته (المصدر)، والملف المنيب: إناباته الصادرة.
-        var delegations = doc.SourceDelegationId is not null
-            ? await ListOfTargetAsync(doc.Id, ct)
-            : await _delegations.ListBySourceAsync(doc.Id, ct);
+        var delegations = sourceDelegationId is not null
+            ? await ListOfTargetAsync(documentId, ct)
+            : await _delegations.ListBySourceAsync(documentId, ct);
 
         var currentYear = ServerClock.CurrentYear(_clock, _timeZone);
         // ملاحظة الإضافات المحلية تُقرأ من صف الإنابة نفسه (سجل دائم) لا من تنبيهات المرآة

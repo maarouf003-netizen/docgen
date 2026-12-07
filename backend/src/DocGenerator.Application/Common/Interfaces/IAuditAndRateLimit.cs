@@ -19,6 +19,14 @@ public interface IDocumentRepository : IRepository<Document>
     Task<DocumentAccessInfo?> GetAccessInfoAsync(int id, CancellationToken ct = default);
 
     /// <summary>
+    /// قراءة رخيصة لعمود <c>SourceDelegationId</c> وحده (بلا شجرة <c>Include</c>) —
+    /// تُستدعى بعد <see cref="ExistsAsync"/> الذي يفحص الوجود، فالقيمة <c>null</c> هنا
+    /// تعني «الملف منيب أصلًا» (بلا إنابة مصدر) لا «غير موجود». يستبدل بها المسار
+    /// السابق الذي كان يقرأ المستند كاملًا لمجرّد هذا العمود (إزالة قراءة مكرّرة).
+    /// </summary>
+    Task<int?> GetSourceDelegationIdAsync(int id, CancellationToken ct = default);
+
+    /// <summary>
     /// قراءة المستند داخل معاملة مع قفل صف في PostgreSQL (`FOR UPDATE`) لمنع سباق
     /// العدّ/الإضافة (مثل حد المتدخلين). SQLite يعتمد قفل الكتابة في المعاملة.
     /// </summary>
