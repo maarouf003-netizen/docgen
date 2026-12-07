@@ -101,7 +101,6 @@ public sealed class DocumentSourceDelegationIdTests : PostgresDbTest
 
         mirror.SourceDelegationId = delegation.Id;
         await _db.SaveChangesAsync();
-        _db.ChangeTracker.Clear();
 
         return (source, mirror, delegation);
     }
