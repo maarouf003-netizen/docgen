@@ -113,8 +113,9 @@ renderWithQueryClient(<DocumentForm />);
   });
 
 
-  it('يسمح بالحفظ عند إدخال رقم وسنة الملف مع تاريخ قيد', async () => {
+  it('يسمح بالحفظ عند إدخال رقم وسنة الملف مع تاريخ قيد وينتقل لتفاصيل الملف المُنشأ', async () => {
     const user = userEvent.setup();
+    (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: { id: 501 } });
     renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('رقم الملف'), '520');
@@ -123,8 +124,8 @@ renderWithQueryClient(<DocumentForm />);
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
 
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/documents'));
-    expect(navigateMock).toHaveBeenCalledWith('/documents');
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/documents/501'));
+    expect(navigateMock).toHaveBeenCalledWith('/documents/501');
   });
 
 
@@ -236,6 +237,7 @@ renderWithQueryClient(<DocumentForm />);
 
   it('يرسل المبالغ رقماً فقط دون حقول «المبلغ كتابة»', async () => {
     const user = userEvent.setup();
+    (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ data: { id: 502 } });
     renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
@@ -247,8 +249,8 @@ renderWithQueryClient(<DocumentForm />);
     expect(payload.borrowerName).toBe('مقترض تجربة');
     expect(payload.amountNumeric).toBe(1500);
     expect(payload).not.toHaveProperty('amountWords');
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/documents'));
-    expect(navigateMock).toHaveBeenCalledWith('/documents');
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/documents/502'));
+    expect(navigateMock).toHaveBeenCalledWith('/documents/502');
   });
 
 

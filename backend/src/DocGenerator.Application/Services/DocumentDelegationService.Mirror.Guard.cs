@@ -348,7 +348,7 @@ public sealed partial class DocumentDelegationService
             return false;
         if (!SameOwners(a.Owners, b.Owners))
             return false;
-        // نوع الحق: الفارغ القديم يُطابَق بالافتراضي المُطبَّع («حق رقبة») كي لا تُرفض
+        // نوع الحق: الفارغ القديم يُطابَق بالافتراضي المُطبَّع («تمام الملكية») كي لا تُرفض
         // تعديلات الملفات المنابة القديمة بعد إدخال الحقل الجديد.
         var aRightType = RightTypeCatalog.Normalize(a.AssetKind, a.RightType);
         var bRightType = RightTypeCatalog.Normalize(b.AssetKind, b.RightType);

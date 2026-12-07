@@ -452,7 +452,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
     [PostgresFact]
     public async Task UpdateSource_LegacyNullRightType_MatchesDefault_Succeeds()
     {
-        // بيانات قديمة بلا نوع حق: الطلب الجديد يُطبِّعها إلى «حق رقبة»، فيجب ألا يرفضها
+        // بيانات قديمة بلا نوع حق: الطلب الجديد يُطبِّعها إلى «تمام الملكية»، فيجب ألا يرفضها
         // حارس المرآة كأنها تغيير غير مشروع.
         var (source, seizedId, _) = await CreateSourceWithDelegatedAndFreeAssetsAsync();
         Assert.Null((await _db.Assets.AsNoTracking().SingleAsync(a => a.Id == seizedId)).RightType);
@@ -461,7 +461,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         await _documentUpdate.UpdateAsync(source.Id, request, _lawyer1.FullName, _lawyer1.Id);
 
         var stored = await _db.Assets.AsNoTracking().SingleAsync(a => a.PropertyNumber == "77");
-        Assert.Equal(RightTypeCatalog.BareOwnership, stored.RightType);
+        Assert.Equal(RightTypeCatalog.FullOwnership, stored.RightType);
     }
 
     [PostgresFact]

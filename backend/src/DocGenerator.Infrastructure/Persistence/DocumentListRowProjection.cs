@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using DocGenerator.Application.DTOs;
 using DocGenerator.Domain.Entities;
+using DocGenerator.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace DocGenerator.Infrastructure.Persistence;
@@ -99,6 +100,14 @@ internal static class DocumentListRowProjection
         var intervenerPublicEntities = await Scoped(db.IntervenerPublicEntities.AsNoTracking())
             .Where(i => ids.Contains(i.DocumentId))
             .ToListAsync(ct);
+        // أطراف المتدخلة تُحمَّل فقط إن كانت الصفحة تحوي ملفًا واحدًا بهذه الصفة (تفادي استعلام
+        // زائد على أغلب الصفحات التي لا تضم متدخلة) — تُستخدم فقط لحساب «المنفذ عليه الأصلي».
+        var hasIntervener = items.Any(i => GeneralEntitySideCatalog.IsIntervener(i.GeneralEntitySide));
+        var intervenerParties = hasIntervener
+            ? await Scoped(db.IntervenerParties.AsNoTracking())
+                .Where(p => ids.Contains(p.DocumentId))
+                .ToListAsync(ct)
+            : new List<IntervenerParty>();
 
         var delegationIds = items
             .Where(i => i.SourceDelegationId.HasValue)
@@ -118,6 +127,7 @@ internal static class DocumentListRowProjection
         var applicantLookup = executionApplicants.ToLookup(a => a.DocumentId);
         var applicantPublicLookup = applicantPublicEntities.ToLookup(a => a.DocumentId);
         var intervenerPublicLookup = intervenerPublicEntities.ToLookup(i => i.DocumentId);
+        var intervenerPartyLookup = intervenerParties.ToLookup(p => p.DocumentId);
 
         foreach (var item in items)
         {
@@ -128,6 +138,7 @@ internal static class DocumentListRowProjection
             item.ExecutionApplicants = applicantLookup[item.Id].ToList();
             item.ApplicantPublicEntities = applicantPublicLookup[item.Id].ToList();
             item.IntervenerPublicEntities = intervenerPublicLookup[item.Id].ToList();
+            item.IntervenerParties = intervenerPartyLookup[item.Id].OrderBy(p => p.Id).ToList();
             item.RegistrationDate = registrationDates.GetValueOrDefault(item.Id);
             item.DelegationReturnDate = item.SourceDelegationId.HasValue
                 ? delegationReturnDates.GetValueOrDefault(item.SourceDelegationId.Value)

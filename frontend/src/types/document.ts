@@ -415,6 +415,8 @@ export type DocumentListItemDto = Omit<
   applicantPublicEntities?: ApplicantPublicEntityDto[];
   /** اسم الجهة العامة المتدخلة لصفة «الجهة العامة متدخلة» (فارغ لغيرها). */
   intervenerEntityName?: string | null;
+  /** اسم المنفذ عليه الأصلي لصفة «الجهة العامة متدخلة» (فارغ لغيرها). */
+  intervenerExecutedName?: string | null;
 };
 
 export interface DocumentFilterOptionsDto {

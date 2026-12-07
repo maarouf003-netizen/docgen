@@ -3749,6 +3749,7 @@ export interface components {
             /** Format: int32 */
             id: number;
             intervenerEntityName?: string | null;
+            intervenerExecutedName?: string | null;
             isDraft: boolean;
             /** Format: date-time */
             lastActivityDate?: string | null;

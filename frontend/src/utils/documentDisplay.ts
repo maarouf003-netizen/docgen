@@ -42,21 +42,25 @@ export function isRestoration(side?: string | null): boolean {
 
 /**
  * اسم منفذٍ عليه المعروض: في عائلة وضع «منفذ عليه» اسم أول منفذٍ عليه (شخصًا أو جهة)،
- * وإلا اسم المقترض الثلاثي.
+ * وفي صفة «الجهة العامة متدخلة» اسم المنفذ عليه الأصلي، وإلا اسم المقترض الثلاثي.
  */
 export function fullName(d: DocumentListItemDto) {
   if (isExecutedLike(d.generalEntitySide)) return executedFullName(d);
-  if (isIntervener(d.generalEntitySide)) return d.intervenerEntityName ?? '';
+  if (isIntervener(d.generalEntitySide)) return d.intervenerExecutedName ?? '';
   return tripleName(d.borrowerName, d.borrowerFather, d.borrowerFamily);
 }
 
-/** اسم طالب التنفيذ/العرض: في عائلة وضع «منفذ عليه» يُؤخذ من أول «طالب تنفيذ/عرض» (اسم ثلاثي)، وإلا من الحقل المباشر. */
+/**
+ * اسم طالب التنفيذ/العرض: في عائلة وضع «منفذ عليه» يُؤخذ من أول «طالب تنفيذ/عرض» (اسم ثلاثي)،
+ * وفي صفة «الجهة العامة متدخلة» اسم الجهة العامة المتدخلة، وإلا من الحقل المباشر.
+ */
 export function applicantName(d: DocumentListItemDto): string {
   if (isExecutedLike(d.generalEntitySide)) {
     const a = d.executionApplicants?.[0];
     const name = a ? tripleName(a.name, a.father, a.family) : '';
     if (name) return name;
   }
+  if (isIntervener(d.generalEntitySide)) return d.intervenerEntityName ?? '';
   return d.applicant ?? '';
 }
 

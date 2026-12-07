@@ -13,8 +13,8 @@ function asset(id: number, overrides: Record<string, unknown> = {}): AssetDto {
   } as unknown as AssetDto;
 }
 
-function doc(assets: AssetDto[]): DocumentResponse {
-  return { assets } as unknown as DocumentResponse;
+function doc(assets: AssetDto[], overrides: Partial<DocumentResponse> = {}): DocumentResponse {
+  return { assets, ...overrides } as unknown as DocumentResponse;
 }
 
 function snapshot(id: number, label: string): DelegationDto['assets'][number] {
@@ -112,5 +112,34 @@ describe('AssetsSection', () => {
     );
 
     expect(screen.getAllByText('مناب')).toHaveLength(1);
+  });
+
+  it('عبارة حجز المنظومة خضراء عند تعبئة seizureDate لصفة «طالبة تنفيذ»', () => {
+    render(
+      <AssetsSection
+        doc={doc([], { generalEntitySide: 'applicant', seizureDate: '2026-08-01' })}
+      />,
+    );
+
+    expect(screen.getByText('تم القاء حجز المنظومة')).toBeInTheDocument();
+    expect(screen.queryByText('لم يتم القاء حجز المنظومة')).not.toBeInTheDocument();
+  });
+
+  it('عبارة حجز المنظومة حمراء عند غياب seizureDate لصفة «طالبة ترميم»', () => {
+    render(<AssetsSection doc={doc([], { generalEntitySide: 'restoration' })} />);
+
+    expect(screen.getByText('لم يتم القاء حجز المنظومة')).toBeInTheDocument();
+    expect(screen.queryByText('تم القاء حجز المنظومة')).not.toBeInTheDocument();
+  });
+
+  it('عبارة حجز المنظومة تُخفى لصفة «الجهة العامة متدخلة» حتى مع وجود seizureDate', () => {
+    render(
+      <AssetsSection
+        doc={doc([], { generalEntitySide: 'intervener', seizureDate: '2026-08-01' })}
+      />,
+    );
+
+    expect(screen.queryByText('تم القاء حجز المنظومة')).not.toBeInTheDocument();
+    expect(screen.queryByText('لم يتم القاء حجز المنظومة')).not.toBeInTheDocument();
   });
 });

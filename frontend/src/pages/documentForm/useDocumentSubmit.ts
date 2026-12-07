@@ -5,6 +5,7 @@ import { idempotencyHeaders } from '../../utils/idempotency';
 import { buildDocumentPayload } from './documentFormPayload';
 import { validateDocumentForm } from './documentFormValidation';
 import type { FormEvent } from 'react';
+import type { DocumentResponse } from '../../types';
 import type { useDocumentFormState } from './useDocumentFormState';
 import type { useDocumentParties } from './useDocumentParties';
 import type { useDocumentReferences } from './useDocumentReferences';
@@ -84,12 +85,24 @@ export function useDocumentSubmit({
         applicantPublicEntities,
       });
       if (warningToken) payload.warningToken = warningToken;
-      if (isEdit) await api.put(`/documents/${id}`, payload);
-      else await api.post('/documents', payload, idempotencyHeaders(state.idempotencyKey));
+      // العودة إلى تفاصيل الملف بعد الحفظ (تعديل وإنشاء) بدل جدول الملفات؛ وفي الإنشاء
+      // يُؤخذ المعرّف من جسم الرد (`CreatedAtAction` يعيد `DocumentResponse` كاملًا)، مع
+      // سقوط دفاعي إلى القائمة إن غاب المعرّف.
+      let targetId: number | string | undefined = id;
+      if (isEdit) {
+        await api.put(`/documents/${id}`, payload);
+      } else {
+        const res = await api.post<DocumentResponse>(
+          '/documents',
+          payload,
+          idempotencyHeaders(state.idempotencyKey),
+        );
+        targetId = res?.data?.id;
+      }
       // نافذة `staleTime` (30s) كانت تُظهر نسخة ما قبل التعديل في صفحة الملف
       // المشتركة المفتاح؛ الإبطال بعد النجاح يضمن قراءة النسخة المحفوظة.
       void queryClient.invalidateQueries({ queryKey: ['documents', 'detail'] });
-      navigate('/documents');
+      navigate(targetId != null ? `/documents/${targetId}` : '/documents');
     } catch (err: unknown) {
       const reuse = getNumberReuseWarning(err);
       if (reuse) {

@@ -87,7 +87,7 @@ public record AssetDto(
     string? SeizureDate,
     /// <summary>رقم المحضر (العقار فقط) — نص حر يحفظ صيغ مثل «123/2026».</summary>
     string? CaseNumber = null,
-    /// <summary>نوع الحق (العقار/المركبة): «حق رقبة» أو «حق انتفاع» — يُطبَّع في الخدمة.</summary>
+    /// <summary>نوع الحق (العقار/المركبة): «تمام الملكية» أو «حق رقبة» أو «حق انتفاع» — يُطبَّع في الخدمة.</summary>
     string? RightType = null);
 
 public record ExecutionActionDto(
