@@ -92,11 +92,12 @@
   فقط) ⇒ `__EFMigrationsHistory` = **13 صفًّا**، و`dotnet ef migrations list` = 13 مطبّقة و**0
   معلّقة**. الهجرتان غير هدّامتين للبيانات (الأولى جداول/أعمدة + قيد، والثانية قيد `CHECK` فقط).
 - **الحالة (2026-12-07):** أُضيفت هجرة `AddRestorationSourceFields` (ثلاثة أعمدة نصية قابلة للفراغ
-  على `Documents` لحقول «الملف المرمم») وهي **معلّقة** على البيئات الحية حتى نافذة النشر:
-  `dotnet ef database update --context DocGeneratorPostgresDbContext` فقط. إضافية وآمنة (بلا قيود/
-  فهارس/جداول وبلا إعادة كتابة جدول — `ADD COLUMN … NULL` يقفل `ACCESS EXCLUSIVE` لحظيًا)،
-  لكنها إلزامية قبل نشر نسخة الميزة لأن إلزام الرقم/السنة
-  على مستوى التحقق يمنع حفظ ملفات الترميم على مخطط قديم.
+  على `Documents` لحقول «الملف المرمم») **وطُبّقت على البيئة الحية (Supabase) 2026-12-07** بأمر
+  `dotnet ef database update --context DocGeneratorPostgresDbContext` فقط ⇒ `__EFMigrationsHistory`
+  = **14 صفًّا، 0 معلّقة** (`migrations list`)، والأعمدة الثلاثة موجودة، وعدد صفوف `Documents`
+  وحجم القاعدة لم يتغيرا. إضافية وآمنة (بلا قيود/فهارس/جداول وبلا إعادة كتابة جدول —
+  `ADD COLUMN … NULL` يقفل `ACCESS EXCLUSIVE` لحظيًا). النسخة الاحتياطية والدليل في
+  `docs/audit/466-addendum2-ci-and-migration-applied-20261207.md`.
 - **سجل الهجرات (مرجع أي بيئة جديدة):**
   - `20261114101737_InitialPostgresBaseline`
   - `20261114140029_AddIdempotencyResponseMetadata` (`P0-04`)
@@ -125,16 +126,18 @@
     (صفة خامسة نسخة طبق الأصل من `applicant`). إعادة بناء القيد تقتضي قفلًا لحظيًا
     (`ACCESS EXCLUSIVE`) على `Documents`. تُطبّق قبل النشر بـ
     `dotnet ef database update --context DocGeneratorPostgresDbContext`.
-  - **`20261207061248_AddRestorationSourceFields` (حقول «الملف المرمم» — معلّقة 2026-12-07):**
+  - **`20261207061248_AddRestorationSourceFields` (حقول «الملف المرمم» — مطبّقة 2026-12-07):**
     ثلاثة أعمدة نصية قابلة للفراغ على `Documents` (`RestoredFileNumber` varchar(100),
     `RestoredFileType` varchar(100), `RestoredFileYear` varchar(50)) — بلا قيود/فهارس/جداول
-    وبلا إعادة كتابة جدول (`ADD COLUMN … NULL` يقفل `ACCESS EXCLUSIVE` لحظيًا). تُطبّق قبل النشر بـ
-    `dotnet ef database update --context DocGeneratorPostgresDbContext`.
+    وبلا إعادة كتابة جدول (`ADD COLUMN … NULL` يقفل `ACCESS EXCLUSIVE` لحظيًا). طُبّقت بـ
+    `dotnet ef database update --context DocGeneratorPostgresDbContext` (`__EFMigrationsHistory`
+    = 14 صفًّا، 0 معلّقة).
 - **لأي بيئة جديدة (staging/إنتاج فعلي):** ابدأ من الصفر وطبّق القائمة بالترتيب عبر
   `dotnet ef database update --context DocGeneratorPostgresDbContext`، بعد نسخة احتياطية
   مُتحقَّقة وفحص `p0-07b` إن كانت البيانات قائمة.
-- **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 وتأكد أن البيئة المستهدفة على 13 صفًّا مطبّقًا، ثم
-  طبّق `AddRestorationSourceFields` (السطر الرابع عشر) قبل تشغيل النسخة الجديدة.
+- **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 وتأكد أن البيئة المستهدفة على **14 صفًّا مطبّقًا** ولا
+  هجرة معلّقة (`dotnet ef migrations list` بلا `Pending`). بيئة Supabase الحية على هذا الحد منذ
+  2026-12-07؛ أي بيئة أخرى تُطبّق السطر الرابع عشر قبل تشغيل النسخة الجديدة.
 - **عند إنشاء هجرة جديدة:** أضِف سطرها إلى القائمة **في نفس التغيير**.
 - **⚠️生产工艺:** `Database:AutoMigrate=false` في الإنتاج ⇒ التطبيق **يرفض الإقلاع** إن كانت
   الهجرات غير مطبّقة. **طبّق قبل نشر النسخة، وإلا انقطاع إقلاع مقصود.**
