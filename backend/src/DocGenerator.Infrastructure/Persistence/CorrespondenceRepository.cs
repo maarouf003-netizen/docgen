@@ -35,12 +35,15 @@ public class CorrespondenceRepository : Repository<Correspondence>, ICorresponde
             q, null, importance, page, perPage, ct);
 
     public Task<(List<Correspondence> Items, int TotalCount)> SearchForBranchAsync(
-        int branchId, string governorate, string? q, string? importance,
+        int userId, int branchId, string governorate, string? q, string? importance,
         int page, int perPage, CancellationToken ct = default)
         => SearchAsync(
             Db.Correspondences.Where(c =>
                 c.BranchId == branchId
-                || (c.BranchId == null && c.Governorate == governorate)),
+                || (c.BranchId == null && c.Governorate == governorate)
+                // الموجَّه إليه مباشرةً يراه دائمًا (مندوب محافظة أخرى ← رئيس قسم) —
+                // مطابقة مع `CanViewAsync` وعدّاد المستلم، فلا «جرس بلا قائمة».
+                || c.TargetUserId == userId),
             q, null, importance, page, perPage, ct);
 
     /// <summary>
