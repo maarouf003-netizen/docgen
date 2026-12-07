@@ -1,10 +1,10 @@
 using DocGenerator.Api.Authorization;
 using DocGenerator.Api.Http;
 using DocGenerator.Application.Common;
+using DocGenerator.Application.Common.Interfaces;
 using DocGenerator.Application.Common.Pipeline;
 using DocGenerator.Application.DTOs;
 using DocGenerator.Application.UseCases.Delegations;
-using DocGenerator.Application.UseCases.Documents;
 using DocGenerator.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,7 +21,7 @@ namespace DocGenerator.Api.Controllers;
 [Authorize]
 public class DelegationsController : ControllerBase
 {
-    private readonly IQueryHandler<GetDocumentQuery, DocumentResponse?> _getDocument;
+    private readonly IDocumentAccessReader _documentAccess;
     private readonly IUserCapabilities _capabilities;
     private readonly IQueryHandler<GetDocumentDelegationsQuery, List<DelegationDto>> _documentDelegations;
     private readonly IQueryHandler<GetPendingDelegationsQuery, List<DelegationDto>> _pendingDelegations;
@@ -37,7 +37,7 @@ public class DelegationsController : ControllerBase
     private readonly ICommandHandler<CompleteDocumentDelegationCommand, DelegationDto?> _completeDelegation;
 
     public DelegationsController(
-        IQueryHandler<GetDocumentQuery, DocumentResponse?> getDocument,
+        IDocumentAccessReader documentAccess,
         IUserCapabilities capabilities,
         IQueryHandler<GetDocumentDelegationsQuery, List<DelegationDto>> documentDelegations,
         IQueryHandler<GetPendingDelegationsQuery, List<DelegationDto>> pendingDelegations,
@@ -52,7 +52,7 @@ public class DelegationsController : ControllerBase
         ICommandHandler<RegisterDocumentDelegationCommand, DelegationDto?> registerDelegation,
         ICommandHandler<CompleteDocumentDelegationCommand, DelegationDto?> completeDelegation)
     {
-        _getDocument = getDocument;
+        _documentAccess = documentAccess;
         _capabilities = capabilities;
         _documentDelegations = documentDelegations;
         _pendingDelegations = pendingDelegations;
@@ -111,7 +111,7 @@ public class DelegationsController : ControllerBase
     /// شعبة ملفات دوائر شعبته) — بلا الاستثناء القرائي للإحالة (§2.22) وبلا
     /// المتابع: تضييق مقصود، فالاستثناء يفتح الملف ومسار استئنافاته لا تشعباته.
     /// </summary>
-    private bool CanAccess(DocumentResponse doc)
+    private bool CanAccess(DocumentAccessInfo doc)
     {
         if (HasFullAccess) return true;
         if (IsLawyer)
@@ -130,7 +130,7 @@ public class DelegationsController : ControllerBase
     [Authorize(Roles = "lawyer,head,subhead,manager,admin")]
     public async Task<IActionResult> ListForDocument(int documentId, CancellationToken ct)
     {
-        var doc = await _getDocument.HandleAsync(new GetDocumentQuery(documentId), ct);
+        var doc = await _documentAccess.GetAccessInfoAsync(documentId, ct);
         if (doc is null)
             return ApiProblem.Result(
                             HttpContext,

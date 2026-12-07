@@ -36,6 +36,14 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
                 d.ExecutionCircuit != null ? d.ExecutionCircuit.SectionId : null))
             .FirstOrDefaultAsync(ct);
 
+    /// <summary>قراءة رخيصة لعمود SourceDelegationId (بلا Include) بعد فحص الوجود.</summary>
+    public Task<int?> GetSourceDelegationIdAsync(int id, CancellationToken ct = default)
+        => Db.Documents
+            .AsNoTracking()
+            .Where(d => d.Id == id)
+            .Select(d => d.SourceDelegationId)
+            .FirstOrDefaultAsync(ct);
+
     /// <summary>
     /// قراءة داخل معاملة مع قفل صف (`FOR UPDATE`) لمنع سباق العدّ/الإضافة.
     /// بعد <c>P1-08</c> لا مزوّد غير <c>PostgreSQL</c>؛ أي مزوّد آخر يُرفض صراحةً بدل
