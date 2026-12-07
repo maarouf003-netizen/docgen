@@ -82,7 +82,7 @@ public sealed class CreateDocumentDelegationCommandHandler
             throw new ArgumentException("لا يمكن تسطير إنابة على ملف بانتظار إعادة القيد — أدخل رقمه الجديد أولًا");
 
         var (court, circuitId, fields) = await DocumentDelegationRules.ValidateAndBuildAsync(
-            request, source.BranchId, _branches, _circuits, ct);
+            request, source.BranchId, source.ExecutionCircuitId, _branches, _circuits, ct);
 
         // الاستهداف (§7.1): مالك الدائرة المنابة (رئيس شعبته وإلا قسمه)،
         // وخارجيةً رئيس قسم الفرع المناب، وبلا دائرة رئيس قسم فرع المنيب.
@@ -255,7 +255,7 @@ public sealed class UpdateDocumentDelegationCommandHandler
         var source = delegation.SourceDocument;
 
         var (court, circuitId, fields) = await DocumentDelegationRules.ValidateAndBuildAsync(
-            request, source.BranchId, _branches, _circuits, ct);
+            request, source.BranchId, source.ExecutionCircuitId, _branches, _circuits, ct);
 
         // التصحيح قد يغيّر مالك الاعتماد (دائرة/فرع)، فتُبنى هوية المستلم الجديدة
         // مسبقًا، ويُستبدل أي تنبيه سابق للإنابة عند معالجة Outbox.

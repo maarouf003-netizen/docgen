@@ -2579,6 +2579,45 @@ public class DocumentDelegationServiceTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public async Task Create_External_ToSourceBranch_Throws()
+    {
+        var source = await CreateSourceAsync();
+        var assetId = await _db.Assets.Where(a => a.DocumentId == source.Id).Select(a => a.Id).SingleAsync();
+
+        // الفرع المناب = الفرع المنيب نفسه ⇒ ليست إنابة خارجية.
+        var sameBranch = SampleRequest(assetId) with { IsExternal = true, ExternalBranchId = _branch.Id };
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _delegationCreate.CreateAsync(source.Id, sameBranch, _lawyer1.Id, "lawyer1"));
+        Assert.Contains("فرع الملف المنيب نفسه", ex.Message);
+    }
+
+    [PostgresFact]
+    public async Task Create_Internal_SameCircuit_Throws()
+    {
+        var circuit = new ExecutionCircuit
+        {
+            BranchId = _branch.Id,
+            Name = "دائرة دمشق الأولى",
+            NameNorm = "دائرة دمشق الأولى",
+            IsActive = true,
+            CreatedById = _head1.Id,
+        };
+        _db.ExecutionCircuits.Add(circuit);
+        await _db.SaveChangesAsync();
+
+        var source = await CreateSourceAsync();
+        source.ExecutionCircuitId = circuit.Id;
+        await _db.SaveChangesAsync();
+        var assetId = await _db.Assets.Where(a => a.DocumentId == source.Id).Select(a => a.Id).SingleAsync();
+
+        // الدائرة المنابة = دائرة الملف المصدر نفسه ⇒ مرفوضة.
+        var sameCircuit = SampleRequest(assetId) with { IsExternal = false, DelegatedCircuitId = circuit.Id };
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+            _delegationCreate.CreateAsync(source.Id, sameCircuit, _lawyer1.Id, "lawyer1"));
+        Assert.Contains("دائرة التنفيذ المختصة بالملف نفسه", ex.Message);
+    }
+
+    [PostgresFact]
     public async Task Update_Pending_ToExternal_PersistsBranchAndDepositBook()
     {
         var source = await CreateSourceAsync();

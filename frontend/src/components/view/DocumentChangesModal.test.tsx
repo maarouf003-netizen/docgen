@@ -60,4 +60,33 @@ describe('DocumentChangesModal', () => {
     await screen.findByText(/لا توجد تعديلات مسجلة/);
     await waitFor(() => expect(screen.queryByText('تعديل بيانات الملف')).not.toBeInTheDocument());
   });
+
+  it('يعرض تسمية «تصحيح رقم الأساس» لنوع الإجراء correct_number (نقطة 1)', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: {
+        items: [
+          {
+            auditLogId: 12,
+            actionType: 'correct_number',
+            userName: 'محامي',
+            timestamp: '2026-08-24T10:00:00Z',
+            changes: [
+              { fieldLabel: 'رقم الأساس 2026', fieldKey: 'BaseNumber', oldValue: '800', newValue: '801' },
+            ],
+          },
+        ],
+        page: 1,
+        perPage: 10,
+        totalCount: 1,
+      },
+    });
+
+    renderWithQueryClient(<DocumentChangesModal documentId={7} onClose={() => {}} />);
+
+    // التسمية العربية بدل النص الخام correct_number، وصفّ الحقل قبل/بعد.
+    await screen.findByText('تصحيح رقم الأساس');
+    expect(screen.getByText('رقم الأساس 2026')).toBeInTheDocument();
+    expect(screen.getByText('800')).toBeInTheDocument();
+    expect(screen.getByText('801')).toBeInTheDocument();
+  });
 });

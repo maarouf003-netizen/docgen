@@ -2025,10 +2025,6 @@
             "format": "int32",
             "type": "integer"
           },
-          "createdByName": {
-            "nullable": true,
-            "type": "string"
-          },
           "currency": {
             "nullable": true,
             "type": "string"

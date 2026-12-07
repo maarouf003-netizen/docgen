@@ -299,12 +299,6 @@ export function FileDataCard({
           <FieldCell label="سنة الملف المرمم" value={doc.restoredFileYear} showEmpty />
         </div>
       )}
-
-      {!isLawyer && (
-        <div className="mt-2.5">
-          <FieldCell label="منشئ المستند" value={doc.createdByName} />
-        </div>
-      )}
     </SectionCard>
   );
 }

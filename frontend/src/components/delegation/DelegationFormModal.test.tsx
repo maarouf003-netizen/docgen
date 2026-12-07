@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { renderWithQueryClient } from '../../test/queryClient';
 import userEvent from '@testing-library/user-event';
 import DelegationFormModal from './DelegationFormModal';
@@ -309,5 +309,100 @@ describe('DelegationFormModal', () => {
     expect(
       screen.getByRole('checkbox', { name: /العقار 77 من المنطقة العقارية المزة/ }),
     ).not.toBeDisabled();
+  });
+
+  it('يستبعد الفرع المنيب من قائمة الفروع المنابة (نقطة 2)', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(
+      <DelegationFormModal
+        documentId={10}
+        assets={[vehicleAsset(1, '77')]}
+        sourceBranchId={2}
+        onClose={noop}
+        onSaved={noop}
+      />,
+    );
+
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/branches', expect.anything()));
+    await user.click(screen.getByLabelText('إنابة إلى فرع في محافظة أخرى'));
+
+    const select = screen.getByLabelText('الفرع المناب');
+    expect(within(select).queryByText('فرع حمص')).not.toBeInTheDocument();
+    expect(within(select).getByText('فرع اللاذقية')).toBeInTheDocument();
+  });
+
+  it('يستبعد دائرة الملف المنيب من قائمة الدوائر المنابة (نقطة 6)', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (typeof url === 'string' && url.startsWith('/execution-circuits/')) {
+        return Promise.resolve({
+          data: [
+            { id: 10, branchId: 2, name: 'دائرة المصدر', isActive: true },
+            { id: 11, branchId: 2, name: 'دائرة أخرى', isActive: true },
+          ],
+        });
+      }
+      return Promise.resolve({ data: [branch(2, 'فرع حمص')] });
+    });
+    const user = userEvent.setup();
+    renderWithQueryClient(
+      <DelegationFormModal
+        documentId={10}
+        assets={[vehicleAsset(1, '77')]}
+        sourceCircuitId={10}
+        onClose={noop}
+        onSaved={noop}
+      />,
+    );
+
+    const pickerButton = await screen.findByRole('button', { name: /اختيار من القائمة/ });
+    await user.click(pickerButton);
+
+    const dialog = await screen.findByRole('dialog', { name: 'اختيار الدائرة المنابة' });
+    expect(within(dialog).queryByText('دائرة المصدر')).not.toBeInTheDocument();
+    expect(within(dialog).getByText('دائرة أخرى')).toBeInTheDocument();
+  });
+
+  it('يرفض حفظ إنابة قديمة إلى نفس دائرة الملف (حارس validate — نقطة 6)', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(
+      <DelegationFormModal
+        documentId={10}
+        assets={[vehicleAsset(1, '77')]}
+        sourceCircuitId={10}
+        initial={{ ...pendingDelegation(), delegatedCircuitId: 10 }}
+        onClose={noop}
+        onSaved={noop}
+      />,
+    );
+
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/branches', expect.anything()));
+    await user.click(screen.getByRole('button', { name: 'حفظ التعديلات' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'الدائرة المنابة هي دائرة التنفيذ المختصة بالملف نفسه — اختر دائرة أخرى',
+    );
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
+  it('يرفض حفظ إنابة خارجية قديمة إلى نفس فرع الملف (حارس validate — نقطة 2)', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(
+      <DelegationFormModal
+        documentId={10}
+        assets={[vehicleAsset(1, '77')]}
+        sourceBranchId={2}
+        initial={{ ...pendingDelegation(), isExternal: true, externalBranchId: 2 }}
+        onClose={noop}
+        onSaved={noop}
+      />,
+    );
+
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/branches', expect.anything()));
+    await user.click(screen.getByRole('button', { name: 'حفظ التعديلات' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'الفرع المناب هو فرع الملف المنيب نفسه — اختر فرعًا آخر',
+    );
+    expect(api.put).not.toHaveBeenCalled();
   });
 });

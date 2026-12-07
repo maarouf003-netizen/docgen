@@ -181,9 +181,28 @@ public sealed partial class DocumentNumberRegistry : IDocumentNumberRegistry
             }
 
             await _uow.SaveChangesAsync(ct);
-            await _audit.LogAsync(actorName, "correct_number", documentId, doc.DocumentType,
+
+            // تتبّع حقلي فعلي لتصحيح رقم الأساس (يظهر في «سجل التعديلات»): صفّ واحد
+            // باسم الحقل وسنته وقيمتيه قبل/بعد. حين لا يتغيّر الرقم فعليًا تُمرَّر
+            // قائمة فارغة فيتحوّل تلقائيًا إلى تدقيق نصي فقط (لا تغيير زائف).
+            IReadOnlyList<DocumentFieldChange> changes =
+                string.Equals(before, normalized, StringComparison.Ordinal)
+                    ? Array.Empty<DocumentFieldChange>()
+                    : new List<DocumentFieldChange>
+                    {
+                        new()
+                        {
+                            FieldKey = "BaseNumber",
+                            FieldLabel = $"رقم الأساس {year}",
+                            OldValue = before,
+                            NewValue = normalized,
+                        },
+                    };
+
+            await _audit.LogDocumentChangeAsync(actorName, "correct_number", documentId, doc.DocumentType,
                 DocumentText.AuditWithActor(
-                    $"صحّح رقم أساس {year}: قبل «{before}» بعد «{normalized}» (صف {row.Id})", doc), ct);
+                    $"صحّح رقم أساس {year}: قبل «{before}» بعد «{normalized}» (صف {row.Id})", doc),
+                changes, ct);
         }, ct);
 
     public Task UndoRotationAsync(

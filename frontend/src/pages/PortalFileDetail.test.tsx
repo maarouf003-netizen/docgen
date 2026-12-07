@@ -33,7 +33,6 @@ function portalDoc(overrides: Partial<DocumentResponse> = {}): DocumentResponse 
     currency: 'ل.س',
     execStatus: '',
     lawyer: 'المحامي سامر',
-    createdByName: 'المحامي سامر',
     displayFileNumber: '99',
     displayFileYear: '2026',
     fileType: 'حقوق',
@@ -265,6 +264,15 @@ describe('PortalFileDetail المرآة القرائية', () => {
     expect(within(dialog).getByText('منشئ الملف')).toBeInTheDocument();
     expect(within(dialog).getByText('المحامية لينا')).toBeInTheDocument();
     expect(within(dialog).getByText('أحالها: رئيس القسم')).toBeInTheDocument();
+  });
+
+  it('بلاطة «المحامي المختص» تعرض اسم المحامي مباشرة بلا نقر (نقطة 5)', async () => {
+    setEndpoints({ doc: portalDoc({ lawyer: 'المحامية لينا' }) });
+    renderPage();
+
+    await screen.findByText('بيانات الملف');
+    const tile = screen.getByRole('button', { name: 'عرض سجل التعاقب على الملف' });
+    expect(within(tile).getByText('المحامية لينا')).toBeInTheDocument();
   });
 
   it('نافذة الاستئناف تُبقي اسم المحامي وسطر «سطّره» وتخفي رأيه (ق9/ق10)', async () => {

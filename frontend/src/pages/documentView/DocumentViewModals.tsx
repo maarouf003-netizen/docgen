@@ -157,6 +157,8 @@ export function DocumentViewModals({
           assets={formAvailableAssets}
           noAvailableAssets={formNoAvailableAssets}
           initial={modals.editingDelegation}
+          sourceBranchId={doc.branchId}
+          sourceCircuitId={doc.executionCircuitId}
           onClose={() => {
             modals.setDelegationFormOpen(false);
             modals.setEditingDelegation(null);

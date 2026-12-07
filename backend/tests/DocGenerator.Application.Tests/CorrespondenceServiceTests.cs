@@ -357,6 +357,42 @@ public class CorrespondenceServiceTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public async Task Create_GeneralFromDelegate_ToDepartmentHead_Succeeds()
+    {
+        // نقطة 4: المندوب (بلا فرع) يراسل رئيس قسم نشطًا حدّده صراحةً (مراسلة عامة).
+        var letter = await _createCorrespondence.CreateAsync(
+            new CreateCorrespondenceRequest(null, _head.Id, "normal", "<p>رسالة إلى رئيس القسم</p>"),
+            _delegate.Id, "مندوب الجهة", UserRole.EntityManager, null);
+
+        Assert.Null(letter.BranchId);
+        Assert.Equal("دمشق", letter.Governorate);
+        Assert.Equal(_head.Id, letter.TargetUserId);
+        Assert.Null(letter.RecipientSectionId);
+    }
+
+    [PostgresFact]
+    public async Task Create_GeneralFromDelegate_ToHeadInOtherGovernorate_VisibleInHisInbox()
+    {
+        // مندوب دمشق يراسل رئيس قسم حلب (محافظة أخرى): يجب أن تظهر في صندوقه رغم اختلاف
+        // محافظة المرسِل (TargetUserId)، مطابقةً لعدّاد غير المقروء — لا «جرس بلا قائمة».
+        var letter = await _createCorrespondence.CreateAsync(
+            new CreateCorrespondenceRequest(null, _otherBranchHead.Id, "normal", "<p>رسالة عبر المحافظات</p>"),
+            _delegate.Id, "مندوب الجهة", UserRole.EntityManager, null);
+
+        Assert.Null(letter.BranchId);
+        Assert.Equal("دمشق", letter.Governorate);
+        Assert.Equal(_otherBranchHead.Id, letter.TargetUserId);
+
+        var inbox = await _letterSearch.SearchAsync(
+            _otherBranchHead.Id, UserRole.Head, _otherBranchId, null, null, null, 1, 20);
+        Assert.Contains(inbox.Items, i => i.Id == letter.Id);
+
+        // العدّاد والقائمة متطابقان (لا صفر كاذب).
+        var unseen = await _unseenCount.CountUnseenAsync(_otherBranchHead.Id);
+        Assert.True(unseen >= 1);
+    }
+
+    [PostgresFact]
     public async Task Create_DelegateWithoutScope_Throws()
     {
         var orphan = EntityBuilders.NewUser("corr_orphan", "مندوب بلا نطاق", UserRole.EntityManager, null);
@@ -1044,8 +1080,8 @@ public class CorrespondenceServiceTests : PostgresDbTest
             => _inner.SearchForPartyAsync(userId, q, importance, page, perPage, ct);
 
         public Task<(List<Correspondence> Items, int TotalCount)> SearchForBranchAsync(
-            int branchId, string governorate, string? q, string? importance, int page, int perPage, CancellationToken ct = default)
-            => _inner.SearchForBranchAsync(branchId, governorate, q, importance, page, perPage, ct);
+            int userId, int branchId, string governorate, string? q, string? importance, int page, int perPage, CancellationToken ct = default)
+            => _inner.SearchForBranchAsync(userId, branchId, governorate, q, importance, page, perPage, ct);
 
         public Task<(List<Correspondence> Items, int TotalCount)> SearchForScopeAsync(
             int userId, int branchId, int sectionId, string? q, string? importance, int page, int perPage, CancellationToken ct = default)

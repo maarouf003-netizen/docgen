@@ -13,6 +13,7 @@ const ACTION_LABELS: Record<string, string> = {
   status: 'تغيير الحالة التنفيذية',
   'executed-status': 'تغيير حالة الوضع',
   'restore-struck-off': 'فك الشطب وتجديد الملف',
+  correct_number: 'تصحيح رقم الأساس',
 };
 
 function ActionLabel({ type }: { type: string }) {

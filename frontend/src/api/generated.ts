@@ -3870,7 +3870,6 @@ export interface components {
             createdAt: string;
             /** Format: int32 */
             createdById: number;
-            createdByName?: string | null;
             currency?: string | null;
             currency2?: string | null;
             currency3?: string | null;

@@ -15,6 +15,8 @@ export default function DelegationFormModal({
   assets,
   noAvailableAssets = false,
   initial,
+  sourceBranchId,
+  sourceCircuitId,
   onClose,
   onSaved,
 }: {
@@ -26,6 +28,10 @@ export default function DelegationFormModal({
   noAvailableAssets?: boolean;
   /** إنابة قائمة عند التعديل، وnull عند تسطير إنابة جديدة. */
   initial?: DelegationDto | null;
+  /** فرع الملف المنيب — يُستبعد من وجهات الإنابة الخارجية (لا يُناب الفرع لنفسه). */
+  sourceBranchId?: number | null;
+  /** دائرة التنفيذ المختصة بالملف المنيب — تُستبعد من وجهات الإنابة الداخلية. */
+  sourceCircuitId?: number | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -75,7 +81,11 @@ export default function DelegationFormModal({
       return data ?? [];
     },
   });
-  const branches = branchesQuery.data ?? [];
+  // استبعاد الفرع المنيب من وجهات الإنابة الخارجية (الفرع لا يُناب لنفسه).
+  // حارس `Array.isArray`: يبقى آمنًا لو ورد شكل غير مصفوف (لا استهلاك قبل فتح القائمة).
+  const branches = (Array.isArray(branchesQuery.data) ? branchesQuery.data : []).filter(
+    (b) => b.id !== sourceBranchId,
+  );
 
   const courtRef = useRef<HTMLInputElement>(null);
   const branchRef = useRef<HTMLSelectElement>(null);
@@ -97,8 +107,12 @@ export default function DelegationFormModal({
   const validate = (): string => {
     if (!isExternal && registryEnforced && delegatedCircuitId == null)
       return 'الدائرة المنابة مطلوبة — اختر من قائمة المحافظة';
+    if (!isExternal && sourceCircuitId != null && delegatedCircuitId === sourceCircuitId)
+      return 'الدائرة المنابة هي دائرة التنفيذ المختصة بالملف نفسه — اختر دائرة أخرى';
     if (!delegatedCourt.trim()) return 'الدائرة المنابة مطلوبة';
     if (isExternal && externalBranchId === '') return 'الإنابة الخارجية تتطلب تحديد الفرع المناب';
+    if (isExternal && sourceBranchId != null && externalBranchId === sourceBranchId)
+      return 'الفرع المناب هو فرع الملف المنيب نفسه — اختر فرعًا آخر';
     if (!delegationDate.trim()) return 'تاريخ الإنابة مطلوب';
     if (selectedAssetIds.size === 0) return 'يجب اختيار الأموال موضوع الإنابة';
     const missingIdentity = assets.filter(
@@ -117,18 +131,20 @@ export default function DelegationFormModal({
       const firstInvalid = isExternal
         ? !delegatedCourt.trim()
           ? courtRef
-          : externalBranchId === ''
+          : externalBranchId === '' || (sourceBranchId != null && externalBranchId === sourceBranchId)
             ? branchRef
             : !delegationDate.trim()
               ? dateRef
               : null
         : registryEnforced && delegatedCircuitId == null
           ? circuitButtonRef
-          : !delegatedCourt.trim()
-            ? courtRef
-            : !delegationDate.trim()
-              ? dateRef
-              : null;
+          : sourceCircuitId != null && delegatedCircuitId === sourceCircuitId
+            ? circuitButtonRef
+            : !delegatedCourt.trim()
+              ? courtRef
+              : !delegationDate.trim()
+                ? dateRef
+                : null;
       if (firstInvalid && 'current' in firstInvalid) firstInvalid.current?.focus();
       return;
     }
@@ -425,6 +441,7 @@ export default function DelegationFormModal({
           title="اختيار الدائرة المنابة"
           fetchUrl="/execution-circuits/for-delegation"
           initialSelectedId={delegatedCircuitId}
+          excludeId={sourceCircuitId}
           onSelect={(c: ExecutionCircuitDto) => {
             setDelegatedCircuitId(c.id);
             setDelegatedCourt(c.name);

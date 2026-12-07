@@ -16,10 +16,11 @@ public interface ICorrespondenceRepository : IRepository<Correspondence>
 
     /// <summary>
     /// مراسلات محافظة رئيس القسم: المرتبطة بفرعه (BranchId) أو العامة من مندوبي
-    /// محافظته (BranchId فارغ + Governorate مطابقة).
+    /// محافظته (BranchId فارغ + Governorate مطابقة)، أو الموجَّهة إليه مباشرةً
+    /// (TargetUserId = هو) حتى لو كان مُرسِلُها من محافظة أخرى — فلا تسليم صامت.
     /// </summary>
     Task<(List<Correspondence> Items, int TotalCount)> SearchForBranchAsync(
-        int branchId, string governorate, string? q, string? importance,
+        int userId, int branchId, string governorate, string? q, string? importance,
         int page, int perPage, CancellationToken ct = default);
 
     /// <summary>

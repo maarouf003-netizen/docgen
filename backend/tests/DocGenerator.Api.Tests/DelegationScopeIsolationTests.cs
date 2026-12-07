@@ -123,21 +123,24 @@ public sealed class DelegationScopeIsolationTests : IAsyncLifetime
     public async Task PendingAssign_SectionCircuit_SubHeadOnly()
     {
         var sectionId = await Factory.CreateSectionAsync(UniqueName("شعبة"));
-        var circuitId = await CreateCircuitAsync(UniqueName("دائرة"));
-        await TransferCircuitAsync(circuitId, sectionId);
+        // دائرتان في الشعبة نفسها: الملف في المصدر والإنابة إلى المنابة (دائرة أخرى دائمًا).
+        var sourceCircuitId = await CreateCircuitAsync(UniqueName("دائرة"));
+        var targetCircuitId = await CreateCircuitAsync(UniqueName("دائرة"));
+        await TransferCircuitAsync(sourceCircuitId, sectionId);
+        await TransferCircuitAsync(targetCircuitId, sectionId);
         var subToken = await Factory.CreateSubHeadTokenAsync(sectionId);
         var subClient = Factory.ClientWithToken(subToken);
         var (_, lawyerToken) = await Factory.NewLawyerAsync();
         var (targetId, _) = await Factory.NewLawyerAsync();
-        var fileId = await CreateFileWithAssetAsync(lawyerToken, circuitId, UniqueName("مقترض"));
-        var delegationId = await CreateDelegationAsync(lawyerToken, fileId, circuitId, await AssetIdAsync(fileId));
+        var fileId = await CreateFileWithAssetAsync(lawyerToken, sourceCircuitId, UniqueName("مقترض"));
+        var delegationId = await CreateDelegationAsync(lawyerToken, fileId, targetCircuitId, await AssetIdAsync(fileId));
         var head = Factory.AuthorizedClient("head1");
 
         // العزل: الشعبة تراها والقسم لا.
         Assert.Contains(delegationId, await PendingIdsAsync(subClient));
         Assert.DoesNotContain(delegationId, await PendingIdsAsync(head));
 
-        // رئيس القسم مرفوض، ورئيس الشعبة يعتمد — والمناب بدائرة الشعبة.
+        // رئيس القسم مرفوض، ورئيس الشعبة يعتمد — والمناب بدائرة الشعبة (المنابة).
         var headAssign = await head.PostAsJsonAsync($"/api/delegations/{delegationId}/assign",
             new { assignedLawyerId = targetId });
         Assert.Equal(HttpStatusCode.BadRequest, headAssign.StatusCode);
@@ -146,7 +149,7 @@ public sealed class DelegationScopeIsolationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, subAssign.StatusCode);
         using var assigned = await subAssign.Content.ReadFromJsonAsync<JsonDocument>();
         var targetDocId = assigned!.RootElement.GetProperty("targetDocumentId").GetInt32();
-        Assert.Equal(circuitId, assigned.RootElement.GetProperty("delegatedCircuitId").GetInt32());
+        Assert.Equal(targetCircuitId, assigned.RootElement.GetProperty("delegatedCircuitId").GetInt32());
 
         // المناب مرئي لرئيس الشعبة عبر ملفه.
         Assert.Equal(HttpStatusCode.OK, (await subClient.GetAsync($"/api/documents/{targetDocId}")).StatusCode);
@@ -155,10 +158,12 @@ public sealed class DelegationScopeIsolationTests : IAsyncLifetime
     [PostgresFact]
     public async Task Reject_WrongCircuit_LawyerSeesReasonAndCorrects()
     {
-        var divisionCircuit = await CreateCircuitAsync(UniqueName("قسم"));
+        // دائرتان على مستوى القسم: الملف في المصدر والإنابة إلى المنابة (دائرة أخرى دائمًا).
+        var sourceCircuit = await CreateCircuitAsync(UniqueName("قسم"));
+        var targetCircuit = await CreateCircuitAsync(UniqueName("قسم"));
         var (_, lawyerToken) = await Factory.NewLawyerAsync();
-        var fileId = await CreateFileWithAssetAsync(lawyerToken, divisionCircuit, UniqueName("مقترض"));
-        var delegationId = await CreateDelegationAsync(lawyerToken, fileId, divisionCircuit, await AssetIdAsync(fileId));
+        var fileId = await CreateFileWithAssetAsync(lawyerToken, sourceCircuit, UniqueName("مقترض"));
+        var delegationId = await CreateDelegationAsync(lawyerToken, fileId, targetCircuit, await AssetIdAsync(fileId));
         var head = Factory.AuthorizedClient("head1");
         var lawyerClient = Factory.ClientWithToken(lawyerToken);
 

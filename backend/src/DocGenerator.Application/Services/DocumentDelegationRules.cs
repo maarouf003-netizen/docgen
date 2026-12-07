@@ -32,7 +32,7 @@ internal static class DocumentDelegationRules
         DateTime? DepositBookDate);
 
     internal static async Task<(string Court, int? CircuitId, DelegationFields Fields)> ValidateAndBuildAsync(
-        UpsertDelegationRequest request, int? sourceBranchId,
+        UpsertDelegationRequest request, int? sourceBranchId, int? sourceExecutionCircuitId,
         IRepository<Branch> branches, IRepository<ExecutionCircuit> circuits, CancellationToken ct)
     {
         var isExternal = request.IsExternal;
@@ -52,6 +52,9 @@ internal static class DocumentDelegationRules
             var branch = await branches.GetByIdAsync(externalBranchId.Value, ct);
             if (branch is null)
                 throw new ArgumentException("الفرع المناب غير موجود");
+            // الإنابة الخارجية إلى فرع آخر دائمًا: فرع الملف المنيب نفسه ليس وجهة خارجية.
+            if (sourceBranchId is not null && externalBranchId == sourceBranchId)
+                throw new ArgumentException("الفرع المناب هو فرع الملف المنيب نفسه — الإنابة الخارجية تكون لفرع آخر");
         }
         else
         {
@@ -66,6 +69,9 @@ internal static class DocumentDelegationRules
                     ?? throw new ArgumentException("الدائرة المنابة المختارة غير موجودة");
                 if (!circuit.IsActive)
                     throw new ArgumentException("الدائرة المنابة معطلة — اختر دائرة نشطة");
+                // الإنابة تكون لدائرة أخرى دائمًا: دائرة الملف المنيب نفسه ليست وجهة.
+                if (sourceExecutionCircuitId is not null && circuit.Id == sourceExecutionCircuitId)
+                    throw new ArgumentException("الدائرة المنابة هي دائرة التنفيذ المختصة بالملف نفسه — الإنابة تكون لدائرة أخرى");
                 var draftSourceBranch = await branches.GetByIdAsync(sourceBranchId ?? 0, ct);
                 var draftCircuitBranch = await branches.GetByIdAsync(circuit.BranchId, ct);
                 var draftSourceGov = draftSourceBranch?.Governorate?.Trim() ?? string.Empty;

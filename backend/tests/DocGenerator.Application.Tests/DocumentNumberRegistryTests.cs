@@ -212,7 +212,7 @@ public class DocumentNumberRegistryTests : PostgresDbTest
     }
 
     [PostgresFact]
-    public async Task Correct_UpdatesRowInPlace_AndAuditsBeforeAndAfter()
+    public async Task Correct_UpdatesRowInPlace_AndTracksFieldChangeBeforeAfter()
     {
         var doc = AddDocument(_circuitA, "800", _currentYear.ToString());
         await Sync(doc);
@@ -225,9 +225,29 @@ public class DocumentNumberRegistryTests : PostgresDbTest
         Assert.Equal("801", updated.BaseNumber);
         Assert.Equal("801", updated.NumberKey);
         Assert.Equal(row.Id, updated.Id);
-        var audit = Assert.Single(_audit.Details.Where(d => d?.Contains("صحّح رقم أساس") == true));
-        Assert.Contains("قبل «800»", audit);
-        Assert.Contains("بعد «801»", audit);
+
+        // نقطة 1: التصحيح يُسجَّل صفّ حقل فعلي (قبل/بعد) يظهر في «سجل التعديلات».
+        var log = Assert.Single(_audit.ChangeLogs.Where(c => c.ActionType == "correct_number"));
+        var change = Assert.Single(log.Changes);
+        Assert.Equal("BaseNumber", change.FieldKey);
+        Assert.Equal($"رقم الأساس {_currentYear}", change.FieldLabel);
+        Assert.Equal("800", change.OldValue);
+        Assert.Equal("801", change.NewValue);
+    }
+
+    [PostgresFact]
+    public async Task Correct_SameValue_RecordsNoFieldChange()
+    {
+        var doc = AddDocument(_circuitA, "800", _currentYear.ToString());
+        await Sync(doc);
+        var row = await _db.BaseNumbers.AsNoTracking().SingleAsync(b => b.DocumentId == doc.Id);
+
+        await _registry.CorrectAsync(
+            doc.Id, _currentYear, row.Id, "800", _userId, "lawyer", null, default);
+
+        // لا تغيير فعلي ⇒ لا صفّ حقل (لا ظهور زائف في سجل التعديلات).
+        var log = Assert.Single(_audit.ChangeLogs.Where(c => c.ActionType == "correct_number"));
+        Assert.Empty(log.Changes);
     }
 
     [PostgresFact]

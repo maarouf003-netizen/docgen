@@ -71,6 +71,7 @@ internal sealed class SearchCorrespondencesQueryHandler
                 => await _letters.SearchForPartyAsync(actorUserId, q, importanceFilter, page, perPage, ct),
             UserRole.Head when actorBranchId is not null
                 => await _letters.SearchForBranchAsync(
+                    actorUserId,
                     actorBranchId.Value,
                     await CorrespondenceService.ResolveHeadGovernorateAsync(_branches, actorBranchId.Value, ct),
                     q, importanceFilter, page, perPage, ct),

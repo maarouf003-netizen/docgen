@@ -202,7 +202,6 @@ public class DocumentResponse : IDocumentSheetFields
     public string? ImmediateActions { get; set; }
     public string? Notes { get; set; }
     public int PrintCount { get; set; }
-    public string? CreatedByName { get; set; }
     public DateTime? DeletedAt { get; set; }
     /// <summary>
     /// صحيح إذا كان الملف بحاجة إلى تدوير هذا العام: مقيد برقم ملف (ليس تحت رفع)،
@@ -443,7 +442,6 @@ public class DocumentResponse : IDocumentSheetFields
             ImmediateActions = d.ImmediateActions,
             Notes = d.Notes,
             PrintCount = d.PrintCount,
-            CreatedByName = d.CreatedBy?.FullName,
             DeletedAt = d.DeletedAt,
             SourceDelegationId = d.SourceDelegationId,
             DelegationReturnDate = FreeDateParser.ToResponse(d.SourceDelegation?.ReturnDate),

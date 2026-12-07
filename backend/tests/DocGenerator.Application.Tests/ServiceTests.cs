@@ -885,7 +885,6 @@ public class DocumentUseCaseTests : PostgresDbTest
 
         Assert.Equal(2, transferred.CreatedById);
         Assert.Equal("محامي ثانٍ", transferred.Lawyer);
-        Assert.Equal("محامي ثانٍ", transferred.CreatedByName);
         Assert.Equal("محامي", transferred.ReferredFromLawyer);
         Assert.NotNull(transferred.ReferredAt);
         Assert.Contains("transfer", _audit.Actions);

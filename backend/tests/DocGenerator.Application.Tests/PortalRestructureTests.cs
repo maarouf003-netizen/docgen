@@ -521,8 +521,8 @@ public class PortalRestructureTests : PostgresDbTest
         Assert.Null(response.AdministrativeBranchName);
         Assert.Null(response.BranchId);
         Assert.Equal(0, response.CreatedById);
-        Assert.Null(response.CreatedByName);
-        Assert.Null(response.Lawyer);
+        // نقطة 5: `Lawyer` محفوظ الآن للعرض في بطاقة «المحامي المختص» (لا يُصفَّر).
+        Assert.Equal("محامٍ داخلي", response.Lawyer);
         Assert.False(response.NeedsRotation);
         Assert.False(response.HasAppeals);
         Assert.Null(response.MatchedAppealId);
@@ -748,8 +748,8 @@ public class PortalRestructureTests : PostgresDbTest
         var scrubbed = new HashSet<string>(StringComparer.Ordinal)
         {
             "Notes", "ImmediateActions", "PrintCount",
-            "AdministrativeBranchName", "BranchId", "CreatedById", "CreatedByName",
-            "Lawyer", "NeedsRotation", "HasAppeals", "MatchedAppealId",
+            "AdministrativeBranchName", "BranchId", "CreatedById",
+            "NeedsRotation", "HasAppeals", "MatchedAppealId",
             "SourceDelegationId", "SoldAssetIds", "ForcedExecutionDate",
             "GeneralEntitySideLabel", "DeletedAt", "BranchName",
             // سجل الدوائر: المعرف المرجعي وعلم الانتظار داخليان فيُحجبان سلكيًا.
@@ -780,7 +780,7 @@ public class PortalRestructureTests : PostgresDbTest
             "InclusionAmount2Numeric", "InclusionAmount2Words", "InclusionCurrency2",
             "InclusionAmount3Numeric", "InclusionAmount3Words", "InclusionCurrency3",
             "Court", "Applicant",
-            "ReferredFromLawyer", "ReferredAt",
+            "Lawyer", "ReferredFromLawyer", "ReferredAt",
             "FileNumber", "DisplayFileNumber", "DisplayFileYear",
             "FileType", "FileYear", "FileIncoming", "FileIncomingDate",
             // حقول «الملف المرمم» (صفة الترميم): بيانات الملف المصدر نفسها، يعرضها
