@@ -53,6 +53,7 @@ public sealed class DocumentListRow : IDocumentExecutionState
     public List<ExecutionApplicant> ExecutionApplicants { get; set; } = new();
     public List<ApplicantPublicEntity> ApplicantPublicEntities { get; set; } = new();
     public List<IntervenerPublicEntity> IntervenerPublicEntities { get; set; } = new();
+    public List<IntervenerParty> IntervenerParties { get; set; } = new();
 
     /// <summary>
     /// كيان مؤقت (غير متتبَّع) يُجمَّع في الذاكرة من الحقول المسقطة + العناصر الدفعية —
@@ -106,6 +107,7 @@ public sealed class DocumentListRow : IDocumentExecutionState
         ExecutionApplicants = ExecutionApplicants,
         ApplicantPublicEntities = ApplicantPublicEntities,
         IntervenerPublicEntities = IntervenerPublicEntities,
+        IntervenerParties = IntervenerParties,
     };
 }
 
@@ -128,6 +130,8 @@ public sealed class DocumentListItemDto
     public string? Applicant { get; set; }
     /// <summary>اسم الجهة العامة المتدخلة لصفة «الجهة العامة متدخلة» (فارغ لغيرها).</summary>
     public string? IntervenerEntityName { get; set; }
+    /// <summary>اسم المنفذ عليه الأصلي لصفة «الجهة العامة متدخلة» (فارغ لغيرها) — يُعرض في عمود «المنفذ عليه».</summary>
+    public string? IntervenerExecutedName { get; set; }
     public string? GeneralEntitySide { get; set; }
     public string? FileNumber { get; set; }
     public string? DisplayFileNumber { get; set; }
@@ -185,6 +189,7 @@ public sealed class DocumentListItemDto
             BorrowerFamily = full.BorrowerFamily,
             Applicant = full.Applicant,
             IntervenerEntityName = full.IntervenerEntityName,
+            IntervenerExecutedName = IntervenerExecutedNameOf(full.IntervenerParties),
             GeneralEntitySide = full.GeneralEntitySide,
             FileNumber = full.FileNumber,
             DisplayFileNumber = full.DisplayFileNumber,
@@ -218,4 +223,22 @@ public sealed class DocumentListItemDto
             ApplicantPublicEntities = full.ApplicantPublicEntities,
         };
     }
+
+    /// <summary>
+    /// اسم المنفذ عليه الأصلي لصفة «الجهة العامة متدخلة»: أول طرف بدور `executed`
+    /// (طبيعي = الاسم الثلاثي، اعتباري/جهة عامة = الاسم فقط)، أو `null` عند غيابه.
+    /// مطابق لمنطق `DocumentDisplayName.BuildIntervener`.
+    /// </summary>
+    private static string? IntervenerExecutedNameOf(List<IntervenerPartyDto> parties) =>
+        parties
+            .Where(p => p.Role == IntervenerPartyRoleCatalog.Executed)
+            .Select(p => PartyNatureCatalog.IsLegal(p.Nature) || p.Nature == PartyNatureCatalog.PublicEntity
+                ? p.Name?.Trim()
+                : JoinName(p.Name, p.Father, p.Family))
+            .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+
+    private static string JoinName(params string?[] parts) =>
+        string.Join(' ', parts
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value => value!.Trim()));
 }

@@ -223,6 +223,35 @@ describe('DocumentsList', () => {
     expect(within(table).getByText('محمود علي حسن')).toBeInTheDocument();
   });
 
+  it('يعرض الجهة العامة المتدخلة في عمود طالب التنفيذ والمنفذ عليه الأصلي في عمود المنفذ عليه', async () => {
+    const page: PagedResult<DocumentResponse> = {
+      page: 1,
+      perPage: 20,
+      totalCount: 1,
+      totalPages: 1,
+      items: [
+        {
+          ...makeDocument({
+            id: 12,
+            generalEntitySide: 'intervener',
+            intervenerEntityName: 'وزارة العدل',
+            applicant: '',
+          }),
+          intervenerExecutedName: 'سامر حسن علي',
+        } as unknown as DocumentResponse,
+      ],
+    };
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: page });
+
+    renderList();
+
+    const table = await screen.findByRole('table');
+    // عمود «طالب التنفيذ» = الجهة العامة المتدخلة.
+    expect(within(table).getByText('وزارة العدل')).toBeInTheDocument();
+    // عمود «المنفذ عليه» = المنفذ عليه الأصلي (رابط التفاصيل).
+    expect(within(table).getByText('سامر حسن علي')).toBeInTheDocument();
+  });
+
   it('يعرض «—» في عمود طالب التنفيذ لملف «منفذ عليه» بلا طالب تنفيذ ولا حقل applicant', async () => {
     const page: PagedResult<DocumentResponse> = {
       page: 1,

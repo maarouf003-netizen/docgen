@@ -13,8 +13,24 @@ import { SectionCard } from './SectionCard';
 export function AssetsSection({ doc, delegations = [] }: { doc: DocumentResponse; delegations?: DelegationDto[] }) {
   const assets = doc.assets ?? [];
   const blocked = blockedAssetIds(delegations, assets);
+  // عبارة «حجز المنظومة» (حقل الملف `doc.seizureDate`) تخصّ صفتي «طالبة تنفيذ»/«طالبة ترميم»
+  // فقط — تُخفى تمامًا لصفة «الجهة العامة متدخلة» (قرار المالك) ولغيرها من الصفات.
+  const showSeizureBanner =
+    doc.generalEntitySide === 'applicant' || doc.generalEntitySide === 'restoration';
+  const systemSeized = Boolean(doc.seizureDate?.trim());
   return (
     <SectionCard title="الأموال المنقولة وغير المنقولة">
+      {showSeizureBanner && (
+        <p
+          className={`mb-2 rounded-lg border px-3 py-2 text-sm font-medium ${
+            systemSeized
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              : 'bg-red-50 text-red-800 border-red-200'
+          }`}
+        >
+          {systemSeized ? 'تم القاء حجز المنظومة' : 'لم يتم القاء حجز المنظومة'}
+        </p>
+      )}
       {assets.length === 0 && <p className="text-gray-500 text-sm">لا توجد أموال مرهونة</p>}
       {assets.map((r, i) => (
         <AssetRow key={r.id ?? i} asset={r} delegated={r.id != null && blocked.has(r.id)} />

@@ -1276,13 +1276,13 @@ public class DocumentUseCaseTests : PostgresDbTest
     }
 
     [PostgresFact]
-    public async Task Create_DefaultsEstateAndVehicleRightTypeToBareOwnership()
+    public async Task Create_DefaultsEstateAndVehicleRightTypeToFullOwnership()
     {
         var estateReq = Sample();
         estateReq.Assets[0] = estateReq.Assets[0] with { RightType = null };
         var estateDoc = await _create.CreateAsync(estateReq, 1, "lawyer1", 1);
         var estate = Assert.Single((await _service.GetAsync(estateDoc.Id))!.Assets);
-        Assert.Equal("حق رقبة", estate.RightType);
+        Assert.Equal("تمام الملكية", estate.RightType);
 
         var vehicleReq = Sample();
         vehicleReq.Assets = new()
@@ -1297,7 +1297,7 @@ public class DocumentUseCaseTests : PostgresDbTest
         };
         var vehicleDoc = await _create.CreateAsync(vehicleReq, 1, "lawyer1", 1);
         var vehicle = Assert.Single((await _service.GetAsync(vehicleDoc.Id))!.Assets);
-        Assert.Equal("حق رقبة", vehicle.RightType);
+        Assert.Equal("تمام الملكية", vehicle.RightType);
         Assert.Null(vehicle.CaseNumber);
     }
 

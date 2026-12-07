@@ -1,10 +1,100 @@
+import { useEffect, useState } from 'react';
 import type { DocumentResponse } from '../../types';
 import { formatDate } from '../../utils/dates';
 import { isExecutedLike, isIntervener, isRestoration } from '../../utils/documentDisplay';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { FieldCell } from './FieldCell';
 import { RowTriple } from './RowTriple';
 import { SectionCard } from './SectionCard';
 import { formatFileNumber, formatPaidAmounts } from './viewFormat';
+
+/** حدّ «النص الطويل» التقريبي لموضوع التدخل — فوقه يُقتطع ويُفتح كاملًا في منبثقة. */
+const SUBJECT_CLAMP_THRESHOLD = 120;
+
+/**
+ * حقل «موضوع التدخل»: نص حر متعدد الأسطر يمتد على كامل البطاقة (لا عمود ضيق)، ويُقتطع
+ * لثلاثة أسطر عند الطول مع زر «عرض كامل» يفتح النص كاملًا في منبثقة (حصر تركيز + إغلاق
+ * بـ Escape أو النقر على الخلفية). زر «عرض كامل» يظهر فقط عندما يكون النص فعليًا طويلًا.
+ */
+function InterventionSubjectField({ value }: { value?: string | null }) {
+  const [open, setOpen] = useState(false);
+  const dialogRef = useFocusTrap<HTMLDivElement>();
+  const text = (value ?? '').trim();
+  const needsExpand = text.length > SUBJECT_CLAMP_THRESHOLD || text.split('\n').length > 3;
+
+  // إغلاق بـ Escape على مستوى المستند (التركيز قد يبقى على زر «عرض كامل» خارج الحوار).
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  return (
+    <div className="rounded-lg bg-gray-50 px-3 py-2 min-w-0">
+      <span className="block text-xs text-gray-500 mb-0.5">موضوع التدخل</span>
+      <span
+        className={`block text-sm text-gray-800 break-words whitespace-pre-line ${
+          needsExpand ? 'line-clamp-3' : ''
+        }`}
+      >
+        {text || '—'}
+      </span>
+      {needsExpand && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="mt-1.5 inline-flex items-center min-h-11 text-xs font-medium text-emerald-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
+        >
+          عرض كامل
+        </button>
+      )}
+      {open && (
+        <div
+          className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center sm:p-4"
+          dir="rtl"
+          role="dialog"
+          aria-modal="true"
+          aria-label="موضوع التدخل — النص الكامل"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpen(false);
+          }}
+        >
+          <div
+            ref={dialogRef}
+            className="bg-white w-full sm:max-w-2xl max-h-[90vh] rounded-t-2xl sm:rounded-xl shadow-xl flex flex-col overscroll-contain"
+          >
+            <div className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3 border-b border-gray-200 shrink-0">
+              <h3 className="text-lg font-bold text-gray-800">موضوع التدخل</h3>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="text-gray-400 hover:text-gray-600 text-2xl leading-none px-2 min-h-11 min-w-11 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                aria-label="إغلاق"
+              >
+                ×
+              </button>
+            </div>
+            <div className="px-4 sm:px-5 py-4 overflow-y-auto">
+              <p className="text-sm text-gray-800 whitespace-pre-line break-words">{text}</p>
+            </div>
+            <div className="px-4 sm:px-5 py-3 border-t border-gray-200 flex justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="w-full sm:w-auto border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11"
+              >
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** بطاقة «بيانات الملف» الموحّدة: دائرة التنفيذ، الفرع/المحامي حسب الصلاحية، رقم الملف وأرقام الأساس، وحقول كل صفة. */
 export function FileDataCard({
@@ -132,12 +222,16 @@ export function FileDataCard({
       )}
 
       {isIntervener(doc.generalEntitySide) ? (
-        <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 items-start">
-          <FieldCell label="تاريخ التدخل" value={formatDate(doc.interventionDate)} showEmpty />
-          <FieldCell label="رقم كتاب الجهة العامة" value={doc.publicEntityLetterNumber} showEmpty />
-          <FieldCell label="تاريخ كتاب الجهة العامة" value={formatDate(doc.publicEntityLetterDate)} showEmpty />
-          <FieldCell label="موضوع التدخل" value={doc.interventionSubject} showEmpty />
-        </div>
+        <>
+          <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 items-start">
+            <FieldCell label="تاريخ التدخل" value={formatDate(doc.interventionDate)} showEmpty />
+            <FieldCell label="رقم كتاب الجهة العامة" value={doc.publicEntityLetterNumber} showEmpty />
+            <FieldCell label="تاريخ كتاب الجهة العامة" value={formatDate(doc.publicEntityLetterDate)} showEmpty />
+          </div>
+          <div className="mt-2.5">
+            <InterventionSubjectField value={doc.interventionSubject} />
+          </div>
+        </>
       ) : isExecuted ? (
         <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 items-start">
           <FieldCell label="رقم ورود الاخطار التنفيذي" value={doc.fileReceiptNumber} />

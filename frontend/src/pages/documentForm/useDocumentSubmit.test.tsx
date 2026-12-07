@@ -64,7 +64,7 @@ describe('useDocumentSubmit — حارس إبطال تفاصيل الملف', ()
     vi.clearAllMocks();
   });
 
-  it('POST ناجح يُبطل مفتاح تفاصيل الملف قبل الانتقال', async () => {
+  it('POST ناجح يُبطل مفتاح تفاصيل الملف قبل الانتقال إلى تفاصيل الملف المُنشأ', async () => {
     post.mockResolvedValueOnce({ data: { id: 11 } });
     const { result, navigate } = setup(false);
 
@@ -74,12 +74,23 @@ describe('useDocumentSubmit — حارس إبطال تفاصيل الملف', ()
 
     expect(post).toHaveBeenCalledTimes(1);
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['documents', 'detail'] });
+    expect(navigate).toHaveBeenCalledWith('/documents/11');
+  });
+
+  it('POST بلا معرّف في الرد يسقط دفاعيًا إلى قائمة الملفات', async () => {
+    post.mockResolvedValueOnce({ data: {} });
+    const { result, navigate } = setup(false);
+
+    await act(async () => {
+      await result.current.submit();
+    });
+
     expect(navigate).toHaveBeenCalledWith('/documents');
   });
 
-  it('PUT ناجح (تعديل) يُبطل المفتاح نفسه', async () => {
+  it('PUT ناجح (تعديل) يُبطل المفتاح نفسه وينتقل إلى تفاصيل الملف', async () => {
     put.mockResolvedValueOnce({ data: { id: 7 } });
-    const { result } = setup(true);
+    const { result, navigate } = setup(true);
 
     await act(async () => {
       await result.current.submit();
@@ -87,6 +98,7 @@ describe('useDocumentSubmit — حارس إبطال تفاصيل الملف', ()
 
     expect(put).toHaveBeenCalledWith('/documents/7', expect.any(Object));
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['documents', 'detail'] });
+    expect(navigate).toHaveBeenCalledWith('/documents/7');
   });
 
   it('فشل الحفظ لا يُبطل المفتاح ولا ينتقل', async () => {

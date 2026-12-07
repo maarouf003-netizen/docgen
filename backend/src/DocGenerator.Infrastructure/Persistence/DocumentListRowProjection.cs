@@ -99,6 +99,9 @@ internal static class DocumentListRowProjection
         var intervenerPublicEntities = await Scoped(db.IntervenerPublicEntities.AsNoTracking())
             .Where(i => ids.Contains(i.DocumentId))
             .ToListAsync(ct);
+        var intervenerParties = await Scoped(db.IntervenerParties.AsNoTracking())
+            .Where(p => ids.Contains(p.DocumentId))
+            .ToListAsync(ct);
 
         var delegationIds = items
             .Where(i => i.SourceDelegationId.HasValue)
@@ -118,6 +121,7 @@ internal static class DocumentListRowProjection
         var applicantLookup = executionApplicants.ToLookup(a => a.DocumentId);
         var applicantPublicLookup = applicantPublicEntities.ToLookup(a => a.DocumentId);
         var intervenerPublicLookup = intervenerPublicEntities.ToLookup(i => i.DocumentId);
+        var intervenerPartyLookup = intervenerParties.ToLookup(p => p.DocumentId);
 
         foreach (var item in items)
         {
@@ -128,6 +132,7 @@ internal static class DocumentListRowProjection
             item.ExecutionApplicants = applicantLookup[item.Id].ToList();
             item.ApplicantPublicEntities = applicantPublicLookup[item.Id].ToList();
             item.IntervenerPublicEntities = intervenerPublicLookup[item.Id].ToList();
+            item.IntervenerParties = intervenerPartyLookup[item.Id].OrderBy(p => p.Id).ToList();
             item.RegistrationDate = registrationDates.GetValueOrDefault(item.Id);
             item.DelegationReturnDate = item.SourceDelegationId.HasValue
                 ? delegationReturnDates.GetValueOrDefault(item.SourceDelegationId.Value)

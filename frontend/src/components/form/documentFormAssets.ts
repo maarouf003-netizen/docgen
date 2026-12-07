@@ -20,10 +20,10 @@ export const SHAREABLE_ASSET_KINDS = new Set<string>([
 export const ASSET_RIGHT_TYPE_KINDS = new Set<string>([ASSET_KINDS.realEstate, ASSET_KINDS.vehicle]);
 
 /** خيارات نوع الحق — مطابقة لـ `RightTypeCatalog` في الخلفية. */
-export const RIGHT_TYPE_OPTIONS = ['حق رقبة', 'حق انتفاع'] as const;
+export const RIGHT_TYPE_OPTIONS = ['تمام الملكية', 'حق رقبة', 'حق انتفاع'] as const;
 
 /** نوع الحق الافتراضي للأصول المدعومة. */
-export const DEFAULT_RIGHT_TYPE = 'حق رقبة';
+export const DEFAULT_RIGHT_TYPE = 'تمام الملكية';
 
 export function supportsRightType(kind: string | undefined): boolean {
   return Boolean(kind && ASSET_RIGHT_TYPE_KINDS.has(kind));

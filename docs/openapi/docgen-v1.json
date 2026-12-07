@@ -1605,6 +1605,10 @@
             "nullable": true,
             "type": "string"
           },
+          "intervenerExecutedName": {
+            "nullable": true,
+            "type": "string"
+          },
           "isDraft": {
             "type": "boolean"
           },

@@ -343,7 +343,7 @@ renderWithQueryClient(<DocumentForm />);
   });
 
 
-  it('يرسل رقم المحضر ونوع الحق للعقار والمركبة مع الافتراضي «حق رقبة»', async () => {
+  it('يرسل رقم المحضر ونوع الحق للعقار والمركبة مع الافتراضي «تمام الملكية»', async () => {
     const user = userEvent.setup();
     renderWithQueryClient(<DocumentForm />);
 
@@ -352,14 +352,14 @@ renderWithQueryClient(<DocumentForm />);
     await user.click(screen.getByRole('button', { name: /🏡 إضافة عقار/ }));
     const estateCard = screen.getByText('عقار 1').closest('.rounded-xl') as HTMLElement;
     const estateRightType = within(estateCard).getByLabelText('نوع الحق') as HTMLSelectElement;
-    expect(estateRightType).toHaveValue('حق رقبة');
+    expect(estateRightType).toHaveValue('تمام الملكية');
     await user.selectOptions(estateRightType, 'حق انتفاع');
     await user.type(within(estateCard).getByLabelText('رقم العقار'), '12');
     await user.type(within(estateCard).getByLabelText('رقم المحضر'), '45/2026');
 
     await user.click(screen.getByRole('button', { name: /🚗 إضافة مركبة/ }));
     const vehicleCard = screen.getByText('مركبة 2').closest('.rounded-xl') as HTMLElement;
-    expect(within(vehicleCard).getByLabelText('نوع الحق')).toHaveValue('حق رقبة');
+    expect(within(vehicleCard).getByLabelText('نوع الحق')).toHaveValue('تمام الملكية');
     await user.type(within(vehicleCard).getByLabelText('رقم اللوحة'), '12345');
 
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
@@ -375,7 +375,7 @@ renderWithQueryClient(<DocumentForm />);
     const vehicle = assets.find((a) => a.assetKind === 'مركبة');
     expect(estate?.caseNumber).toBe('45/2026');
     expect(estate?.rightType).toBe('حق انتفاع');
-    expect(vehicle?.rightType).toBe('حق رقبة');
+    expect(vehicle?.rightType).toBe('تمام الملكية');
     expect(vehicle?.caseNumber).toBeUndefined();
   });
 

@@ -27,7 +27,7 @@ public class Asset
     public string? PropertyDistrict { get; set; }
     public string? LandRegistry { get; set; }
 
-    /// <summary>نوع الحق (العقار/المركبة): «حق رقبة» أو «حق انتفاع» — يُطبَّع في الخدمة.</summary>
+    /// <summary>نوع الحق (العقار/المركبة): «تمام الملكية» أو «حق رقبة» أو «حق انتفاع» — يُطبَّع في الخدمة.</summary>
     public string? RightType { get; set; }
 
     // ── حقول المركبة ──

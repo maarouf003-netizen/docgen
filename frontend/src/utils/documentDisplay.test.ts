@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { makeDocument } from '../test/factories';
+import type { DocumentResponse } from '../types';
 import {
   applicantName,
   displayFileNumber,
@@ -44,6 +45,19 @@ describe('documentDisplay', () => {
         executedNaturalPersons: [{ id: 1, name: 'سامر', father: 'حسن', family: 'علي' }],
       });
       expect(fullName(d)).toBe('سامر حسن علي');
+    });
+
+    it('يعيد المنفذ عليه الأصلي في صفة «الجهة العامة متدخلة»', () => {
+      const d = {
+        ...makeDocument({ generalEntitySide: 'intervener', intervenerEntityName: 'وزارة العدل' }),
+        intervenerExecutedName: 'سامر حسن علي',
+      } as DocumentResponse;
+      expect(fullName(d)).toBe('سامر حسن علي');
+    });
+
+    it('يعيد سلسلة فارغة في صفة «الجهة العامة متدخلة» عند غياب المنفذ عليه الأصلي', () => {
+      const d = makeDocument({ generalEntitySide: 'intervener', intervenerEntityName: 'وزارة العدل' });
+      expect(fullName(d)).toBe('');
     });
   });
 
@@ -97,6 +111,11 @@ describe('documentDisplay', () => {
         executionApplicants: [{ id: 1, name: 'هاني', father: 'سامر', family: 'النجار' }],
       });
       expect(applicantName(d)).toBe('هاني سامر النجار');
+    });
+
+    it('يعيد اسم الجهة العامة المتدخلة في صفة «الجهة العامة متدخلة»', () => {
+      const d = makeDocument({ generalEntitySide: 'intervener', intervenerEntityName: 'وزارة العدل' });
+      expect(applicantName(d)).toBe('وزارة العدل');
     });
   });
 
