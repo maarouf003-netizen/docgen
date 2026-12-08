@@ -55,6 +55,8 @@ describe('contractType', () => {
     ['\u0085عادي', 'عادي'],
     ['\uFEFFعادي', 'عادي'],
     ['مصرفي', 'مصرفي'],
+    ['\u0085', CONTRACT_TYPE_BANKING],
+    ['\uFEFF', CONTRACT_TYPE_BANKING],
     ['', CONTRACT_TYPE_BANKING],
     ['   ', CONTRACT_TYPE_BANKING],
     [null, CONTRACT_TYPE_BANKING],

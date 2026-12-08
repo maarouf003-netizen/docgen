@@ -70,6 +70,7 @@ public sealed class ContractTypeCatalogTests
     [InlineData("\uFEFFعادي", "عادي")] // BOM
     [InlineData("عادي\uFEFF", "عادي")]
     [InlineData("\uFEFF", "")]
+    [InlineData("\u0085", "")]
     [InlineData(" عادي ", "عادي")]
     [InlineData("مصرفي", "مصرفي")]
     [InlineData("  ", "")]

@@ -3,7 +3,7 @@
 > **النطاق:** الالتزامان `0014116f` (تنفيذ `F3-B`) و`1444517b` (إزاحة استثناء الحارس) على
 > `fix/w8b-f3-contract-type-normalize` (`PR #473`)، مقابل الملحق `468`.
 > **المراجع:** جلسة وكيل مستقلة (قراءة فقط) — الكاتب ليس المراجع.
-> **اللقطة `468` لا تُحرَّر:** التصحيحان هنا، وأُضيف سطر إشارة في رأسها فقط.
+> **اللقطة `468` لم تُحرَّر:** بقيت كما هي في `1444517b`؛ التصحيحان في هذا الملحق فقط.
 
 ## 1. حكم المراجعة المستقلة
 
@@ -13,7 +13,7 @@
 | البند | الملاحظة | الإصلاح |
 |---|---|---|
 | `F1` | ادعاء «`Trim()` و`trim()` يشذّبان نفس مجموعة الفراغ» **غير دقيق** | تكافؤ حقيقي: الخلفية تشذّب `U+FEFF` أيضًا، والواجهة تشذّب `U+0085` أيضًا — فالمجموعتان متطابقتان في الاتجاهين |
-| `F2` | ادعاء الطفرة الثالثة في `468` **خاطئ** | أُعيد ضبط الاختبار والطفرة إلى ما يقتلهما فعلًا (تطبيع `Normalize`) |
+| `F2` | ادعاء الطفرة الثالثة في `468` **خاطئ** | صُحّح **وصف** الطفرة إلى ما يقتل الاختبار فعلًا (تعطيل `Normalize`)؛ الاختبار نفسه لم يُعدَّل |
 | `F3` | `REVIEW_DEBT` أشار لإغلاق `F3-B` قبل ملحق المراجعة | أُضيفت إشارة هذا الملحق إلى `REVIEW_DEBT` و`CODE_HEALTH_REVIEW` |
 
 ## 2. تصحيح `F1` — الانحرافان الحقيقيان
@@ -21,12 +21,18 @@
 **الادعاء الخاطئ في `468` §2:** «`Trim()` في C# و`trim()` في JS يشذّبان كتلة الفراغ Unicode
 نفسها».
 
-**الدليل (مثبت):**
+**الدليل (مثبت — أمر قابل للتنفيذ):**
 
-```text
-PS> [char]::IsWhiteSpace([char]0xFEFF)  ⇒ False
-PS> ("\uFEFF" + "عادي").Trim().Length     ⇒ 5   (لم يُشذَّب)
-node> ('\uFEFFعادي').trim()               ⇒ "عادي" (شُذِّب)
+```powershell
+$s = [string][char]0xFEFF + 'عادي'
+$s.Length                 # 5 — الطول قبل التشذيب
+$s.Trim().Length          # 5 — .NET لم يُشذّب U+FEFF
+[char]::IsWhiteSpace([char]0xFEFF)   # False
+```
+
+```javascript
+'\uFEFFعادي'.trim().length   // 4 — JS أزال U+FEFF
+'\u0085عادي'.trim().length   // 5 — JS لا يعتبر U+0085 فراغًا (الطول 4 بعد النمط)
 ```
 
 - `U+FEFF` (BOM/ZWNBSP): يزيله JS، ولا يعتبره .NET فراغًا.
@@ -74,15 +80,15 @@ PARITY: EXACT MATCH (26 code points)
 
 | الطفرة | الاختبار المتأثر | النتيجة |
 |---|---|---|
-| حذف فرع `U+FEFF` من `IsTrimmable` | `ContractTypeCatalogTests` | **قُتلت** — `7` فشل (منها `Normalize` لـ`عادي\uFEFF`) ثم أُعيد ⇒ `51/51` |
-| حذف `\u0085` من نمط التشذيب في `contractType.ts` | `contractType.test.ts` | **قُتلت** — `3` فشل ثم أُعيد ⇒ `36/36` |
+| حذف فرع `U+FEFF` من `IsTrimmable` | `ContractTypeCatalogTests` | **قُتلت** — `7` فشل (1 `IsBanking` + 2 `IsOrdinary` + 1 `IsExplicitBanking` + 3 `Normalize`) ثم أُعيد ⇒ `74/74` |
+| حذف `\u0085` من نمط التشذيب في `contractType.ts` | `contractType.test.ts` | **قُتلت** — `4` فشل (1 `isOrdinary` + 1 `isBanking` + 2 `normalize`) ثم أُعيد ⇒ `38/38` |
 | حذف `.Trim()` من `IsExplicitBanking` | نظرية `IsExplicitBanking` | **قُتلت** — `2` فشل (المراجعة السابقة) |
 | حذف `.trim()` من `isOrdinaryContract` (السابق) | `contractType.test.ts` | **قُتلت** — `6` فشل (المراجعة السابقة) |
 | تعطيل `Normalize` في `DocumentContextBuilder` | `BuildContext_OrdinarySelectorWithUnicodeWhitespace_IsTreatedAsOrdinary` | `تحليل ثابت` — يفشل تأكيد `contract_type_selector`؛ تنفيذيًا في `backend-postgres` |
 
 ## 5. اختبار تغطية إضافي (من المراجعة)
 
-`DocumentValidationMappingTests.ValidateExecutedRequest_ExecutedSide_AllowsBlankSelector`
+`DocumentValidatorTests.ValidateExecutedRequest_ExecutedSide_AllowsBlankSelector`
 (`null` / `""` / `"   "`) يثبّت أن «منفذ عليه» يمرّ بالفارغ كما كان، و«مصرفي» صريحًا فقط مرفوض.
 
 ## 6. الأدلة التشغيلية (مثبت)
@@ -90,18 +96,29 @@ PARITY: EXACT MATCH (26 code points)
 | البوابة | الأمر | النتيجة |
 |---|---|---|
 | بناء الخلفية | `dotnet build backend/DocGenerator.sln -warnaserror` | `0 Warning(s) / 0 Error(s)` |
-| اختبارات الخلفية | `dotnet test ...Application.Tests` | `985` ناجح / `0` فاشل / `1718` متخطّى |
-| اختبارات `F3-B` المستهدفة | `--filter ContractTypeCatalogTests|DocumentValidationMappingTests` | `51/51` |
+| اختبارات الخلفية | `dotnet test ...Application.Tests` | `986` ناجح / `0` فاشل / `1718` متخطّى |
+| اختبارات `F3-B` المستهدفة | `--filter "FullyQualifiedName~ContractTypeCatalogTests\|FullyQualifiedName~DocumentValidatorTests"` | `74/74` (فيهما `52` للكتالوج و`22` للمدقّق) |
 | الواجهة: نوع/لينت | `npx tsc -b` · `npx oxlint src` | `0` · `0` |
-| الواجهة: الاختبار | `npx vitest run src/utils/contractType.test.ts` | `36/36` |
-| الواجهة: كامل | `npx vitest run` | يُحدَّث بعد التشغيل (انظر تقرير الإنجاز) |
-| الحراس | `use-effect-fetch-guard` · `migration-concurrency-guard` (على أثر `--idempotent` المولَّد) | نظيفان |
+| الواجهة: الاختبار | `npx vitest run src/utils/contractType.test.ts` | `38/38` |
+| الواجهة: كامل | `npx vitest run` | `209` ملفًا / `2286` اختبارًا ناجحًا / `0` فاشل (`exit 0`) — التشغيل الكامل أعيد بعد الإصلاح وبعد متجهَي `D`؛ الفشل البيئي السابق (`App.test.tsx`) لم يتكرر |
+| الحراس | `use-effect-fetch-guard` (نظيف) · `migration-concurrency-guard --self-test` (`5/5`) · `migration-concurrency-guard` على أثر `--idempotent` المولَّد (نظيف) | نظيفة |
 
 ## 7. ما بقي
 
 - لا هجرة في هذا التغيير ⇒ لا أمر `dotnet ef database update` إضافي (قائمة `14` هجرة مطبّقة
   على البيئة الحية تبقى كما هي).
 - `F3` مغلق بالكامل (A + B). تطبيع بيانات الاستيراد الحقيقي يبقى بند استيراد مستقل.
+
+## 7.1 تصحيحات المراجعة الثانية (نفس الالتزام `2a3d9b8e`)
+
+المراجع المستقل أعاد مراجعة هذا الملحق نفسه فرصد أخطاء توثيق دقيقة (لا كود) وأُصلحت:
+
+| البند | الخطأ | التصحيح |
+|---|---|---|
+| `C1` | الأمر `--filter` استخدم اسم ملف (`DocumentValidationMappingTests`) مكان اسم الصنف | `DocumentValidatorTests`؛ الأمر الصحيح يعطي `74/74` (`52` كتالوج + `22` مدقّق) |
+| `C2` | صف `vitest` الكامل كان «يُحدَّث بعد التشغيل» داخل جدول «مثبت» | مُلئ بالقياس الفعلي (`209` ملفًا / `2284` ناجحًا`) وقتها، وأُعيد التشغيل بعد إضافة متجهات `D` |
+| `C3` | دليل `PowerShell` غير قابل للتنفيذ (`\uFEFF` لا يفسّره)، وصياغة «أُعيد ضبط الاختبار»، وتعديل رأس `468` | أمر قابل للتنفيذ، «صُحّح **وصف** الطفرة»، وأُعيد `468` لحرفه الأصلي بلا أي تحرير |
+| `D` (اختياري) | — | متجها `normalizeContractType('\u0085')` و`('\uFEFF')` ⇒ «مصرفي»، ونظيرهما الخلفي `Normalize("\u0085") == ""` و`Normalize("\uFEFF") == ""` |
 
 ## 8. المراجع
 
