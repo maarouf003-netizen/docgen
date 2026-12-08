@@ -100,7 +100,7 @@ public sealed partial class DocumentDelegationService
 
         // السند التنفيذي كاملًا.
         RequireSame(errors, "نوع العقد", r.ContractType, doc.ContractType);
-        RequireSame(errors, "نوع العقد (المفصل)", r.ContractTypeSelector, doc.ContractTypeSelector);
+        RequireSame(errors, "نوع العقد (المفصل)", r.ContractTypeSelector, doc.ContractTypeSelector, SelectorForComparison);
         RequireSame(errors, "رقم العقد", r.ContractNumber, doc.ContractNumber);
         RequireSame(errors, "تاريخ العقد", r.ContractDate, doc.ContractDate);
         if (!DocumentAnnexText.ListsEqual(

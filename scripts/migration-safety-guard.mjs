@@ -122,6 +122,9 @@ for (const file of files) {
   if (!concurrentIndexRe.test(upBody)) continue;
   const migrationId = file.replace(/\.cs$/, '');
   // F6-1: يجب أن يُنفَّذ CONCURRENTLY خارج معاملة الهجرة (database update سيفشل بدونه).
+  // حدّ معلن (F6-R3): الفحص نصّي — تعليق في `Up` يحوي `suppressTransaction: true` يرضيه
+  // والمعامل الفعلي قد يكون `false`. هو دفاع بالعمق لا إثبات؛ الإثبات التنفيذي في
+  // `backend-postgres` (تطبيق الهجرة) وفي التوليد (`CONCURRENTLY` لا يظهر داخل معاملة).
   if (!/\bsuppressTransaction\s*:\s*true\b/.test(upBody)) {
     problems.push(
       `${file}: CREATE INDEX CONCURRENTLY بلا suppressTransaction: true — database update سيفشل (CONCURRENTLY لا يعمل داخل معاملة الهجرة).`,

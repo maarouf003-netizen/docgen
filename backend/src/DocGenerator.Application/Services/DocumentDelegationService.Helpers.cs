@@ -115,12 +115,32 @@ public sealed partial class DocumentDelegationService : IDocumentDelegationServi
         target.BorrowerRepresentativeAddress = source.BorrowerRepresentativeAddress;
     }
 
+    /// <summary>
+    /// تطبيع «نوع السند» لأغراض المقارنة والنسخ في المرآة: مجموعة `ContractTypeCatalog`
+    /// (كل فراغ Unicode + `U+FEFF`) مع اعتبار الفارغ `null` كسائر حقول النص في المرآة — حتى لا
+    /// ينقلب تصنيف مناب نظيف عند مقارنته بقيمة منيبة قديمة تحمل `BOM`، ولا يُرفض تعديل مشروع
+    /// برسالة «مقفول» كاذبة (`W8b-F3-R2`/`F3-R3`).
+    /// </summary>
+    private static string? NormalizedSelector(string? value)
+    {
+        var normalized = ContractTypeCatalog.Normalize(value);
+        return string.IsNullOrEmpty(normalized) ? null : normalized;
+    }
+
+    /// <summary>
+    /// للمقارنة في حارس المرآة فقط: الفارغ/`null` ≡ «مصرفي» (دلالة القراءة الموحّدة)، فلا يُقفل
+    /// صفٌّ مخزَّن بقيمة `""` مقابل طلب «مصرفي» برسالة «مقفول» كاذبة.
+    /// </summary>
+    private static string SelectorForComparison(string? value) =>
+        NormalizedSelector(value) ?? ContractTypeCatalog.Banking;
+
     private static void CopyBond(Document source, Document target)
     {
         target.ContractType = source.ContractType;
         // تطبيع عند النسخ (W8b-F3): قيمة قديمة غير مطبَّعة في المنيب لا تتسرّب خامًّا إلى
-        // المستند المناب، فتبقى دلالة «عادي/مصرفي» موحّدة في مساري SQL و C#.
-        target.ContractTypeSelector = ContractTypeCatalog.Normalize(source.ContractTypeSelector);
+        // المستند المناب، فتبقى دلالة «عادي/مصرفي» موحّدة في مساري SQL و C#. الفارغ يُخزَّن
+        // `null` كسائر حقول النص (متسق مع مزامنة المرآة).
+        target.ContractTypeSelector = NormalizedSelector(source.ContractTypeSelector);
         target.ContractNumber = source.ContractNumber;
         target.ContractDate = source.ContractDate;
         target.Annexes.Clear();

@@ -78,13 +78,16 @@ public class DocumentValidatorTests
         DocumentValidator.ValidateExecutedRequest(request);
     }
 
-    [Fact]
-    public void ValidateExecutedRequest_ExecutedSide_RejectsBankingContract()
+    [Theory]
+    [InlineData("مصرفي")]
+    [InlineData(" مصرفي ")]
+    [InlineData("\uFEFFمصرفي")] // BOM: صار يُشذَّب فيطابق «مصرفي» صريحًا (W8b-F3-R6)
+    public void ValidateExecutedRequest_ExecutedSide_RejectsBankingContract(string selector)
     {
         var request = NewRequest(side: "executed");
         request.FileNumber = "100";
         request.FileYear = "2026";
-        request.ContractTypeSelector = "مصرفي";
+        request.ContractTypeSelector = selector;
 
         var ex = Assert.Throws<ArgumentException>(
             () => DocumentValidator.ValidateExecutedRequest(request));

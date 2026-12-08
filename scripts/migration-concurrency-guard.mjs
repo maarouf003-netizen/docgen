@@ -26,11 +26,20 @@ const ALLOWLIST_PATH = join(ROOT, 'scripts', 'migration-concurrency-allowlist.js
 
 const CONCURRENT_INDEX_RE =
   /CREATE\s+(?:UNIQUE\s+)?INDEX\s+CONCURRENTLY\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Za-z0-9_.]+)"?/gi;
-const DO_BLOCK_RE = /DO\s+\$EF\$([\s\S]*?)\bEND\s+\$EF\$;/g;
-const MIGRATION_ID_RE = /"MigrationId"\s*=\s*'([^']+)'/;
+// `i`: مولّد EF يكتب `DO $EF$` كبيرًا اليوم، لكن معرّفًا بحروف صغيرة يجب ألا يمرّر تجاوزًا.
+const DO_BLOCK_RE = /DO\s+\$EF\$([\s\S]*?)\bEND\s+\$EF\$;/gi;
+// حارس المولّد نفسه — أول ظهور له في الكتلة هو الهجرة صاحبة الكتلة (EF يولّد كتلة لكل هجرة).
+const GUARD_ID_RE =
+  /IF\s+NOT\s+EXISTS\s*\(\s*SELECT\s+1\s+FROM\s+"__EFMigrationsHistory"\s+WHERE\s+"MigrationId"\s*=\s*'([^']+)'/i;
 
 /**
  * يعيد المخالفات: فهارس CONCURRENTLY داخل DO لهجرة غير مدرجة.
+ *
+ * المصدر هو **حارس المولّد** (`IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE
+ * "MigrationId" = '…')`) وليس أي ذكر لمعرّف:
+ * - «أول ذكر» قد يلتقط إشارة داخل جسم هجرة (استعلام إصلاح مشروط) فينسب العبارة خطأً.
+ * - «آخر ذكر يسبق العبارة» يسمح بتجاوز: جسم هجرة يذكر معرّفًا مُدرجًا قبل `CONCURRENTLY`.
+ *
  * @param {string} sql
  * @param {Set<string>} allowed
  * @returns {{ migrationId: string, index: string }[]}
@@ -39,8 +48,10 @@ export function findViolations(sql, allowed) {
   const violations = [];
   for (const match of sql.matchAll(DO_BLOCK_RE)) {
     const block = match[1];
-    const idMatch = MIGRATION_ID_RE.exec(block);
-    const migrationId = idMatch ? idMatch[1] : '(unknown)';
+    const guardId = GUARD_ID_RE.exec(block)?.[1];
+    // فشل مغلق: كتلة بلا حارس المولّد لا تُنسب إلى أي معرّف (كان الاحتياط «أول ذكر» يسمح
+    // بتمرير كتلة تذكر معرّفًا مُدرجًا بلا حارس). `(unknown)` ليس في القائمة ⇒ مخالفة.
+    const migrationId = guardId ?? '(unknown)';
     for (const indexMatch of block.matchAll(CONCURRENT_INDEX_RE)) {
       if (!allowed.has(migrationId)) {
         violations.push({ migrationId, index: indexMatch[1] });
@@ -85,6 +96,31 @@ function selfTest() {
       sql:
         'DO $EF$\nBEGIN\n IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = \'20261201000000_Bad\') THEN\n CREATE INDEX CONCURRENTLY "IX_b" ON "T" ("b");\n END IF;\nEND $EF$;',
       allowed: [],
+      expect: 1,
+    },
+    {
+      // F6-R1: معرّف كتلة بحروف صغيرة لا يمرّر تجاوزًا.
+      name: 'DO $ef$ بحروف صغيرة يُفحص أيضًا',
+      sql:
+        'do $ef$\nBEGIN\n IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = \'20261201000000_Bad\') THEN\n CREATE INDEX CONCURRENTLY "IX_c" ON "T" ("c");\n END $ef$;',
+      allowed: [],
+      expect: 1,
+    },
+    {
+      // F6-R2: جسم هجرة غير مُدرجة يذكر معرّف W8b المُدرج (استعلام إصلاح مشروط) قبل
+      // `CREATE INDEX CONCURRENTLY` — النسبة إلى «آخر ذكر» كانت تُمرّره خطأً.
+      name: 'جسم الهجرة يذكر معرّفًا مُدرجًا قبل CONCURRENTLY',
+      sql:
+        'DO $EF$\nBEGIN\n IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = \'20261201000000_BadRepair\') THEN\n IF EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = \'20261128201441_W8b_DocumentsCreatedAtIdIndex\') THEN NULL; END IF;\n CREATE INDEX CONCURRENTLY "IX_d" ON "T" ("d");\n END IF;\nEND $EF$;',
+      allowed: ['20261128201441_W8b_DocumentsCreatedAtIdIndex'],
+      expect: 1,
+    },
+    {
+      // فشل مغلق: كتلة بلا حارس المولّد لا تُنسب إلى أي معرّف مُدرج (كان الاحتياط يسمح بتمريرها).
+      name: 'كتلة بلا حارس المولّد ⇒ (unknown) مخالفة',
+      sql:
+        'DO $EF$\nBEGIN\n SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = \'20261128201441_W8b_DocumentsCreatedAtIdIndex\';\n CREATE INDEX CONCURRENTLY "IX_f" ON "T" ("f");\nEND $EF$;',
+      allowed: ['20261128201441_W8b_DocumentsCreatedAtIdIndex'],
       expect: 1,
     },
   ];

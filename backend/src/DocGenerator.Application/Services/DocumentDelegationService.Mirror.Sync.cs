@@ -101,12 +101,15 @@ public sealed partial class DocumentDelegationService
         }
     }
 
-    private static void MirrorBondInto(Document source, Document target, List<string> labels)
+    internal static void MirrorBondInto(Document source, Document target, List<string> labels)
     {
         var changed = false;
         changed |= CopyField(source.ContractType, target.ContractType, v => target.ContractType = v);
-        // CopyField يطبّق `DocumentText.Trimmed` (Trim كامل) أصلًا، فلا حاجة لتطبيع مسبق هنا (W8b-F3).
-        changed |= CopyField(source.ContractTypeSelector, target.ContractTypeSelector, v => target.ContractTypeSelector = v);
+        // «نوع السند» له مجموعة تطبيع خاصة (`ContractTypeCatalog`: كل فراغ Unicode + `U+FEFF`)،
+        // فلا يكفي `DocumentText.Trimmed` (‏`Trim()` لا يزيل `U+FEFF`) — وإلا انسحبت قيمة منيبة
+        // قديمة ملوَّثة إلى المناب فانقلب تصنيفه في الإحصاءات (`W8b-F3-R2`).
+        changed |= CopyField(source.ContractTypeSelector, target.ContractTypeSelector,
+            v => target.ContractTypeSelector = v, NormalizedSelector);
         changed |= CopyField(source.ContractNumber, target.ContractNumber, v => target.ContractNumber = v);
         changed |= CopyField(source.ContractDate, target.ContractDate, v => target.ContractDate = v);
         var sourceAnnexes = source.Annexes.OrderBy(a => a.Sequence).ToList();
@@ -383,11 +386,16 @@ public sealed partial class DocumentDelegationService
         return changed;
     }
 
-    private static bool CopyField(string? source, string? current, Action<string?> assign)
+    private static bool CopyField(
+        string? source,
+        string? current,
+        Action<string?> assign,
+        Func<string?, string?>? normalize = null)
     {
-        if (string.Equals(DocumentText.Trimmed(source), DocumentText.Trimmed(current), StringComparison.Ordinal))
+        var normalizeFn = normalize ?? DocumentText.Trimmed;
+        if (string.Equals(normalizeFn(source), normalizeFn(current), StringComparison.Ordinal))
             return false;
-        assign(DocumentText.Trimmed(source));
+        assign(normalizeFn(source));
         return true;
     }
 

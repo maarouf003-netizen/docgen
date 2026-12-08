@@ -1,5 +1,6 @@
 import type { DocumentResponse } from '../../types';
 import { isExecutedLike } from '../../utils/documentDisplay';
+import { normalizeContractType } from '../../utils/contractType';
 import { isOrdinaryContract } from '../../utils/contractType';
 import { FieldCell } from './FieldCell';
 import { SectionCard } from './SectionCard';
@@ -29,7 +30,7 @@ export function ExecutoryDocumentCard({ doc, isMirror }: { doc: DocumentResponse
   return (
     <SectionCard title="بيانات السند التنفيذي">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
-        <FieldCell label="نوع السند" value={doc.contractTypeSelector} />
+        <FieldCell label="نوع السند" value={normalizeContractType(doc.contractTypeSelector)} />
         <FieldCell label={typeLabel} value={doc.contractType} />
         <FieldCell label={numberLabel} value={doc.contractNumber} />
         <FieldCell label={dateLabel} value={doc.contractDate} />
