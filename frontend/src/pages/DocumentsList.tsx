@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import ExecutionActionsModal from '../components/ExecutionActionsModal';
 import RestorationBadge from '../components/RestorationBadge';
+import { RestorationFilter } from '../components/RestorationFilter';
 import { STATUS_OPTIONS } from '../utils/documentStatus';
 import {
   applicantName,
@@ -134,12 +135,9 @@ export default function DocumentsList() {
           />
         </div>
         {/* فلتر «مرمم» (صفة الجهة العامة) — ظاهر على المكتبي والجوال؛ قيمة واحدة معتمدة. */}
-        <FilterSelect
-          value={side === 'restoration' ? 'مرمم' : ''}
-          onChange={(v) => { setSide(v === 'مرمم' ? 'restoration' : ''); resetPaging(); }}
-          ariaLabel="فلترة مرمم"
-          allLabel="كل الملفات"
-          options={['مرمم']}
+        <RestorationFilter
+          side={side}
+          onChange={(v) => { setSide(v); resetPaging(); }}
           className="sm:w-44"
         />
         {isMobile && (

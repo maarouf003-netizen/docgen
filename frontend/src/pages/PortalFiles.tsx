@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, getApiErrorMessage, getDownloadErrorMessage } from '../api/client';
 import SpinnerIcon from '../components/SpinnerIcon';
+import { RestorationFilter } from '../components/RestorationFilter';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { downloadBlob } from '../utils/download';
 import { todayLocalKey } from '../utils/dates';
@@ -161,16 +162,11 @@ export default function PortalFiles() {
         </div>
         <div>
           <label htmlFor="portal-side" className="sr-only">فلترة مرمم</label>
-          <select
+          <RestorationFilter
             id="portal-side"
-            name="side"
-            value={side === 'restoration' ? 'مرمم' : ''}
-            onChange={(e) => { setSide(e.target.value === 'مرمم' ? 'restoration' : ''); setPage(1); }}
-            className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-          >
-            <option value="">كل الملفات</option>
-            <option value="مرمم">مرمم</option>
-          </select>
+            side={side}
+            onChange={(v) => { setSide(v); setPage(1); }}
+          />
         </div>
         {showBranchSelect && (
           <PortalBranchSelect

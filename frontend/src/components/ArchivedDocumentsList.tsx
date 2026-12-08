@@ -7,6 +7,7 @@ import { applicantName, displayFileNumber } from '../utils/documentDisplay';
 import type { DocumentListItemDto, PagedResult } from '../types';
 import RenewalModal from './RenewalModal';
 import RestorationBadge from './RestorationBadge';
+import { RestorationFilter } from './RestorationFilter';
 
 /** إعدادات قوائم الصفحات الأرشيفية (محذوفة/مشطوبة/منفذة/محالة الى البداية)؛ كل اختلاف بين الصفحات يمر عبر هذه الخيارات. */
 export interface ArchivedDocumentsListConfig {
@@ -208,17 +209,11 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
           className="flex-1 min-w-64 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-11"
         />
         {config.restorationFilter && (
-          <select
+          <RestorationFilter
             id="archived-side"
-            name="side"
-            value={side === 'restoration' ? 'مرمم' : ''}
-            onChange={(e) => { setSide(e.target.value === 'مرمم' ? 'restoration' : ''); setPage(1); }}
-            aria-label="فلترة مرمم"
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 min-h-11"
-          >
-            <option value="">كل الملفات</option>
-            <option value="مرمم">مرمم</option>
-          </select>
+            side={side}
+            onChange={(v) => { setSide(v); setPage(1); }}
+          />
         )}
       </div>
 

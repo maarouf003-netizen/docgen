@@ -4,6 +4,7 @@ import { FormSectionTitle } from '../../components/form/FormSectionTitle';
 import { fileYearsUpto } from '../../components/form/documentFormConstants';
 import type { FormSet } from '../../components/form/formFields';
 import type { ApplicantPublicEntityDto, DocumentUpsertRequest } from '../../types';
+import { sideConfig } from '../../utils/sideConfig';
 
 /** رسالة تلميح «رقم الملف»: الملف بلا رقم/سنة يبقى «تحت رفع» في وضع طالبة التنفيذ. */
 const FILE_NUMBER_HINT =
@@ -73,7 +74,7 @@ export function DocumentBasicsSection({
   circuitPickerButtonRef,
   onOpenCircuitPicker,
 }: DocumentBasicsSectionProps) {
-  const isRestorationSide = form.generalEntitySide === 'restoration';
+  const isRestorationSide = sideConfig(form.generalEntitySide)?.hasRestoredFile ?? false;
   // مناب ترميم قديم (سُجّل قبل إضافة حقول المصدر): الرقم والسنة فارغان معًا، فتُتاح
   // تعبئتهما مرة واحدة (الخلفية تسمح بأول تعبئة لأن المزامنة لا تصل للمناب المكتمل)،
   // وبعدها تُقفل الحقول كباقي الكتب.

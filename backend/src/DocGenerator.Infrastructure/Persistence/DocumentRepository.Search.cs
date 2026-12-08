@@ -315,9 +315,7 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
                 && !((d.GeneralEntitySide == GeneralEntitySideCatalog.Executed
                     || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit)
                     && d.ExecutedStatus == ExecutedStatusCatalog.Executed)
-                && !((d.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
-                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener
-                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Restoration)
+                && !(DocumentSidePredicates.ApplicantFamily.Contains(d.GeneralEntitySide)
                     && (d.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement
                         || d.ExecStatus == ExecutionStatusCatalog.DelegationExecuted
                         || d.ExecStatus == ExecutionStatusCatalog.Recovered

@@ -953,22 +953,28 @@ public class DocumentsController : ControllerBase
         var denied = await RequireDocumentAccessAsync(doc, DocumentAction.Read, ct);
         if (denied is not null) return denied;
 
-        // توليد المستندات محصور بنظام «طالبة تنفيذ»: ملفات عائلة وضع «منفذ عليه» لا تُولَّد.
-        if (GeneralEntitySideCatalog.IsExecutedLike(doc.GeneralEntitySide))
+        // التوليد محصور بصفة «الجهة العامة طالبة التنفيذ» وحدها (خريطة القدرات: GenerationAllowed).
+        // يشمل المنع: «منفذ عليها/عرض وايداع» و«طالبة ترميم» (قالبها قيد الإعداد) و«متدخلة»
+        // (قرار المالك 2026-12-08). الرسالة مخصوصة لكل صفة حتى تبقى واضحة للمستخدم.
+        var sideProfile = GeneralEntitySideProfiles.Of(doc.GeneralEntitySide);
+        if (!sideProfile.GenerationAllowed)
+        {
+            var denialMessage = sideProfile.Side switch
+            {
+                GeneralEntitySideCatalog.Executed or GeneralEntitySideCatalog.Deposit =>
+                    "لا يُولَّد مستند لملفات وضع «الجهة العامة منفذ عليها» و«عرض وايداع»",
+                GeneralEntitySideCatalog.Restoration =>
+                    "توليد مستندات صفة «الجهة العامة طالبة ترميم» قيد الإعداد",
+                GeneralEntitySideCatalog.Intervener =>
+                    "توليد مستندات صفة «الجهة العامة متدخلة» غير متاح",
+                _ => "توليد المستند غير مسموح لهذه الصفة",
+            };
             return ApiProblem.Result(
                 HttpContext,
                 StatusCodes.Status400BadRequest,
                 ApiErrorCodes.GenerationNotAllowed,
-                "لا يُولَّد مستند لملفات وضع «الجهة العامة منفذ عليها» و«عرض وايداع»");
-
-        // صفة «الجهة العامة طالبة ترميم»: التوليد مؤجَّل بقرار المالك (صيغة القالب مختلفة
-        // وستُعاد هيكلتها لاحقًا) — منع صريح برسالة مفهومة بدل توليد قالب الطالبة المضلل.
-        if (GeneralEntitySideCatalog.IsRestoration(doc.GeneralEntitySide))
-            return ApiProblem.Result(
-                HttpContext,
-                StatusCodes.Status400BadRequest,
-                ApiErrorCodes.GenerationNotAllowed,
-                "توليد مستندات صفة «الجهة العامة طالبة ترميم» قيد الإعداد");
+                denialMessage);
+        }
 
         try
         {

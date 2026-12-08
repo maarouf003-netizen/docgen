@@ -1,6 +1,7 @@
 import { ASSET_KINDS } from '../form/documentFormConstants';
 import { assetDisplayName } from '../../utils/assetDisplay';
 import { blockedAssetIds } from '../../utils/delegationAssets';
+import { sideConfig } from '../../utils/sideConfig';
 import type { AssetDto, DelegationDto, DocumentResponse } from '../../types';
 import { SectionCard } from './SectionCard';
 
@@ -15,8 +16,7 @@ export function AssetsSection({ doc, delegations = [] }: { doc: DocumentResponse
   const blocked = blockedAssetIds(delegations, assets);
   // عبارة «حجز المنظومة» (حقل الملف `doc.seizureDate`) تخصّ صفتي «طالبة تنفيذ»/«طالبة ترميم»
   // فقط — تُخفى تمامًا لصفة «الجهة العامة متدخلة» (قرار المالك) ولغيرها من الصفات.
-  const showSeizureBanner =
-    doc.generalEntitySide === 'applicant' || doc.generalEntitySide === 'restoration';
+  const showSeizureBanner = sideConfig(doc.generalEntitySide)?.hasSeizureBanner ?? false;
   const systemSeized = Boolean(doc.seizureDate?.trim());
   return (
     <SectionCard title="الأموال المنقولة وغير المنقولة">
