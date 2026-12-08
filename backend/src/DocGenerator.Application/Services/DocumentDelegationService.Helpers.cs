@@ -127,12 +127,20 @@ public sealed partial class DocumentDelegationService : IDocumentDelegationServi
         return string.IsNullOrEmpty(normalized) ? null : normalized;
     }
 
+    /// <summary>
+    /// للمقارنة في حارس المرآة فقط: الفارغ/`null` ≡ «مصرفي» (دلالة القراءة الموحّدة)، فلا يُقفل
+    /// صفٌّ مخزَّن بقيمة `""` مقابل طلب «مصرفي» برسالة «مقفول» كاذبة.
+    /// </summary>
+    private static string SelectorForComparison(string? value) =>
+        NormalizedSelector(value) ?? ContractTypeCatalog.Banking;
+
     private static void CopyBond(Document source, Document target)
     {
         target.ContractType = source.ContractType;
         // تطبيع عند النسخ (W8b-F3): قيمة قديمة غير مطبَّعة في المنيب لا تتسرّب خامًّا إلى
-        // المستند المناب، فتبقى دلالة «عادي/مصرفي» موحّدة في مساري SQL و C#.
-        target.ContractTypeSelector = ContractTypeCatalog.Normalize(source.ContractTypeSelector);
+        // المستند المناب، فتبقى دلالة «عادي/مصرفي» موحّدة في مساري SQL و C#. الفارغ يُخزَّن
+        // `null` كسائر حقول النص (متسق مع مزامنة المرآة).
+        target.ContractTypeSelector = NormalizedSelector(source.ContractTypeSelector);
         target.ContractNumber = source.ContractNumber;
         target.ContractDate = source.ContractDate;
         target.Annexes.Clear();

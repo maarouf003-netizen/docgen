@@ -28,14 +28,18 @@ const CONCURRENT_INDEX_RE =
   /CREATE\s+(?:UNIQUE\s+)?INDEX\s+CONCURRENTLY\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Za-z0-9_.]+)"?/gi;
 // `i`: مولّد EF يكتب `DO $EF$` كبيرًا اليوم، لكن معرّفًا بحروف صغيرة يجب ألا يمرّر تجاوزًا.
 const DO_BLOCK_RE = /DO\s+\$EF\$([\s\S]*?)\bEND\s+\$EF\$;/gi;
-const MIGRATION_ID_RE = /"MigrationId"\s*=\s*'([^']+)'/g;
+// حارس المولّد نفسه — أول ظهور له في الكتلة هو الهجرة صاحبة الكتلة (EF يولّد كتلة لكل هجرة).
+const GUARD_ID_RE =
+  /IF\s+NOT\s+EXISTS\s*\(\s*SELECT\s+1\s+FROM\s+"__EFMigrationsHistory"\s+WHERE\s+"MigrationId"\s*=\s*'([^']+)'/i;
+const ANY_ID_RE = /"MigrationId"\s*=\s*'([^']+)'/g;
 
 /**
  * يعيد المخالفات: فهارس CONCURRENTLY داخل DO لهجرة غير مدرجة.
  *
- * تُنسب كل عبارة `CREATE INDEX CONCURRENTLY` إلى **آخر** معرّف هجرة يسبقها في الكتلة
- * (حارس المولّد يسبق العبارة مباشرة). أخذ أول تطابق أو آخر تطابق في الكتلة كاملًا يسمح
- * بتجاوز: كتلة تذكر أولًا معرّفًا مُدرجًا (استعلام إصلاح بيانات) ثم تُنشئ فهرسًا لهجرة أخرى.
+ * المصدر هو **حارس المولّد** (`IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE
+ * "MigrationId" = '…')`) وليس أي ذكر لمعرّف:
+ * - «أول ذكر» قد يلتقط إشارة داخل جسم هجرة (استعلام إصلاح مشروط) فينسب العبارة خطأً.
+ * - «آخر ذكر يسبق العبارة» يسمح بتجاوز: جسم هجرة يذكر معرّفًا مُدرجًا قبل `CONCURRENTLY`.
  *
  * @param {string} sql
  * @param {Set<string>} allowed
@@ -45,11 +49,9 @@ export function findViolations(sql, allowed) {
   const violations = [];
   for (const match of sql.matchAll(DO_BLOCK_RE)) {
     const block = match[1];
-    const ids = [...block.matchAll(MIGRATION_ID_RE)];
+    const guardId = GUARD_ID_RE.exec(block)?.[1];
+    const migrationId = guardId ?? ([...block.matchAll(ANY_ID_RE)][0]?.[1] ?? '(unknown)');
     for (const indexMatch of block.matchAll(CONCURRENT_INDEX_RE)) {
-      const preceding = ids.filter((id) => id.index < indexMatch.index);
-      const migrationId =
-        preceding.length > 0 ? preceding[preceding.length - 1][1] : (ids[0]?.[1] ?? '(unknown)');
       if (!allowed.has(migrationId)) {
         violations.push({ migrationId, index: indexMatch[1] });
       }
@@ -104,10 +106,11 @@ function selfTest() {
       expect: 1,
     },
     {
-      // F6-R2: ذكر معرّف مُدرج قبل العبارة (استعلام إصلاح بيانات) لا يحجب هجرة أخرى غير مُدرجة.
-      name: 'معرّف مُدرج سابق في الكتلة لا يُخفي هجرة أخرى',
+      // F6-R2: جسم هجرة غير مُدرجة يذكر معرّف W8b المُدرج (استعلام إصلاح مشروط) قبل
+      // `CREATE INDEX CONCURRENTLY` — النسبة إلى «آخر ذكر» كانت تُمرّره خطأً.
+      name: 'جسم الهجرة يذكر معرّفًا مُدرجًا قبل CONCURRENTLY',
       sql:
-        'DO $EF$\nBEGIN\n IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = \'20261128201441_W8b_DocumentsCreatedAtIdIndex\') THEN\n SELECT 1;\n END IF;\n IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = \'20261201000000_Bad\') THEN\n CREATE INDEX CONCURRENTLY "IX_d" ON "T" ("d");\n END IF;\nEND $EF$;',
+        'DO $EF$\nBEGIN\n IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = \'20261201000000_BadRepair\') THEN\n IF EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = \'20261128201441_W8b_DocumentsCreatedAtIdIndex\') THEN NULL; END IF;\n CREATE INDEX CONCURRENTLY "IX_d" ON "T" ("d");\n END IF;\nEND $EF$;',
       allowed: ['20261128201441_W8b_DocumentsCreatedAtIdIndex'],
       expect: 1,
     },

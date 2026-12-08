@@ -1,4 +1,5 @@
 using DocGenerator.Application.Services;
+using DocGenerator.Application.Tests.TestHelpers;
 using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
 
@@ -72,4 +73,79 @@ public sealed class DocumentDelegationBondNormalizationTests
 
         Assert.Null(target.ContractTypeSelector);
     }
+
+    [Fact]
+    public void CopySourcePartiesAndBond_StoresEmptySelectorAsNull()
+    {
+        // توحيد التخزين: إنشاء المناب ومزامنته يخزّنان الفارغ `null` لا "".
+        var source = new Document
+        {
+            GeneralEntitySide = GeneralEntitySideCatalog.Applicant,
+            ContractTypeSelector = "   ",
+        };
+        var target = new Document { GeneralEntitySide = GeneralEntitySideCatalog.Applicant };
+
+        DocumentDelegationService.CopySourcePartiesAndBond(source, target);
+
+        Assert.Null(target.ContractTypeSelector);
+    }
+
+    [Fact]
+    public void ValidateTargetEdit_TreatsBomSelectorAsEquivalentToNormalizedValue()
+    {
+        // W8b-F3-R3: مخزَّن قديم `"\uFEFFعادي"` مع طلب مطبَّع `"عادي"` ليس فرقًا مقفولًا.
+        var doc = new Document
+        {
+            SourceDelegationId = 1,
+            GeneralEntitySide = GeneralEntitySideCatalog.Applicant,
+            ContractTypeSelector = "\uFEFFعادي",
+        };
+        var request = MirrorRequests.MirrorRequest(doc);
+        request.ContractTypeSelector = ContractTypeCatalog.Ordinary;
+
+        NewPureService().ValidateTargetEdit(doc, request); // لا يرمي.
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ValidateTargetEdit_TreatsBlankSelectorAsBanking(string? storedSelector)
+    {
+        // صف قديم مخزَّن فارغًا مقابل طلب «مصرفي» (ما يعيده `toUpsert`) ليس تعديلًا مقفولًا.
+        var doc = new Document
+        {
+            SourceDelegationId = 1,
+            GeneralEntitySide = GeneralEntitySideCatalog.Applicant,
+            ContractTypeSelector = storedSelector,
+        };
+        var request = MirrorRequests.MirrorRequest(doc);
+        request.ContractTypeSelector = ContractTypeCatalog.Banking;
+
+        NewPureService().ValidateTargetEdit(doc, request); // لا يرمي.
+    }
+
+    [Fact]
+    public void ValidateTargetEdit_StillLocksRealSelectorChange()
+    {
+        // بوابة تحكم سلبية: تغيير تصنيف حقيقي (عادي ← مصرفي) يبقى مرفوضًا.
+        var doc = new Document
+        {
+            SourceDelegationId = 1,
+            GeneralEntitySide = GeneralEntitySideCatalog.Applicant,
+            ContractTypeSelector = ContractTypeCatalog.Ordinary,
+        };
+        var request = MirrorRequests.MirrorRequest(doc);
+        request.ContractTypeSelector = ContractTypeCatalog.Banking;
+
+        var ex = Assert.Throws<ArgumentException>(() => NewPureService().ValidateTargetEdit(doc, request));
+        Assert.Contains("نوع العقد (المفصل)", ex.Message);
+    }
+
+    /// <summary>
+    /// `ValidateTargetEdit` نقيّ (لا يلمس القاعدة/التبعيات)، فيُنشأ بخدمة بلا تبعيات —
+    /// الاختبار يعمل محليًا بدل `PostgresFact` (W8b-F3-R3).
+    /// </summary>
+    private static DocumentDelegationService NewPureService() =>
+        new(null!, null!, null!, null!, null!, null!, TimeProvider.System, TimeZoneInfo.Utc);
 }
