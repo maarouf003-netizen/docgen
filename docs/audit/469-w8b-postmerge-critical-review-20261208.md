@@ -35,7 +35,8 @@
 - **الحارس (F6-R1/R2):** علم `i`، ونسبة كل `CREATE INDEX CONCURRENTLY` إلى **حارس المولّد**
   (`IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '…')`) لا إلى «أول
   ذكر» ولا «آخر ذكر» — فذكر معرّف آخر داخل جسم الهجرة لا يُخفي مخالفة، ولا يُنسب الفهرس خطأً.
-  حالتا self-test جديدتان (7 حالات) إحداهما الأثر الواقعي «جسم يذكر `W8b` قبل `CONCURRENTLY`».
+  ثلاث حالات self-test جديدة (8 حالات): `do $ef$`، والأثر الواقعي «جسم يذكر `W8b` قبل
+  `CONCURRENTLY`»، وكتلة بلا حارس ⇒ `(unknown)` فشل مغلق.
 - **R6:** نظرية `ValidateExecutedRequest_ExecutedSide_RejectsBankingContract` تشمل
   `"\uFEFFمصرفي"`، وتوثيق تغيّر القبول.
 
@@ -73,8 +74,14 @@
 | `npx tsc -b` · `npx oxlint src` | `0` · `0` |
 | `vitest` (بطاقة السند + حمولة النموذج) | `23/23` |
 | `vitest` كامل | `210` ملفًا / `2294` ناجحًا / `0` فاشل (`exit 0`). تشغيل سابق أعطى فشلًا واحدًا في `App.test.tsx` (مهلة تحميل كسولة تحت الحمل) — أُعيدت المناطق المتأثرة `570/570` ثم الكامل نظيفًا ⇒ تذبذب بيئي معروف لا انحدار |
-| `migration-concurrency-guard --self-test` | `7/7` |
+| `migration-concurrency-guard --self-test` | `8/8` |
 | `determinism` · `dead-code` · `module-size` · `a11y` · `use-effect-fetch` · `migration-safety` · `migration-watchlist` · `secrets` | نظيفة |
+
+> **ملاحظة تصحيح (2026-12-08):** الصياغة الأولى لهذا الـ`PR` استخدمت `TimeProvider.System` في
+> مساعد الاختبار، فكشف `determinism-guard` تكرارًا لقاعدة `467` (ساعة بيئية في اختبارات).
+> استُبدل بـ`TestClock.Provider`/`TestClock.TimeZone` ⇒ `determinism-guard` نظيف الآن.
+> كما جُعل احتياط حارس الهجرات **فشلًا مغلقًا** (`(unknown)`) بدل نسب الكتلة بلا حارس إلى أول
+> معرّف (حالة self-test ثامنة).
 
 ## 6. البند المؤجَّل بقرار مالك — `F3-B-R1`
 

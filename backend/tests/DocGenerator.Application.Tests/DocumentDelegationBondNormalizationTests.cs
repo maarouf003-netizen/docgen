@@ -147,5 +147,5 @@ public sealed class DocumentDelegationBondNormalizationTests
     /// الاختبار يعمل محليًا بدل `PostgresFact` (W8b-F3-R3).
     /// </summary>
     private static DocumentDelegationService NewPureService() =>
-        new(null!, null!, null!, null!, null!, null!, TimeProvider.System, TimeZoneInfo.Utc);
+        new(null!, null!, null!, null!, null!, null!, TestClock.Provider, TestClock.TimeZone);
 }
