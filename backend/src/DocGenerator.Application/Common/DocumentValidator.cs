@@ -29,6 +29,14 @@ public static class DocumentValidator
     }
 
     /// <summary>
+    /// تطبيع «نوع السند» (`ContractTypeSelector`) عند الكتابة: تشذيب الفراغ مع حفظ `null`
+    /// كما هو. يمنع دخول قيم ذات فراغ (ASCII أو Unicode) تُباعد تصنيف «عادي/مصرفي» بين
+    /// SQL و C# والواجهة. لا يرفض قيمًا خارج الكتالوج (تُعامل مصرفية كما ينص الكتالوج).
+    /// </summary>
+    public static void ValidateContractType(DocumentUpsertRequest request)
+        => request.ContractTypeSelector = ContractTypeCatalog.Normalize(request.ContractTypeSelector);
+
+    /// <summary>
     /// قيود عائلة وضع «الجهة العامة منفذ عليها» (Executed + Deposit): عادي فقط (لا مصرفي)،
     /// مقيد (لا مسودة)، وبلا مقترض/كفلاء/أموال. وتُطبق أيضًا على الملفات الحالية التي
     /// تُحرَّر بوضعها الجديد.

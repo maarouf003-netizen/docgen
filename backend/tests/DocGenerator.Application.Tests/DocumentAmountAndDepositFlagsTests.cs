@@ -53,6 +53,40 @@ public sealed class DocumentAmountAndDepositFlagsTests
         Assert.False(doc.WasDepositExecuted);
     }
 
+    [Fact]
+    public void ApplyRequest_NormalizesContractTypeSelector_TrimsUnicodeWhitespace()
+    {
+        var doc = new Document { GeneralEntitySide = GeneralEntitySideCatalog.Applicant };
+        var request = new DocumentUpsertRequest
+        {
+            GeneralEntitySide = GeneralEntitySideCatalog.Applicant,
+            ContractTypeSelector = "عادي\u00A0",
+        };
+
+        DocumentUpsertMapper.ApplyRequest(doc, request);
+
+        Assert.Equal("عادي", doc.ContractTypeSelector);
+    }
+
+    [Fact]
+    public void ApplyRequest_PreservesNullContractTypeSelector()
+    {
+        var doc = new Document
+        {
+            GeneralEntitySide = GeneralEntitySideCatalog.Applicant,
+            ContractTypeSelector = "مصرفي",
+        };
+        var request = new DocumentUpsertRequest
+        {
+            GeneralEntitySide = GeneralEntitySideCatalog.Applicant,
+            ContractTypeSelector = null,
+        };
+
+        DocumentUpsertMapper.ApplyRequest(doc, request);
+
+        Assert.Null(doc.ContractTypeSelector);
+    }
+
     [Theory]
     [InlineData(-1)]
     [InlineData(-0.01)]

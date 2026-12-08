@@ -8,12 +8,50 @@ public sealed class ContractTypeCatalogTests
     [Theory]
     [InlineData("عادي", false)]
     [InlineData(" عادي ", false)]
+    [InlineData("عادي\t", false)]
+    [InlineData("عادي\n", false)]
+    [InlineData("عادي\r", false)]
+    [InlineData("عادي\u00A0", false)] // NBSP
+    [InlineData("\u2000عادي", false)] // EN QUAD
+    [InlineData("عادي\u2028", false)] // LINE SEPARATOR
+    [InlineData("عادي\v", false)] // vertical tab
+    [InlineData("عادي\f", false)] // form feed
     [InlineData("مصرفي", true)]
+    [InlineData("مصرفي\u00A0", true)]
     [InlineData("", true)]
     [InlineData(null, true)]
     [InlineData("مجهول", true)]
     public void IsBanking_UsesOnlyExplicitOrdinaryAsOrdinary(string? selector, bool expected)
     {
         Assert.Equal(expected, ContractTypeCatalog.IsBanking(selector));
+    }
+
+    [Theory]
+    [InlineData("عادي", true)]
+    [InlineData(" عادي ", true)]
+    [InlineData("عادي\u00A0", true)]
+    [InlineData("\u2000عادي", true)]
+    [InlineData("مصرفي", false)]
+    [InlineData(null, false)]
+    public void IsOrdinary_TrimsUnicodeWhitespace(string? selector, bool expected)
+    {
+        Assert.Equal(expected, ContractTypeCatalog.IsOrdinary(selector));
+    }
+
+    [Theory]
+    [InlineData("عادي\u00A0", "عادي")]
+    [InlineData(" عادي ", "عادي")]
+    [InlineData("مصرفي", "مصرفي")]
+    [InlineData("  ", "")]
+    [InlineData("", "")]
+    public void Normalize_TrimsWhitespace(string? input, string? expected)
+    {
+        Assert.Equal(expected, ContractTypeCatalog.Normalize(input));
+    }
+
+    [Fact]
+    public void Normalize_PreservesNull()
+    {
+        Assert.Null(ContractTypeCatalog.Normalize(null));
     }
 }
