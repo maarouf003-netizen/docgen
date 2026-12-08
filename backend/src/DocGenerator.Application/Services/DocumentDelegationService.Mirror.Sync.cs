@@ -105,7 +105,11 @@ public sealed partial class DocumentDelegationService
     {
         var changed = false;
         changed |= CopyField(source.ContractType, target.ContractType, v => target.ContractType = v);
-        changed |= CopyField(source.ContractTypeSelector, target.ContractTypeSelector, v => target.ContractTypeSelector = v);
+        // تطبيع عند المزامنة (W8b-F3): لا تتسرّب قيمة قديمة غير مطبَّعة إلى مرآة الإنابة.
+        changed |= CopyField(
+            ContractTypeCatalog.Normalize(source.ContractTypeSelector),
+            target.ContractTypeSelector,
+            v => target.ContractTypeSelector = v);
         changed |= CopyField(source.ContractNumber, target.ContractNumber, v => target.ContractNumber = v);
         changed |= CopyField(source.ContractDate, target.ContractDate, v => target.ContractDate = v);
         var sourceAnnexes = source.Annexes.OrderBy(a => a.Sequence).ToList();

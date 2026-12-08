@@ -11,9 +11,9 @@ public static class ContractTypeCatalog
     public const string Ordinary = "عادي";
 
     /// <summary>
-    /// هل السند عادي؟ القيمة «عادي» (بعد التشذيب) فقط هي العادي — مصدر الحقيقة الوحيد
-    /// لتصنيف «عادي/مصرفي» في الخلفية والواجهة. يشذّب كل فراغ Unicode (مثل `string.Trim()`)
-    /// فلا يتباعد مع مسار SQL (`btrim`).
+    /// هل السند عادي؟ القيمة «عادي» (بعد التشذيب) فقط هي العادي — المصدر الوحيد لتصنيف
+    /// «عادي/مصرفي» في الخلفية (الواجهة تُوحَّد في `F3-B`). يشذّب كل فراغ Unicode
+    /// (مثل `string.Trim()`) فلا يتباعد مع مسار SQL (`btrim`).
     /// </summary>
     public static bool IsOrdinary(string? selector) =>
         string.Equals(selector?.Trim(), Ordinary, StringComparison.Ordinal);

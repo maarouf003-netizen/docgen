@@ -66,7 +66,7 @@ public class ContractTypeNormalizationPostgresTests : PostgresDbTest
 
         // (ب) بعد التطبيع تُصنَّف «عادي» فتُستخدم InclusionAmountNumeric (1500) لا AmountNumeric (1000)
         // في لوحة الإحصاءات (مسار SQL). يثبت سلسلة الكتابة → التخزين المطبَّع → التصنيف.
-        var stats = new StatisticsRepository(_db, TimeProvider.System, TimeZoneInfo.Utc);
+        var stats = new StatisticsRepository(_db, TestClock.Provider, TestClock.TimeZone);
         var dashboard = await stats.GetDashboardStatsAsync(branchId: null);
         Assert.Equal(1500m, dashboard.TotalAmount);
     }

@@ -39,7 +39,11 @@ public sealed class ContractTypeCatalogTests
     }
 
     [Theory]
-    [InlineData("عادي\u00A0", "عادي")]
+    [InlineData("عادي\u00A0", "عادي")] // NBSP
+    [InlineData("\u2000عادي", "عادي")] // EN QUAD
+    [InlineData("عادي\u2028", "عادي")] // LINE SEPARATOR
+    [InlineData("عادي\v", "عادي")] // vertical tab
+    [InlineData("عادي\f", "عادي")] // form feed
     [InlineData(" عادي ", "عادي")]
     [InlineData("مصرفي", "مصرفي")]
     [InlineData("  ", "")]
