@@ -20,6 +20,9 @@ describe('contractType', () => {
     ['عادي\t', true],
     ['\u2000عادي', true], // EN QUAD
     ['عادي\u2028', true], // LINE SEPARATOR
+    ['\u0085عادي', true], // NEL: لا يشمله \s في JS فنُضيفه صراحةً (يشذّبه Trim() في .NET)
+    ['\uFEFFعادي', true], // BOM: يشذّبه trim() في JS وصار التشذيب موحّدًا في الخلفية
+    ['عادي\uFEFF', true],
     ['مصرفي', false],
     ['مصرفي\u00A0', false],
     ['', false],
@@ -34,6 +37,8 @@ describe('contractType', () => {
   it.each([
     ['عادي', false],
     [' عادي ', false],
+    ['\u0085عادي', false],
+    ['\uFEFFعادي', false],
     ['مصرفي', true],
     ['', true],
     ['تسليف', true],
@@ -47,6 +52,8 @@ describe('contractType', () => {
     ['عادي', 'عادي'],
     [' عادي ', 'عادي'],
     ['عادي\u00A0', 'عادي'],
+    ['\u0085عادي', 'عادي'],
+    ['\uFEFFعادي', 'عادي'],
     ['مصرفي', 'مصرفي'],
     ['', CONTRACT_TYPE_BANKING],
     ['   ', CONTRACT_TYPE_BANKING],

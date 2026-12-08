@@ -18,9 +18,11 @@ public sealed class ContractTypeCatalogTests
     [InlineData("عادي\f", false)] // form feed
     [InlineData("مصرفي", true)]
     [InlineData("مصرفي\u00A0", true)]
+    [InlineData("\uFEFFمصرفي", true)] // BOM قبل القيمة
     [InlineData("", true)]
     [InlineData(null, true)]
     [InlineData("مجهول", true)]
+    [InlineData("\uFEFFعادي", false)]
     public void IsBanking_UsesOnlyExplicitOrdinaryAsOrdinary(string? selector, bool expected)
     {
         Assert.Equal(expected, ContractTypeCatalog.IsBanking(selector));
@@ -31,6 +33,9 @@ public sealed class ContractTypeCatalogTests
     [InlineData(" عادي ", true)]
     [InlineData("عادي\u00A0", true)]
     [InlineData("\u2000عادي", true)]
+    [InlineData("\u0085عادي", true)] // NEL: يشذّبه Trim() في .NET ولا يشمله \s في JS
+    [InlineData("\uFEFFعادي", true)] // BOM: يشذّبه trim() في JS؛ صار التشذيب موحّدًا
+    [InlineData("عادي\uFEFF", true)]
     [InlineData("مصرفي", false)]
     [InlineData(null, false)]
     public void IsOrdinary_TrimsUnicodeWhitespace(string? selector, bool expected)
@@ -42,8 +47,10 @@ public sealed class ContractTypeCatalogTests
     [InlineData("مصرفي", true)]
     [InlineData(" مصرفي ", true)]
     [InlineData("مصرفي\u00A0", true)]
+    [InlineData("\uFEFFمصرفي", true)] // BOM قبل القيمة
     [InlineData("عادي", false)]
     [InlineData(" عادي ", false)]
+    [InlineData("\uFEFFعادي", false)]
     [InlineData("", false)]
     [InlineData("   ", false)]
     [InlineData(null, false)]
@@ -59,6 +66,10 @@ public sealed class ContractTypeCatalogTests
     [InlineData("عادي\u2028", "عادي")] // LINE SEPARATOR
     [InlineData("عادي\v", "عادي")] // vertical tab
     [InlineData("عادي\f", "عادي")] // form feed
+    [InlineData("\u0085عادي", "عادي")] // NEL
+    [InlineData("\uFEFFعادي", "عادي")] // BOM
+    [InlineData("عادي\uFEFF", "عادي")]
+    [InlineData("\uFEFF", "")]
     [InlineData(" عادي ", "عادي")]
     [InlineData("مصرفي", "مصرفي")]
     [InlineData("  ", "")]
