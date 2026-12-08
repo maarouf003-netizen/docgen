@@ -198,7 +198,7 @@ export function DocumentBasicsSection({
           <>
             <div className="md:col-span-5">
               <span className="block text-xs font-bold text-gray-600 mb-1">
-                {form.generalEntitySide === 'restoration'
+                {isRestorationSide
                   ? 'طالب التنفيذ (طالب الترميم)'
                   : 'طالب التنفيذ (الجهات العامة)'}
               </span>
