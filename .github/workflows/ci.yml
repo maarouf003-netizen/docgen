@@ -255,6 +255,22 @@ jobs:
           mkdir -p artifacts/migrations
           export PATH="$PATH:$HOME/.dotnet/tools"
           dotnet ef migrations script --idempotent --context DocGeneratorPostgresDbContext --project backend/src/DocGenerator.Infrastructure --startup-project backend/src/DocGenerator.Api -o artifacts/migrations/pg-idempotent.sql
+      # W8b-F6: مولّد EF يلفّ CONCURRENTLY داخل DO في السكربت الـidempotent (غير صالح للتطبيق).
+      # الحارس يفشل إن وُجد CREATE INDEX CONCURRENTLY داخل DO لهجرة غير مُدرجة في قائمة السماح.
+      - name: Guard CREATE INDEX CONCURRENTLY inside DO (non-allowlisted)
+        run: node scripts/migration-concurrency-guard.mjs artifacts/migrations/pg-idempotent.sql
+      # W8b-F6: وسم الأثر "للمراجعة فقط" — سكربت --idempotent غير قابل للتطبيق؛ النشر عبر database update.
+      - name: Mark idempotent artifact review-only
+        run: |
+          {
+            echo "-- ============================================================"
+            echo "-- REVIEW-ONLY — لا تُطبَّق هذا السكربت مباشرة."
+            echo "-- المسار المعتمد: dotnet ef database update --context DocGeneratorPostgresDbContext"
+            echo "-- سبب: سكربت --idempotent يلفّ CREATE INDEX CONCURRENTLY (W8b) داخل DO (غير صالح)."
+            echo "-- ============================================================"
+            cat artifacts/migrations/pg-idempotent.sql
+          } > artifacts/migrations/pg-idempotent-REVIEW-ONLY.sql
+          rm artifacts/migrations/pg-idempotent.sql
       - name: Upload migration SQL artifact
         uses: actions/upload-artifact@v7
         with:

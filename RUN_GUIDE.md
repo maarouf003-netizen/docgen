@@ -428,9 +428,13 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 
 ### مراجعة SQL الهجرات قبل النشر (P5-05b — إلزامي)
 
-- كل تشغيل `CI` لوظيفة `migration-guard` يُولّد سكربت `PostgreSQL` **idempotent**
-  كاملًا ويرفعه كأثر `migrations-sql` (`pg-idempotent.sql`، احتفاظ 30 يومًا). راجع
-  **نص DDL الفعلي** للـPR قبل دمجه، لا وصف الهجرة فقط.
+- كل تشغيل `CI` لوظيفة `migration-guard` يُولّد سكربت `PostgreSQL` **idempotent** كاملًا
+  ويرفعه كأثر `migrations-sql` باسم `pg-idempotent-REVIEW-ONLY.sql` (احتفاظ 30 يومًا) —
+  **للمراجعة فقط، لا يُطبَّق** (التطبيق عبر `dotnet ef database update --context
+  DocGeneratorPostgresDbContext`). حارس `migration-concurrency-guard` يفشل إن وُجد
+  `CREATE INDEX CONCURRENTLY` **داخل `DO`** لهجرة غير مُدرجة في
+  `scripts/migration-concurrency-allowlist.json` (لأن الأثر الـidempotent غير صالح للتطبيق حينها).
+  راجع **نص DDL الفعلي** للـPR قبل دمجه، لا وصف الهجرة فقط.
 - قائمة المراجعة السريعة قبل التطبيق:
   1. **expand أولًا:** الهجرة الحالية تضيف أعمدة/جداول/فهارس ولا تحذف شيئًا.
   2. **أي هدم** (`Drop*`/`Rename*`/`AlterColumn`/`DeleteData`) في `Up` يجب أن يكون

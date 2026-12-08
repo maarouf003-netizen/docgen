@@ -8,8 +8,12 @@
  * الاستثناء يحتاج سطرًا صريحًا في `scripts/migration-safety-allowlist.json` مع سبب
  * (قرار expand/contract موثّق)، لا مجرد `--update` آلي — الهدم قرار واعٍ.
  *
- * ما لا يغطيه: SQL الخام داخل `migrationBuilder.Sql(...)` (يُراجع يدويًا في المراجعة)،
- * لأن تحليله نصيًا عبر أسطر متعددة هشّ.
+ * ما لا يغطيه: SQL الخام داخل `migrationBuilder.Sql(...)` عمومًا (يُراجع يدويًا في المراجعة)،
+ * لأن تحليله نصيًا عبر أسطر متعددة هشّ — باستثناء فحص `CREATE INDEX CONCURRENTLY` التكميلي
+ * أدناه (W8b-F6): أي هجرة فيها `CONCURRENTLY` في `Up` يجب أن تكون مدرجة في
+ * `scripts/migration-concurrency-allowlist.json`، لأن توليد السكربت الـidempotent يلفّها في
+ * `DO` فيغدو `CONCURRENTLY` غير صالح داخلها. الحارس الأساس على الأثر المولَّد هو
+ * `migration-concurrency-guard.mjs`.
  *
  * التشغيل: `node scripts/migration-safety-guard.mjs`
  */
@@ -85,6 +89,44 @@ if (existsSync(ALLOWLIST_PATH)) {
 
 const allowed = new Set(allowlist.map((entry) => `${entry.file}::${entry.rule}`));
 const problems = [];
+
+// W8b-F6 (تكميلي، تحليل نصي تقريبي): أي `CREATE [UNIQUE] INDEX CONCURRENTLY` في `Up`
+// يجب أن تكون هجرته مدرجة في `scripts/migration-concurrency-allowlist.json`، لأن مولّد
+// السكربت الـidempotent يلفّ كل هجرة في `DO` فيغدو `CONCURRENTLY` غير صالح داخلها.
+// الفحص الأساس على الأثر المولَّد نفسه هو `migration-concurrency-guard.mjs` (هذا مكمّل مصدري).
+const concurrencyAllowlistPath = join(ROOT, 'scripts', 'migration-concurrency-allowlist.json');
+const concurrencyAllowed = new Set();
+if (existsSync(concurrencyAllowlistPath)) {
+  let parsedConcurrency;
+  try {
+    parsedConcurrency = JSON.parse(
+      readFileSync(concurrencyAllowlistPath, 'utf8').replace(/^\uFEFF/, ''),
+    );
+  } catch {
+    console.error(
+      'migration-safety-guard: scripts/migration-concurrency-allowlist.json ليس JSON صالحًا.',
+    );
+    process.exit(1);
+  }
+  for (const entry of Array.isArray(parsedConcurrency.entries) ? parsedConcurrency.entries : []) {
+    concurrencyAllowed.add(entry.migration);
+  }
+}
+const concurrentIndexRe = /CREATE\s+(?:UNIQUE\s+)?INDEX\s+CONCURRENTLY\b/i;
+for (const file of files) {
+  const text = readFileSync(join(MIGRATIONS_DIR, file), 'utf8');
+  const upIndex = text.indexOf('protected override void Up(');
+  if (upIndex < 0) continue;
+  const downIndex = text.indexOf('protected override void Down(', upIndex);
+  const upBody = text.slice(upIndex, downIndex > upIndex ? downIndex : undefined);
+  if (!concurrentIndexRe.test(upBody)) continue;
+  const migrationId = file.replace(/\.cs$/, '');
+  if (!concurrencyAllowed.has(migrationId)) {
+    problems.push(
+      `${file}: CREATE INDEX CONCURRENTLY في Up بلا قيد في scripts/migration-concurrency-allowlist.json — الأثر الـidempotent سيصبح غير قابل للتطبيق (CONCURRENTLY داخل DO).`,
+    );
+  }
+}
 
 for (const finding of findings) {
   if (!allowed.has(`${finding.file}::${finding.rule}`)) {
