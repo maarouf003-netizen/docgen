@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "migration": "20261128201441_W8b_DocumentsCreatedAtIdIndex",
+      "reason": "W8b: فهرس (CreatedAt, Id) بـCREATE INDEX CONCURRENTLY لتفادي حجب الكتابة على جدول حيّ. مولّد EF يلفّ الهجرة داخل DO $EF$ في السكربت الـidempotent، وCONCURRENTLY غير صالح داخل DO/معاملة؛ فالأثر الـidempotent لهذه الهجرة للمراجعة فقط، والنشر عبر dotnet ef database update --context DocGeneratorPostgresDbContext (مُتحقَّق: فهرس صالح و__EFMigrationsHistory). القيد هنا يمنع إضافة أي هجرة CONCURRENTLY جديدة بلا مراجعة واعية."
+    }
+  ]
+}
