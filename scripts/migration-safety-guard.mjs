@@ -121,6 +121,12 @@ for (const file of files) {
   const upBody = text.slice(upIndex, downIndex > upIndex ? downIndex : undefined);
   if (!concurrentIndexRe.test(upBody)) continue;
   const migrationId = file.replace(/\.cs$/, '');
+  // F6-1: يجب أن يُنفَّذ CONCURRENTLY خارج معاملة الهجرة (database update سيفشل بدونه).
+  if (!/\bsuppressTransaction\s*:\s*true\b/.test(upBody)) {
+    problems.push(
+      `${file}: CREATE INDEX CONCURRENTLY بلا suppressTransaction: true — database update سيفشل (CONCURRENTLY لا يعمل داخل معاملة الهجرة).`,
+    );
+  }
   if (!concurrencyAllowed.has(migrationId)) {
     problems.push(
       `${file}: CREATE INDEX CONCURRENTLY في Up بلا قيد في scripts/migration-concurrency-allowlist.json — الأثر الـidempotent سيصبح غير قابل للتطبيق (CONCURRENTLY داخل DO).`,

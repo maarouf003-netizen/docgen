@@ -142,6 +142,10 @@ jobs:
       # موثّق — قرار expand/contract لا يمرّ صامتًا إلى قاعدة الإنتاج.
       - name: Migration safety guard
         run: node scripts/migration-safety-guard.mjs
+      # W8b-F6: اختبار ذاتي لحارس أثر --idempotent (CONCURRENTLY داخل DO) — لا يمرّ
+      # تعديل على الكاشف بلا برهان، حتى لو كانت W8b مُدرجة اليوم.
+      - name: Migration concurrency guard self-test
+        run: node scripts/migration-concurrency-guard.mjs --self-test
       # P2-05: يمنع دخول أسرار (مفاتيح/رموز/سلاسل اتصال بكلمات مرور) إلى الملفات
       # المتتبَّعة؛ خط الأساس يسمح بقيم الاختبار الموثّقة فقط، ولا تُطبع القيم أبدًا.
       - name: Secrets guard

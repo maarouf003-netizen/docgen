@@ -689,7 +689,7 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   القاعدة معًا. لتفعيل طبقة الصلاحيات، شغّل السكربت بدور المالك/الـDBA بعد الهجرات وقبل
   تشغيل النسخة:
   ```bash
-  psql "$DATABASE_URL" -v app_role=<runtime_role> -f scripts/audit-readonly-privileges.sql
+  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v app_role=<runtime_role> -f scripts/audit-readonly-privileges.sql
   ```
 - الشرط: جداول التدقيق مملوكة لدور الهجرة لا لدور التطبيق (المالك يتجاوز الصلاحيات).
 - تحقق: استعلام `has_table_privilege` المضمّن يجب أن يعيد `false` للأربعة، وعدد المشغّلات 4.
@@ -706,7 +706,7 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 ### قبل النشر
 1. خُذ نسخة احتياطية من قاعدة PostgreSQL (حتى لو كانت جديدة): لقطة مزوّد أو `pg_dump` إلى ملف خارج المستودع.
 2. شغّل التدقيق المسبق (قراءة فقط):
-   - عبر `psql`: `psql "$DATABASE_URL" -f scripts/base-number-registry-preflight.sql`
+   - عبر `psql`: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/base-number-registry-preflight.sql`
    - أو عبر محرر SQL في مزوّد القاعدة بنسخ محتوى `scripts/base-number-registry-preflight.sql`.
    - يجب أن تكون نتائج V‑18/السنوات/التكرارات/تبديل الدائرة صفرًا قبل المتابعة.
 3. أوقف الخدمة مؤقتًا (Render Suspend) إن أمكن — لا كتابة أثناء الهجرة.
