@@ -9,6 +9,7 @@ import {
 } from '../../components/form/documentFormConstants';
 import { slotDefaultCurrency } from '../../utils/amountCurrencies';
 import { normalizeArabicDigits } from '../../utils/arabicDigits';
+import { CONTRACT_TYPE_BANKING, CONTRACT_TYPE_ORDINARY } from '../../utils/contractType';
 import type {
   ApplicantPublicEntityDto,
   AssetDto,
@@ -28,7 +29,7 @@ export function createEmptyUpsertForm(currentYear: number, branchName: string): 
     currency: 'ليرة سورية',
     currency2: 'دولار أمريكي',
     inclusionCurrency: 'ليرة سورية',
-    contractTypeSelector: 'مصرفي',
+    contractTypeSelector: CONTRACT_TYPE_BANKING,
     borrowerAddressType: 'موطن مختار',
     borrowerNature: 'natural',
     // سنة الملف الافتراضية للملف الجديد هي السنة الجارية (خادميًا عند توفرها) —
@@ -165,7 +166,7 @@ export function buildDocumentPayload(input: BuildDocumentPayloadInput): Document
     inclusionCurrency2: slotDefaultCurrency(form, ordinaryCurrencyKeys, 1),
     inclusionCurrency3: slotDefaultCurrency(form, ordinaryCurrencyKeys, 2),
     // وضع «منفذ عليه»: عادي فقط، بلا مقترض/كفلاء/أموال (مطابق لتحقق الخلفية).
-    contractTypeSelector: executedSubmit ? 'عادي' : (form.contractTypeSelector ?? 'مصرفي'),
+    contractTypeSelector: executedSubmit ? CONTRACT_TYPE_ORDINARY : (form.contractTypeSelector ?? CONTRACT_TYPE_BANKING),
     // عنوان المقترض يُصفَّر عند وجود وريث أو ممثل شرعي (الوريث/الممثل هو الحامل الفعلي للعنوان).
     borrowerAddressType: executedSubmit || borrowerHasHeirs || borrowerHasRep ? '' : form.borrowerAddressType,
     borrowerAddress: executedSubmit || borrowerHasHeirs || borrowerHasRep ? '' : form.borrowerAddress,

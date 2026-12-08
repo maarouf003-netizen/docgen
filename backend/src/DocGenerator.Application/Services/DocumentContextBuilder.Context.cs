@@ -20,10 +20,13 @@ public partial class DocumentContextBuilder : IDocumentContextBuilder
             ?? throw new KeyNotFoundException($"المستند غير موجود: {documentId}");
 
         var context = new Dictionary<string, object>(StringComparer.Ordinal);
-        var contractTypeSelector = string.IsNullOrWhiteSpace(doc.ContractTypeSelector)
-            ? "مصرفي"
-            : doc.ContractTypeSelector;
-        var isOrdinary = contractTypeSelector == "عادي";
+        var trimmedSelector = ContractTypeCatalog.Normalize(doc.ContractTypeSelector);
+        var contractTypeSelector = string.IsNullOrWhiteSpace(trimmedSelector)
+            ? ContractTypeCatalog.Banking
+            : trimmedSelector;
+        // دلالة «عادي» تُقرأ من المصدر الوحيد (يشذّب فراغ Unicode) فلا تتباعد عن مسار
+        // الكتابة (`ValidateContractType`) ولا عن الإحصاءات (`btrim`).
+        var isOrdinary = ContractTypeCatalog.IsOrdinary(contractTypeSelector);
 
         var contractType = doc.ContractType ?? string.Empty;
         if (isOrdinary && !string.IsNullOrWhiteSpace(contractType) && !contractType.StartsWith("قرار "))

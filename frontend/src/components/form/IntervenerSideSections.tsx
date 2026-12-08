@@ -5,6 +5,11 @@ import { PublicEntityPickerModal } from '../entity/PublicEntityPickerModal';
 import { RepresentativeEditor } from './RepresentativeEditor';
 import MultiAmountEditor from '../MultiAmountEditor';
 import {
+  CONTRACT_TYPE_BANKING,
+  CONTRACT_TYPE_ORDINARY,
+  isBankingContract,
+} from '../../utils/contractType';
+import {
   HEIR_ADDRESS_TYPE_OPTIONS,
   bankingAmountKeys,
   bankingCurrencyKeys,
@@ -62,7 +67,7 @@ export function IntervenerSideSections({
   const [pickTarget, setPickTarget] = useState<PickTarget | null>(null);
   const [amountSlots, setAmountSlots] = useState(1);
 
-  const isBanking = (form.contractTypeSelector ?? 'مصرفي') !== 'عادي';
+  const isBanking = isBankingContract(form.contractTypeSelector);
   // عند التعديل نُظهر كل خانة مبلغ محفوظة (لا نخفي الثانية/الثالثة خلف زر الإضافة).
   const activeAmountKeys = isBanking ? bankingAmountKeys : ordinaryAmountKeys;
   let highestFilled = 0;
@@ -378,8 +383,8 @@ export function IntervenerSideSections({
         <SelectInput
           id="intervener-contract-type"
           label="نوع السند"
-          value={isBanking ? 'مصرفي' : 'عادي'}
-          options={['مصرفي', 'عادي']}
+          value={isBanking ? CONTRACT_TYPE_BANKING : CONTRACT_TYPE_ORDINARY}
+          options={[CONTRACT_TYPE_BANKING, CONTRACT_TYPE_ORDINARY]}
           onChange={(v) => set('contractTypeSelector', v)}
         />
       </div>

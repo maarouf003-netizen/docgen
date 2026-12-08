@@ -1,5 +1,6 @@
 import type { DocumentResponse } from '../../types';
 import { isExecutedLike } from '../../utils/documentDisplay';
+import { isOrdinaryContract } from '../../utils/contractType';
 import { FieldCell } from './FieldCell';
 import { SectionCard } from './SectionCard';
 import { formatClaimedAmounts, formatRequiredAmounts } from './viewFormat';
@@ -8,7 +9,7 @@ import { formatClaimedAmounts, formatRequiredAmounts } from './viewFormat';
 export function ExecutoryDocumentCard({ doc, isMirror }: { doc: DocumentResponse; isMirror?: boolean }) {
   const isExecuted = isExecutedLike(doc.generalEntitySide);
   const isDeposit = doc.generalEntitySide === 'deposit';
-  const isOrdinary = doc.contractTypeSelector === 'عادي';
+  const isOrdinary = isOrdinaryContract(doc.contractTypeSelector);
   const typeLabel = isOrdinary ? 'المحكمة مصدرة القرار' : 'نوع العقد';
   const numberLabel = isOrdinary ? 'رقم القرار' : 'رقم العقد';
   const dateLabel = isOrdinary ? 'تاريخ القرار' : 'تاريخ العقد';

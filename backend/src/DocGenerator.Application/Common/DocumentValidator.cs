@@ -51,10 +51,9 @@ public static class DocumentValidator
         if (string.IsNullOrWhiteSpace(request.FileNumber) || string.IsNullOrWhiteSpace(request.FileYear))
             throw new ArgumentException($"ملف «{sideLabel}» يجب أن يكون مقيدًا برقم وسنة الملف");
 
-        var selector = string.IsNullOrWhiteSpace(request.ContractTypeSelector)
-            ? "عادي"
-            : request.ContractTypeSelector.Trim();
-        if (selector == "مصرفي")
+        // «مصرفي» صريحًا فقط يُرفض؛ الفارغ يُعامل «عادي» (كما كان) والقيم الخارجة عن الكتالوج
+        // تبقى مسموحة هنا (تُعامل مصرفية في القراءة حسب `ContractTypeCatalog`).
+        if (ContractTypeCatalog.IsExplicitBanking(request.ContractTypeSelector))
             throw new ArgumentException($"ملف «{sideLabel}» يكون بعقد عادي فقط (لا مصرفي)");
 
         if (!string.IsNullOrWhiteSpace(request.BorrowerName)

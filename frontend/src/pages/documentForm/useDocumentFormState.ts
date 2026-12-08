@@ -3,6 +3,7 @@ import { api, getApiErrorMessage } from '../../api/client';
 import { normalizeDocumentResponse } from '../../utils/apiNormalization';
 import { toUpsert } from '../../components/form/documentFormConstants';
 import { EXEC_STATUS_STRUCK_OFF } from '../../utils/documentStatus';
+import { CONTRACT_TYPE_BANKING, CONTRACT_TYPE_ORDINARY } from '../../utils/contractType';
 import { newIdempotencyKey } from '../../utils/idempotency';
 import { createEmptyUpsertForm } from './documentFormPayload';
 import type { useDocumentParties } from './useDocumentParties';
@@ -158,7 +159,7 @@ export function useDocumentFormState({
     setForm((f) => ({
       ...f,
       generalEntitySide: side,
-      contractTypeSelector: side === 'executed' || side === 'deposit' ? 'عادي' : f.contractTypeSelector ?? 'مصرفي',
+      contractTypeSelector: side === 'executed' || side === 'deposit' ? CONTRACT_TYPE_ORDINARY : f.contractTypeSelector ?? CONTRACT_TYPE_BANKING,
     }));
 
   const resetForm = () => {

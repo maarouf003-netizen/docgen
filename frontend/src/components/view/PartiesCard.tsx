@@ -7,6 +7,7 @@ import type {
   IntervenerPartyDto,
 } from '../../types';
 import { isExecutedLike, isIntervener } from '../../utils/documentDisplay';
+import { isOrdinaryContract } from '../../utils/contractType';
 import {
   applicantNaturalRows,
   buildHeirLines,
@@ -403,7 +404,7 @@ export function PartiesCard({
   onOpenIntervention?: (intervention: DocumentInterventionDto) => void;
 }) {
   const isExecuted = isExecutedLike(doc.generalEntitySide);
-  const isOrdinary = doc.contractTypeSelector === 'عادي';
+  const isOrdinary = isOrdinaryContract(doc.contractTypeSelector);
   const interventions = doc.interventions ?? [];
 
   if (isIntervener(doc.generalEntitySide)) {

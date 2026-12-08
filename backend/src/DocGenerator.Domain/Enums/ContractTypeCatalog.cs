@@ -12,16 +12,25 @@ public static class ContractTypeCatalog
 
     /// <summary>
     /// هل السند عادي؟ القيمة «عادي» (بعد التشذيب) فقط هي العادي — المصدر الوحيد لتصنيف
-    /// «عادي/مصرفي» في الخلفية (الواجهة تُوحَّد في `F3-B`). يشذّب كل فراغ Unicode
+    /// «عادي/مصرفي» في الخلفية (والواجهة عبر `utils/contractType.ts`). يشذّب كل فراغ Unicode
     /// (مثل `string.Trim()`) فلا يتباعد مع مسار SQL (`btrim`).
     /// </summary>
     public static bool IsOrdinary(string? selector) =>
         string.Equals(selector?.Trim(), Ordinary, StringComparison.Ordinal);
 
     /// <summary>
-    /// هل السند مصرفي؟ القيمة «عادي» (بعد التشذيب) فقط هي العادي؛ ما عداها مصرفي.
+    /// هل السند مصرفي؟ القيمة «عادي» (بعد التشذيب) فقط هي العادي؛ ما عداها مصرفي
+    /// (بما فيها `null` والفارغ والقيم الخارجة عن الكتالوج).
     /// </summary>
     public static bool IsBanking(string? selector) => !IsOrdinary(selector);
+
+    /// <summary>
+    /// هل القيمة نص «مصرفي» صريحًا (بعد التشذيب)؟ يختلف عن `IsBanking` في أن الفارغ/`null`
+    /// والقيم الخارجة عن الكتالوج ليست «مصرفيًا صريحًا» — يلزم للقواعد التي ترفض «مصرفي»
+    /// دون أن ترفض القيم المجهولة (مثل اشتراط «منفذ عليه» بعقد عادي فقط).
+    /// </summary>
+    public static bool IsExplicitBanking(string? selector) =>
+        string.Equals(selector?.Trim(), Banking, StringComparison.Ordinal);
 
     /// <summary>
     /// تطبيع قيمة نوع السند عند الكتابة: تشذيب الفراغ (مع الحفاظ على `null` كما هو، لا دمجه

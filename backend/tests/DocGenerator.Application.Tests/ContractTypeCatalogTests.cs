@@ -39,6 +39,21 @@ public sealed class ContractTypeCatalogTests
     }
 
     [Theory]
+    [InlineData("مصرفي", true)]
+    [InlineData(" مصرفي ", true)]
+    [InlineData("مصرفي\u00A0", true)]
+    [InlineData("عادي", false)]
+    [InlineData(" عادي ", false)]
+    [InlineData("", false)]
+    [InlineData("   ", false)]
+    [InlineData(null, false)]
+    [InlineData("تسليف", false)]
+    public void IsExplicitBanking_OnlyExplicitBankingCounts(string? selector, bool expected)
+    {
+        Assert.Equal(expected, ContractTypeCatalog.IsExplicitBanking(selector));
+    }
+
+    [Theory]
     [InlineData("عادي\u00A0", "عادي")] // NBSP
     [InlineData("\u2000عادي", "عادي")] // EN QUAD
     [InlineData("عادي\u2028", "عادي")] // LINE SEPARATOR

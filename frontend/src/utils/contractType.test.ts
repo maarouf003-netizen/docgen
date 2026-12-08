@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CONTRACT_TYPE_BANKING,
+  CONTRACT_TYPE_ORDINARY,
+  isBankingContract,
+  isOrdinaryContract,
+  normalizeContractType,
+} from './contractType';
+
+describe('contractType', () => {
+  it('يعرّف القيم القياسية كما في الخلفية', () => {
+    expect(CONTRACT_TYPE_BANKING).toBe('مصرفي');
+    expect(CONTRACT_TYPE_ORDINARY).toBe('عادي');
+  });
+
+  it.each([
+    ['عادي', true],
+    [' عادي ', true],
+    ['عادي\u00A0', true], // NBSP
+    ['عادي\t', true],
+    ['\u2000عادي', true], // EN QUAD
+    ['عادي\u2028', true], // LINE SEPARATOR
+    ['مصرفي', false],
+    ['مصرفي\u00A0', false],
+    ['', false],
+    ['   ', false],
+    ['تسليف', false],
+    [null, false],
+    [undefined, false],
+  ])('isOrdinaryContract(%p) = %p', (selector, expected) => {
+    expect(isOrdinaryContract(selector)).toBe(expected);
+  });
+
+  it.each([
+    ['عادي', false],
+    [' عادي ', false],
+    ['مصرفي', true],
+    ['', true],
+    ['تسليف', true],
+    [null, true],
+    [undefined, true],
+  ])('isBankingContract(%p) = %p', (selector, expected) => {
+    expect(isBankingContract(selector)).toBe(expected);
+  });
+
+  it.each([
+    ['عادي', 'عادي'],
+    [' عادي ', 'عادي'],
+    ['عادي\u00A0', 'عادي'],
+    ['مصرفي', 'مصرفي'],
+    ['', CONTRACT_TYPE_BANKING],
+    ['   ', CONTRACT_TYPE_BANKING],
+    [null, CONTRACT_TYPE_BANKING],
+    [undefined, CONTRACT_TYPE_BANKING],
+  ])('normalizeContractType(%p) = %p', (selector, expected) => {
+    expect(normalizeContractType(selector)).toBe(expected);
+  });
+});
