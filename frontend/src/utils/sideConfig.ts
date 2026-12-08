@@ -15,6 +15,8 @@ export interface SideConfig {
   allowsInterventions: boolean;
   /** بانر «حجز المنظومة» — صفتا «طالبة تنفيذ» و«طالبة ترميم» فقط. */
   hasSeizureBanner: boolean;
+  /** إتاحة زر «توليد المستندات» — صفة «طالبة تنفيذ» فقط (مرآة `GenerationAllowed` الخلفية). */
+  canGenerate: boolean;
 }
 
 export const SIDE_CONFIGS: Record<GeneralEntitySide, SideConfig> = {
@@ -23,34 +25,41 @@ export const SIDE_CONFIGS: Record<GeneralEntitySide, SideConfig> = {
     hasRestoredFile: false,
     allowsInterventions: true,
     hasSeizureBanner: true,
+    canGenerate: true,
   },
   executed: {
     label: 'الجهة العامة منفذ عليها',
     hasRestoredFile: false,
     allowsInterventions: true,
     hasSeizureBanner: false,
+    canGenerate: false,
   },
   deposit: {
     label: 'عرض وايداع',
     hasRestoredFile: false,
     allowsInterventions: false,
     hasSeizureBanner: false,
+    canGenerate: false,
   },
   intervener: {
     label: 'الجهة العامة متدخلة',
     hasRestoredFile: false,
     allowsInterventions: true,
     hasSeizureBanner: false,
+    canGenerate: false,
   },
   restoration: {
     label: 'الجهة العامة طالبة ترميم',
     hasRestoredFile: true,
     allowsInterventions: true,
     hasSeizureBanner: true,
+    canGenerate: false,
   },
 };
 
-/** خريطة الصفة، أو `undefined` لصفة غير معروفة/فارغة (المكوّنات تتعامل مع الغياب بلطف). */
+/** خريطة الصفة، أو `undefined` لصفة غير معروفة. الفارغ/الأبيض يُفسَّر «طالبة تنفيذ» (توافق
+ * الخادم الذي يطبّع الصفة الفارغة إلى `applicant`) فلا تفترق الواجهة عن الخلفية في ملف بلا صفة صريحة. */
 export function sideConfig(side?: string | null): SideConfig | undefined {
-  return side ? SIDE_CONFIGS[side as GeneralEntitySide] : undefined;
+  if (!side) return SIDE_CONFIGS.applicant;
+  return SIDE_CONFIGS[side as GeneralEntitySide];
 }

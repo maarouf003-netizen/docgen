@@ -946,6 +946,26 @@ describe('DocumentView', () => {
     expect(screen.queryByRole('button', { name: 'توليد مستندات' })).not.toBeInTheDocument();
   });
 
+  it('لا يعرض زر «توليد مستندات» لملف «الجهة العامة متدخلة» (قرار 2026-12-08)', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { ...mockDoc, generalEntitySide: 'intervener' },
+    });
+    renderView();
+
+    await screen.findByText('بيانات الملف');
+    expect(screen.queryByRole('button', { name: 'توليد مستندات' })).not.toBeInTheDocument();
+  });
+
+  it('لا يعرض زر «توليد مستندات» لملف «طالبة ترميم»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { ...mockDoc, generalEntitySide: 'restoration' },
+    });
+    renderView();
+
+    await screen.findByText('بيانات الملف');
+    expect(screen.queryByRole('button', { name: 'توليد مستندات' })).not.toBeInTheDocument();
+  });
+
   it('ينزّل استدعاء تنفيذي عند النقر على «توليد» في المستندات الأساسية', async () => {
     const createObjectURL = vi.fn(() => 'blob:mock');
     const revokeObjectURL = vi.fn();

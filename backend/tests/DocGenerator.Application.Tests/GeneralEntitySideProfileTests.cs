@@ -19,6 +19,17 @@ public sealed class GeneralEntitySideProfileTests
     }
 
     [Fact]
+    public void Golden_Table_Covers_Every_Side_In_OrderedSides()
+    {
+        // حارس اكتمال: صفة سادسة في `OrderedSides` بلا صف ذهبي تُفشل هذا الاختبار
+        // (فتُجبر على تعريف قدراتها وتوقعاتها بدل أن تمرّ صامتةً).
+        var goldenSides = GoldenRows().Select(row => (string)row[0]).ToHashSet();
+        Assert.Equal(
+            GeneralEntitySideCatalog.OrderedSides.ToHashSet(),
+            goldenSides);
+    }
+
+    [Fact]
     public void Of_Blank_Defaults_To_Applicant_And_Unknown_Throws()
     {
         Assert.Equal(GeneralEntitySideCatalog.Applicant, GeneralEntitySideProfiles.Of(null).Side);
