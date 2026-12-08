@@ -29,7 +29,7 @@ SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY 1;
    dotnet ef database update --context DocGeneratorPostgresDbContext
    ```
 5. بعد هجرات التدقيق: صلاحيات القراءة فقط (بدور المالك/DBA):
-   `psql "$DATABASE_URL" -v app_role=<runtime_role> -f scripts/audit-readonly-privileges.sql`
+   `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v app_role=<runtime_role> -f scripts/audit-readonly-privileges.sql`
 6. شغّل النسخة الجديدة **بعد** التحقق من `__EFMigrationsHistory`.
 
 ## التحقق

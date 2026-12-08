@@ -11,7 +11,8 @@
 - `PR #472` (`F6`): **`APPROVE WITH FOLLOW-UP`**.
 - `PR #473` (`F3`): **`APPROVE WITH FOLLOW-UP`**.
 
-لا `BLOCK`. بنود المتابعة أُغلقت أو وُثّقت أدناه.
+لا `BLOCK`. بنود المتابعة أُغلقت أو وُثّقت أدناه. **(المراجعة النهائية بعد إصلاح المتابعة:
+كلا الـPRين `APPROVE WITH FOLLOW-UP` بلا `BLOCK`؛ البقايا المنخفضة في §4.)**
 
 ## 2. `F6` — ما أُثبت وأُصلح
 
@@ -33,9 +34,10 @@ CONCURRENTLY` داخل `DO $EF$` لهجرة غير مُدرجة على **الأ�
 المابر؛ تطبيع المابر دفاعي؛ لا تغيير لقيم قانونية («عادي»/«مصرفي»).
 
 **بنود المتابعة (أُغلقت):**
-- تطبيع نسخ/مزامنة الإنابة: `DocumentDelegationService.Helpers.CopyBond` و
-  `DocumentDelegationService.Mirror.Sync.MirrorBondInto` (فلا تتسرّب قيمة قديمة غير مطبَّعة إلى
-  مستند مناب جديد).
+- تطبيع نسخ الإنابة: `DocumentDelegationService.Helpers.CopyBond` يطبّع (فلا تتسرّب قيمة قديمة
+  غير مطبَّعة إلى مستند مناب جديد)، مع **اختبار قاتل** في `DocumentDelegationBondNormalizationTests`
+  (طفرة إزالة `Normalize` تُفشله). أُزيل تطبيع `Mirror.Sync.MirrorBondInto` لأنه **زائد** (`CopyField`
+  يستخدم `DocumentText.Trimmed` أصلًا).
 - توسيع نظرية `Normalize` بالأصناف الخمسة (`NBSP`/`U+2000`/`U+2028`/`\v`/`\f`).
 - تصحيح تعليق `IsOrdinary` (الواجهة تُوحَّد في `F3-B`، لا «مصدر الحقيقة في الخلفية والواجهة»).
 - `determinism-guard`: استخدام `TestClock` بدل `TimeProvider.System` في اختبار `PostgresFact`.
