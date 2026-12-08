@@ -22,13 +22,14 @@ SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY 1;
 1. **نسخة احتياطية** + استعادة تجريبية.
 2. إن كانت الهجرة **تعتمد على البيانات** (مثل `P0_07b_AmountConstraints`):
    شغّل `scripts/p0-07b-preflight.sql` على **قاعدة الإنتاج الفعلية** واصلح أي قيمة سالبة قبل التطبيق.
-3. راجع سكربت `migration-guard` (`migrations-sql`) المرفوع كأثر في الـ`PR`.
+3. راجع سكربت `migration-guard` (`migrations-sql` — `pg-idempotent-REVIEW-ONLY.sql`) المرفوع كأثر في
+   الـ`PR` **للمراجعة فقط، لا يُطبَّق** (خاصة `W8b`: يلفّ `CONCURRENTLY` في `DO` وهو غير صالح داخلها).
 4. طبّق:
    ```bash
    dotnet ef database update --context DocGeneratorPostgresDbContext
    ```
 5. بعد هجرات التدقيق: صلاحيات القراءة فقط (بدور المالك/DBA):
-   `psql "$DATABASE_URL" -v app_role=<runtime_role> -f scripts/audit-readonly-privileges.sql`
+   `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v app_role=<runtime_role> -f scripts/audit-readonly-privileges.sql`
 6. شغّل النسخة الجديدة **بعد** التحقق من `__EFMigrationsHistory`.
 
 ## التحقق

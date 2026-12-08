@@ -42,11 +42,12 @@ dotnet ef database update --context DocGeneratorPostgresDbContext `
   --startup-project backend/src/DocGenerator.Api
 ```
 
-- المتوقع: **10 هجرات** في `__EFMigrationsHistory`.
-- آخر هجرة: `20261128201441_W8b_DocumentsCreatedAtIdIndex` (فهرس مركّب بـ`CONCURRENTLY`؛
-  إضافي وآمن). الهجرة السابقة لها: `20261127105840_W1_DepositExecutedBackfill` (بيانات فقط).
-- **لا تُطبّق سكربت `--idempotent` لهذه الهجرة** (يلفّها في `DO` و`CONCURRENTLY` غير صالح
-  داخلها)؛ استخدم `dotnet ef database update` أعلاه.
+- المتوقع: **14 هجرة** في `__EFMigrationsHistory` (آخرها `AddRestorationSourceFields`).
+  القائمة التراكمية المحدّثة في `RUN_GUIDE.md` §9 و`AGENTS.md` هي المرجع؛ هذا السطر لا يُغني عنها.
+- الهجرة `20261128201441_W8b_DocumentsCreatedAtIdIndex` تُنشئ فهرسًا مركّبًا بـ`CONCURRENTLY`
+  (إضافي وآمن) وتُطبَّق ضمن `dotnet ef database update` أعلاه؛ **لا** تُطبَّق عبر سكربت
+  `--idempotent` (يلفّها في `DO` و`CONCURRENTLY` غير صالح داخلها). حارس `migration-concurrency-guard`
+  يمنع إغفال هذا.
 - **لا تُشغّل** `--context DocGeneratorDbContext` (لا هجرات له).
 - إن كان `Database:AutoMigrate=false` (الإنتاج) فالتطبيق **يرفض الإقلاع** إن بقيت هجرة ناقصة — هذا مقصود.
 
