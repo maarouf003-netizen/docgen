@@ -1,4 +1,5 @@
 import { MAX_ANNEXES, bankingAmountKeys, bankingCurrencyKeys, emptyAnnex, ordinaryAmountKeys, ordinaryCurrencyKeys } from '../documentFormConstants';
+import { CONTRACT_TYPE_BANKING, CONTRACT_TYPE_ORDINARY } from '../../../utils/contractType';
 import AutoResizeTextarea from '../../AutoResizeTextarea';
 import MultiAmountEditor from '../../MultiAmountEditor';
 import { FormSectionTitle } from '../FormSectionTitle';
@@ -58,7 +59,7 @@ export function ApplicantContractSection({
     <>
       <FormSectionTitle title="📄 بيانات السند التنفيذي" />
       <div className="grid md:grid-cols-4 gap-4">
-        {selectField('نوع السند', 'contractTypeSelector', ['مصرفي', 'عادي'], form.contractTypeSelector ?? 'مصرفي', (v) => set('contractTypeSelector', v))}
+        {selectField('نوع السند', 'contractTypeSelector', [CONTRACT_TYPE_BANKING, CONTRACT_TYPE_ORDINARY], form.contractTypeSelector ?? CONTRACT_TYPE_BANKING, (v) => set('contractTypeSelector', v))}
         {field(isOrdinary ? 'المحكمة مصدرة القرار' : 'نوع العقد', 'contractType')}
         {field(isOrdinary ? 'رقم القرار' : 'رقم العقد', 'contractNumber')}
         <div className="flex items-end gap-2">

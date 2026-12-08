@@ -5,6 +5,7 @@ import type {
   HeirDto,
 } from '../../types';
 import { RepresentationType, isEstateRepresentation } from '../form/representationTypes';
+import { isOrdinaryContract } from '../../utils/contractType';
 import {
   EXECUTED_STATUS_EXECUTED,
   EXEC_STATUS_DEFERRED,
@@ -54,7 +55,7 @@ export function formatRequiredAmounts(doc: DocumentResponse): string {
  * عمدًا في بطاقة «بيانات السند التنفيذي»؛ التفقيط يبقى للتوليد والطباعة.
  */
 export function formatClaimedAmounts(doc: DocumentResponse): string {
-  return doc.contractTypeSelector === 'عادي'
+  return isOrdinaryContract(doc.contractTypeSelector)
     ? combineAmountSlots([
         [doc.inclusionAmountNumeric, doc.inclusionCurrency],
         [doc.inclusionAmount2Numeric, doc.inclusionCurrency2],

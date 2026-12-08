@@ -118,7 +118,9 @@ public sealed partial class DocumentDelegationService : IDocumentDelegationServi
     private static void CopyBond(Document source, Document target)
     {
         target.ContractType = source.ContractType;
-        target.ContractTypeSelector = source.ContractTypeSelector;
+        // تطبيع عند النسخ (W8b-F3): قيمة قديمة غير مطبَّعة في المنيب لا تتسرّب خامًّا إلى
+        // المستند المناب، فتبقى دلالة «عادي/مصرفي» موحّدة في مساري SQL و C#.
+        target.ContractTypeSelector = ContractTypeCatalog.Normalize(source.ContractTypeSelector);
         target.ContractNumber = source.ContractNumber;
         target.ContractDate = source.ContractDate;
         target.Annexes.Clear();

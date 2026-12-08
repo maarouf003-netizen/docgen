@@ -114,6 +114,29 @@ public class DocumentContextBuilderTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public async Task BuildContext_OrdinarySelectorWithUnicodeWhitespace_IsTreatedAsOrdinary()
+    {
+        var id = await AddAsync(new Document
+        {
+            Court = "حلب",
+            BorrowerName = "زيد",
+            ContractTypeSelector = "عادي\u00A0",
+            ContractType = "تنفيذ محرر",
+            InclusionText = "بتنفيذ السند",
+            InclusionAmountWords = "مئة ألف ليرة",
+        });
+
+        var ctx = await _builder.BuildContextAsync(id, "002");
+
+        // دلالة القراءة موحّدة مع مسار الكتابة: الفراغ غير المرئي لا يقلب السند مصرفيًا،
+        // والقيمة المعروضة للقالب مطبَّعة (بلا الفراغ العالق).
+        Assert.Equal("عادي", ctx["contract_type_selector"]);
+        Assert.Equal("قرار تنفيذ محرر", ctx["contract_type"]);
+        Assert.Equal("بتنفيذ السند و دفع مبلغ مئة ألف ليرة مع فوائده القانونية", ctx["contain"]);
+        Assert.Equal(string.Empty, ctx["amount_words"]);
+    }
+
+    [PostgresFact]
     public async Task BuildContext_NoticeTemplate_UsesContainNotice()
     {
         var id = await AddAsync(new Document

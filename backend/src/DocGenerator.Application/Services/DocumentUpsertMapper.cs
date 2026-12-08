@@ -83,7 +83,9 @@ internal static class DocumentUpsertMapper
         }
 
         doc.ContractType = r.ContractType;
-        doc.ContractTypeSelector = r.ContractTypeSelector;
+        // دفاع مزدوج مع ValidateContractType: القيمة المخزَّنة مطبَّعة دائمًا (تشذيب الفراغ،
+        // مع حفظ null) فلا تتباعد دلالة «عادي/مصرفي» بين SQL/C#/الواجهة.
+        doc.ContractTypeSelector = ContractTypeCatalog.Normalize(r.ContractTypeSelector);
         doc.ContractNumber = r.ContractNumber;
         doc.ContractDate = r.ContractDate;
         // الملاحق: الجدول الفرعي هو المصدر. الأعمدة المفردة القديمة تبقى كما هي

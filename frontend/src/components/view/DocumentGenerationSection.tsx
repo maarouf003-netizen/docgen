@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../../api/client';
 import { downloadBlob } from '../../utils/download';
+import { isOrdinaryContract } from '../../utils/contractType';
 import { ASSET_KINDS } from '../form/documentFormConstants';
 import type { AssetDto, DocumentResponse, HeirDto } from '../../types';
 import { Toast } from '../Toast';
@@ -41,7 +42,7 @@ export function DocumentGenerationSection({ doc, id }: { doc: DocumentResponse; 
     );
   }
 
-  const isOrdinary = doc.contractTypeSelector === 'عادي';
+  const isOrdinary = isOrdinaryContract(doc.contractTypeSelector);
   const debtor = {
     name: doc.borrowerName,
     father: doc.borrowerFather,

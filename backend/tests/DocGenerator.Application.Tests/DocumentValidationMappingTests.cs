@@ -64,6 +64,20 @@ public class DocumentValidatorTests
         Assert.Contains("رقم وسنة الملف", ex.Message);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ValidateExecutedRequest_ExecutedSide_AllowsBlankSelector(string? selector)
+    {
+        var request = NewRequest(side: "executed");
+        request.FileNumber = "100";
+        request.FileYear = "2026";
+        request.ContractTypeSelector = selector;
+
+        DocumentValidator.ValidateExecutedRequest(request);
+    }
+
     [Fact]
     public void ValidateExecutedRequest_ExecutedSide_RejectsBankingContract()
     {

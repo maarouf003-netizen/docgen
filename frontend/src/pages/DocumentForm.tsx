@@ -16,6 +16,7 @@ import { PublicEntityPickerModal } from '../components/entity/PublicEntityPicker
 import CircuitPickerModal from '../components/circuit/CircuitPickerModal';
 import type { ExecutionCircuitDto, PublicEntityEntryDto } from '../types';
 import { normalizeArabicDigits } from '../utils/arabicDigits';
+import { isOrdinaryContract } from '../utils/contractType';
 import { tripleName, isExecutedLike } from '../utils/documentDisplay';
 import { governorateFromBranch } from '../utils/governorate';
 import { DocumentBasicsSection } from './documentForm/DocumentBasicsSection';
@@ -90,7 +91,7 @@ export default function DocumentForm() {
   // الهوية الثلاثية (رقم/سنة/نوع الملف وتاريخ قيده) تبقى قابلة للتحرير (قرار 5).
   const { field: lockField } = makeFieldHelpers(form, set, parties.isMirror);
 
-  const isOrdinary = form.contractTypeSelector === 'عادي';
+  const isOrdinary = isOrdinaryContract(form.contractTypeSelector);
   const isExecuted = isExecutedLike(form.generalEntitySide);
   const isIntervener = form.generalEntitySide === 'intervener';
   // المتدخلون متاحون لصفات «طالبة التنفيذ» و«منفذ عليها» و«الجهة العامة متدخلة» (لا «عرض وايداع»)،

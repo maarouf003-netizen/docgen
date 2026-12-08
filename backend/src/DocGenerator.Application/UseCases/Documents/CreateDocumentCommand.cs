@@ -84,6 +84,7 @@ public sealed class CreateDocumentCommandHandler : CommandHandlerBase<CreateDocu
 
         DocumentValidator.NormalizeCollections(request);
         DocumentValidator.ValidateSide(request);
+        DocumentValidator.ValidateContractType(request);
         DocumentValidator.ValidatePartiesPresent(request);
         DocumentValidator.ValidateExecutedRequest(request);
         DocumentValidator.ValidateIntervenerRequest(request);

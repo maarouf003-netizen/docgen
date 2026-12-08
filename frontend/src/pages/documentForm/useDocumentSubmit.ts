@@ -2,6 +2,7 @@ import { api } from '../../api/client';
 import { queryClient } from '../../queryClient';
 import { getNumberReuseWarning } from '../../api/numberWarning';
 import { idempotencyHeaders } from '../../utils/idempotency';
+import { isOrdinaryContract } from '../../utils/contractType';
 import { buildDocumentPayload } from './documentFormPayload';
 import { validateDocumentForm } from './documentFormValidation';
 import type { FormEvent } from 'react';
@@ -74,7 +75,7 @@ export function useDocumentSubmit({
       const payload = buildDocumentPayload({
         form,
         isEdit,
-        isOrdinary: form.contractTypeSelector === 'عادي',
+        isOrdinary: isOrdinaryContract(form.contractTypeSelector),
         currentYear,
         guarantors,
         borrowerHeirs,

@@ -34,9 +34,10 @@ const ALLOWED = new Set([
  * استثناءات أثر محددة (لا ملف كامل): تحميل مستند التعديل يهيّئ حالة النموذج مرة
  * واحدة لكل معرّف (Hydration لا عرض بيانات مشترك)؛ نقله يستلزم إعادة بناء عقد
  * النموذج — بند منفصل.
+ * (2026-12-08: السطر 147 ← 148 بعد إضافة سطر `import` لـ`utils/contractType` في `F3-B`.)
  */
 const ALLOWED_EFFECT_LINES = new Map([
-  ['pages/documentForm/useDocumentFormState.ts', new Set([147])],
+  ['pages/documentForm/useDocumentFormState.ts', new Set([148])],
 ]);
 const EFFECT_NAMES = new Set(['useEffect', 'useLayoutEffect']);
 
