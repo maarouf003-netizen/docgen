@@ -115,6 +115,18 @@ public sealed partial class DocumentDelegationService : IDocumentDelegationServi
         target.BorrowerRepresentativeAddress = source.BorrowerRepresentativeAddress;
     }
 
+    /// <summary>
+    /// تطبيع «نوع السند» لأغراض المقارنة والنسخ في المرآة: مجموعة `ContractTypeCatalog`
+    /// (كل فراغ Unicode + `U+FEFF`) مع اعتبار الفارغ `null` كسائر حقول النص في المرآة — حتى لا
+    /// ينقلب تصنيف مناب نظيف عند مقارنته بقيمة منيبة قديمة تحمل `BOM`، ولا يُرفض تعديل مشروع
+    /// برسالة «مقفول» كاذبة (`W8b-F3-R2`/`F3-R3`).
+    /// </summary>
+    private static string? NormalizedSelector(string? value)
+    {
+        var normalized = ContractTypeCatalog.Normalize(value);
+        return string.IsNullOrEmpty(normalized) ? null : normalized;
+    }
+
     private static void CopyBond(Document source, Document target)
     {
         target.ContractType = source.ContractType;

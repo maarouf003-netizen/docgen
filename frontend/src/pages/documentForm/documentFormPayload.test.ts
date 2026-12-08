@@ -343,3 +343,23 @@ describe('buildDocumentPayload · حقول «الملف المرمم»', () => {
     expect(payload.restoredFileYear).toBe('');
   });
 });
+
+describe('toUpsert · تطبيع نوع السند (W8b-F3-R4)', () => {
+  it.each(['عادي\u00A0', '\uFEFFعادي', '  عادي  '])(
+    'يطبّع %p إلى «عادي» عند التعبئة',
+    (selector) => {
+      const form = toUpsert({ contractTypeSelector: selector } as unknown as DocumentResponse);
+
+      expect(form.contractTypeSelector).toBe('عادي');
+    },
+  );
+
+  it.each([null, undefined, '', '   '])(
+    'يحوّل الفارغ/الغائب (%p) إلى «مصرفي»',
+    (selector) => {
+      const form = toUpsert({ contractTypeSelector: selector } as unknown as DocumentResponse);
+
+      expect(form.contractTypeSelector).toBe('مصرفي');
+    },
+  );
+});

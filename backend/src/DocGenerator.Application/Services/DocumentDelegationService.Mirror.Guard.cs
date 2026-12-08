@@ -159,9 +159,15 @@ public sealed partial class DocumentDelegationService
         }
     }
 
-    private static void RequireSame(List<string> errors, string label, string? requested, string? current)
+    private static void RequireSame(
+        List<string> errors,
+        string label,
+        string? requested,
+        string? current,
+        Func<string?, string?>? normalize = null)
     {
-        if (!string.Equals(DocumentText.Trimmed(requested), DocumentText.Trimmed(current), StringComparison.Ordinal))
+        var normalizeFn = normalize ?? DocumentText.Trimmed;
+        if (!string.Equals(normalizeFn(requested), normalizeFn(current), StringComparison.Ordinal))
             errors.Add($"«{label}» مقفول على الملف المناب");
     }
 

@@ -26,11 +26,17 @@ const ALLOWLIST_PATH = join(ROOT, 'scripts', 'migration-concurrency-allowlist.js
 
 const CONCURRENT_INDEX_RE =
   /CREATE\s+(?:UNIQUE\s+)?INDEX\s+CONCURRENTLY\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Za-z0-9_.]+)"?/gi;
-const DO_BLOCK_RE = /DO\s+\$EF\$([\s\S]*?)\bEND\s+\$EF\$;/g;
-const MIGRATION_ID_RE = /"MigrationId"\s*=\s*'([^']+)'/;
+// `i`: مولّد EF يكتب `DO $EF$` كبيرًا اليوم، لكن معرّفًا بحروف صغيرة يجب ألا يمرّر تجاوزًا.
+const DO_BLOCK_RE = /DO\s+\$EF\$([\s\S]*?)\bEND\s+\$EF\$;/gi;
+const MIGRATION_ID_RE = /"MigrationId"\s*=\s*'([^']+)'/g;
 
 /**
  * يعيد المخالفات: فهارس CONCURRENTLY داخل DO لهجرة غير مدرجة.
+ *
+ * تُنسب كل عبارة `CREATE INDEX CONCURRENTLY` إلى **آخر** معرّف هجرة يسبقها في الكتلة
+ * (حارس المولّد يسبق العبارة مباشرة). أخذ أول تطابق أو آخر تطابق في الكتلة كاملًا يسمح
+ * بتجاوز: كتلة تذكر أولًا معرّفًا مُدرجًا (استعلام إصلاح بيانات) ثم تُنشئ فهرسًا لهجرة أخرى.
+ *
  * @param {string} sql
  * @param {Set<string>} allowed
  * @returns {{ migrationId: string, index: string }[]}
@@ -39,9 +45,11 @@ export function findViolations(sql, allowed) {
   const violations = [];
   for (const match of sql.matchAll(DO_BLOCK_RE)) {
     const block = match[1];
-    const idMatch = MIGRATION_ID_RE.exec(block);
-    const migrationId = idMatch ? idMatch[1] : '(unknown)';
+    const ids = [...block.matchAll(MIGRATION_ID_RE)];
     for (const indexMatch of block.matchAll(CONCURRENT_INDEX_RE)) {
+      const preceding = ids.filter((id) => id.index < indexMatch.index);
+      const migrationId =
+        preceding.length > 0 ? preceding[preceding.length - 1][1] : (ids[0]?.[1] ?? '(unknown)');
       if (!allowed.has(migrationId)) {
         violations.push({ migrationId, index: indexMatch[1] });
       }
@@ -85,6 +93,22 @@ function selfTest() {
       sql:
         'DO $EF$\nBEGIN\n IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = \'20261201000000_Bad\') THEN\n CREATE INDEX CONCURRENTLY "IX_b" ON "T" ("b");\n END IF;\nEND $EF$;',
       allowed: [],
+      expect: 1,
+    },
+    {
+      // F6-R1: معرّف كتلة بحروف صغيرة لا يمرّر تجاوزًا.
+      name: 'DO $ef$ بحروف صغيرة يُفحص أيضًا',
+      sql:
+        'do $ef$\nBEGIN\n IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = \'20261201000000_Bad\') THEN\n CREATE INDEX CONCURRENTLY "IX_c" ON "T" ("c");\n END $ef$;',
+      allowed: [],
+      expect: 1,
+    },
+    {
+      // F6-R2: ذكر معرّف مُدرج قبل العبارة (استعلام إصلاح بيانات) لا يحجب هجرة أخرى غير مُدرجة.
+      name: 'معرّف مُدرج سابق في الكتلة لا يُخفي هجرة أخرى',
+      sql:
+        'DO $EF$\nBEGIN\n IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = \'20261128201441_W8b_DocumentsCreatedAtIdIndex\') THEN\n SELECT 1;\n END IF;\n IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = \'20261201000000_Bad\') THEN\n CREATE INDEX CONCURRENTLY "IX_d" ON "T" ("d");\n END IF;\nEND $EF$;',
+      allowed: ['20261128201441_W8b_DocumentsCreatedAtIdIndex'],
       expect: 1,
     },
   ];

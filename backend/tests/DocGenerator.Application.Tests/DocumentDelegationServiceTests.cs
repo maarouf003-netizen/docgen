@@ -4130,6 +4130,23 @@ public class DocumentDelegationServiceTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public void MirrorGuard_TreatsBomInSelectorAsEquivalentToNormalizedValue()
+    {
+        // W8b-F3-R3: مخزَّن قديم `"\uFEFFعادي"` مع طلب مطبَّع `"عادي"` ليس فرقًا مقفولًا؛
+        // بلا تطبيع الطرفين كان التعديل المشروع يُرفض برسالة «مقفول» كاذبة.
+        var doc = new Document
+        {
+            SourceDelegationId = 1,
+            GeneralEntitySide = "applicant",
+            ContractTypeSelector = "\uFEFFعادي",
+        };
+        var request = MirrorRequests.MirrorRequest(doc);
+        request.ContractTypeSelector = ContractTypeCatalog.Ordinary;
+
+        _service.ValidateTargetEdit(doc, request); // لا يرمي.
+    }
+
+    [PostgresFact]
     public void MirrorGuard_LocksAnnexList()
     {
         var doc = new Document
