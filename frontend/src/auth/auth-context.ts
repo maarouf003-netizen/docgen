@@ -10,6 +10,8 @@ export interface AuthContextValue {
     branchId?: number | null,
   ) => Promise<LoginResponse | LoginBranchSelectionResponse>;
   logout: () => void;
+  /** جلسة منتهية/مبطلة اكتشفها اعتراض 401 بعد تحميل الصفحة (لا فحص /auth/me الابتدائي). */
+  sessionExpired: boolean;
   hasFullAccess: boolean;
   isHead: boolean;
   isSubHead: boolean;

@@ -6,6 +6,7 @@ import type { LoginResponse } from '../types';
 
 const loginMock = vi.hoisted(() => vi.fn());
 const navigateMock = vi.hoisted(() => vi.fn());
+const locationMock = vi.hoisted(() => ({ current: { state: null as unknown } }));
 
 vi.mock('../auth/useAuth', () => ({
   useAuth: () => ({
@@ -20,6 +21,7 @@ vi.mock('../auth/useAuth', () => ({
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => navigateMock,
+  useLocation: () => locationMock.current,
 }));
 
 const successResponse: LoginResponse = {
@@ -37,6 +39,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   loginMock.mockReset();
   navigateMock.mockReset();
+  locationMock.current = { state: null };
 });
 
 describe('Login', () => {
@@ -81,6 +84,32 @@ describe('Login', () => {
     await user.click(screen.getByRole('button', { name: 'دخول' }));
 
     await waitFor(() => expect(loginMock).toHaveBeenCalledWith('lawyer1', '123456', undefined));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/'));
+  });
+
+  it('يعود إلى المسار الذي أُبطلت جلسته بعد الدخول (state.from)', async () => {
+    locationMock.current = { state: { from: { pathname: '/documents', search: '?q=x' } } };
+    loginMock.mockResolvedValue(successResponse);
+    const user = userEvent.setup();
+    render(<Login />);
+
+    await user.type(screen.getByLabelText('اسم المستخدم'), 'lawyer1');
+    await user.type(screen.getByLabelText('كلمة المرور'), '123456');
+    await user.click(screen.getByRole('button', { name: 'دخول' }));
+
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/documents?q=x'));
+  });
+
+  it('يرفض مسار عودة خارجيًا أو صفحة الدخول ويعود للرئيسية', async () => {
+    locationMock.current = { state: { from: { pathname: '//evil.example', search: '' } } };
+    loginMock.mockResolvedValue(successResponse);
+    const user = userEvent.setup();
+    render(<Login />);
+
+    await user.type(screen.getByLabelText('اسم المستخدم'), 'lawyer1');
+    await user.type(screen.getByLabelText('كلمة المرور'), '123456');
+    await user.click(screen.getByRole('button', { name: 'دخول' }));
+
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/'));
   });
 

@@ -5,7 +5,7 @@ import { useAuth } from '../auth/useAuth';
 import { dayLocalKey, formatDate } from '../utils/dates';
 import type { ForumMessageDto, ForumMessagesPageDto, ForumReaderDto } from '../types';
 import MessageComposer from '../components/forum/MessageComposer';
-import { FORUM_BODY_MAX, loadForumDraft, saveForumDraft } from '../components/forum/forumDraft';
+import { FORUM_BODY_MAX, loadForumDraft, saveForumDraft } from '../utils/forumDraft';
 import { ForumStream } from './forum/ForumStream';
 import ReadersDialog from '../components/forum/ReadersDialog';
 import { Toast } from '../components/Toast';

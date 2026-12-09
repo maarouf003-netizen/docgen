@@ -388,22 +388,24 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 
 ### تطبيق هجرات قاعدة البيانات عند النشر (إلزامي)
 
-- **حالة بيئة التشغيل (2026-11-30):** الهجرات العشر **مطبّقة جميعها** على بيئة `Render`
-  التجريبية الحية (`docgen-1-tt3j`): `__EFMigrationsHistory` = **10 صفوف**، والفهرس
-  `IX_Documents_CreatedAt_Id` موجود وصالح، و`pg_trgm` مفعّل. الدليل:
-  `docs/audit/436-migrations-applied-render-20261130.md`. القائمة أدناه تبقى مرجعًا لأي
-  **بيئة جديدة** تبدأ من الصفر.
-- **قائمة التحقق التشغيلية الكاملة:** `docs/runbooks/release-window-pending-migrations.md`
-  (النطاق التاريخي: 9 ملفات معلّقة في 8 مجموعات → 10 صفوف في `__EFMigrationsHistory`).
+- **حالة البيئة الحيّة (2026-12-07):** الهجرات الأربع عشرة **مطبّقة جميعها** على بيئة
+  `Supabase` الحية: `__EFMigrationsHistory` = **14 صفًّا** (آخرها `AddRestorationSourceFields`)،
+  ولا هجرة معلّقة (`dotnet ef migrations list`). الدليل:
+  `docs/audit/466-addendum2-ci-and-migration-applied-20261207.md`. حالة بيئة `Render` التجريبية
+  المؤرخة 2026-11-30 (10 صفوف) **تاريخية** ولا تُستخدم معيارًا حاليًا.
+- **قائمة التحقق التشغيلية:** استخدم خطوات «أثناء نافذة نشر خاضعة للتحكم» أدناه
+  (النسخة الاحتياطية ← `database update` ← التحقق: **14 صفًّا** بلا تثبيت عدد جداول قديم).
+  ملف `docs/runbooks/release-window-pending-migrations.md` **لقطة تاريخية** لنافذة
+  `P0-04 → W8b`؛ أرقامه (10 صفوف/52 جدولًا) تخصّ تلك النافذة ولا تصلح معيار تحقق حاليًا.
 - بعد `P0-02` يوجد **Baseline واحد** (`20261114101737_InitialPostgresBaseline`). أي
   تغيير لاحق يضيف هجرة جديدة (`dotnet ef migrations add ...`) **لا يصل تلقائيًا** إلى
   القواعد الموجودة؛ الكود الجديد وحده لا يكفي.
 - أثناء نافذة نشر خاضعة للتحكم (من مجلد `backend\`):
   1. نسخة احتياطية + استعادة مجرَّبة.
   2. `dotnet ef database update --context DocGeneratorPostgresDbContext`.
-  3. تحقق: `__EFMigrationsHistory` = **10 صفوف** (Baseline + تسع هجرات لاحقة حتى
-     `W8b_DocumentsCreatedAtIdIndex`)، و52 جدولًا في `public`، والمشغّلات الأربعة موجودة،
-     والفهرس `IX_Documents_CreatedAt_Id` موجود.
+  3. تحقق: `__EFMigrationsHistory` = **14 صفًّا** (آخرها `AddRestorationSourceFields`)،
+     والجداول/المشغّلات وفق آخر هجرة (لا تُثبّت عددًا قديمًا)، والمشغّلات الأربعة على
+     `AuditLogs`/`DocumentFieldChanges` موجودة، والفهرس `IX_Documents_CreatedAt_Id` موجود.
   4. **ثم** شغّل النسخة الجديدة (`Database:AutoMigrate=false` يرفض الإقلاع إن كان
      المخطط ناقصًا).
 - **تحقق آلي من تاريخ الهجرات (`P7-02b`):** بعد تطبيق الهجرات على القاعدة المستهدفة، شغّل:

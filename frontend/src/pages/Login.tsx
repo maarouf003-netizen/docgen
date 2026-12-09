@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../auth/useAuth';
 import { getHomeForRole } from '../auth/roleHome';
@@ -17,6 +17,7 @@ const isBranchSelection = (
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -25,6 +26,23 @@ export default function Login() {
   const [selectedBranch, setSelectedBranch] = useState('');
   const usernameRef = useRef<HTMLInputElement>(null);
   const branchRef = useRef<HTMLSelectElement>(null);
+
+  // العودة إلى المسار الذي أُبطلت جلسته (من RequireAuth أو بوابة انتهاء الجلسة)،
+  // مع رفض أي مسار غير داخلي أو صفحة الدخول نفسها (منع حلقة/إعادة توجيه مفتوح).
+  const returnTo = (() => {
+    const from = (location.state as {
+      from?: { pathname?: string; search?: string; hash?: string };
+    } | null)?.from;
+    if (
+      !from?.pathname ||
+      !from.pathname.startsWith('/') ||
+      from.pathname.startsWith('//') ||
+      from.pathname === '/login'
+    ) {
+      return null;
+    }
+    return `${from.pathname}${from.search ?? ''}${from.hash ?? ''}`;
+  })();
 
   useEffect(() => {
     if (window.location.search.includes('logged_out')) {
@@ -55,7 +73,7 @@ export default function Login() {
         );
       } else {
         // الهبوط حسب الدور مباشرة: المندوب إلى بوابته دون المرور بلوحة لا يملكها.
-        navigate(getHomeForRole(result.user.role));
+        navigate(returnTo ?? getHomeForRole(result.user.role));
       }
     } catch (err) {
       const message = axios.isAxiosError(err)

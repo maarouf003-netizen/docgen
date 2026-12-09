@@ -15,10 +15,13 @@ services:
   - type: web
     name: docgen-1
     runtime: docker
+    # ⚠️ الإنتاج الحكومي: الخطة المجانية تنام/تنقطع؛ استخدم خطة مدفوعة قبل الإنتاج.
     plan: free
     region: frankfurt
     branch: master
-    autoDeploy: true
+    # الإنتاج: نشر يدوي بعد تطبيق الهجرة (Database__AutoMigrate=false) — لا نشر تلقائي
+    # يتجاوز ترتيب «هجرة ← نشر» فيُسقط الإقلاع.
+    autoDeploy: false
     healthCheckPath: /readyz
     dockerfilePath: ./Dockerfile
     dockerContext: .

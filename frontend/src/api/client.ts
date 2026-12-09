@@ -3,6 +3,7 @@ import { newIdempotencyKey } from '../utils/idempotency';
 import { reportClientError } from '../utils/errorReporting';
 import { createTraceparent, TRACEPARENT_HEADER } from './traceContext';
 import { ContractError } from './contractError';
+import { notifySessionExpired, currentSessionEpoch } from './sessionExpiry';
 
 const CSRF_COOKIE = 'docgen_csrf';
 const CSRF_HEADER = 'X-CSRF-Token';
@@ -149,7 +150,11 @@ export const BLOB_TIMEOUT_MS = 300_000;
 
 const SAFE_RETRY_METHODS = new Set(['get', 'head']);
 
-type RetryableConfig = AxiosRequestConfig & { _retryAttempt?: number };
+type RetryableConfig = AxiosRequestConfig & {
+  _retryAttempt?: number;
+  /** جيل الجلسة عند إرسال الطلب — يقارَن عند 401 لتجاهل ردود ما قبل آخر مصادقة. */
+  _sessionEpoch?: number;
+};
 
 export type ApiErrorKind = 'aborted' | 'timeout' | 'network' | 'http' | 'contract' | 'unknown';
 
@@ -311,6 +316,9 @@ export function toApiErrorInfo(error: unknown): ApiErrorInfo {
 }
 
 api.interceptors.request.use((config) => {
+  // جيل الجلسة وقت الإرسال: يُقارَن عند 401 كي لا يُعيد طلبٌ قديم فتح الحوار
+  // بعد نجاح إعادة المصادقة.
+  (config as RetryableConfig)._sessionEpoch = currentSessionEpoch();
   // سقف أطول للتنزيلات كما يشرح `BLOB_TIMEOUT_MS` (افتراضي فقط، لا يطغى على
   // اختيار المستدعي الصريح).
   if (config.responseType === 'blob' && config.timeout === api.defaults.timeout) {
@@ -360,8 +368,18 @@ api.interceptors.response.use(
       }
     }
     if (error.response?.status === 401) {
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
+      const failedUrl = error.config?.url ?? '';
+      // فحص الجلسة الابتدائي (`/auth/me`) وفشل الدخول (`/auth/login`) ليسا «جلسة منتهية»:
+      // الأول يعني «غير مسجّل» ويعالجه RequireAuth، والثاني خطأ بيانات يُعرض في النموذج.
+      // أي 401 آخر يبثّ حدثًا يستهلكه AuthContext فيعرض مودالًا بدل إعادة تحميل تُفقد النموذج.
+      const isAuthProbe = failedUrl.startsWith('/auth/me')
+        || failedUrl.startsWith('/auth/login')
+        || failedUrl.startsWith('/auth/logout');
+      // 401 من طلب أُرسل في جيل جلسة أقدم = ردّ متأخر على كوكي/طلب ما قبل آخر
+      // مصادقة ناجحة؛ لا يُعاد فتح الحوار بسببه.
+      const requestEpoch = (error.config as RetryableConfig | undefined)?._sessionEpoch;
+      if (requestEpoch === undefined || requestEpoch === currentSessionEpoch()) {
+        if (!isAuthProbe) notifySessionExpired();
       }
     }
     // إبلاغ أخطاء 5xx فقط بعد استنفاد المحاولات — بلا مساس بمنطق 401 أعلاه.
