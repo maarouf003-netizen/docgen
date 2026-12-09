@@ -98,11 +98,10 @@ public class OpenApiContractTests
         Assert.NotNull(authenticatedDashboard);
         Assert.NotEmpty(authenticatedDashboard);
 
-        // P6-06: الفلتر يشترط الحقول غير القابلة للفراغ (أنواع القيم وسجلات record).
-        // غياب `required` هنا يعني رجوع كل الأنواع المولَّدة إلى «اختيارية».
-        var dashboardStatsRequired = root["components"]?["schemas"]?["DashboardStatsDto"]?["required"]?.AsArray();
-        Assert.NotNull(dashboardStatsRequired);
-        Assert.Equal(8, dashboardStatsRequired.Count);
+        // M-13: نقطة `GET /api/dashboard` و`DashboardStatsDto` أُزيلتا من السطح العام
+        // (لوحة تجمع عملات مختلفة). غيابهما عقد مقصود، وعودتهما بلا قرار تفشل هنا.
+        Assert.Null(root["paths"]?["/api/dashboard"]);
+        Assert.Null(root["components"]?["schemas"]?["DashboardStatsDto"]);
     }
 
     private async Task<string> FetchRawAsync()

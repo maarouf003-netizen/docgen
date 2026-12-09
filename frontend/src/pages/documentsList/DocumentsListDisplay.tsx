@@ -53,6 +53,9 @@ export type FilterSelectProps = {
 };
 
 export function FilterSelect({ value, onChange, ariaLabel, allLabel, options, className }: FilterSelectProps) {
+  // قيمة مطبَّقة لكنها غائبة عن الخيارات المحمَّلة (فشل الجلب أو تغيّر المصدر):
+  // تُعرض صراحةً كي لا يبقى الفلتر مخفيًا بلا وسيلة لإزالته.
+  const optionsWithValue = value !== '' && !options.includes(value) ? [value, ...options] : options;
   return (
     <select
       value={value}
@@ -61,7 +64,7 @@ export function FilterSelect({ value, onChange, ariaLabel, allLabel, options, cl
       className={`border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 min-h-11 ${className ?? ''}`}
     >
       <option value="">{allLabel}</option>
-      {options.map((o) => (
+      {optionsWithValue.map((o) => (
         <option key={o} value={o}>{o}</option>
       ))}
     </select>
@@ -82,7 +85,10 @@ export function ColumnFilter({ label, ariaLabel, value, onChange, allLabel, opti
   const [search, setSearch] = useState('');
 
   const isActive = value !== '';
-  const filtered = options.filter((o) => (search ? o.includes(search) : true));
+  // القيمة المطبَّقة قد تكون غائبة عن الخيارات (فشل الجلب/تغيّر المصدر)؛ تُضاف
+  // صراحةً حتى يرى المستخدم ما هو مفروض ويستطيع اختياره أو إزالته بـ«كل …».
+  const optionsWithValue = isActive && !options.includes(value) ? [value, ...options] : options;
+  const filtered = optionsWithValue.filter((o) => (search ? o.includes(search) : true));
 
   const select = (v: string) => {
     onChange(v);

@@ -275,8 +275,9 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 
 ### إعدادات الحماية للمخدّم الخاص (خطة `docs/SECURITY_PLAN.md`)
 
-- **`P2-03` — لا إقلاع في `Production` بوضع ناقص:** إذا كان
-  `ASPNETCORE_ENVIRONMENT=Production` ترفض الخدمة الإقلاع (fail-closed) حتى تُضبط **كلها**:
+- **`P2-03`/`M-5` — لا إقلاع خارج `Development` بوضع ناقص:** أي بيئة غير
+  `ASPNETCORE_ENVIRONMENT=Development` (`Production` أو `Staging` أو `Prod`…) ترفض الخدمة
+  الإقلاع (fail-closed) حتى تُضبط **كلها** — تسمية البيئة وحدها لم تعد تُعفيها:
   - `AllowedHosts` صريح بلا `*` (مثال `docgen.gov.sy;127.0.0.1`)؛
   - `Security__HstsEnabled=true` و`Security__HttpsRedirectionEnabled=true`؛
   - `Security__CspReportOnly=false` (فرض `CSP` لا مراقبتها)؛

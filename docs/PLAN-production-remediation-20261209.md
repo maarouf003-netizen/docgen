@@ -377,6 +377,37 @@ P1-13 → P2-* → الموجة 4                            (موجة 3 و4)
 **2324/2324** عبر 215 ملفًا · `npm run build` = 0 · `budget` ضمن السقف · `csp-guard` نظيف ·
 `dotnet build -warnaserror` = 0. لا هجرات جديدة.
 
+### 12.1) الموجة 1 المتبقية (`M-1..M-13`) — منفّذة (2026-12-09)
+
+> الفرع: `feature/production-remediation-wave1` من `master` (`cd018694`). **صفر هجرات.**
+> كل بند أُغلق باختبار + طفرة مُنفَّذة فعليًا (قُتلت) إلا ما نُصّ عليه (البند الوثائقي).
+> البوابات المحلية: `oxlint` = 0 · `tsc -b` = 0 · `vitest` = **2351/2351** عبر **216** ملفًا ·
+> `build`/`budget` (JS=96) / `guard` (99 ملفًا) خضراء · `Application` **1022/1022** (1720 تخطي
+> بوستغرس) · `Api` **956/956** (655 تخطي بوستغرس) · `Architecture` **41/41** · بناء `-warnaserror` = 0.
+
+| البند | ما نُفِّذ | الاختبار + الطفرة |
+|---|---|---|
+| `M-1` | `authError`/`retryAuth` في `AuthContext`: `401` = غير مسجل، `5xx`/شبكة = لافتة + إعادة محاولة؛ `RequireAuth` يعرض `AuthStartupError` بدل التوجيه للدخول. | `AuthContext.test` (5xx، 401، إعادة المحاولة) + `App.test` (لافتة)؛ طفرة «كل فشل = خروج» أسقطت اختبارين. |
+| `M-2` | شريط «الفلاتر المطبقة» كشارات قابلة للإزالة + إظهار القيمة المطبقة في `ColumnFilter`/`FilterSelect` حتى لو غابت عن الخيارات + إبقاء فلتر الجوال ظاهرًا عند قيمة مطبقة. | `DocumentsList.test` (فلتر مستعاد بلا خيارات)؛ طفرة إخفاء الشارات أسقطته. |
+| `M-3` | `CircuitStatsPage`: الخطأ يمنع «لا توجد دوائر»، و`loading = isPending \|\| (isFetching && !data)`. | `CircuitStatsPage.test` (فشل، تحميل أولي)؛ طفرة إعادة الشرط القديم أسقطت اختبار الفشل. |
+| `M-4` | مكوّن `Dialog` مشترك (focus trap + `Escape` + قفل تمرير بعدّاد + `aria-labelledby` + إرجاع التركيز + portal)، وهجرة `StatusChangeModal`/`ExecutionActionsModal`/`TransferDocumentModal`/`DelegationFormModal`/`NumberReuseWarningModal`. | `Dialog.test` (4 اختبارات)؛ طفرة تعطيل `useFocusTrap` أسقطت اختبار الحبس. |
+| `M-5` | `SecurityProductionPosture` يفرض الفحوص على **كل بيئة غير `Development`** لا `Production` بالاسم؛ رسالة الرفض تذكر البيئة. | `SecurityProductionPostureTests` (`Staging`/`Testing`/`Prod`)؛ طفرة العودة إلى `!IsProduction` أسقطت 3 حالات. |
+| `M-8` | تعداد الدخول: تحقق كلمة المرور من **كل** المرشحين قبل إرجاع قائمة الفروع؛ عدم المطابقة ⇒ فشل عام + احتساب المحاولة على المرشحين؛ الإرجاع يقتصر على الفروع المطابقة. | `AuthServiceBranchGateTests` (خاطئة/صحيحة جزئيًا) + `AuthIntegrationTests` (PostgresFact)؛ طفرة تخطي التحقق أسقطت اختبار عدم الكشف. |
+| `M-9` | إزالة دعم `SHA-256` المجرد بلا ملح من `PasswordHasher` و`FastTestPasswordHasher` (الصيغ المملّحة تبقى وتُرقّى شفافيًا)؛ حساب قديم يلزمه إعادة تعيين. | `PasswordHasherTests` (رفض القديم) + `AuthIntegrationTests` (رفض الدخول ثم النجاح بعد إعادة التعيين)؛ طفرة قبول المجهول أسقطت اختبارين. |
+| `M-11` | `GET /api/documents/{id}/generate` → `POST` (نفس المعاملات/سياسة `expensive`)؛ الواجهة `api.post`؛ تحديث `generated.ts` ولقطة OpenAPI وإزالة `Documents_Generate` GET. | `EndpointContractTests` (Postgres-free) + `WordGenerationIntegrationTests` (كل الاستدعاءات POST) + لقطة العقد؛ طفرة العودة إلى `[HttpGet]` أسقطت اختبار العقد. |
+| `M-13` | إزالة `GET /api/dashboard` من `StatisticsController` (مع حقنها) وإزالة `DashboardStatsDto`/المسار من عقد OpenAPI و`generated.ts` والواجهة؛ الاستعلام الداخلي باقٍ لاختبارات المستودع/الأداء فقط. | `EndpointContractTests` (غياب النقطة) + `OpenApiContractTests` (غياب المسار والمخطط)؛ طفرة إعادة النقطة أسقطت اختبار العقد. |
+
+**ملاحظات نشر/عقد:**
+
+- `M-11` كسر عقد API **بموافقة الخطة** (المستهلك الوحيد هو `SPA` المضمَّن ويُحدَّث في نفس
+  الحزمة). سجل الإهمال `docs/openapi/deprecations.json` لا يُستخدم هنا لأن العملية نفسها
+  (`Documents_Generate`) باقية بـ`POST`؛ لا مستهلك خارجي. يُوثَّق القرار في سجل المراجعة.
+- `M-5` يغيّر سلوك الإقلاع: أي بيئة غير `Development` (بما فيها `Staging`) تحتاج متغيرات
+  `P2-03` كاملة قبل النشر، وإلا **ترفض الإقلاع** (مقصود).
+- **لا هجرات EF جديدة** (14 كما هي) ولا حاجة لـ`dotnet ef database update` لهذه الحزمة.
+- **قرارات مالك معلّقة لم تُنفَّذ:** `M-6`، `M-10`، `M-12`، `M-14`، و`F-11` — تنتظر قرارًا
+  صريحًا قبل أي كود/هجرة.
+
 > **مراجعة مستقلة (2026-12-09):** الجولة الأولى `BLOCK` بـ`F-1..F-5`. أُغلقت: `F-1` (إعادة
 > تركيب الحوار عند الفتح ⇒ لا كلمة مرور عالقة)، `F-2` (زر خروج)، `F-3` (حبس تركيز يعمل فعليًا)،
 > `F-4` (حارس مصدري يمنع عودة `window.location` + اختبار بقاء النموذج/الفتح النظيف)، `F-5`

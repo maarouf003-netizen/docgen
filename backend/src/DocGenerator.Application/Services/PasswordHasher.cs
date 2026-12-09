@@ -7,9 +7,11 @@ namespace DocGenerator.Application.Services;
 /// PBKDF2 (Rfc2898DeriveBytes, SHA-256). الصيغة المعيارية الحالية ذاتية الوصف:
 /// "$docgen$v1$<iterations>$<saltBase64>$<hashBase64>" — عدد التكرارات مضمّن في الهاش
 /// فيجوز رفع عامل العمل مستقبلًا دون كسر الهاشات القائمة. يقبل Verify أثناء الفترة
-/// الانتقالية الصيغ التاريخية الثلاث: werkzeug (pbkdf2:sha256:<iters>$salt$hash)،
-/// وصيغة saltHex:hashHex السابقة (200k)، وSHA-256 المجرد بلا ملح (إرث Flask).
-/// NeedsUpgrade تعلن أي هاش ليس بالصيغة المعيارية ليعيد مسار الدخول تجزئته شفافيًا.
+/// الانتقالية الصيغتين المملّحتين: werkzeug (pbkdf2:sha256:<iters>$salt$hash) وصيغة
+/// saltHex:hashHex السابقة (200k). **لا يقبل SHA-256 المجرد بلا ملح** (`M-9`): صيغة
+/// ضعيفة قابلة للكسر بجداول قوس قزح، وأي حساب عليها يلزمه إعادة تعيين كلمة المرور.
+/// NeedsUpgrade تعلن أي هاش ليس بالصيغة المعيارية ليعيد مسار الدخول تجزئته شفافيًا
+/// بعد نجاح الدخول بالصيغ المملّحة فقط.
 /// </summary>
 public sealed class PasswordHasher : IPasswordHasher
 {
@@ -94,13 +96,8 @@ public sealed class PasswordHasher : IPasswordHasher
             return CryptographicOperations.FixedTimeEquals(actual, expectedLegacy);
         }
 
-        // صيغة قديمة: SHA-256 بلا ملح (توافق مع التطبيق الأصلي)
-        if (parts.Length == 1 && parts[0].Length == 64 && TryParseHex(parts[0], out var oldHash))
-        {
-            byte[] computed = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(password));
-            return CryptographicOperations.FixedTimeEquals(computed, oldHash);
-        }
-
+        // M-9: SHA-256 المجرد بلا ملح مرفوض نهائيًا (كان توافقًا مع التطبيق الأصلي).
+        // القبول يعني بقاء حسابات قابلة للكسر بجداول قوس قزح؛ الإصلاح = إعادة تعيين.
         return false;
     }
 

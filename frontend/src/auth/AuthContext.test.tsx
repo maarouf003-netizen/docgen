@@ -15,6 +15,12 @@ import type { UserDto } from '../types';
 
 vi.mock('../api/client', () => ({
   api: { get: vi.fn(), post: vi.fn() },
+  getApiErrorMessage: (error: unknown) => {
+    const response = (error as { response?: { status?: number } } | null)?.response;
+    if (!response) return 'تعذر الاتصال بالخادم. تحقق من الاتصال وأعد المحاولة';
+    if ((response.status ?? 0) >= 500) return 'حدث خطأ في الخادم. حاول مرة أخرى لاحقاً';
+    return 'حدث خطأ غير متوقع';
+  },
 }));
 
 const hardNavigateMock = vi.hoisted(() => vi.fn());
@@ -34,14 +40,16 @@ const userA: UserDto = {
 const userB: UserDto = { ...userA, id: 2, username: 'b', fullName: 'المستخدم الثاني' };
 
 function Probe() {
-  const { login, logout, user, loading, sessionExpired } = useAuth();
+  const { login, logout, user, loading, sessionExpired, authError, retryAuth } = useAuth();
   return (
     <div>
       <span data-testid="user">{user?.id ?? 'none'}</span>
       <span data-testid="loading">{String(loading)}</span>
       <span data-testid="expired">{String(sessionExpired)}</span>
+      <span data-testid="auth-error">{authError ?? 'none'}</span>
       <button type="button" onClick={logout}>خروج</button>
       <button type="button" onClick={() => void login('b', 'password123')}>دخول</button>
+      <button type="button" onClick={retryAuth}>إعادة المحاولة</button>
     </div>
   );
 }
@@ -259,5 +267,51 @@ describe('AuthProvider — حالة الجهاز المشترك', () => {
     await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'));
 
     expect(screen.getByTestId('expired')).toHaveTextContent('true');
+  });
+
+  it('فشل 5xx في فحص /auth/me خطأ مؤقت (authError) لا خروج', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockReset();
+    (api.get as ReturnType<typeof vi.fn>).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 503, data: {} },
+    });
+
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'));
+
+    expect(screen.getByTestId('auth-error')).toHaveTextContent('حدث خطأ في الخادم');
+    expect(screen.getByTestId('user')).toHaveTextContent('none');
+    expect(screen.getByTestId('expired')).toHaveTextContent('false');
+  });
+
+  it('401 في فحص /auth/me يعني «غير مسجّل» بلا خطأ مؤقت', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockReset();
+    (api.get as ReturnType<typeof vi.fn>).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 401, data: {} },
+    });
+
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'));
+
+    expect(screen.getByTestId('auth-error')).toHaveTextContent('none');
+    expect(screen.getByTestId('user')).toHaveTextContent('none');
+    expect(screen.getByTestId('expired')).toHaveTextContent('false');
+  });
+
+  it('إعادة المحاولة بعد فشل مؤقت تعيد فحص الجلسة وتنجح دون إبحار', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockReset();
+    (api.get as ReturnType<typeof vi.fn>)
+      .mockRejectedValueOnce({ isAxiosError: true, response: { status: 503, data: {} } })
+      .mockResolvedValueOnce({ data: userA });
+
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByTestId('auth-error')).not.toHaveTextContent('none'));
+
+    await userEvent.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+
+    await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('1'));
+    expect(screen.getByTestId('auth-error')).toHaveTextContent('none');
+    expect(api.get).toHaveBeenCalledTimes(2);
   });
 });

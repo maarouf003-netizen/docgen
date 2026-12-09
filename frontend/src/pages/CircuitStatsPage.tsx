@@ -47,7 +47,9 @@ export default function CircuitStatsPage() {
     placeholderData: (previous) => previous,
   });
   const rows = statsQuery.data ?? [];
-  const loading = statsQuery.isFetching;
+  // التحميل الحقيقي فقط: جلب مع بيانات معروضة (تبديل فرع) لا يُخفي الجدول،
+  // ولا يُعلن «لا توجد دوائر» قبل وصول أول نتيجة.
+  const loading = statsQuery.isPending || (statsQuery.isFetching && !statsQuery.data);
   const error = statsQuery.error ? getApiErrorMessage(statsQuery.error) : '';
 
   const fmt = (n: number) => new Intl.NumberFormat('ar-SY').format(n);
@@ -131,7 +133,7 @@ export default function CircuitStatsPage() {
           {error || exportError}
         </div>
       )}
-      {loading ? (
+      {error ? null : loading ? (
         <p className="text-gray-500 py-8 text-center">جارِ التحميل…</p>
       ) : rows.length === 0 ? (
         <p className="text-gray-500 py-8 text-center">لا توجد دوائر</p>

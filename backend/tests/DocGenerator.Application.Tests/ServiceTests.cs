@@ -5559,7 +5559,7 @@ public class AuthServiceTests : PostgresDbTest
     }
 
     [PostgresFact]
-    public async Task Login_DuplicateName_WrongPassword_DoesNotRevealPasswordValidityAtSelection()
+    public async Task Login_DuplicateName_WrongPassword_ReturnsGenericFailureWithoutBranches()
     {
         var b1 = _db.Branches.Add(new Branch { Name = "فرع أ", Code = "B1" }).Entity;
         var b2 = _db.Branches.Add(new Branch { Name = "فرع ب", Code = "B2" }).Entity;
@@ -5569,15 +5569,20 @@ public class AuthServiceTests : PostgresDbTest
         _db.Users.Add(new User { Username = name, FullName = name, Role = UserRole.Lawyer, BranchId = b2.Id, PasswordHash = new PasswordHasher().Hash("123456") });
         _db.SaveChanges();
 
-        // المرحلة الأولى تعرض الاختيار دون أي إشارة لصحة كلمة المرور،
-        // والتحقق الحقيقي يقع فقط بعد اختيار الفرع.
-        var selection = await CreateService().LoginAsync(new LoginRequest("ياسر محمد سامر", "wrong-password"));
-        Assert.Equal(LoginStatus.BranchSelectionRequired, selection.Status);
-        Assert.DoesNotContain("login_failed", _audit.Actions);
-
-        var failed = await CreateService().LoginAsync(new LoginRequest("ياسر محمد سامر", "wrong-password", b1.Id));
+        // M-8: كلمة المرور الخاطئة ترفض قبل كشف قائمة الفروع (كانت تعيد الاختيار
+        // فتسمح بتعداد الأسماء). والعدّ يُحتسب على المرشحين رغم عدم كشفهم.
+        var failed = await CreateService().LoginAsync(new LoginRequest("ياسر محمد سامر", "wrong-password"));
         Assert.Equal(LoginStatus.InvalidCredentials, failed.Status);
+        Assert.Null(failed.Branches);
         Assert.Contains("login_failed", _audit.Actions);
+
+        var afterWrong = _db.Users.Where(u => u.Username == name).ToList();
+        Assert.All(afterWrong, user => Assert.Equal(1, user.FailedLoginCount));
+
+        // وكلمة المرور الصحيحة (المشتركة) تعيد الاختيار كالمعتاد.
+        var selection = await CreateService().LoginAsync(new LoginRequest("ياسر محمد سامر", "123456"));
+        Assert.Equal(LoginStatus.BranchSelectionRequired, selection.Status);
+        Assert.Equal(2, selection.Branches!.Count);
     }
 
     [PostgresFact]

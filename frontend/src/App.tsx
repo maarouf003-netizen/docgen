@@ -68,12 +68,36 @@ function KeyedById({ children }: { children: React.ReactNode }) {
 }
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, authError, retryAuth } = useAuth();
   const location = useLocation();
 
   if (loading) return <div className="min-h-screen flex items-center justify-center text-gray-500">جارِ التحميل...</div>;
+  // فشل مؤقت في فحص الجلسة ليس خروجًا: لافتة صريحة + إعادة محاولة بدل إعادة توجيه
+  // تُوهم المستخدم بانتهاء جلسته وتُضيّع الصفحة الحالية.
+  if (authError) return <AuthStartupError message={authError} onRetry={retryAuth} />;
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
   return <>{children}</>;
+}
+
+function AuthStartupError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
+      <div role="alert" className="w-full max-w-md min-w-0 rounded-2xl border border-red-200 bg-white p-6 shadow-lg">
+        <h1 className="text-lg font-bold text-gray-900 text-balance">تعذّر التحقق من الجلسة</h1>
+        <p className="mt-2 text-sm leading-6 text-gray-700 break-words">{message}</p>
+        <p className="mt-2 text-xs text-gray-500">
+          لم تُسجَّل خروجك — هذه مشكلة اتصال مؤقتة. أعد المحاولة للمتابعة.
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-5 w-full min-h-11 rounded-lg bg-emerald-800 px-4 text-sm font-medium text-white hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 touch-manipulation"
+        >
+          إعادة المحاولة
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function RequireRole({

@@ -82,6 +82,23 @@ export default function DocumentsList() {
     colSpan,
   } = useDocumentsList();
 
+  // كل فلتر مطبَّق يظهر كشارة قابلة للإزالة: حتى لو تعذّر تحميل خياراته
+  // (قائمة فارغة أو فشل جلب) يبقى المستخدم قادرًا على رؤية ما فُرض وإزالته.
+  const appliedFilters = [
+    { key: 'status', label: 'الحالة', value: status, clear: () => { setStatus(''); setStatusTouched(true); } },
+    { key: 'applicant', label: 'طالب التنفيذ', value: applicant, clear: () => setApplicant('') },
+    { key: 'court', label: 'دائرة التنفيذ', value: court, clear: () => setCourt('') },
+    { key: 'lawyer', label: 'المحامي المختص', value: lawyer, clear: () => setLawyer('') },
+    { key: 'administrativeBranch', label: 'فرع الإدارة', value: administrativeBranch, clear: () => setAdministrativeBranch('') },
+    { key: 'executedEntity', label: 'الجهة العامة المنفذ عليها', value: executedEntity, clear: () => setExecutedEntity('') },
+    { key: 'publicEntityBranch', label: 'فرع الجهة العامة', value: publicEntityBranch, clear: () => setPublicEntityBranch('') },
+  ].filter((filter) => filter.value !== '');
+
+  const removeFilter = (clear: () => void) => {
+    clear();
+    resetPaging();
+  };
+
   return (
     <div className="max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
@@ -150,7 +167,7 @@ export default function DocumentsList() {
               options={STATUS_OPTIONS}
               className="sm:w-44"
             />
-            {applicants.length > 0 && (
+            {(applicants.length > 0 || applicant !== '') && (
               <FilterSelect
                 value={applicant}
                 onChange={(v) => { setApplicant(v); resetPaging(); }}
@@ -160,7 +177,7 @@ export default function DocumentsList() {
                 className="sm:w-44"
               />
             )}
-            {courts.length > 0 && (
+            {(courts.length > 0 || court !== '') && (
               <FilterSelect
                 value={court}
                 onChange={(v) => { setCourt(v); resetPaging(); }}
@@ -170,7 +187,7 @@ export default function DocumentsList() {
                 className="sm:w-44"
               />
             )}
-            {canSearchByLawyer && lawyers.length > 0 && (
+            {canSearchByLawyer && (lawyers.length > 0 || lawyer !== '') && (
               <FilterSelect
                 value={lawyer}
                 onChange={(v) => { setLawyer(v); resetPaging(); }}
@@ -180,7 +197,7 @@ export default function DocumentsList() {
                 className="sm:w-44"
               />
             )}
-            {canSeeAdministrativeBranch && administrativeBranches.length > 0 && (
+            {canSeeAdministrativeBranch && (administrativeBranches.length > 0 || administrativeBranch !== '') && (
               <FilterSelect
                 value={administrativeBranch}
                 onChange={(v) => { setAdministrativeBranch(v); resetPaging(); }}
@@ -190,7 +207,7 @@ export default function DocumentsList() {
                 className="sm:w-44"
               />
             )}
-            {executedEntities.length > 0 && (
+            {(executedEntities.length > 0 || executedEntity !== '') && (
               <FilterSelect
                 value={executedEntity}
                 onChange={(v) => { setExecutedEntity(v); resetPaging(); }}
@@ -200,7 +217,7 @@ export default function DocumentsList() {
                 className="sm:w-44"
               />
             )}
-            {publicEntityBranches.length > 0 && (
+            {(publicEntityBranches.length > 0 || publicEntityBranch !== '') && (
               <FilterSelect
                 value={publicEntityBranch}
                 onChange={(v) => { setPublicEntityBranch(v); resetPaging(); }}
@@ -213,6 +230,30 @@ export default function DocumentsList() {
           </>
         )}
       </div>
+
+      {appliedFilters.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="الفلاتر المطبقة">
+          <span className="text-xs font-medium text-gray-600">الفلاتر المطبقة:</span>
+          {appliedFilters.map((filter) => (
+            <span
+              key={filter.key}
+              className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 pl-3 pr-1 text-sm text-emerald-900"
+            >
+              <span className="min-w-0 truncate">
+                {filter.label}: {filter.value}
+              </span>
+              <button
+                type="button"
+                onClick={() => removeFilter(filter.clear)}
+                aria-label={`إزالة فلتر ${filter.label}`}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg leading-none text-emerald-800 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 touch-manipulation"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
 
       {loading && <div className="text-gray-500" role="status">جارِ البحث…</div>}
 

@@ -232,6 +232,24 @@ public class AuthIntegrationTests : IClassFixture<PostgresApiFactory>, IAsyncLif
     }
 
     [PostgresFact]
+    public async Task Login_DuplicateTripartiteName_WrongPassword_ReturnsUnauthorizedWithoutBranchDisclosure()
+    {
+        // M-8: كانت كلمة المرور الخاطئة تعيد قائمة الفروع (تعداد أسماء). الآن تُرفض قبل
+        // كشف أي فرع، والاستجابة مطابقة لاسم غير موجود.
+        var branch1 = await _factory.GetBranchIdAsync("DAM");
+        var branch2 = await _factory.GetBranchIdAsync("ALP");
+        await _factory.CreateUserAsync("ناصر محمد سالم", UserRole.Lawyer, branch1);
+        await _factory.CreateUserAsync("ناصر محمد سالم", UserRole.Lawyer, branch2);
+
+        var result = await _factory.LoginAsync("ناصر محمد سالم", "wrong-password");
+
+        Assert.Equal((int)HttpStatusCode.Unauthorized, result!.StatusCode);
+        using var doc = JsonDocument.Parse(result.Content);
+        Assert.False(doc.RootElement.TryGetProperty("requiresBranchSelection", out _));
+        Assert.False(doc.RootElement.TryGetProperty("branches", out _));
+    }
+
+    [PostgresFact]
     public async Task Login_DuplicateTripartiteName_SelectingBranch_LogsIntoCalledBranch()
     {
         var branch1 = await _factory.GetBranchIdAsync("DAM");
@@ -278,12 +296,13 @@ public class AuthIntegrationTests : IClassFixture<PostgresApiFactory>, IAsyncLif
     }
 
     [PostgresFact]
-    public async Task Login_WithLegacyUnsaltedSha256_UpgradeHashTransparently()
+    public async Task Login_WithLegacyUnsaltedSha256_IsRejectedUntilPasswordReset()
     {
+        // M-9: الترقية الشفافة تُطبَّق على الصيغ **المملّحة** فقط. صيغة SHA-256 بلا ملح
+        // مرفوضة (لا تصل إلى مسار الترقية)، والحساب يبقى بحاجة لإعادة تعيين من المشرف.
         var username = $"lg_{Guid.NewGuid():N}"[..16];
         await _factory.CreateUserAsync(username, UserRole.Lawyer, branchId: await _factory.GetBranchIdAsync("DAM"));
 
-        int tokenVersionBefore;
         string legacyHash;
         using (var scope = _factory.Services.CreateScope())
         {
@@ -295,26 +314,28 @@ public class AuthIntegrationTests : IClassFixture<PostgresApiFactory>, IAsyncLif
                 .ToLowerInvariant();
             user.PasswordHash = legacyHash;
             await db.SaveChangesAsync();
-            tokenVersionBefore = user.TokenVersion;
             Assert.True(hasher.NeedsUpgrade(legacyHash));
         }
 
         var login = await _factory.LoginAsync(username, "123456");
-        Assert.Equal(HttpStatusCode.OK, (HttpStatusCode)login!.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (HttpStatusCode)login!.StatusCode);
 
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<DocGeneratorDbContext>();
             var hasher = scope.ServiceProvider.GetRequiredService<DocGenerator.Application.Common.Interfaces.IPasswordHasher>();
-            var user = await db.Users.AsNoTracking().FirstAsync(u => u.Username == username);
-            Assert.NotEqual(legacyHash, user.PasswordHash);
-            Assert.False(hasher.NeedsUpgrade(user.PasswordHash));
-            Assert.True(hasher.Verify("123456", user.PasswordHash));
-            Assert.Equal(tokenVersionBefore, user.TokenVersion);
+            var user = await db.Users.FirstAsync(u => u.Username == username);
+            // لا ترقية صامتة بعد رفض التحقق: الهاش القديم كما هو (إعادة التعيين إلزامية).
+            Assert.Equal(legacyHash, user.PasswordHash);
+            Assert.True(hasher.NeedsUpgrade(user.PasswordHash));
+
+            // إعادة تعيين من المشرف إلى الصيغة المعيارية تُعيد الدخول الطبيعي.
+            user.PasswordHash = hasher.Hash("123456");
+            await db.SaveChangesAsync();
         }
 
-        var secondLogin = await _factory.LoginAsync(username, "123456");
-        Assert.Equal(HttpStatusCode.OK, (HttpStatusCode)secondLogin!.StatusCode);
+        var afterReset = await _factory.LoginAsync(username, "123456");
+        Assert.Equal(HttpStatusCode.OK, (HttpStatusCode)afterReset!.StatusCode);
     }
 
     [PostgresFact]

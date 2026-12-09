@@ -131,6 +131,32 @@ describe('CircuitStatsPage', () => {
     expect(screen.queryByText('كل الفروع')).not.toBeInTheDocument();
   });
 
+  it('فشل جلب الإحصاءات يعرض الخطأ فقط ولا يدّعي «لا توجد دوائر»', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'head' } });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/execution-circuits/stats') return Promise.reject(new Error('boom'));
+      return Promise.resolve({ data: [] });
+    });
+
+    renderWithQueryClient(<CircuitStatsPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('خطأ من الخادم');
+    expect(screen.queryByText('لا توجد دوائر')).not.toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('أثناء التحميل الأول لا تُعرض «لا توجد دوائر»', () => {
+    useAuthMock.mockReturnValue({ user: { role: 'head' } });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      () => new Promise<{ data: unknown[] }>(() => {}),
+    );
+
+    renderWithQueryClient(<CircuitStatsPage />);
+
+    expect(screen.getByText('جارِ التحميل…')).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد دوائر')).not.toBeInTheDocument();
+  });
+
   it('يعيد استخدام مخزَّن الاستعلام عند العودة إلى الفرع نفسه (بلا طلب مكرر)', async () => {
     useAuthMock.mockReturnValue({ user: { role: 'manager' } });
     const get = api.get as unknown as ReturnType<typeof vi.fn>;

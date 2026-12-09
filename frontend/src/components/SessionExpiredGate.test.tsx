@@ -27,6 +27,8 @@ function authValue(overrides: Partial<AuthContextValue> = {}): AuthContextValue 
     login: vi.fn(),
     logout: vi.fn(),
     sessionExpired: true,
+    authError: null,
+    retryAuth: vi.fn(),
     hasFullAccess: false,
     isHead: false,
     isSubHead: false,

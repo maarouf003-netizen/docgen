@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { api } from '../api/client';
+import axios from 'axios';
+import { api, getApiErrorMessage } from '../api/client';
 import type { LoginBranchSelectionResponse, LoginResponse, UserDto } from '../types';
 import { AuthContext } from './auth-context';
 import { hasFullAccessRole, isHeadOrSubHeadRole } from './roles';
@@ -20,22 +21,49 @@ import { queryClient } from '../queryClient';
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserDto | null>(null);
   const [loading, setLoading] = useState(true);
+  // فشل فحص الجلسة الابتدائي لأسباب مؤقتة (5xx/شبكة) ليس خروجًا: يُعرض خطأ مع
+  // «إعادة المحاولة» بدل توجيه المستخدم إلى الدخول وضياع ما في الصفحة.
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authAttempt, setAuthAttempt] = useState(0);
   // حدث 401 قد يسبق تركيب المستمع (طلب محمي أثناء تركيب المزوّد)؛ الحالة الأولية تقرأ
   // الإشارة المعلّقة فلا يضيع الحوار.
   const [sessionExpired, setSessionExpired] = useState(() => isSessionExpiryPending());
 
   // الجلسة Cookie مصادقة HttpOnly يرسلها المتصفح تلقائيًا؛ يُسترجَع المستخدم دائمًا
-  // من /auth/me دون أي تخزين محلي للتوكن. 401 تعني عدم وجود جلسة = غير مسجّل دخول.
+  // من /auth/me دون أي تخزين محلي للتوكن. 401 تعني عدم وجود جلسة = غير مسجّل دخول،
+  // وأي فشل آخر (شبكة/خادم) خطأ مؤقت لا يُسقط الجلسة ولا يُعاد التوجيه.
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
     api
       .get<UserDto>('/auth/me')
       .then((res) => {
+        if (cancelled) return;
         setUser(res.data);
         rememberAuthenticatedUser(res.data.id);
+        setAuthError(null);
       })
-      .catch(() => setUser(null))
-      .finally(() => setLoading(false));
-  }, []);
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        if (axios.isAxiosError(error) && error.response?.status === 401) {
+          setUser(null);
+          setAuthError(null);
+        } else {
+          setAuthError(getApiErrorMessage(error));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authAttempt]);
+
+  const retryAuth = () => {
+    setAuthError(null);
+    setAuthAttempt((attempt) => attempt + 1);
+  };
 
   // اعتراض 401 بعد التحميل (لا فحص /auth/me الابتدائي) يرفع العلم فقط؛ لا إبحار ولا
   // إسقاط للحالة، فيبقى النموذج المفتوح حتى يقرّر المستخدم.
@@ -67,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (identityChanged) queryClient.clear();
     setSessionExpired(false);
     resetSessionExpiryNotification();
+    setAuthError(null);
     setUser(loginRes.user);
     return loginRes;
   };
@@ -77,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // ما زال صالحًا، فيمكن أن يصل الرد المتأخر بعد دخول جديد فيحذف جلسته.
     clearUserLocalState();
     forgetAuthenticatedUser();
+    setAuthError(null);
     setSessionExpired(false);
     resetSessionExpiryNotification();
     void api
@@ -96,6 +126,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         logout,
         sessionExpired,
+        authError,
+        retryAuth,
         // الرايات مشتقة من المساعدات النقية نفسها التي تستخدمها الصفحات — مصدر حقيقة واحد.
         hasFullAccess: hasFullAccessRole(user?.role),
         isHead: user?.role === 'head',
