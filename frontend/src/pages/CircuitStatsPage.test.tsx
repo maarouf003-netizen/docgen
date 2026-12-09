@@ -131,6 +131,67 @@ describe('CircuitStatsPage', () => {
     expect(screen.queryByText('كل الفروع')).not.toBeInTheDocument();
   });
 
+  it('فشل جلب الإحصاءات يعرض الخطأ فقط ولا يدّعي «لا توجد دوائر»', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'head' } });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/execution-circuits/stats') return Promise.reject(new Error('boom'));
+      return Promise.resolve({ data: [] });
+    });
+
+    renderWithQueryClient(<CircuitStatsPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('خطأ من الخادم');
+    expect(screen.queryByText('لا توجد دوائر')).not.toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('أثناء التحميل الأول لا تُعرض «لا توجد دوائر»', () => {
+    useAuthMock.mockReturnValue({ user: { role: 'head' } });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      () => new Promise<{ data: unknown[] }>(() => {}),
+    );
+
+    renderWithQueryClient(<CircuitStatsPage />);
+
+    expect(screen.getByText('جارِ التحميل…')).toBeInTheDocument();
+    expect(screen.queryByText('لا توجد دوائر')).not.toBeInTheDocument();
+  });
+
+  it('تبديل الفرع مع بيانات معروضة يبقي الجدول ولا يعرض «جارِ التحميل…»', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'manager' } });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation(
+      (url: string, config?: { params?: { branchId?: number } }) => {
+        if (url === '/branches') {
+          return Promise.resolve({ data: [{ id: 1, name: 'دمشق', code: 'DAM' }] });
+        }
+        if (url === '/execution-circuits/stats') {
+          if (config?.params?.branchId === 1) {
+            // جلب الفرع الجديد لا يحسم: تُختبر فترة الجلب مع بيانات معروضة.
+            return new Promise<{ data: unknown[] }>(() => {});
+          }
+          return Promise.resolve({
+            data: [
+              { circuitId: 0, circuitName: 'دائرة الكل', branchId: 0, branchName: null, isActive: true, fileCount: 9, lawyerCount: 3, pendingCount: 0 },
+            ],
+          });
+        }
+        return Promise.resolve({ data: [] });
+      },
+    );
+
+    const user = userEvent.setup();
+    renderWithQueryClient(<CircuitStatsPage />);
+
+    expect(await screen.findByText('دائرة الكل')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('الفرع'), '1');
+
+    await waitFor(() => {
+      expect(screen.queryByText('جارِ التحميل…')).not.toBeInTheDocument();
+    });
+    // الصفوف السابقة تبقى معروضة أثناء الجلب (لا وميض فارغ).
+    expect(screen.getByText('دائرة الكل')).toBeInTheDocument();
+  });
+
   it('يعيد استخدام مخزَّن الاستعلام عند العودة إلى الفرع نفسه (بلا طلب مكرر)', async () => {
     useAuthMock.mockReturnValue({ user: { role: 'manager' } });
     const get = api.get as unknown as ReturnType<typeof vi.fn>;

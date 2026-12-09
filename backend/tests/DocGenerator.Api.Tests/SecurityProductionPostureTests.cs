@@ -41,16 +41,31 @@ public class SecurityProductionPostureTests
             Compliant());
     }
 
-    [Theory]
-    [InlineData("Development")]
-    [InlineData("Staging")]
-    [InlineData("Testing")]
-    public void NonProduction_WithInsecureSettings_Passes(string environmentName)
+    [Fact]
+    public void Development_WithInsecureSettings_Passes()
     {
         SecurityProductionPosture.Validate(
-            HostEnvironment(environmentName),
+            HostEnvironment("Development"),
             Configuration(),
             new SecurityOptions());
+    }
+
+    [Theory]
+    [InlineData("Staging")]
+    [InlineData("Testing")]
+    [InlineData("Prod")]
+    public void NonDevelopment_WithInsecureSettings_Refuses(string environmentName)
+    {
+        // M-5: تسمية البيئة لا تُعفيها من الحارس — كان الفحص محصورًا باسم `Production`،
+        // فتمرّ `Staging`/`Prod` بلا HSTS ولا مضيفين صريحين.
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            SecurityProductionPosture.Validate(
+                HostEnvironment(environmentName),
+                Configuration(),
+                new SecurityOptions()));
+
+        Assert.Contains(environmentName, exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Security:HstsEnabled", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

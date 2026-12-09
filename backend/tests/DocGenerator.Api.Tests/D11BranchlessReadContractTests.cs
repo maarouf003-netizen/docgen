@@ -31,7 +31,7 @@ public class D11BranchlessReadContractTests
     [InlineData("/api/delegations/pending")]
     [InlineData("/api/delegations/pending-count")]
     [InlineData("/api/review-letters/pending-count")]
-    [InlineData("/api/dashboard")]
+    [InlineData("/api/monthly-stats")]
     public async Task BranchlessHead_ReadSurfaces_AreForbiddenWithBranchCode(string path)
     {
         var client = _factory.ClientForUser(await CreateBranchlessHeadAsync());

@@ -77,13 +77,7 @@ public sealed class FastTestPasswordHasher : IPasswordHasher
             return CryptographicOperations.FixedTimeEquals(actual, expected);
         }
 
-        // صيغة قديمة: SHA-256 بلا ملح (توافق مع التطبيق الأصلي)
-        if (parts.Length == 1 && parts[0].Length == 64 && TryParseHex(parts[0], out var oldHash))
-        {
-            byte[] computed = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(password));
-            return CryptographicOperations.FixedTimeEquals(computed, oldHash);
-        }
-
+        // M-9: لا دعم لـSHA-256 المجرد بلا ملح — مطابقة لسلوك الإنتاج.
         return false;
     }
 

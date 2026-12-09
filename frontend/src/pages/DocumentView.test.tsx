@@ -919,6 +919,8 @@ describe('DocumentView', () => {
   });
 
   // ميزة التوليد معطلة مؤقتًا لحين توحيد النماذج المولدة؛ تُعاد هذه الاختبارات عند تفعيلها.
+  // M-11 غيّر العقد إلى POST: عند تفعيل M-12 تُنقل توكيدات هذه الكتلة من `api.get`
+  // إلى `api.post` (body = null) مع تحديث تسلسل mockResolvedValueOnce.
   const generationEnabled: boolean = false;
   if (generationEnabled) {
   function findBasicRow(label: string) {
@@ -1371,10 +1373,10 @@ describe('DocumentView', () => {
     await screen.findByText('بيانات الملف');
     await user.click(screen.getByRole('button', { name: 'نقل الملف' }));
 
-    expect(screen.getByRole('dialog', { name: 'نقل الملف' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'نقل الملف إلى محامٍ آخر' })).toBeInTheDocument();
     await user.selectOptions(await screen.findByLabelText('المحامي المستهدف'), '2');
     await user.click(
-      within(screen.getByRole('dialog', { name: 'نقل الملف' })).getByRole('button', {
+      within(screen.getByRole('dialog', { name: 'نقل الملف إلى محامٍ آخر' })).getByRole('button', {
         name: 'نقل الملف',
       }),
     );

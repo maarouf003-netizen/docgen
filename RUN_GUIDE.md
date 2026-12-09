@@ -198,6 +198,13 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 - `Swagger:Enabled` مغلق افتراضياً خارج التطوير؛ فعّله صراحةً عند الحاجة.
 - `RateLimiting:MaxLoginAttempts` / `RateLimiting:WindowMinutes` — إعدادات تحديد محاولات الدخول
   (مخزّنة في جدول `LoginAttempts` لتكون مشتركة بين عقد النشر).
+- **جرد كلمات المرور قبل النشر (`M-9`/`F-4`):** بعد تطبيق الهجرات وقبل تشغيل النسخة، شغّل على
+  قاعدة الهدف الاستعلام المصنَّف في
+  `docs/audit/20261209-independent-review-wave1-addendum2.md §1` وسجّل نتيجته المؤرخة.
+  **الإصلاح الإلزامي يقتصر على** `unsalted_sha256` (64 hex بلا ملح) + `malformed_v1` + القيم
+  الفارغة/الغريبة (إعادة تعيين كلمة المرور أو تعطيل الحساب)؛ أما `werkzeug_salted`
+  و`legacy_salt_hex` فتُقبل وتُرقّى إلى `$docgen$v1$` عند أول دخول ناجح **بلا إجراء**، و
+  `non_canonical_total` جرد عام لا يُستخدم معيار تعطيل.
 - `Logging:File` — مجلد `logs/` (تحت جذر الخلفية `backend/src/DocGenerator.Api/`) **يجب أن يكون قابلًا للكتابة
   على المضيف**، وإلا تعذّر إنشاء ملف السجل اليومي (`logs/logs-YYYYMMDD.txt`) وبقيت الأخطاء على `stdout`
   فقط. في الحاويات ثبّت المجلد عبر `mount`/`volume`، أو غيّر `Logging:File:Path` إلى مسار قابل للكتابة
@@ -275,8 +282,9 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 
 ### إعدادات الحماية للمخدّم الخاص (خطة `docs/SECURITY_PLAN.md`)
 
-- **`P2-03` — لا إقلاع في `Production` بوضع ناقص:** إذا كان
-  `ASPNETCORE_ENVIRONMENT=Production` ترفض الخدمة الإقلاع (fail-closed) حتى تُضبط **كلها**:
+- **`P2-03`/`M-5` — لا إقلاع خارج `Development` بوضع ناقص:** أي بيئة غير
+  `ASPNETCORE_ENVIRONMENT=Development` (`Production` أو `Staging` أو `Prod`…) ترفض الخدمة
+  الإقلاع (fail-closed) حتى تُضبط **كلها** — تسمية البيئة وحدها لم تعد تُعفيها:
   - `AllowedHosts` صريح بلا `*` (مثال `docgen.gov.sy;127.0.0.1`)؛
   - `Security__HstsEnabled=true` و`Security__HttpsRedirectionEnabled=true`؛
   - `Security__CspReportOnly=false` (فرض `CSP` لا مراقبتها)؛

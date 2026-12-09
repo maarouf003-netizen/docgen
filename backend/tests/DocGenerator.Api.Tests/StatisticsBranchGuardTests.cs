@@ -47,8 +47,6 @@ public sealed class StatisticsBranchGuardTests
             claims.Add(new Claim("branch_id", branchId.Value.ToString()));
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
         var controller = new StatisticsController(
-            new StubQueryHandler<GetDashboardStatsQuery, DashboardStatsDto>(
-                new DashboardStatsDto(0, 0, 0, 0, 0, 0, 0, 0)),
             new StubQueryHandler<GetMonthlyStatsQuery, List<MonthlyStatDto>>(new List<MonthlyStatDto>()),
             new ThrowingQueryHandler<GetBranchesSummaryQuery, List<BranchSummaryDto>>(),
             new ThrowingQueryHandler<GetUserActivityQuery, List<UserActivityDto>>(),
@@ -79,16 +77,6 @@ public sealed class StatisticsBranchGuardTests
     [Theory]
     [InlineData("head")]
     [InlineData("lawyer")]
-    public async Task Dashboard_BranchlessBranchRole_Forbidden(string role)
-    {
-        var result = await ControllerFor(role, branchId: null).Dashboard(CancellationToken.None);
-
-        AssertForbiddenWithBranchMessage(result);
-    }
-
-    [Theory]
-    [InlineData("head")]
-    [InlineData("lawyer")]
     public async Task MonthlyStats_BranchlessBranchRole_Forbidden(string role)
     {
         var result = await ControllerFor(role, branchId: null).Monthly(CancellationToken.None);
@@ -106,23 +94,4 @@ public sealed class StatisticsBranchGuardTests
         AssertForbiddenWithBranchMessage(result);
     }
 
-    [Fact]
-    public async Task Dashboard_LawyerWithBranch_Succeeds()
-    {
-        // الضابط الإيجابي: المحامي الشرعي بفرع يمرّ طبيعيًا.
-        var result = await ControllerFor("lawyer", branchId: 3).Dashboard(CancellationToken.None);
-
-        var ok = Assert.IsType<OkObjectResult>(result.Result);
-        Assert.Equal((int)HttpStatusCode.OK, ok.StatusCode);
-    }
-
-    [Fact]
-    public async Task Dashboard_FullAccessWithoutBranch_Succeeds()
-    {
-        // الضابط الحدودي: `null` بمعنى «الكل» محفوظة لوصول المدير/المشرف الكامل.
-        var result = await ControllerFor("manager", branchId: null).Dashboard(CancellationToken.None);
-
-        var ok = Assert.IsType<OkObjectResult>(result.Result);
-        Assert.Equal((int)HttpStatusCode.OK, ok.StatusCode);
-    }
 }

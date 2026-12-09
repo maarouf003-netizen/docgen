@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, getApiErrorMessage } from '../api/client';
+import Dialog from './Dialog';
 import { useTimeout } from '../hooks/useTimeout';
 import { useBranchLawyers } from '../hooks/useBranchLawyers';
 
@@ -58,26 +59,12 @@ export default function TransferDocumentModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-      dir="rtl"
-      role="dialog"
-      aria-modal="true"
-      aria-label="نقل الملف"
+    <Dialog
+      title="نقل الملف إلى محامٍ آخر"
+      onClose={onClose}
+      panelClassName="max-w-md"
+      bodyClassName="px-5 py-4"
     >
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-md">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-bold text-gray-800">نقل الملف إلى محامٍ آخر</h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 min-h-11"
-            aria-label="إغلاق"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="px-5 py-4">
           {loading && <p className="text-gray-500">جارِ تحميل المحامين...</p>}
 
           {/* «لا يوجد محامون» لا تُقال عند فشل الجلب: الفشل حالة قراءة لا دليل فراغ. */}
@@ -136,8 +123,6 @@ export default function TransferDocumentModal({
               إلغاء
             </button>
           </div>
-        </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

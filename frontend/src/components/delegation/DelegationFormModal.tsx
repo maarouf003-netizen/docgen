@@ -5,6 +5,7 @@ import { normalizeArabicDigits } from '../../utils/arabicDigits';
 import { assetDisplayName } from '../../utils/assetDisplay';
 import { delegationAssetLabel, matchDelegationAssets, assetHasDelegationIdentity } from '../../utils/delegationAssets';
 import CircuitPickerModal from '../circuit/CircuitPickerModal';
+import Dialog from '../Dialog';
 import type { AssetDto, BranchDto, DelegationDto, ExecutionCircuitDto, UpsertDelegationRequest } from '../../types';
 
 const DATE_PLACEHOLDER = 'مثال: 1/8/2026';
@@ -181,26 +182,14 @@ export default function DelegationFormModal({
     'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
 
   return (
-    <div
-      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-      dir="rtl"
-      role="dialog"
-      aria-modal="true"
-      aria-label={isEdit ? 'تعديل إنابة' : 'تسطير إنابة'}
+    <Dialog
+      title={isEdit ? 'تعديل إنابة' : 'تسطير إنابة'}
+      onClose={onClose}
+      panelClassName="max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain"
+      bodyClassName="px-5 py-4"
+      headerClassName="sticky top-0 z-10 bg-white"
     >
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 sticky top-0 bg-white">
-          <h3 className="text-lg font-bold text-gray-800">{isEdit ? 'تعديل إنابة' : 'تسطير إنابة'}</h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 min-h-11"
-            aria-label="إغلاق"
-          >
-            ×
-          </button>
-        </div>
-
-        <form onSubmit={submit} className="px-5 py-4 space-y-4">
+        <form onSubmit={submit} className="space-y-4">
           <div className="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2">
             <p className="text-xs text-gray-500 mb-1">الملف المنيب</p>
             <p className="font-medium text-gray-800">{documentTitle || `ملف رقم ${documentId}`}</p>
@@ -434,7 +423,6 @@ export default function DelegationFormModal({
             </button>
           </div>
         </form>
-      </div>
 
       {circuitPickerOpen && !isExternal && (
         <CircuitPickerModal
@@ -450,6 +438,6 @@ export default function DelegationFormModal({
           onClose={() => setCircuitPickerOpen(false)}
         />
       )}
-    </div>
+    </Dialog>
   );
 }

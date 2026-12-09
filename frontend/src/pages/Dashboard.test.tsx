@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import Dashboard from './Dashboard';
 import { renderWithQueryClient } from '../test/queryClient';
 import type {
-  DashboardStatsDto,
   LawyerListItem,
   ManagerLawyerStatDto,
   ManagerStatsDto,
@@ -52,17 +51,6 @@ function inWeekIso(offset: number): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T12:00:00`;
 }
-
-const STATS: DashboardStatsDto = {
-  totalDocuments: 10,
-  totalDrafts: 1,
-  totalExecuted: 3,
-  totalDeferred: 0,
-  totalActive: 4,
-  totalBorrowers: 5,
-  totalAmount: 400,
-  totalCollectedAmount: 600,
-};
 
 const MANAGER_STATS: ManagerStatsDto = {
   totalFiles: 10,
@@ -181,7 +169,6 @@ function mockApi(overrides?: {
   (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation(
     (url: string, config?: { params?: Record<string, unknown> }) => {
       const params = config?.params ?? {};
-      if (url === '/dashboard') return Promise.resolve({ data: STATS });
       if (url === '/reminders') return Promise.resolve({ data: reminders });
       if (url === '/appeals/reminders') return Promise.resolve({ data: [] });
       if (url === '/personal-reminders') return Promise.resolve({ data: personal });

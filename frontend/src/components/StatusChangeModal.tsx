@@ -3,6 +3,7 @@ import { api, getApiErrorMessage } from '../api/client';
 import { getNumberReuseWarning, type NumberReuseWarning } from '../api/numberWarning';
 import NumberReuseWarningModal from './NumberReuseWarningModal';
 import { normalizeArabicDigits } from '../utils/arabicDigits';
+import Dialog from './Dialog';
 import { StatusChangeTargetFields } from './StatusChangeTargetFields';
 import { COLLECTED_AMOUNT_KEYS, COLLECTED_CURRENCY_KEYS, emptyFields } from './statusChangeModel';
 import type { StatusFields } from './statusChangeModel';
@@ -225,26 +226,13 @@ export default function StatusChangeModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-      dir="rtl"
-      role="dialog"
-      aria-modal="true"
-      aria-label="تغيير الحالة"
+    <Dialog
+      title="تغيير الحالة"
+      onClose={onClose}
+      panelClassName="max-w-lg max-h-[85vh] overflow-y-auto"
+      bodyClassName="px-5 py-4"
+      headerClassName="sticky top-0 z-10 bg-white"
     >
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[85vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 sticky top-0 bg-white">
-          <h3 className="text-lg font-bold text-gray-800">تغيير الحالة</h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 min-h-11"
-            aria-label="إغلاق"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="px-5 py-4">
           <div className="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 mb-4">
             <p className="text-xs text-gray-500 mb-1">الحالة الحالية</p>
             <p className="font-medium text-gray-800">
@@ -304,8 +292,6 @@ export default function StatusChangeModal({
               </div>
             </>
           )}
-        </div>
-      </div>
 
       {numberWarning && (
         <NumberReuseWarningModal
@@ -319,6 +305,6 @@ export default function StatusChangeModal({
           }}
         />
       )}
-    </div>
+    </Dialog>
   );
 }

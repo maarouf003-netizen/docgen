@@ -149,7 +149,7 @@ public class WordGenerationIntegrationTests
 
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=004");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=004", null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(WordContentType, response.Content.Headers.ContentType!.MediaType);
@@ -183,7 +183,7 @@ public class WordGenerationIntegrationTests
 
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
-        var response = await client.GetAsync($"/api/documents/{id}/generate");
+        var response = await client.PostAsync($"/api/documents/{id}/generate", null);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -196,7 +196,7 @@ public class WordGenerationIntegrationTests
 
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=999");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=999", null);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -208,7 +208,7 @@ public class WordGenerationIntegrationTests
 
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
-        var response = await client.GetAsync($"/api/documents/999999/generate?template=004");
+        var response = await client.PostAsync($"/api/documents/999999/generate?template=004", null);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -223,7 +223,7 @@ public class WordGenerationIntegrationTests
         Assert.NotNull(other);
 
         var client = _factory.AuthorizedClient("other_lawyer");
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=004");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=004", null);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -236,7 +236,7 @@ public class WordGenerationIntegrationTests
 
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=003&recipient=1");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=003&recipient=1", null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(WordContentType, response.Content.Headers.ContentType!.MediaType);
@@ -254,7 +254,7 @@ public class WordGenerationIntegrationTests
 
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=005");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=005", null);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -268,7 +268,7 @@ public class WordGenerationIntegrationTests
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
         var estateId = await GetFirstEstateIdAsync(client, id);
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=005&estateIds={estateId}");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=005&estateIds={estateId}", null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(WordContentType, response.Content.Headers.ContentType!.MediaType);
@@ -287,7 +287,7 @@ public class WordGenerationIntegrationTests
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
         var estateId = await GetFirstEstateIdAsync(client, id);
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=006&estateIds={estateId}");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=006&estateIds={estateId}", null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(WordContentType, response.Content.Headers.ContentType!.MediaType);
@@ -305,7 +305,7 @@ public class WordGenerationIntegrationTests
 
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=007&recipient=0");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=007&recipient=0", null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(WordContentType, response.Content.Headers.ContentType!.MediaType);
@@ -323,7 +323,7 @@ public class WordGenerationIntegrationTests
 
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=003&heirId={heirId}");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=003&heirId={heirId}", null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(WordContentType, response.Content.Headers.ContentType!.MediaType);
@@ -342,7 +342,7 @@ public class WordGenerationIntegrationTests
 
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=005&estateIds={estateId}&heirId={heirId}");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=005&estateIds={estateId}&heirId={heirId}", null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(WordContentType, response.Content.Headers.ContentType!.MediaType);
@@ -360,7 +360,7 @@ public class WordGenerationIntegrationTests
 
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=007&heirId={heirId}");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=007&heirId={heirId}", null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(WordContentType, response.Content.Headers.ContentType!.MediaType);
@@ -380,7 +380,7 @@ public class WordGenerationIntegrationTests
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
         var estateId = await GetFirstEstateIdAsync(client, id);
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=PS&estateIds={estateId}");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=PS&estateIds={estateId}", null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(WordContentType, response.Content.Headers.ContentType!.MediaType);
@@ -403,7 +403,7 @@ public class WordGenerationIntegrationTests
 
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=004");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=004", null);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -425,7 +425,7 @@ public class WordGenerationIntegrationTests
         var client = _factory.CreateClient();
         client.SetAuthCookie(token);
 
-        var executed = await client.GetAsync($"/api/documents/{executedId}/generate?template=004");
+        var executed = await client.PostAsync($"/api/documents/{executedId}/generate?template=004", null);
         Assert.Equal(HttpStatusCode.BadRequest, executed.StatusCode);
         using (var problem = JsonDocument.Parse(await executed.Content.ReadAsStringAsync()))
         {
@@ -434,7 +434,7 @@ public class WordGenerationIntegrationTests
             Assert.Contains("عرض وايداع", problem.RootElement.GetProperty("message").GetString());
         }
 
-        var restoration = await client.GetAsync($"/api/documents/{restorationId}/generate?template=004");
+        var restoration = await client.PostAsync($"/api/documents/{restorationId}/generate?template=004", null);
         Assert.Equal(HttpStatusCode.BadRequest, restoration.StatusCode);
         using (var problem = JsonDocument.Parse(await restoration.Content.ReadAsStringAsync()))
         {

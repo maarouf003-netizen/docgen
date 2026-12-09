@@ -567,6 +567,116 @@ describe('DocumentsList', () => {
     expect(mainListCall()).toContain('status=' + encodeURIComponent('متداول'));
   });
 
+  it('الفلتر المطبَّق يظهر كشارة قابلة للإزالة حتى لو تعذّر تحميل خياراته', async () => {
+    const user = userEvent.setup();
+    sessionStorage.setItem(
+      'documentsListPosition',
+      JSON.stringify({
+        query: '',
+        status: '',
+        applicant: 'مستأجر قديم',
+        court: '',
+        lawyer: '',
+        administrativeBranch: '',
+        executedEntity: '',
+        publicEntityBranch: '',
+        page: 1,
+      }),
+    );
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.resolve({
+          data: {
+            applicants: [],
+            courts: [],
+            lawyers: [],
+            administrativeBranches: [],
+            executedEntities: [],
+            publicEntityBranches: [],
+          },
+        });
+      }
+      if (url.startsWith('/execution-circuits/')) return Promise.resolve({ data: [] });
+      return Promise.resolve({
+        data: { page: 1, perPage: 20, totalCount: 0, totalPages: 0, items: [] },
+      });
+    });
+
+    renderList();
+    await screen.findByRole('table');
+
+    // الشارة صريحة وتذكر الاسم المطبَّق…
+    expect(screen.getByText(/طالب التنفيذ: مستأجر قديم/)).toBeInTheDocument();
+    // …وقائمة العمود تعرض القيمة نفسها رغم غيابها عن الخيارات المحمَّلة.
+    await user.click(within(screen.getByRole('table')).getByRole('button', { name: 'فلترة طالب التنفيذ' }));
+    const menu = screen.getByRole('menu', { name: 'فلترة طالب التنفيذ' });
+    expect(within(menu).getByRole('menuitem', { name: 'مستأجر قديم' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'إزالة فلتر طالب التنفيذ' }));
+
+    await waitFor(() => {
+      const listCalls = vi.mocked(api.get).mock.calls
+        .map(([url]) => String(url))
+        .filter((url) => url.startsWith('/documents/list'));
+      const params = new URLSearchParams((listCalls.at(-1) ?? '').split('?')[1] ?? '');
+      expect(params.get('applicant')).toBeNull();
+    });
+    expect(screen.queryByText(/طالب التنفيذ: مستأجر قديم/)).not.toBeInTheDocument();
+  });
+
+  it('منتقي الجوال يعرض قيمة فلتر مطبقة حتى لو غابت خياراتها ويسمح بإزالتها', async () => {
+    stubMobile(true);
+    const user = userEvent.setup();
+    sessionStorage.setItem(
+      'documentsListPosition',
+      JSON.stringify({
+        query: '',
+        status: '',
+        applicant: 'مستأجر قديم',
+        court: '',
+        lawyer: '',
+        administrativeBranch: '',
+        executedEntity: '',
+        publicEntityBranch: '',
+        page: 1,
+      }),
+    );
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.resolve({
+          data: {
+            applicants: [],
+            courts: [],
+            lawyers: [],
+            administrativeBranches: [],
+            executedEntities: [],
+            publicEntityBranches: [],
+          },
+        });
+      }
+      if (url.startsWith('/execution-circuits/')) return Promise.resolve({ data: [] });
+      return Promise.resolve({
+        data: { page: 1, perPage: 20, totalCount: 0, totalPages: 0, items: [] },
+      });
+    });
+
+    renderList();
+
+    const select = await screen.findByRole('combobox', { name: 'فلترة طالب التنفيذ' });
+    expect(select).toHaveValue('مستأجر قديم');
+
+    await user.selectOptions(select, '');
+
+    await waitFor(() => {
+      const listCalls = vi.mocked(api.get).mock.calls
+        .map(([url]) => String(url))
+        .filter((url) => url.startsWith('/documents/list'));
+      const params = new URLSearchParams((listCalls.at(-1) ?? '').split('?')[1] ?? '');
+      expect(params.get('applicant')).toBeNull();
+    });
+    expect(screen.queryByRole('combobox', { name: 'فلترة طالب التنفيذ' })).not.toBeInTheDocument();
+  });
+
   it('يُلغي «عرض الكل» الفلتر النشط ويغلق قائمة العمود ويميز السهم بلون الفلتر النشط', async () => {
     const user = userEvent.setup();
     mockPage([makeDocument({ id: 1 })]);

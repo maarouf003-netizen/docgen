@@ -68,7 +68,8 @@ export function DocumentGenerationSection({ doc, id }: { doc: DocumentResponse; 
   };
 
   const downloadOne = async (code: string, recipient: number, estateIds: number[], heirId?: number | null) => {
-    const res = await api.get(`/documents/${id}/generate`, {
+    // M-11: التوليد يكتب عدّاد الطباعة ⇒ POST لا GET (معاملات الاستعلام نفسها).
+    const res = await api.post(`/documents/${id}/generate`, null, {
       params: {
         template: code,
         recipient,

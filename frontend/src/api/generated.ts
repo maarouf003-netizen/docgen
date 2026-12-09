@@ -788,22 +788,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/dashboard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Statistics_Dashboard"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/delegations/pending": {
         parameters: {
             query?: never;
@@ -1483,9 +1467,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["Documents_Generate"];
+        get?: never;
         put?: never;
-        post?: never;
+        post: operations["Documents_Generate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3591,24 +3575,6 @@ export interface components {
             /** Format: double */
             amount: number;
             currency: string;
-        };
-        DashboardStatsDto: {
-            /** Format: int32 */
-            totalActive: number;
-            /** Format: double */
-            totalAmount: number;
-            /** Format: int32 */
-            totalBorrowers: number;
-            /** Format: double */
-            totalCollectedAmount: number;
-            /** Format: int32 */
-            totalDeferred: number;
-            /** Format: int32 */
-            totalDocuments: number;
-            /** Format: int32 */
-            totalDrafts: number;
-            /** Format: int32 */
-            totalExecuted: number;
         };
         DecideAppealRequest: {
             decisionDate?: string | null;
@@ -6227,28 +6193,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    Statistics_Dashboard: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DashboardStatsDto"];
-                    "text/json": components["schemas"]["DashboardStatsDto"];
-                    "text/plain": components["schemas"]["DashboardStatsDto"];
-                };
             };
         };
     };

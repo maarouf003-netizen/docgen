@@ -48,13 +48,9 @@ export interface SectionDto {
   version?: number;
 }
 
-/**
- * P6-06: أول نوع مُحال إلى عقد OpenAPI المولَّد بدل تعريف يدوي.
- * `DashboardStatsDto` في الخلفية سجل بخصائص غير قابلة للفراغ، والمولَّد يطابقه حقلًا بحقل
- * (ثمانية أرقام مطلوبة). توسيع الإحلال لبقية الأنواع يحتاج مراجعة كل مستهلك.
- */
-export type DashboardStatsDto = components['schemas']['DashboardStatsDto'];
-
+// ملاحظة (M-13): أُزيل `DashboardStatsDto` مع نقطة `/api/dashboard` من العقد العام
+// (كانت تجمع مبالغ بعملات مختلفة في رقم واحد). الأنواع أدناه ما زالت مُحالة إلى
+// عقد OpenAPI المولَّد (P6-06).
 export interface ReminderDto {
   actionId: number;
   documentId: number;

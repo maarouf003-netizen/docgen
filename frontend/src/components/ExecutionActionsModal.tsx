@@ -5,6 +5,7 @@ import { useAuth } from '../auth/useAuth';
 import { sanitizeRichText, richToPlainText } from '../utils/richText';
 import { normalizeArabicDigits } from '../utils/arabicDigits';
 import RichTextEditor from './RichTextEditor';
+import Dialog from './Dialog';
 import { isReminderDirty, isReminderIncomplete, type LoadedReminder } from '../utils/actionReminderInput';
 import type { ExecutionActionDto } from '../types';
 
@@ -195,24 +196,12 @@ export default function ExecutionActionsModal({
       : '(يلزم للإجراء، اختياري للملاحظة)';
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" dir="rtl">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="الإجراءات والملاحظات"
-        className="bg-white rounded-xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
-      >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-bold text-gray-800">الإجراءات والملاحظات</h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 min-h-11"
-            aria-label="إغلاق"
-          >
-            ×
-          </button>
-        </div>
-
+    <Dialog
+      title="الإجراءات والملاحظات"
+      onClose={onClose}
+      panelClassName="max-w-4xl max-h-[90vh] flex flex-col overflow-hidden"
+      bodyClassName="flex min-h-0 flex-1 flex-col"
+    >
         <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
           <span className="text-sm text-gray-600">{actions.length} عنصر</span>
           {isLawyer && !showForm && (
@@ -408,7 +397,6 @@ export default function ExecutionActionsModal({
             ))}
           </div>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

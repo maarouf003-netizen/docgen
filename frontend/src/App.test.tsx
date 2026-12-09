@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, configure } from '@testing-library/react';
+import { fireEvent, render, screen, configure } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
 import { stubMobile } from './test/stubMobile';
@@ -49,6 +49,9 @@ function authState(role: string) {
     isSubHead: role === 'subhead',
     isHeadOrSubHead: role === 'head' || role === 'subhead',
     sectionId: null,
+    sessionExpired: false,
+    authError: null,
+    retryAuth: vi.fn(),
   };
 }
 
@@ -68,6 +71,26 @@ beforeEach(() => {
 });
 
 describe('توجيه الجذر حسب الدور (انحدار: المندوب بلا لوحة تحكم)', () => {
+  it('فشل فحص الجلسة المؤقت يعرض لافتة وإعادة محاولة لا شاشة الدخول', () => {
+    const retry = vi.fn();
+    useAuthMock.mockReturnValue({
+      ...authState('lawyer'),
+      user: null,
+      authError: 'تعذر الاتصال بالخادم. تحقق من الاتصال وأعد المحاولة',
+      retryAuth: retry,
+    });
+
+    renderAt('/documents');
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('تعذّر التحقق من الجلسة');
+    expect(alert).toHaveTextContent('تعذر الاتصال بالخادم');
+    expect(screen.queryByLabelText('اسم المستخدم')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
   it('المندوب على / يُحوَّل إلى بوابته ولا يرى «لوحة التحكم» إطلاقًا', async () => {
     useAuthMock.mockReturnValue(authState('entitymanager'));
     renderAt('/');

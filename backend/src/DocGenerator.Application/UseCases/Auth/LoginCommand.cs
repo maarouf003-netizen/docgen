@@ -68,14 +68,11 @@ internal sealed class LoginCommandHandler : CommandHandlerBase<LoginCommand, Log
             }
             else
             {
-                // القرار المتعمّد: اختيار الفرع يسبق التحقق من كلمة المرور، لأن كلمة المرور
-                // لا يمكن التحقق منها قبل معرفة الحساب المقصود. بهذا لا يُكشَف أي شيء عن صحة
-                // كلمة المرور في هذه المرحلة (المحاولة الخاطئة تمرّ بمرحلة الاختيار ثم تفشل)،
-                // والاسم الثلاثي نفسه معلن أصلاً في الملفات، لذا كشف وجود حسابات به ضمن فروع
-                // مختلفة غير مؤثر أمنياً. التخمين الفعلي لكلمة المرور يبقى مقيداً بمحدد المحاولات
-                // وبقفل الحساب بمجرد اختيار الفرع.
-                // استثناء (R1): إن كانت كل الحسابات المرشحة مقفلة حاليًا يُرجع القفل مباشرة —
-                // إرجاع اختيار فرع لحسابات لا يقبل أيٌّ منها الدخول إشارة مضللة وتجربة مكسورة.
+                // M-8: لا يُكشَف وجود الحساب في عدة فروع قبل التحقق من كلمة المرور. كان
+                // الطلب يعيد قائمة الفروع لأي كلمة مرور (حتى الخاطئة)، فيُستخدم الاسم للتحقق
+                // من وجود حسابات به (تعداد). الآن: استثناء القفل الكامل أولًا (تجربة مستخدم)،
+                // ثم التحقق من كلمة المرور مقابل **كل** المرشحين؛ لا مطابقة ⇒ فشل عام واحد
+                // مع عدّ المحاولة على المرشحين (لهم الاسم نفسه فلا يُفصح العدّ عن أي حساب).
                 if (candidates.All(m => m.LockoutEndUtc is DateTime end && end > now))
                 {
                     // RF-005: إعادة المحاولة على المقفل كانت صامتة — توثَّق الآن (مقيّدة أصلًا
@@ -84,7 +81,39 @@ internal sealed class LoginCommandHandler : CommandHandlerBase<LoginCommand, Log
                         details: "إعادة محاولة دخول على حساب مقفل", ct: ct);
                     return new LoginResult(LoginStatus.LockedOut, null);
                 }
-                var branches = candidates
+
+                var passwordMatches = candidates
+                    .Where(m => _hasher.Verify(request.Password, m.PasswordHash))
+                    .ToList();
+
+                if (passwordMatches.Count == 0)
+                {
+                    var failed = candidates.ToList();
+                    await _tx.RunAsync(async token =>
+                    {
+                        var lockedCount = 0;
+                        foreach (var candidate in failed)
+                        {
+                            // قفل منتهٍ يُحرَّر قبل احتساب المحاولة (نفس مسار الحساب الواحد)،
+                            // مع إبقاء العدّاد لبناء التراجع الأسّي عند قفل متتالٍ.
+                            candidate.LockoutEndUtc = null;
+                            if (RegisterFailedAttempt(candidate, now) > 0) lockedCount++;
+                            _users.Update(candidate);
+                        }
+                        await _uow.SaveChangesAsync(token);
+                        await _audit.LogAsync(username, "login_failed",
+                            details: "محاولة دخول فاشلة", ct: token);
+                        if (lockedCount > 0)
+                        {
+                            await _audit.LogAsync(username, "login_locked",
+                                details: $"قفل {lockedCount} حساب/حسابات مؤقتًا بعد محاولات فاشلة متتالية",
+                                ct: token);
+                        }
+                    }, ct);
+                    return new LoginResult(LoginStatus.InvalidCredentials, null);
+                }
+
+                var branches = passwordMatches
                     .Select(m => new LoginBranchChoiceDto(m.BranchId, m.Branch?.Name))
                     .ToList();
                 // RF-005: طلب اختيار الفرع يكشف أسماء الفروع — يُوثَّق بالعدد فقط (مقيّد بالمحدد).
@@ -148,20 +177,8 @@ internal sealed class LoginCommandHandler : CommandHandlerBase<LoginCommand, Log
 
         if (!_hasher.Verify(request.Password, user.PasswordHash))
         {
-            user.FailedLoginCount++;
-            user.UpdatedAt = now;
-            var locked = false;
-            var lockoutMinutes = 0;
-            if (user.FailedLoginCount >= Math.Max(1, _lockout.MaxFailedAttempts))
-            {
-                // تراجع أسّي (S6): القفل الأول بالمدة الأساسية، وكل قفل متتالٍ دون نجاح
-                // يضاعفها (×2، ×4، ×8) حتى السقف. لا تصفير للعداد هنا لنفس السبب أعلاه.
-                var extra = user.FailedLoginCount - Math.Max(1, _lockout.MaxFailedAttempts);
-                lockoutMinutes = Math.Max(1, _lockout.LockoutMinutes) * (1 << Math.Min(extra, 3));
-                lockoutMinutes = Math.Min(lockoutMinutes, Math.Max(1, _lockout.MaxLockoutMinutes));
-                user.LockoutEndUtc = now.AddMinutes(lockoutMinutes);
-                locked = true;
-            }
+            var lockoutMinutes = RegisterFailedAttempt(user, now);
+            var locked = lockoutMinutes > 0;
             // RF-012: العدّاد والتدقيق والقفل في معاملة واحدة — عطل بينها (خصوصًا فشل
             // التدقيق) يتراجع عن الكل فلا يثبت عدّاد بلا سجل ولا سجل بلا عدّاد.
             // حساب التراجع الأسّي أعلاه حسابٌ خالص بلا حفظ عمدًا (يُحفَظ مرة واحدة داخل المعاملة).
@@ -203,6 +220,26 @@ internal sealed class LoginCommandHandler : CommandHandlerBase<LoginCommand, Log
             return new LoginResult(LoginStatus.Success,
                 new LoginResponse(_tokenService.CreateToken(user), UserDtoMapper.ToDto(user)));
         }, ct);
+    }
+
+    /// <summary>
+    /// يحتسب محاولة فاشلة على الحساب ويعيد مدة القفل بالدقائق (0 = لم يُقفل).
+    /// تراجع أسّي (S6): القفل الأول بالمدة الأساسية، وكل قفل متتالٍ دون نجاح يضاعفها
+    /// (×2، ×4، ×8) حتى السقف — والعدّاد لا يُصفَّر إلا بنجاح.
+    /// </summary>
+    private int RegisterFailedAttempt(User user, DateTime now)
+    {
+        user.FailedLoginCount++;
+        user.UpdatedAt = now;
+        var threshold = Math.Max(1, _lockout.MaxFailedAttempts);
+        if (user.FailedLoginCount < threshold)
+            return 0;
+
+        var extra = user.FailedLoginCount - threshold;
+        var lockoutMinutes = Math.Max(1, _lockout.LockoutMinutes) * (1 << Math.Min(extra, 3));
+        lockoutMinutes = Math.Min(lockoutMinutes, Math.Max(1, _lockout.MaxLockoutMinutes));
+        user.LockoutEndUtc = now.AddMinutes(lockoutMinutes);
+        return lockoutMinutes;
     }
 
     private static string RoleLabel(UserRole role) => role switch

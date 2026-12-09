@@ -30,10 +30,10 @@ public class ExceptionHandlerIntegrationTests
     [PostgresFact]
     public async Task UnhandledException_ThroughPipeline_ReturnsJson500WithMessage()
     {
-        var fake = new ThrowingDashboardStatsQueryHandler();
+        var fake = new ThrowingMonthlyStatsQueryHandler();
         using var factory = _factory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
-                services.AddScoped<IQueryHandler<GetDashboardStatsQuery, DashboardStatsDto>>(_ => fake)));
+                services.AddScoped<IQueryHandler<GetMonthlyStatsQuery, List<MonthlyStatDto>>>(_ => fake)));
 
         var loginBody = JsonSerializer.Serialize(new { username = "lawyer1", password = "123456" });
         var loginResponse = await factory.CreateClient().PostAsync("/api/auth/login",
@@ -44,7 +44,7 @@ public class ExceptionHandlerIntegrationTests
         var client = factory.CreateClient();
         client.SetAuthCookie(token!);
 
-        var response = await client.GetAsync("/api/dashboard");
+        var response = await client.GetAsync("/api/monthly-stats");
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         Assert.Equal(ApiProblem.ContentType, response.Content.Headers.ContentType?.MediaType);
@@ -308,11 +308,11 @@ public class ExceptionHandlerIntegrationTests
         public void OnCompleted(Func<object, Task> callback, object state) { }
     }
 
-    private sealed class ThrowingDashboardStatsQueryHandler
-        : IQueryHandler<GetDashboardStatsQuery, DashboardStatsDto>
+    private sealed class ThrowingMonthlyStatsQueryHandler
+        : IQueryHandler<GetMonthlyStatsQuery, List<MonthlyStatDto>>
     {
-        public Task<DashboardStatsDto> HandleAsync(
-            GetDashboardStatsQuery query, CancellationToken ct = default)
+        public Task<List<MonthlyStatDto>> HandleAsync(
+            GetMonthlyStatsQuery query, CancellationToken ct = default)
             => throw new InvalidOperationException("تعطلت قراءة الإحصاءات");
     }
 }

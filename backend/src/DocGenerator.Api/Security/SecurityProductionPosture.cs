@@ -4,9 +4,11 @@ using Microsoft.Extensions.Hosting;
 namespace DocGenerator.Api.Security;
 
 /// <summary>
-/// حارس <b>وضع الأمان الإنتاجي</b> (`P2-03`): يرفض إقلاع التطبيق في
-/// <c>Production</c> إذا كانت أي راية حماية ما زالت على قيمتها غير الآمنة، بدل
-/// تشغيل منشور بلا <c>HSTS</c>/إعادة توجيه/<c>CSP</c> صارم أو بعناوين مضيف مفتوحة.
+/// حارس <b>وضع الأمان الإنتاجي</b> (`P2-03`/`M-5`): يرفض إقلاع التطبيق في أي بيئة
+/// <b>غير <c>Development</c></b> (وليست <c>Production</c> بالاسم فقط) إذا كانت أي راية
+/// حماية ما زالت على قيمتها غير الآمنة، بدل تشغيل منشور بلا
+/// <c>HSTS</c>/إعادة توجيه/<c>CSP</c> صارم أو بعناوين مضيف مفتوحة. الاعتماد على اسم
+/// البيئة وحده كان يسمح لبيئة <c>Staging</c>/<c>Prod</c> بالمرور بلا حماية.
 ///
 /// <para>
 /// <b>لماذا رفض الإقلاع لا تحذير:</b> التحذير في السجل يُقرأ مرة ثم يُنسى، ويبقى
@@ -26,8 +28,9 @@ public static class SecurityProductionPosture
     public const string DocsHint = "See RUN_GUIDE.md §9 (production security settings).";
 
     /// <summary>
-    /// يتحقق فقط في <c>Production</c>؛ باقي البيئات (التطوير/الاختبار/Staging) لا تُقيَّد
-    /// كي يبقى التشغيل المحلي ممكنًا، وتُغطى تنبيهاتها في <c>Program.cs</c>.
+    /// يتحقق في كل بيئة غير <c>Development</c> — لا يعتمد على الاسم <c>Production</c> وحده،
+    /// فتسمية النشر <c>Staging</c> أو <c>Prod</c> لا تُعفيها من الحماية. بيئة التطوير وحدها
+    /// مستثناة كي يبقى التشغيل المحلي ممكنًا.
     /// </summary>
     public static void Validate(
         IHostEnvironment environment,
@@ -38,7 +41,7 @@ public static class SecurityProductionPosture
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(security);
 
-        if (!environment.IsProduction())
+        if (environment.IsDevelopment())
             return;
 
         var violations = new List<string>();
@@ -113,7 +116,8 @@ public static class SecurityProductionPosture
             return;
 
         throw new InvalidOperationException(
-            "Refusing to start in Production — insecure security posture:"
+            $"Refusing to start in '{environment.EnvironmentName}' (non-Development) — "
+            + "insecure security posture:"
             + Environment.NewLine + "- " + string.Join(Environment.NewLine + "- ", violations)
             + Environment.NewLine + DocsHint);
     }

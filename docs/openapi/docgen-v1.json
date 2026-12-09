@@ -1039,54 +1039,6 @@
         ],
         "type": "object"
       },
-      "DashboardStatsDto": {
-        "additionalProperties": false,
-        "properties": {
-          "totalActive": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "totalAmount": {
-            "format": "double",
-            "type": "number"
-          },
-          "totalBorrowers": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "totalCollectedAmount": {
-            "format": "double",
-            "type": "number"
-          },
-          "totalDeferred": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "totalDocuments": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "totalDrafts": {
-            "format": "int32",
-            "type": "integer"
-          },
-          "totalExecuted": {
-            "format": "int32",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "totalActive",
-          "totalAmount",
-          "totalBorrowers",
-          "totalCollectedAmount",
-          "totalDeferred",
-          "totalDocuments",
-          "totalDrafts",
-          "totalExecuted"
-        ],
-        "type": "object"
-      },
       "DecideAppealRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7837,41 +7789,6 @@
         ]
       }
     },
-    "/api/dashboard": {
-      "get": {
-        "operationId": "Statistics_Dashboard",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DashboardStatsDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DashboardStatsDto"
-                }
-              },
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/DashboardStatsDto"
-                }
-              }
-            },
-            "description": "OK"
-          }
-        },
-        "security": [
-          {
-            "Bearer": []
-          }
-        ],
-        "tags": [
-          "Statistics"
-        ]
-      }
-    },
     "/api/delegations/pending": {
       "get": {
         "operationId": "Delegations_Pending",
@@ -10476,7 +10393,7 @@
       }
     },
     "/api/documents/{id}/generate": {
-      "get": {
+      "post": {
         "operationId": "Documents_Generate",
         "parameters": [
           {

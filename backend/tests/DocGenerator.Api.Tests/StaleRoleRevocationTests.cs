@@ -119,7 +119,7 @@ public class StaleRoleRevocationTests
         staleClient.SetAuthCookie(login.Token!);
         Assert.Equal(HttpStatusCode.OK, (await staleClient.GetAsync("/api/auth/me")).StatusCode);
         // نقطة بيانات حقيقية (لا `/me` وحدها): رئيس الفرع يرى لوحته.
-        Assert.Equal(HttpStatusCode.OK, (await staleClient.GetAsync("/api/dashboard")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await staleClient.GetAsync("/api/monthly-stats")).StatusCode);
 
         var admin = _factory.AuthorizedClient("admin");
         var move = await admin.PutAsJsonAsync($"/api/users/{target.Id}", new
@@ -134,7 +134,7 @@ public class StaleRoleRevocationTests
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await staleClient.GetAsync("/api/auth/me")).StatusCode);
         // والنقطة البيانية تسقط معها — لا قراءة صامتة لبيانات الفرع السابق.
-        Assert.Equal(HttpStatusCode.Unauthorized, (await staleClient.GetAsync("/api/dashboard")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await staleClient.GetAsync("/api/monthly-stats")).StatusCode);
 
         var fresh = await _factory.LoginAsync(username, "123456");
         Assert.Equal((int)HttpStatusCode.OK, fresh!.StatusCode);

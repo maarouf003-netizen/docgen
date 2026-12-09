@@ -169,15 +169,13 @@ public class StatisticsIntegrationTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     [PostgresFact]
-    public async Task Dashboard_ReturnsStats()
+    public async Task DashboardEndpoint_IsRemoved()
     {
+        // M-13: لوحة العملات المختلطة أُزيلت من السطح العام؛ بديلها `/stats/manager`.
         var client = _factory.AuthorizedClient("manager");
         var response = await client.GetAsync("/api/dashboard");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonDocument>();
-        Assert.True(body!.RootElement.GetProperty("totalDocuments").GetInt32() >= 0);
-        body.Dispose();
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [PostgresFact]

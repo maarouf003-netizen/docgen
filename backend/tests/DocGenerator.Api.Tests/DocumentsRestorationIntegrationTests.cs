@@ -109,7 +109,7 @@ public class DocumentsRestorationIntegrationTests : IAsyncLifetime
         var token = (await _factory.LoginAsync("lawyer1", "123456"))!.Token!;
         var (client, id) = await CreateRestorationAsync(token);
 
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=005");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=005", null);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var body = await response.Content.ReadAsStringAsync();

@@ -45,14 +45,16 @@ public class PasswordHasherTests
     }
 
     [Fact]
-    public void Verify_LegacySha256Hash_Succeeds()
+    public void Verify_UnsaltedSha256Hash_IsRejected()
     {
-        // صيغة قديمة بدون ملح (64 حرف hex)
+        // M-9: صيغة قديمة بلا ملح (64 حرف hex) مرفوضة حتى مع كلمة المرور الصحيحة —
+        // الحساب يلزمه إعادة تعيين، ولا تُقبل تجزئة قابلة للكسر بجداول قوس قزح.
         var legacy = Convert.ToHexString(
             System.Security.Cryptography.SHA256.HashData(
                 System.Text.Encoding.UTF8.GetBytes("123456"))).ToLowerInvariant();
         var hasher = new PasswordHasher();
-        Assert.True(hasher.Verify("123456", legacy));
+        Assert.False(hasher.Verify("123456", legacy));
+        Assert.True(hasher.NeedsUpgrade(legacy));
     }
 
     [Fact]

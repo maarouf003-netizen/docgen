@@ -921,7 +921,10 @@ public class DocumentsController : ControllerBase
             : NotFound();
     }
 
-    [HttpGet("{id:int}/generate")]
+    // M-11: POST لا GET — التوليد يكتب عدّاد الطباعة ويثقل الخادم، فلا يُنفَّذ
+    // بطلب قراءة (روابط/جلب مسبق/إعادة محاولة عميل). معاملات الاستعلام كما هي
+    // (توافق الشكل مع بقية الاستدعاءات)، وقيود المعدّل والقدرة لم تتغير.
+    [HttpPost("{id:int}/generate")]
     [EnableRateLimiting(RateLimitingSetup.ExpensivePolicy)]
     public async Task<IActionResult> Generate(
         int id,

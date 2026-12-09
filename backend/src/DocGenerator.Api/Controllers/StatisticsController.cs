@@ -18,7 +18,6 @@ namespace DocGenerator.Api.Controllers;
 [EnableRateLimiting(RateLimitingSetup.StatsReadPolicy)]
 public class StatisticsController : ControllerBase
 {
-    private readonly IQueryHandler<GetDashboardStatsQuery, DashboardStatsDto> _dashboard;
     private readonly IQueryHandler<GetMonthlyStatsQuery, List<MonthlyStatDto>> _monthly;
     private readonly IQueryHandler<GetBranchesSummaryQuery, List<BranchSummaryDto>> _branchesSummary;
     private readonly IQueryHandler<GetUserActivityQuery, List<UserActivityDto>> _userActivity;
@@ -30,7 +29,6 @@ public class StatisticsController : ControllerBase
     private readonly IUserCapabilities _capabilities;
 
     public StatisticsController(
-        IQueryHandler<GetDashboardStatsQuery, DashboardStatsDto> dashboard,
         IQueryHandler<GetMonthlyStatsQuery, List<MonthlyStatDto>> monthly,
         IQueryHandler<GetBranchesSummaryQuery, List<BranchSummaryDto>> branchesSummary,
         IQueryHandler<GetUserActivityQuery, List<UserActivityDto>> userActivity,
@@ -41,7 +39,6 @@ public class StatisticsController : ControllerBase
         IQueryHandler<GetAvailablePeriodsQuery, List<MonthlyStatDto>> availablePeriods,
         IUserCapabilities capabilities)
     {
-        _dashboard = dashboard;
         _monthly = monthly;
         _branchesSummary = branchesSummary;
         _userActivity = userActivity;
@@ -106,32 +103,16 @@ public class StatisticsController : ControllerBase
         return null;
     }
 
-    [HttpGet("dashboard")]
-    [Authorize(Roles = "manager,admin,head,subhead,lawyer")]
-    public async Task<ActionResult<DashboardStatsDto>> Dashboard(CancellationToken ct)
-    {
-        // الأدوار المقيَّدة (رئيس/شعبة/محامٍ — المندوب مستبعد بقيد الدور أعلاه):
-        // الرؤساء بنطاق المالك (§12/قرار 27)، والمحامي بفرعه كما كان.
-        // `null` هنا تعني الكل ولا تُمنح إلا لوصول المدير/المشرف الكامل.
-        if (HasFullAccess)
-            return Ok(await _dashboard.HandleAsync(new GetDashboardStatsQuery(null), ct));
-        if (IsHeadOrSubHead)
-        {
-            var scopeError = RequireOwnerScope(out var own, out var ownerSectionId, out _);
-            if (scopeError is not null) return scopeError;
-            return Ok(await _dashboard.HandleAsync(
-                new GetDashboardStatsQuery(own, ownerSectionId, false), ct));
-        }
-        var branchError = RequireOwnBranch(out var branch);
-        if (branchError is not null) return branchError;
-        return Ok(await _dashboard.HandleAsync(new GetDashboardStatsQuery(branch), ct));
-    }
+    // M-13: أُزيلت نقطة `GET /api/dashboard` (لوحة العملات المختلطة) لعدم استهلاكها من
+    // الواجهة، ولأنها تجمع مبالغ بعملات مختلفة في رقم واحد. بديلها المعروض
+    // `/stats/manager` (مبالغ مفصّلة حسب العملة). الاستعلام/المعالج الداخليان باقيان
+    // لاختبارات المستودع والأداء فقط ولا يُعرضان على سطح API.
 
     [HttpGet("monthly-stats")]
     [Authorize(Roles = "manager,admin,head,subhead,lawyer")]
     public async Task<ActionResult<List<MonthlyStatDto>>> Monthly(CancellationToken ct)
     {
-        // كـ `/dashboard` أعلاه: الرؤساء بنطاق المالك، والمحامي بفرعه.
+        // الرؤساء بنطاق المالك، والمحامي بفرعه.
         if (HasFullAccess)
             return Ok(await _monthly.HandleAsync(new GetMonthlyStatsQuery(null), ct));
         if (IsHeadOrSubHead)

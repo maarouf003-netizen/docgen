@@ -176,4 +176,53 @@ public class AuthServiceBranchGateTests
         Assert.Equal(LoginStatus.Success, result.Status);
         Assert.NotNull(result.Response);
     }
+
+    [Fact]
+    public async Task Login_DuplicateName_WrongPassword_DoesNotDiscloseBranches()
+    {
+        // M-8: كلمة الخاطئة لا تعيد قائمة فروع (تعداد أسماء)، بل فشلًا عامًا واحدًا.
+        var branch1 = new Branch { Id = 1, Name = "دمشق" };
+        var branch2 = new Branch { Id = 2, Name = "حلب" };
+        var first = BranchlessUser(1, "اسم مكرر", UserRole.Lawyer);
+        first.BranchId = branch1.Id;
+        first.Branch = branch1;
+        var second = BranchlessUser(2, "اسم مكرر", UserRole.Lawyer);
+        second.BranchId = branch2.Id;
+        second.Branch = branch2;
+        var service = CreateService(new List<User> { first, second });
+
+        var result = await service.LoginAsync(new LoginRequest("اسم مكرر", "خطأ"));
+
+        Assert.Equal(LoginStatus.InvalidCredentials, result.Status);
+        Assert.Null(result.Branches);
+        // العدّ محسوب على المرشحين رغم عدم كشفهم.
+        Assert.Equal(1, first.FailedLoginCount);
+        Assert.Equal(1, second.FailedLoginCount);
+    }
+
+    [Fact]
+    public async Task Login_DuplicateName_CorrectPassword_ReturnsOnlyMatchingBranches()
+    {
+        // الضابط الإيجابي: كلمة صحيحة تُظهر فروع الحسابات التي تطابقها فقط،
+        // فلا تُكشف فروع حسابات بكلمات مرور أخرى تحمل الاسم نفسه.
+        var branch1 = new Branch { Id = 1, Name = "دمشق" };
+        var branch2 = new Branch { Id = 2, Name = "حلب" };
+        var matching = BranchlessUser(1, "اسم مكرر", UserRole.Lawyer);
+        matching.BranchId = branch1.Id;
+        matching.Branch = branch1;
+        var other = BranchlessUser(2, "اسم مكرر", UserRole.Lawyer);
+        other.BranchId = branch2.Id;
+        other.Branch = branch2;
+        other.PasswordHash = _hasher.Hash("كلمة أخرى مختلفة");
+        var service = CreateService(new List<User> { matching, other });
+
+        var result = await service.LoginAsync(new LoginRequest("اسم مكرر", "123456"));
+
+        Assert.Equal(LoginStatus.BranchSelectionRequired, result.Status);
+        Assert.NotNull(result.Branches);
+        var branch = Assert.Single(result.Branches!);
+        Assert.Equal(branch1.Id, branch.BranchId);
+        Assert.Equal(0, matching.FailedLoginCount);
+        Assert.Equal(0, other.FailedLoginCount);
+    }
 }
