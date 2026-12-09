@@ -136,6 +136,82 @@ public sealed class SideMatrixPostgresTests
         }
     }
 
+    /// <summary>
+    /// الأرشيف/البحث لصفة «الجهة العامة متدخلة»: تدخل القائمة الرئيسية (المتداول) وقائمتي
+    /// المشطوب/المنفذ على `ApplicantFamily`، وتُستثنى من القائمة الرئيسية عند الشطب/التنفيذ/الإحالة.
+    /// يغلق متابعة F3 (تغطية `intervener` في الأرشيف/البحث قبل الإنتاج).
+    /// </summary>
+    [PostgresFact]
+    public async Task ArchiveLists_Include_Intervener()
+    {
+        var baseConnectionString = PostgresTestEnvironment.RequireOrSkip()!;
+
+        var databaseName = "docgen_side_matrix_archive_" + Guid.NewGuid().ToString("N")[..12];
+        var connectionString = await PostgresTestDatabase.CreateAsync(baseConnectionString, databaseName);
+        try
+        {
+            var options = new DbContextOptionsBuilder<DocGeneratorPostgresDbContext>()
+                .UseNpgsql(connectionString)
+                .Options;
+
+            int circulatingId, struckId, executedId, referredId;
+            var now = DateTime.UtcNow;
+            await using (var seed = new DocGeneratorPostgresDbContext(options))
+            {
+                await seed.Database.MigrateAsync();
+                var ctx = await SeedBaseAsync(seed);
+
+                var circulating = NewDocument(ctx, GeneralEntitySideCatalog.Intervener, "I1", now);
+
+                var struck = NewDocument(ctx, GeneralEntitySideCatalog.Intervener, "I2", now);
+                struck.ExecStatus = ExecutionStatusCatalog.StateStruckOff;
+                struck.StruckOffDate = now;
+
+                var executed = NewDocument(ctx, GeneralEntitySideCatalog.Intervener, "I3", now);
+                executed.ExecStatus = ExecutionStatusCatalog.ExecutedBySettlement;
+
+                var referred = NewDocument(ctx, GeneralEntitySideCatalog.Intervener, "I4", now);
+                referred.ExecStatus = ExecutionStatusCatalog.ReferredToStart;
+                referred.StartReferralDate = now;
+
+                seed.Documents.AddRange(circulating, struck, executed, referred);
+                await seed.SaveChangesAsync();
+
+                circulatingId = circulating.Id;
+                struckId = struck.Id;
+                executedId = executed.Id;
+                referredId = referred.Id;
+            }
+
+            await using var db = new DocGeneratorPostgresDbContext(options);
+            var repository = new DocumentRepository(db);
+
+            // القائمة الرئيسية/البحث: المتداول فقط؛ المشطوب/المنفذ/المحال مخفيون.
+            var main = await repository.SearchListAsync(
+                null, null, null, null, null, null, null, null, null,
+                null, null, 1, 50, default, null, null, null);
+            var mainIds = main.Items.Select(i => i.Id).ToHashSet();
+            Assert.Contains(circulatingId, mainIds);
+            Assert.DoesNotContain(struckId, mainIds);
+            Assert.DoesNotContain(executedId, mainIds);
+            Assert.DoesNotContain(referredId, mainIds);
+
+            // الأرشيف المشطوب: intervener يدخل عبر ApplicantFamily.
+            var struckList = await repository.SearchStruckOffListAsync(
+                null, null, null, null, null, null, null, null, 1, 50, default, null, null, null);
+            Assert.Contains(struckId, struckList.Items.Select(i => i.Id));
+
+            // الأرشيف المنفذ: intervener يدخل عبر ApplicantFamily (حالة التنفيذ بالتسوية).
+            var executedList = await repository.SearchExecutedListAsync(
+                null, null, null, 1, 50, default, null, null, null);
+            Assert.Contains(executedId, executedList.Items.Select(i => i.Id));
+        }
+        finally
+        {
+            await PostgresTestDatabase.DropAsync(baseConnectionString, databaseName);
+        }
+    }
+
     private static async Task<SeedContext> SeedBaseAsync(DocGeneratorPostgresDbContext db)
     {
         var branch = new Branch { Name = "فرع مصفوفة الصفات", Code = "SMX" };
