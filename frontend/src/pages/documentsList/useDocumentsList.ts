@@ -462,7 +462,7 @@ export function useDocumentsList() {
     }
     setExportMsg('');
     setExporting(true);
-    // عبر مثيل axios المشترك: يضيف الترويسة والوسم تلقائيًا، ويعيد توجيه 401،
+    // عبر مثيل axios المشترك: يضيف الترويسة والوسم تلقائيًا، ويبثّ حدث انتهاء الجلسة عند 401،
     // ولا يكرر قراءة مفتاح التوكن يدويًا.
     api
       .get('/documents/export', {

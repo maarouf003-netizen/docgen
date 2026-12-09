@@ -4,7 +4,7 @@ import { api } from '../../api/client';
 import { formatRoleScope } from '../../auth/roleLabels';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import AutoResizeTextarea from '../AutoResizeTextarea';
-import { FORUM_BODY_MAX } from './forumDraft';
+import { FORUM_BODY_MAX } from '../../utils/forumDraft';
 import type { ForumMessageDto, ForumUserLookupDto } from '../../types';
 
 interface MessageComposerProps {

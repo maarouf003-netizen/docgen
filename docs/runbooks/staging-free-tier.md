@@ -39,7 +39,8 @@
    $env:POSTGRES_CONNECTION = "<staging-connection>"
    dotnet ef database update --context DocGeneratorPostgresDbContext
    ```
-   تحقق: `__EFMigrationsHistory` = **10 صفوف**، و52 جدولًا.
+   تحقق: `__EFMigrationsHistory` = **14 صفًّا** (آخرها `AddRestorationSourceFields`)،
+   والجداول/المشغّلات وفق آخر هجرة.
 2. انشر فرع `staging` (AutoDeploy أو Deploy يدوي).
 3. تحقق من الإقلاع: `GET https://<staging-host>/readyz` = `200`، و`/healthz` = `200`.
 4. دخان وظيفي: دخول المدير المؤقت → إنشاء ملف → قائمة/بحث → فتح تفاصيل → بوابة.

@@ -7,6 +7,7 @@ import { getHomeForRole } from './auth/roleHome';
 import CurrentYearProvider from './components/CurrentYearProvider';
 import ErrorBoundary from './components/ErrorBoundary';
 import Layout from './components/Layout';
+import SessionExpiredGate from './components/SessionExpiredGate';
 import LegacyRouteBanner from './components/LegacyRouteBanner';
 import { queryClient } from './queryClient';
 
@@ -495,6 +496,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
+        <SessionExpiredGate />
         </CurrentYearProvider>
       </AuthProvider>
       </QueryClientProvider>

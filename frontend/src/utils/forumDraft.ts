@@ -21,3 +21,12 @@ export function saveForumDraft(value: string): void {
     /* التخزين المحلي قد يكون محظورًا — المسودة تبقى في الذاكرة فقط. */
   }
 }
+
+/** مسح المسودة عند الخروج/تبديل المستخدم حتى لا تظهر لمن يستخدم الجهاز بعده. */
+export function clearForumDraft(): void {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* التخزين المحلي قد يكون محظورًا — لا شيء لمسحه أصلًا. */
+  }
+}

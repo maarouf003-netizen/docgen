@@ -109,3 +109,17 @@ export function saveLastViewedDocumentId(id: number | null, userId: number | nul
     // تجاهل فشل الجلسة.
   }
 }
+
+/**
+ * مسح حالة تنقّل القوائم من الجلسة عند الخروج/تبديل المستخدم — موضع القائمة يحتوي
+ * نص البحث/اسم طالب التنفيذ، فبقاؤه على جهاز مشترك يكشف عمل المستخدم السابق.
+ */
+export function clearDocumentsListSession(): void {
+  try {
+    sessionStorage.removeItem(POSITION_KEY);
+    sessionStorage.removeItem(FOCUS_KEY);
+    sessionStorage.removeItem(LEGACY_FOCUS_KEY);
+  } catch {
+    // الجلسة محجوبة — لا شيء لمسحه أصلًا.
+  }
+}

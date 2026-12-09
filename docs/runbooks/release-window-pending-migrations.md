@@ -28,7 +28,8 @@
 | 8 | `20261127105840_W1_DepositExecutedBackfill` | `W1/B1` | هجرة بيانات: `WasDepositExecuted = TRUE` لصفوف الإيداع المنفذة |
 | 9 | `20261128201441_W8b_DocumentsCreatedAtIdIndex` | `W8b` | فهرس `("CreatedAt", "Id")` بـ`CONCURRENTLY` |
 
-- **النتيجة المتوقعة بعد التطبيق:** `__EFMigrationsHistory` = **10 صفوف** (Baseline + 9).
+- **النتيجة المتوقعة بعد التطبيق (وقت تلك النافذة):** `__EFMigrationsHistory` = **10 صفوف**
+  (Baseline + 9) — **تاريخي**؛ الحالة الحالية 14 صفًّا كما في `RUN_GUIDE.md` §9.
 
 ## 2. قائمة التحقق (بالترتيب الإلزامي)
 
@@ -83,8 +84,12 @@ dotnet ef database update --context DocGeneratorPostgresDbContext
 
 ### د) التحقق بعد التطبيق (قبل تشغيل النسخة الجديدة)
 
-- [ ] `__EFMigrationsHistory` = **10 صفوف** وبالترتيب نفسه.
-- [ ] عدد جداول `public` = **52**.
+> **⚠️ معيار التحقق الحالي:** القيم التالية (10 صفوف و52 جدولًا) تخصّ نافذة `P0-04 → W8b`
+> التاريخية فقط. للتحقق الحالي اتبع `RUN_GUIDE.md` §9: `__EFMigrationsHistory` = **14 صفًّا**
+> (آخرها `AddRestorationSourceFields`)، ولا تثبيت لعدد الجداول — راجع آخر هجرة.
+
+- [ ] وقت تلك النافذة: `__EFMigrationsHistory` = **10 صفوف** وبالترتيب نفسه.
+- [ ] وقت تلك النافذة: عدد جداول `public` = **52**.
 - [ ] المشغّلات الأربعة موجودة.
 - [ ] الفهرس `IX_Documents_CreatedAt_Id` موجود **وصالح**:
       `SELECT indisvalid FROM pg_index WHERE indexrelid = 'public."IX_Documents_CreatedAt_Id"'::regclass;`

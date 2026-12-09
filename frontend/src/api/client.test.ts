@@ -1,3 +1,4 @@
+import clientSource from './client.ts?raw';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { CanceledError } from 'axios';
 import {
@@ -14,6 +15,7 @@ import {
   RETRY_MAX_ATTEMPTS,
 } from './client';
 import { ContractError } from './contractError';
+import { SESSION_EXPIRED_EVENT, resetSessionExpiryNotification } from './sessionExpiry';
 
 describe('getApiErrorMessage', () => {
   it('يعيد رسالة تعذر الاتصال عند خطأ شبكة دون استجابة', () => {
@@ -223,6 +225,87 @@ describe('api CSRF interceptor', () => {
     const headers = captured[0].headers as { get?: (k: string) => unknown; [k: string]: unknown };
     const value = headers['X-CSRF-Token'] ?? headers.get?.('X-CSRF-Token');
     expect(value).toBeUndefined();
+  });
+});
+
+describe('api 401 — إشارة انتهاء الجلسة (B-3)', () => {
+  afterEach(() => {
+    delete api.defaults.adapter;
+    resetSessionExpiryNotification();
+  });
+
+  const reject401 = () => {
+    api.defaults.adapter = async (config) => {
+      throw { isAxiosError: true, response: { status: 401, data: {} }, config };
+    };
+  };
+
+  it('401 على مسار محمي يبث حدثًا واحدًا ولا يبحِر مباشرة', async () => {
+    const listener = vi.fn();
+    window.addEventListener(SESSION_EXPIRED_EVENT, listener);
+    try {
+      reject401();
+      await expect(api.get('/documents')).rejects.toBeTruthy();
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, listener);
+    }
+  });
+
+  it('عميل API لا يبحِر مباشرة (لا window.location) — حارس انحدار', () => {
+    expect(clientSource).not.toMatch(/window\.location/);
+  });
+
+  it('401 في /auth/me أو /auth/login أو /auth/logout لا يعد «جلسة منتهية»', async () => {
+    const listener = vi.fn();
+    window.addEventListener(SESSION_EXPIRED_EVENT, listener);
+    try {
+      reject401();
+      await expect(api.get('/auth/me')).rejects.toBeTruthy();
+      await expect(api.post('/auth/login', {})).rejects.toBeTruthy();
+      await expect(api.post('/auth/logout')).rejects.toBeTruthy();
+      expect(listener).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, listener);
+    }
+  });
+
+  it('401 متأخر من طلب بدأ قبل مصادقة ناجحة (جيل أقدم) لا يفتح الحوار', async () => {
+    const listener = vi.fn();
+    window.addEventListener(SESSION_EXPIRED_EVENT, listener);
+    let rejectStale: (() => void) | undefined;
+    api.defaults.adapter = (config) =>
+      new Promise((_resolve, reject) => {
+        rejectStale = () =>
+          reject({ isAxiosError: true, response: { status: 401, data: {} }, config });
+      });
+
+    try {
+      const pending = api.get('/documents');
+      await vi.waitFor(() => expect(rejectStale).toBeTypeOf('function'));
+
+      // محاكاة نجاح `login`: يصفّر الحارس ويزيد الجيل.
+      resetSessionExpiryNotification();
+      rejectStale!();
+
+      await expect(pending).rejects.toBeTruthy();
+      expect(listener).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, listener);
+    }
+  });
+
+  it('401 من طلب في الجيل الحالي ما زال يفتح الحوار', async () => {
+    const listener = vi.fn();
+    window.addEventListener(SESSION_EXPIRED_EVENT, listener);
+    try {
+      resetSessionExpiryNotification();
+      reject401();
+      await expect(api.get('/documents')).rejects.toBeTruthy();
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, listener);
+    }
   });
 });
 

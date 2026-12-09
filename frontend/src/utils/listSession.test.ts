@@ -4,6 +4,7 @@ import {
   saveDocumentsListPosition,
   loadLastViewedDocumentId,
   saveLastViewedDocumentId,
+  clearDocumentsListSession,
 } from './listSession';
 
 describe('listSession', () => {
@@ -124,5 +125,29 @@ describe('listSession', () => {
   it('لا يقرأ أي شيء بلا هوية مالك (حتى لو وُجد سجل)', () => {
     saveLastViewedDocumentId(7, 1);
     expect(loadLastViewedDocumentId(null)).toBeNull();
+  });
+
+  it('يمسح موضع القائمة وسجل آخر ملف (والمفتاح القديم) عند الخروج', () => {
+    saveDocumentsListPosition({
+      query: 'اسم متقاضٍ',
+      status: '',
+      applicant: '',
+      court: '',
+      lawyer: '',
+      administrativeBranch: '',
+      executedEntity: '',
+      publicEntityBranch: '',
+      side: '',
+      page: 2,
+    });
+    saveLastViewedDocumentId(7, 1);
+    sessionStorage.setItem('lastViewedDocumentId', '9');
+
+    clearDocumentsListSession();
+
+    expect(sessionStorage.getItem('documentsListPosition')).toBeNull();
+    expect(sessionStorage.getItem('lastViewedDocument')).toBeNull();
+    expect(sessionStorage.getItem('lastViewedDocumentId')).toBeNull();
+    expect(loadDocumentsListPosition()).toBeNull();
   });
 });

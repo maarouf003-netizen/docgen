@@ -3,19 +3,46 @@ import { api } from '../api/client';
 import type { LoginBranchSelectionResponse, LoginResponse, UserDto } from '../types';
 import { AuthContext } from './auth-context';
 import { hasFullAccessRole, isHeadOrSubHeadRole } from './roles';
+import {
+  clearUserLocalState,
+  forgetAuthenticatedUser,
+  prepareLocalStateForUser,
+  rememberAuthenticatedUser,
+} from '../utils/userLocalState';
+import {
+  SESSION_EXPIRED_EVENT,
+  isSessionExpiryPending,
+  resetSessionExpiryNotification,
+} from '../api/sessionExpiry';
+import { hardNavigate } from '../utils/hardNavigate';
+import { queryClient } from '../queryClient';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserDto | null>(null);
   const [loading, setLoading] = useState(true);
+  // حدث 401 قد يسبق تركيب المستمع (طلب محمي أثناء تركيب المزوّد)؛ الحالة الأولية تقرأ
+  // الإشارة المعلّقة فلا يضيع الحوار.
+  const [sessionExpired, setSessionExpired] = useState(() => isSessionExpiryPending());
 
   // الجلسة Cookie مصادقة HttpOnly يرسلها المتصفح تلقائيًا؛ يُسترجَع المستخدم دائمًا
   // من /auth/me دون أي تخزين محلي للتوكن. 401 تعني عدم وجود جلسة = غير مسجّل دخول.
   useEffect(() => {
     api
       .get<UserDto>('/auth/me')
-      .then((res) => setUser(res.data))
+      .then((res) => {
+        setUser(res.data);
+        rememberAuthenticatedUser(res.data.id);
+      })
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
+  }, []);
+
+  // اعتراض 401 بعد التحميل (لا فحص /auth/me الابتدائي) يرفع العلم فقط؛ لا إبحار ولا
+  // إسقاط للحالة، فيبقى النموذج المفتوح حتى يقرّر المستخدم.
+  useEffect(() => {
+    const onSessionExpired = () => setSessionExpired(true);
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
   }, []);
 
   const login = async (
@@ -30,16 +57,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     if (res.data && 'requiresBranchSelection' in res.data) return res.data;
     const loginRes = res.data as LoginResponse;
+    // على جهاز مشترك: تُمسح الحالة فقط إذا كانت الهوية المتذكَّرة مختلفة (أو غابت
+    // في جلسة متصفح جديدة)؛ المستخدم نفسه بعد إعادة تحميل يحتفظ بمسودته.
+    const identityChanged = user !== null && user.id !== loginRes.user.id;
+    if (!user || identityChanged) prepareLocalStateForUser(loginRes.user.id);
+    else rememberAuthenticatedUser(loginRes.user.id);
+    // كاش الاستعلامات لا يحمل `userId`؛ تركه يعني أن مستخدمًا جديدًا قد يرى بيانات
+    // الحساب السابق من `staleTime`. يُمسح قبل `setUser` (وقبل تركيب صفحات الهوية الجديدة).
+    if (identityChanged) queryClient.clear();
+    setSessionExpired(false);
+    resetSessionExpiryNotification();
     setUser(loginRes.user);
     return loginRes;
   };
 
   const logout = () => {
-    // حذف Cookie الجلسة خادميًا ثم العودة لصفحة الدخول (الملاحة بإعادة تحميل تنظّف الحالة).
-    void api.post('/auth/logout').finally(() => {
-      setUser(null);
-      window.location.href = '/login?logged_out=1';
-    });
+    // مسح الحالة المحلية فورًا (قبل الشبكة) لأن الخروج نية صريحة. لا تُسقط `user`
+    // ولا تبحِر قبل حسم طلب الخروج: إسقاطه فورًا ينقل إلى `/login` والكوكي الخادمي
+    // ما زال صالحًا، فيمكن أن يصل الرد المتأخر بعد دخول جديد فيحذف جلسته.
+    clearUserLocalState();
+    forgetAuthenticatedUser();
+    setSessionExpired(false);
+    resetSessionExpiryNotification();
+    void api
+      .post('/auth/logout')
+      .catch(() => undefined)
+      .finally(() => {
+        setUser(null);
+        hardNavigate('/login?logged_out=1');
+      });
   };
 
   return (
@@ -49,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         login,
         logout,
+        sessionExpired,
         // الرايات مشتقة من المساعدات النقية نفسها التي تستخدمها الصفحات — مصدر حقيقة واحد.
         hasFullAccess: hasFullAccessRole(user?.role),
         isHead: user?.role === 'head',
