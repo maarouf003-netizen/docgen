@@ -184,14 +184,11 @@ public static class DocumentChangeTracker
     private static readonly Dictionary<string, Dictionary<string, string>> ValueMaps =
         new(StringComparer.Ordinal)
         {
-            [nameof(Document.GeneralEntitySide)] = new(StringComparer.OrdinalIgnoreCase)
-            {
-                ["applicant"] = "الجهة العامة طالب التنفيذ",
-                ["executed"] = "الجهة العامة منفذ عليها",
-                ["deposit"] = "عرض وايداع",
-                ["intervener"] = "الجهة العامة متدخلة",
-                ["restoration"] = "الجهة العامة طالبة ترميم",
-            },
+            [nameof(Document.GeneralEntitySide)] = GeneralEntitySideCatalog.OrderedSides
+                .ToDictionary(
+                    s => s,
+                    s => GeneralEntitySideCatalog.ToLabel(s),
+                    StringComparer.OrdinalIgnoreCase),
             [nameof(Document.BorrowerNature)] = new(StringComparer.OrdinalIgnoreCase)
             {
                 ["natural"] = "شخص طبيعي",

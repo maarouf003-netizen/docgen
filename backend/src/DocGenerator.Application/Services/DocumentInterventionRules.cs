@@ -16,7 +16,7 @@ internal static class DocumentInterventionRules
     /// </summary>
     internal static void EnsureSupportedSide(Document doc)
     {
-        if (doc.GeneralEntitySide == GeneralEntitySideCatalog.Deposit)
+        if (!GeneralEntitySideProfiles.Of(doc.GeneralEntitySide).AllowsInterventions)
             throw new ArgumentException("لا يمكن إضافة متدخل في ملف صفة «عرض وايداع»");
     }
 

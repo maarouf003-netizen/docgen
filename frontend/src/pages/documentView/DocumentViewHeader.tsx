@@ -6,6 +6,7 @@ import { useFloatingMenu } from '../../hooks/useFloatingMenu';
 import { executedTitle } from '../../components/view/viewTitle';
 import { identityFileNumber } from '../../components/view/viewFormat';
 import RestorationBadge from '../../components/RestorationBadge';
+import { sideConfig } from '../../utils/sideConfig';
 import type { AppealDirection, DocumentResponse } from '../../types';
 
 /** حقل هوية أخضر مضغوط للجوال: القيمة وحدها مع تسمية مخفية لقارئ الشاشة. */
@@ -81,6 +82,9 @@ export function DocumentViewHeader({
   onOpenTransfer,
   onStartAppeal,
 }: DocumentViewHeaderProps) {
+  // زر «توليد المستندات» يظهر لصفة «طالبة تنفيذ» فقط (مرآة حارس الخلفية GenerationAllowed):
+  // يُخفى لـ«منفذ عليها/عرض وايداع/متدخلة/طالبة ترميم» بدل زر ظاهر يفشل دائمًا بـ400.
+  const canGenerate = sideConfig(doc.generalEntitySide)?.canGenerate ?? false;
   const appealMenu = useFloatingMenu();
   // قائمة «المزيد» للجوال: خطاف عائم مستقل + حالة اللوحة المتداخلة (استئناف)
   // — مستقلة عن `appealMenu` الخاص بسطح المكتب عمدًا. ملاحة البنود بالأسهم
@@ -117,7 +121,7 @@ export function DocumentViewHeader({
     ...(canEdit ? ['edit'] : []),
     'correspondence',
     ...(canCreateAppeal ? ['appeal'] : []),
-    ...(!isExecuted && !isDelegationExecuted ? ['generate'] : []),
+    ...(canGenerate && !isDelegationExecuted ? ['generate'] : []),
     ...(canDirectAlert ? ['alert'] : []),
     ...(canTransfer ? ['transfer'] : []),
   ];
@@ -201,7 +205,7 @@ export function DocumentViewHeader({
                 )}
             </>
           )}
-          {!isExecuted && !isDelegationExecuted && !isMobile && (
+          {canGenerate && !isDelegationExecuted && !isMobile && (
             <button
               onClick={onOpenGeneration}
               className="bg-gray-800 hover:bg-gray-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
@@ -362,7 +366,7 @@ export function DocumentViewHeader({
                           )}
                         </div>
                       )}
-                      {!isExecuted && !isDelegationExecuted && (
+                      {canGenerate && !isDelegationExecuted && (
                         <button
                           {...moreMenu.getItemProps()}
                           ref={(node) => {

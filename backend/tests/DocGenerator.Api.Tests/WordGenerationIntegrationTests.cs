@@ -3,7 +3,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
+using DocGenerator.Infrastructure.Persistence;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DocGenerator.Api.Tests;
 
@@ -386,5 +389,82 @@ public class WordGenerationIntegrationTests
         Assert.DoesNotContain("}}", xml);
         Assert.Contains("سجل 3", xml);
         Assert.Contains("12", xml);
+    }
+
+    /// <summary>
+    /// قرار المالك 2026-12-08: توليد المستندات لصفة «الجهة العامة متدخلة» ممنوع (كان مسموحًا).
+    /// اختبار انحدار حرج — لو أُعيد الحارس القديم (executed/deposit/restoration فقط) لمرّ أخضر.
+    /// </summary>
+    [PostgresFact]
+    public async Task Generate_IntervenerSide_ReturnsGenerationNotAllowed()
+    {
+        var token = await LoginLawyerAsync();
+        var id = await SeedSideDocumentAsync(GeneralEntitySideCatalog.Intervener);
+
+        var client = _factory.CreateClient();
+        client.SetAuthCookie(token);
+        var response = await client.GetAsync($"/api/documents/{id}/generate?template=004");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("generation_not_allowed", problem.RootElement.GetProperty("code").GetString());
+        Assert.Contains("متدخلة", problem.RootElement.GetProperty("message").GetString());
+    }
+
+    /// <summary>
+    /// رسائل رفض التوليد المحفوظة لبقية الصفات غير القابلة للتوليد لم تتغيّر بعد توحيد الحارس
+    /// عبر الخريطة — ضمان أن التوحيد لم يسحق التخصيص النصي.
+    /// </summary>
+    [PostgresFact]
+    public async Task Generate_ExecutedAndRestorationSides_PreserveTheirDenialMessages()
+    {
+        var token = await LoginLawyerAsync();
+        var executedId = await SeedSideDocumentAsync(GeneralEntitySideCatalog.Executed);
+        var restorationId = await SeedSideDocumentAsync(GeneralEntitySideCatalog.Restoration);
+
+        var client = _factory.CreateClient();
+        client.SetAuthCookie(token);
+
+        var executed = await client.GetAsync($"/api/documents/{executedId}/generate?template=004");
+        Assert.Equal(HttpStatusCode.BadRequest, executed.StatusCode);
+        using (var problem = JsonDocument.Parse(await executed.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal("generation_not_allowed", problem.RootElement.GetProperty("code").GetString());
+            Assert.Contains("منفذ عليها", problem.RootElement.GetProperty("message").GetString());
+            Assert.Contains("عرض وايداع", problem.RootElement.GetProperty("message").GetString());
+        }
+
+        var restoration = await client.GetAsync($"/api/documents/{restorationId}/generate?template=004");
+        Assert.Equal(HttpStatusCode.BadRequest, restoration.StatusCode);
+        using (var problem = JsonDocument.Parse(await restoration.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal("generation_not_allowed", problem.RootElement.GetProperty("code").GetString());
+            Assert.Contains("طالبة ترميم", problem.RootElement.GetProperty("message").GetString());
+            Assert.Contains("قيد الإعداد", problem.RootElement.GetProperty("message").GetString());
+        }
+    }
+
+    /// <summary>
+    /// يبذر ملفًا بصفة محددة لمالك الملف (`lawyer1`) مباشرة في القاعدة — لاختبار حارس التوليد
+    /// بلا المرور بتحقق الإنشاء الكامل للأطراف. بلا رقم/دائرة (لا يمسّه قيد الملف المرقّم).
+    /// </summary>
+    private async Task<int> SeedSideDocumentAsync(string side)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DocGeneratorDbContext>();
+        var lawyer = db.Users.Single(u => u.Username == "lawyer1");
+        var document = new Document
+        {
+            BranchId = lawyer.BranchId,
+            CreatedById = lawyer.Id,
+            BorrowerName = "مقترض توليد " + side,
+            GeneralEntitySide = side,
+            IsDraft = false,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+        };
+        db.Documents.Add(document);
+        await db.SaveChangesAsync();
+        return document.Id;
     }
 }

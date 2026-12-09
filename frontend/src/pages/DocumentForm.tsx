@@ -18,6 +18,7 @@ import type { ExecutionCircuitDto, PublicEntityEntryDto } from '../types';
 import { normalizeArabicDigits } from '../utils/arabicDigits';
 import { isOrdinaryContract } from '../utils/contractType';
 import { tripleName, isExecutedLike } from '../utils/documentDisplay';
+import { sideConfig } from '../utils/sideConfig';
 import { governorateFromBranch } from '../utils/governorate';
 import { DocumentBasicsSection } from './documentForm/DocumentBasicsSection';
 import { useDocumentParties } from './documentForm/useDocumentParties';
@@ -99,20 +100,9 @@ export default function DocumentForm() {
   const canManageInterventions =
     isEdit
     && user?.role === 'lawyer'
-    && (form.generalEntitySide === 'applicant'
-      || form.generalEntitySide === 'executed'
-      || form.generalEntitySide === 'restoration'
-      || isIntervener);
+    && (sideConfig(form.generalEntitySide)?.allowsInterventions ?? false);
   const executedSide = form.generalEntitySide === 'deposit' ? 'deposit' : 'executed';
-  const sideLabel = form.generalEntitySide === 'deposit'
-    ? 'عرض وايداع'
-    : form.generalEntitySide === 'executed'
-      ? 'الجهة العامة منفذ عليها'
-      : form.generalEntitySide === 'intervener'
-        ? 'الجهة العامة متدخلة'
-        : form.generalEntitySide === 'restoration'
-          ? 'الجهة العامة طالبة ترميم'
-          : 'الجهة العامة طالبة التنفيذ';
+  const sideLabel = sideConfig(form.generalEntitySide)?.label ?? 'الجهة العامة طالبة التنفيذ';
   const guarantorLabel = isOrdinary ? 'منفذ عليه' : 'كفيل';
 
   // قائمة الملاك المرشحة (حتى 50 طرفًا + ورثتهم): تُحسب مرة واحدة لكل تغيير أطراف

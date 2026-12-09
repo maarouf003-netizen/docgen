@@ -34,6 +34,9 @@ internal static class DocumentUpsertMapper
         if (doc.Id == 0 || doc.GeneralEntitySide == r.GeneralEntitySide)
             doc.GeneralEntitySide = r.GeneralEntitySide!;
 
+        // خريطة قدرات الصفة: مصدر واحد للقرارات غير الاستعلامية أدناه (الكتابة/التصفير).
+        var sideProfile = GeneralEntitySideProfiles.Of(doc.GeneralEntitySide);
+
         doc.DocumentType = r.DocumentType;
         doc.BorrowerName = r.BorrowerName;
         doc.BorrowerFather = r.BorrowerFather;
@@ -123,7 +126,7 @@ internal static class DocumentUpsertMapper
         doc.FileYear = DigitNormalizer.NormalizeDigitsOrNull(r.FileYear);
         // حقول «الملف المرمم» تخص صفة الترميم وحدها وتُصفَّر بغيرها. الرقم/السنة
         // يُطبَّعان رقميًا كـ`FileNumber`/`FileYear`، والنوع نص حر مشذَّب.
-        if (doc.GeneralEntitySide == GeneralEntitySideCatalog.Restoration)
+        if (sideProfile.HasRestoredFile)
         {
             doc.RestoredFileNumber = DigitNormalizer.NormalizeDigitsOrNull(r.RestoredFileNumber);
             doc.RestoredFileType = NormalizeOptionalText(r.RestoredFileType);
@@ -144,10 +147,8 @@ internal static class DocumentUpsertMapper
         doc.Notes = r.Notes;
 
         // حقلا ورود الملف خاصان بوضع «طالبة تنفيذ» و«طالبة ترميم» فقط ويُصفَّران بغيرهما
-        // («منفذ عليها/عرض وايداع» و«الجهة العامة متدخلة»). لا تُستخدم `IsApplicantLike` هنا
-        // لأنها تشمل «الجهة العامة متدخلة» التي لا تحمل هذين الحقلين.
-        if (doc.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
-            || doc.GeneralEntitySide == GeneralEntitySideCatalog.Restoration)
+        // («منفذ عليها/عرض وايداع» و«الجهة العامة متدخلة»).
+        if (sideProfile.HasFileArrival)
         {
             var arrivalNumber = (r.FileArrivalNumber ?? string.Empty).Trim();
             var arrivalDate = (r.FileArrivalDate ?? string.Empty).Trim();
@@ -162,7 +163,7 @@ internal static class DocumentUpsertMapper
 
         // حقول عائلة وضع «منفذ عليه» (Executed + Deposit): تُطبَّق على ملفات هذه الصفة فقط،
         // وتُصفَّر خارجها. صفة العرض لا تحمل وصفًا إضافيًا (ExecutedDescription) بل تاريخ إيداع.
-        if (GeneralEntitySideCatalog.IsExecutedLike(doc.GeneralEntitySide))
+        if (sideProfile.IsExecutedLike)
         {
             var executedStatus = string.IsNullOrWhiteSpace(r.ExecutedStatus)
                 ? ExecutedStatusCatalog.None
@@ -237,7 +238,7 @@ internal static class DocumentUpsertMapper
             doc.ExecutedExecutionDate = null;
             // صفة «الجهة العامة متدخلة»: تستخدم حقلي ورود الإخطار (لا ورود الملف)، وتُملأ
             // حقولها الخاصة: تاريخ التدخل (مرساة الفترة) + كتاب الجهة العامة + موضوع التدخل.
-            if (GeneralEntitySideCatalog.IsIntervener(doc.GeneralEntitySide))
+            if (sideProfile.IsIntervener)
             {
                 doc.FileReceiptDate = DocumentValidator.ParseDateTime(r.FileReceiptDate, "تاريخ ورود الاخطار");
                 doc.FileReceiptNumber = (r.FileReceiptNumber ?? string.Empty).Trim();
@@ -272,8 +273,7 @@ internal static class DocumentUpsertMapper
         // عليها كانت ستُحوِّل نص `Applicant` القديم إلى صف جهة عامة وهمي بلا RegistryId،
         // ولا تُستخدم `IsApplicantLike` لأنها تشمل «الجهة العامة متدخلة» ذات القائمة الخاصة.
         doc.ApplicantPublicEntities.Clear();
-        if (doc.GeneralEntitySide == GeneralEntitySideCatalog.Applicant
-            || doc.GeneralEntitySide == GeneralEntitySideCatalog.Restoration)
+        if (sideProfile.HasApplicantEntities)
         {
             var applicantList = r.ApplicantPublicEntities;
             // توافق مع الطلبات القديمة: نص «طالب التنفيذ» المرسل بلا قائمة يُعامَل كجهة واحدة.
@@ -296,7 +296,7 @@ internal static class DocumentUpsertMapper
         // صفة «الجهة العامة متدخلة»: الجهة المتدخلة (صف واحد) والأطراف الأصلية (طالب/منفذ عليه).
         doc.IntervenerPublicEntities.Clear();
         doc.IntervenerParties.Clear();
-        if (GeneralEntitySideCatalog.IsIntervener(doc.GeneralEntitySide))
+        if (sideProfile.IsIntervener)
         {
             foreach (var e in NormalizeIntervenerPublicEntities(r.IntervenerPublicEntities))
                 doc.IntervenerPublicEntities.Add(e);

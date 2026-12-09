@@ -43,7 +43,7 @@ public static class DocumentValidator
     /// </summary>
     public static void ValidateExecutedRequest(DocumentUpsertRequest request)
     {
-        if (!GeneralEntitySideCatalog.IsExecutedLike(request.GeneralEntitySide))
+        if (!GeneralEntitySideProfiles.Of(request.GeneralEntitySide).IsExecutedLike)
             return;
 
         var sideLabel = GeneralEntitySideCatalog.ToLabel(request.GeneralEntitySide!);
@@ -70,7 +70,7 @@ public static class DocumentValidator
     /// </summary>
     public static void ValidateIntervenerRequest(DocumentUpsertRequest request)
     {
-        if (!GeneralEntitySideCatalog.IsIntervener(request.GeneralEntitySide))
+        if (!GeneralEntitySideProfiles.Of(request.GeneralEntitySide).IsIntervener)
             return;
 
         const string sideLabel = "الجهة العامة متدخلة";
@@ -130,7 +130,7 @@ public static class DocumentValidator
     /// </summary>
     public static void ValidateRestorationSourceFields(DocumentUpsertRequest request, int currentYear)
     {
-        if (!GeneralEntitySideCatalog.IsRestoration(request.GeneralEntitySide))
+        if (!GeneralEntitySideProfiles.Of(request.GeneralEntitySide).HasRestoredFile)
             return;
 
         const string sideLabel = "الجهة العامة طالبة ترميم";
@@ -208,12 +208,13 @@ public static class DocumentValidator
     /// </summary>
     public static void ValidatePartiesPresent(DocumentUpsertRequest request)
     {
+        var profile = GeneralEntitySideProfiles.Of(request.GeneralEntitySide);
         // صفة «الجهة العامة متدخلة»: أطرافها (طالب/منفذ عليه/جهة متدخلة) تُتحقق في
         // `ValidateIntervenerRequest`؛ لا تتبع نموذج المقترض/الكفلاء.
-        if (GeneralEntitySideCatalog.IsIntervener(request.GeneralEntitySide))
+        if (profile.IsIntervener)
             return;
 
-        if (GeneralEntitySideCatalog.IsExecutedLike(request.GeneralEntitySide))
+        if (profile.IsExecutedLike)
         {
             var hasApplicant = request.ExecutionApplicants?
                 .Any(a => a is not null && !string.IsNullOrWhiteSpace(a.Name)) ?? false;
@@ -229,7 +230,9 @@ public static class DocumentValidator
             return;
         }
 
-        // «طالبة تنفيذ»: المنفذ عليه (المقترض) إلزامي؛ الجهة الطالبة هي الدولة ضمنًا.
+        // «طالبة تنفيذ/ترميم»: المنفذ عليه (المقترض) إلزامي؛ الجهة الطالبة هي الدولة ضمنًا.
+        if (!profile.HasBorrowerParties)
+            return;
         if (string.IsNullOrWhiteSpace(request.BorrowerName))
             throw new ArgumentException("اسم المقترض مطلوب");
     }
@@ -286,9 +289,8 @@ public static class DocumentValidator
     public static void ValidateRegistrationDate(DocumentUpsertRequest request)
     {
         // عائلة «منفذ عليها/عرض وايداع» و«الجهة العامة متدخلة» بلا «تاريخ قيد الملف»
-        // (للتدخل مرساة مستقلة هي «تاريخ التدخل»).
-        if (GeneralEntitySideCatalog.IsExecutedLike(request.GeneralEntitySide)
-            || GeneralEntitySideCatalog.IsIntervener(request.GeneralEntitySide))
+        // (للتدخل مرساة مستقلة هي «تاريخ التدخل»)، و«طالبة تنفيذ/ترميم» تتطلبه.
+        if (!GeneralEntitySideProfiles.Of(request.GeneralEntitySide).RequiresRegistrationDate)
             return;
 
         var hasFileNumber = !string.IsNullOrWhiteSpace(request.FileNumber);

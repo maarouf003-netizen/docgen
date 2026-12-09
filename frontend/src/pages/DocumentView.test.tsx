@@ -888,6 +888,36 @@ describe('DocumentView', () => {
     expect(within(card).getAllByText('أحمد محمد خالد').length).toBeGreaterThan(0);
   });
 
+  it('لا يعرض زر «توليد مستندات» لملف «منفذ عليه»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { ...mockDoc, generalEntitySide: 'executed' },
+    });
+    renderView();
+
+    await screen.findByText('بيانات الملف');
+    expect(screen.queryByRole('button', { name: 'توليد مستندات' })).not.toBeInTheDocument();
+  });
+
+  it('لا يعرض زر «توليد مستندات» لملف «الجهة العامة متدخلة» (قرار 2026-12-08)', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { ...mockDoc, generalEntitySide: 'intervener' },
+    });
+    renderView();
+
+    await screen.findByText('بيانات الملف');
+    expect(screen.queryByRole('button', { name: 'توليد مستندات' })).not.toBeInTheDocument();
+  });
+
+  it('لا يعرض زر «توليد مستندات» لملف «طالبة ترميم»', async () => {
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { ...mockDoc, generalEntitySide: 'restoration' },
+    });
+    renderView();
+
+    await screen.findByText('بيانات الملف');
+    expect(screen.queryByRole('button', { name: 'توليد مستندات' })).not.toBeInTheDocument();
+  });
+
   // ميزة التوليد معطلة مؤقتًا لحين توحيد النماذج المولدة؛ تُعاد هذه الاختبارات عند تفعيلها.
   const generationEnabled: boolean = false;
   if (generationEnabled) {
@@ -936,15 +966,8 @@ describe('DocumentView', () => {
     expect(screen.queryByRole('dialog', { name: 'توليد المستندات التنفيذية' })).not.toBeInTheDocument();
   });
 
-  it('لا يعرض زر «توليد مستندات» لملف «منفذ عليه»', async () => {
-    (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
-      data: { ...mockDoc, generalEntitySide: 'executed' },
-    });
-    renderView();
-
-    await screen.findByText('بيانات الملف');
-    expect(screen.queryByRole('button', { name: 'توليد مستندات' })).not.toBeInTheDocument();
-  });
+  // اختبارات غياب زر «توليد مستندات» نُقلت إلى ما قبل كتلة الميزة المعطلة (generationEnabled)
+  // لأنها لا تعتمد على تفعيل التوليد، وبقاؤها داخل الكتلة كان يجعلها أجوف غير منفَّذة.
 
   it('ينزّل استدعاء تنفيذي عند النقر على «توليد» في المستندات الأساسية', async () => {
     const createObjectURL = vi.fn(() => 'blob:mock');

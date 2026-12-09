@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api, getApiErrorMessage } from '../api/client';
 import ExecutionActionsModal from '../components/ExecutionActionsModal';
 import RestorationBadge from '../components/RestorationBadge';
+import { RestorationFilter } from '../components/RestorationFilter';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { formatDate } from '../utils/dates';
 import { applicantName, fullName } from '../utils/documentDisplay';
@@ -145,16 +146,11 @@ export default function StrikeOffRemindersPage() {
 
       <div className="mb-4">
         <label htmlFor="reminders-side" className="sr-only">فلترة مرمم</label>
-        <select
+        <RestorationFilter
           id="reminders-side"
-          name="side"
-          value={side === 'restoration' ? 'مرمم' : ''}
-          onChange={(e) => { setSide(e.target.value === 'مرمم' ? 'restoration' : ''); setPage(1); }}
-          className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-        >
-          <option value="">كل الملفات</option>
-          <option value="مرمم">مرمم</option>
-        </select>
+          side={side}
+          onChange={(v) => { setSide(v); setPage(1); }}
+        />
       </div>
 
       {listError && (

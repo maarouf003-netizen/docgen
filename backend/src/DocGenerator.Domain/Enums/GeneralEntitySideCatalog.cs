@@ -56,9 +56,10 @@ public static class GeneralEntitySideCatalog
 
     /// <summary>
     /// عائلة «طالبة تنفيذ» (Applicant + Intervener + Restoration): مساعد دلالي للاستهلاك
-    /// في C# والاختبارات فقط. تعبيرات EF `Where` تُكتب صريحةً (`== Applicant || == Restoration`
-    /// ...) لأن دوال C# لا تُترجم إلى SQL؛ ولا تُستخدم في مواضع حقول «الطالبة» التي تستثني
-    /// `intervener` (ورود الملف/قائمة الجهات) — تُكتب هناك `Applicant || Restoration`.
+    /// في C# والاختبارات فقط (مرجعية توثيقية — لا يُستهلك في كود C# الإنتاجي اليوم). أما
+    /// مجموعات EF `Where` فمصدرها الوحيد `DocumentSidePredicates.ApplicantFamily` /
+    /// `ApplicantOrRestoration` (مجموعات نصية تُترجم `IN`)، ويُستثنى `intervener` حيث يلزم
+    /// (ورود الملف/قائمة الجهات/«محال الى البداية») عبر `ApplicantOrRestoration`.
     /// </summary>
     public static bool IsApplicantLike(string? side) => side is Applicant or Intervener or Restoration;
 
