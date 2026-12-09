@@ -94,9 +94,9 @@ public class OpenApiContractTests
         // P4-04: الأمان لكل عملية — الدخول مجهول، ولوحة التحكم تحتاج Bearer.
         var anonymousLogin = root["paths"]?["/api/auth/login"]?["post"]?["security"]?.AsArray();
         Assert.True(anonymousLogin is null || anonymousLogin.Count == 0);
-        var authenticatedDashboard = root["paths"]?["/api/dashboard"]?["get"]?["security"]?.AsArray();
-        Assert.NotNull(authenticatedDashboard);
-        Assert.NotEmpty(authenticatedDashboard);
+        var authenticatedStats = root["paths"]?["/api/monthly-stats"]?["get"]?["security"]?.AsArray();
+        Assert.NotNull(authenticatedStats);
+        Assert.NotEmpty(authenticatedStats);
 
         // M-13: نقطة `GET /api/dashboard` و`DashboardStatsDto` أُزيلتا من السطح العام
         // (لوحة تجمع عملات مختلفة). غيابهما عقد مقصود، وعودتهما بلا قرار تفشل هنا.

@@ -117,10 +117,10 @@ public class RateLimitingIntegrationTests
         using var factory = IsolatedFactory("RateLimiting:StatsReadPerMinute", "2");
         var client = await AuthedClientAsync(factory, "admin", "123456");
 
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/dashboard")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/dashboard")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/monthly-stats")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/monthly-stats")).StatusCode);
 
-        var flooded = await client.GetAsync("/api/dashboard");
+        var flooded = await client.GetAsync("/api/monthly-stats");
         Assert.Equal((HttpStatusCode)429, flooded.StatusCode);
         AssertRetryAfter(flooded, "60");
     }
@@ -157,11 +157,11 @@ public class RateLimitingIntegrationTests
         var admin = await AuthedClientAsync(factory, "admin", "123456");
         var manager = await AuthedClientAsync(factory, "manager", "123456");
 
-        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/dashboard")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/dashboard")).StatusCode);
-        Assert.Equal((HttpStatusCode)429, (await admin.GetAsync("/api/dashboard")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/monthly-stats")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/monthly-stats")).StatusCode);
+        Assert.Equal((HttpStatusCode)429, (await admin.GetAsync("/api/monthly-stats")).StatusCode);
 
-        Assert.Equal(HttpStatusCode.OK, (await manager.GetAsync("/api/dashboard")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await manager.GetAsync("/api/monthly-stats")).StatusCode);
     }
 
     [PostgresFact]

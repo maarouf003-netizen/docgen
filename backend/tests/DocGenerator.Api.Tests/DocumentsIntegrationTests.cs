@@ -1016,7 +1016,7 @@ public class DocumentsIntegrationTests : IAsyncLifetime
         var token = (await _factory.LoginAsync("lawyer1", "123456"))!.Token!;
         var id = await _factory.CreateDocumentAsync(token);
 
-        var generate = await client.GetAsync($"/api/documents/{id}/generate?template=004");
+        var generate = await client.PostAsync($"/api/documents/{id}/generate?template=004", null);
         Assert.Equal(HttpStatusCode.OK, generate.StatusCode);
 
         var response = await client.GetAsync($"/api/documents/{id}");
@@ -1033,7 +1033,7 @@ public class DocumentsIntegrationTests : IAsyncLifetime
         var lawyerClient = _factory.ClientWithToken(token);
 
         var id = await _factory.CreateDocumentAsync(token, "مستند عدّاد طباعة محامي");
-        var generate = await lawyerClient.GetAsync($"/api/documents/{id}/generate?template=004");
+        var generate = await lawyerClient.PostAsync($"/api/documents/{id}/generate?template=004", null);
         Assert.Equal(HttpStatusCode.OK, generate.StatusCode);
 
         var response = await lawyerClient.GetAsync($"/api/documents/{id}");
@@ -1051,7 +1051,7 @@ public class DocumentsIntegrationTests : IAsyncLifetime
         var managerClient = _factory.AuthorizedClient("manager");
 
         var id = await _factory.CreateDocumentAsync(token, "بحث عدّاد طباعة محامي");
-        var generate = await managerClient.GetAsync($"/api/documents/{id}/generate?template=004");
+        var generate = await managerClient.PostAsync($"/api/documents/{id}/generate?template=004", null);
         Assert.Equal(HttpStatusCode.OK, generate.StatusCode);
 
         var url = "/api/documents?q=" + Uri.EscapeDataString("بحث عدّاد طباعة محامي") + "&perPage=50";
@@ -1071,7 +1071,7 @@ public class DocumentsIntegrationTests : IAsyncLifetime
         var client = _factory.ClientWithToken(token);
         var id = await CreateCirculatingDocumentAsync(token);
 
-        var generate = await client.GetAsync($"/api/documents/{id}/generate?template=004");
+        var generate = await client.PostAsync($"/api/documents/{id}/generate?template=004", null);
         Assert.Equal(HttpStatusCode.OK, generate.StatusCode);
         var strike = await client.PostAsJsonAsync($"/api/documents/{id}/status",
             new { status = "مشطوب", fields = new { struckOffDate = "1/2/2024" } });
@@ -1135,7 +1135,7 @@ public class DocumentsIntegrationTests : IAsyncLifetime
         var client = _factory.ClientWithToken(token);
         var id = await _factory.CreateDocumentAsync(token, "محذوفة عدّاد طباعة محامي");
 
-        var generate = await client.GetAsync($"/api/documents/{id}/generate?template=004");
+        var generate = await client.PostAsync($"/api/documents/{id}/generate?template=004", null);
         Assert.Equal(HttpStatusCode.OK, generate.StatusCode);
         var deleted = await client.DeleteAsync($"/api/documents/{id}");
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
@@ -2788,7 +2788,7 @@ public class DocumentsIntegrationTests : IAsyncLifetime
         var client = _factory.ClientWithToken(token);
         var id = await CreateExecutedDocumentAsync(token);
 
-        var response = await client.GetAsync($"/api/documents/{id}/generate?template=basic_docs");
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=basic_docs", null);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

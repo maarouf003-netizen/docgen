@@ -46,7 +46,7 @@ public class RF017SilentWriteAuditTests : IAsyncLifetime
         var client = _factory.ClientWithToken(token);
         var docId = await _factory.CreateDocumentAsync(token, borrowerName: $"توليد {Guid.NewGuid():N}"[..30]);
 
-        var response = await client.GetAsync($"/api/documents/{docId}/generate?template=004");
+        var response = await client.PostAsync($"/api/documents/{docId}/generate?template=004", null);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         Assert.True(await HasAuditRowAsync("generate_document", user.Username, "004", docId));
