@@ -416,12 +416,12 @@ P1-13 → P2-* → الموجة 4                            (موجة 3 و4)
 **مراجعة مستقلة (2026-12-09):** `docs/audit/20261209-independent-review-wave1.md` —
 `APPROVE WITH FOLLOW-UP`، **صفر `BLOCK`**، 14/17 طفرة قُتلت (الثلاث الناجية فجوات تغطية
 `F-1..F-3`، أُغلقت في `docs/audit/20261209-independent-review-wave1-addendum.md` بطفرات قاتلة).
-`F-4` تشغيلي: قبل النشر شغّل **الاستعلام المصنَّف** في
-`docs/audit/20261209-independent-review-wave1-addendum2.md §1`؛ **الإصلاح الإلزامي يقتصر على**
-`unsalted_sha256` + `malformed_v1` + القيم الفارغة/الغريبة (إعادة تعيين كلمة المرور أو تعطيل)،
-أما `werkzeug_salted`/`legacy_salt_hex` فتُقبل وتُرقّى إلى `$docgen$v1$` عند أول دخول **بلا إجراء**،
-و`non_canonical_total` جرد عام **لا** يُستخدم معيار تعطيل (إجراء `NOT LIKE` الأول كان أوسع من
-اللازم — `D-1`). `F-4` يُغلق بسجل نتيجة الاستعلام المؤرخة في نافذة النشر.
+`F-4` تشغيلي: نُفِّذ **الاستعلام المصنَّف** على القاعدة الحية (`Supabase`، زمن القاعدة
+`2026-12-09 20:10Z`): **11 مستخدمًا، وكل المؤشرات = 0** ⇒ لا حساب معطوب ولا إصلاح مطلوب،
+والسجل: `docs/audit/20261209-f4-hash-audit-live.md`. الإجراء النافذ لأي بيئة جديدة: شغّل الاستعلام
+نفسه من `docs/audit/20261209-independent-review-wave1-addendum2.md §1`؛ الإصلاح الإلزامي يقتصر على
+`unsalted_sha256` + `malformed_v1` + القيم الفارغة/الغريبة، أما `werkzeug_salted`/`legacy_salt_hex`
+فتُقبل وتُرقّى عند أول دخول بلا إجراء، و`non_canonical_total` جرد عام لا معيار تعطيل.
 
 **تحقق مستقل للفرق (2026-12-09):**
 `docs/audit/20261209-independent-review-wave1-delta-verification.md` — `APPROVE WITH FOLLOW-UP`،

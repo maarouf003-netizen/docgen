@@ -204,7 +204,8 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   **الإصلاح الإلزامي يقتصر على** `unsalted_sha256` (64 hex بلا ملح) + `malformed_v1` + القيم
   الفارغة/الغريبة (إعادة تعيين كلمة المرور أو تعطيل الحساب)؛ أما `werkzeug_salted`
   و`legacy_salt_hex` فتُقبل وتُرقّى إلى `$docgen$v1$` عند أول دخول ناجح **بلا إجراء**، و
-  `non_canonical_total` جرد عام لا يُستخدم معيار تعطيل.
+  `non_canonical_total` جرد عام لا يُستخدم معيار تعطيل. (على مشاريع `Supabase` المجانية قد
+  يرفع المضيف المباشر `db.*.supabase.co` سجل `AAAA` فقط؛ يُنفَّذ الفحص عبر اتصال `pooler`.)
 - `Logging:File` — مجلد `logs/` (تحت جذر الخلفية `backend/src/DocGenerator.Api/`) **يجب أن يكون قابلًا للكتابة
   على المضيف**، وإلا تعذّر إنشاء ملف السجل اليومي (`logs/logs-YYYYMMDD.txt`) وبقيت الأخطاء على `stdout`
   فقط. في الحاويات ثبّت المجلد عبر `mount`/`volume`، أو غيّر `Logging:File:Path` إلى مسار قابل للكتابة
