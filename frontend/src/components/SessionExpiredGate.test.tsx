@@ -244,16 +244,16 @@ describe('SessionExpiredGate', () => {
       </AuthContext.Provider>,
     );
 
-    const password = screen.getByLabelText('كلمة المرور');
-    await userEvent.type(password, 'wrong-not-empty');
+    const passwordField = screen.getByLabelText('كلمة المرور');
+    await userEvent.type(passwordField, 'wrong-not-empty');
     await userEvent.click(screen.getByRole('button', { name: 'متابعة' }));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('كلمة المرور غير صحيحة');
     expect(alert).not.toHaveTextContent('انتهت صلاحية الجلسة');
-    expect(password).toHaveValue('wrong-not-empty');
-    expect(password).toHaveAttribute('aria-invalid', 'true');
-    expect(password).toHaveAttribute('aria-describedby', alert.id);
+    expect(passwordField).toHaveValue('wrong-not-empty');
+    expect(passwordField).toHaveAttribute('aria-invalid', 'true');
+    expect(passwordField).toHaveAttribute('aria-describedby', alert.id);
   });
 
   it('لا يربط aria-describedby بخطأ غير موجود قبل الفشل', () => {
@@ -287,9 +287,9 @@ describe('SessionExpiredGate', () => {
       </AuthContext.Provider>,
     );
 
-    const password = screen.getByLabelText('كلمة المرور');
-    await userEvent.type(password, 'password123');
-    const form = password.closest('form');
+    const passwordField = screen.getByLabelText('كلمة المرور');
+    await userEvent.type(passwordField, 'password123');
+    const form = passwordField.closest('form');
     expect(form).not.toBeNull();
 
     fireEvent.submit(form!);
