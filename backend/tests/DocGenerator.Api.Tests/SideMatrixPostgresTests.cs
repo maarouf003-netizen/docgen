@@ -141,12 +141,10 @@ public sealed class SideMatrixPostgresTests
     /// المشطوب/المنفذ على `ApplicantFamily`، وتُستثنى من القائمة الرئيسية عند الشطب/التنفيذ/الإحالة.
     /// يغلق متابعة F3 (تغطية `intervener` في الأرشيف/البحث قبل الإنتاج).
     /// </summary>
-    [Fact]
+    [PostgresFact]
     public async Task ArchiveLists_Include_Intervener()
     {
-        var baseConnectionString = PostgresTestEnvironment.RequireOrSkip();
-        if (baseConnectionString is null)
-            return;
+        var baseConnectionString = PostgresTestEnvironment.RequireOrSkip()!;
 
         var databaseName = "docgen_side_matrix_archive_" + Guid.NewGuid().ToString("N")[..12];
         var connectionString = await PostgresTestDatabase.CreateAsync(baseConnectionString, databaseName);
