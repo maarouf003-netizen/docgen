@@ -1,7 +1,9 @@
 # PLAN — توحيد نموذج الصفات (`GeneralEntitySide`) بعد صفتي «متدخلة» و«طالبة ترميم»
 
-> **التاريخ:** 2026-12-06 · **رُوجعت:** 2026-12-08 (مراجعتان: تصحيحية ثم عدائية) · **الحالة:** خطة
-> معروضة للموافقة — **لا كود بعد**.
+> **التاريخ:** 2026-12-06 · **رُوجعت:** 2026-12-08 · **نُفِّذت:** 2026-12-09 · **الحالة: منفَّذة
+> بالكامل** — `P1/P2/P3` في `PR` [#475](https://github.com/maarouf003-netizen/docgen/pull/475)
+> (`46ea2b7f`)، ومتابعة `F3` في `PR` [#476](https://github.com/maarouf003-netizen/docgen/pull/476)
+> (`462d2386`)، عبر 3 جولات مراجعة مستقلة (`APPROVE WITH FOLLOW-UP`). **صفر هجرات.**
 > **السياق:** دُمجت ونُشرت صفتا `intervener` (PR #461/#462) و`restoration` (PR #463)، والهجرة مطبّقة
 > (13 صفًّا). ثم أُضيفت هجرة `AddRestorationSourceFields` (PR #467) بحقول «الملف المرمم» لصفة
 > `restoration` وحدها — **14 صفًّا مطبّقة** على البيئة الحية منذ 2026-12-07. هذه الخطة تحسين جودة
@@ -323,5 +325,11 @@ use-effect-fetch) · `backend-postgres` · `e2e` · `CodeQL`.
 
 كل بنود الحسم السابقة **حُسمت** (انظر §0.1): PR واحد، إبقاء `IsApplicantLike`، اعتماد
 `GeneralEntitySideProfile`، وتوحيد منتقي «مرمم» في `RestorationFilter`، **وحسم قرار توليد
-«المتدخلة» (2026-12-08): لا توليد لها** — التغيير السلوكي الوحيد. لا تبقى أسئلة — الخطة معتمدة
-للتنفيذ على فرع `refactor/side-model-hardening` من `origin/master`.
+«المتدخلة» (2026-12-08): لا توليد لها** — التغيير السلوكي الوحيد.
+
+**الإغلاق:** نُفِّذت الخطة في `PR` [#475](https://github.com/maarouf003-netizen/docgen/pull/475)
+(`46ea2b7f`)، وأُغلقت متابعة `F3` (تغطية `intervener` في الأرشيف/البحث/مرساة الإحصاء) في `PR`
+[#476](https://github.com/maarouf003-netizen/docgen/pull/476) (`462d2386`) باخضرار
+`backend-postgres`. المراجعة المستقلة: 3 جولات (`docs/audit/20261208-…` + الملحقان +
+`docs/audit/20261209-independent-review-F3-side-matrix.md`) — الحكم النهائي
+`APPROVE WITH FOLLOW-UP`. سطر الدين في `docs/REVIEW_DEBT.md` **مغلق**. **صفر هجرات.**
