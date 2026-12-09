@@ -624,6 +624,59 @@ describe('DocumentsList', () => {
     expect(screen.queryByText(/طالب التنفيذ: مستأجر قديم/)).not.toBeInTheDocument();
   });
 
+  it('منتقي الجوال يعرض قيمة فلتر مطبقة حتى لو غابت خياراتها ويسمح بإزالتها', async () => {
+    stubMobile(true);
+    const user = userEvent.setup();
+    sessionStorage.setItem(
+      'documentsListPosition',
+      JSON.stringify({
+        query: '',
+        status: '',
+        applicant: 'مستأجر قديم',
+        court: '',
+        lawyer: '',
+        administrativeBranch: '',
+        executedEntity: '',
+        publicEntityBranch: '',
+        page: 1,
+      }),
+    );
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url.startsWith('/documents/filter-options')) {
+        return Promise.resolve({
+          data: {
+            applicants: [],
+            courts: [],
+            lawyers: [],
+            administrativeBranches: [],
+            executedEntities: [],
+            publicEntityBranches: [],
+          },
+        });
+      }
+      if (url.startsWith('/execution-circuits/')) return Promise.resolve({ data: [] });
+      return Promise.resolve({
+        data: { page: 1, perPage: 20, totalCount: 0, totalPages: 0, items: [] },
+      });
+    });
+
+    renderList();
+
+    const select = await screen.findByRole('combobox', { name: 'فلترة طالب التنفيذ' });
+    expect(select).toHaveValue('مستأجر قديم');
+
+    await user.selectOptions(select, '');
+
+    await waitFor(() => {
+      const listCalls = vi.mocked(api.get).mock.calls
+        .map(([url]) => String(url))
+        .filter((url) => url.startsWith('/documents/list'));
+      const params = new URLSearchParams((listCalls.at(-1) ?? '').split('?')[1] ?? '');
+      expect(params.get('applicant')).toBeNull();
+    });
+    expect(screen.queryByRole('combobox', { name: 'فلترة طالب التنفيذ' })).not.toBeInTheDocument();
+  });
+
   it('يُلغي «عرض الكل» الفلتر النشط ويغلق قائمة العمود ويميز السهم بلون الفلتر النشط', async () => {
     const user = userEvent.setup();
     mockPage([makeDocument({ id: 1 })]);
