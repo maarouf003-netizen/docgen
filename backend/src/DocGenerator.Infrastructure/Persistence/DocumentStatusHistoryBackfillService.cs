@@ -1,7 +1,9 @@
+using System.Data;
 using DocGenerator.Application.Common;
 using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace DocGenerator.Infrastructure.Persistence;
 
@@ -43,6 +45,18 @@ public sealed class DocumentStatusHistoryBackfillService
 {
     private const int DefaultBatchSize = 500;
 
+    private static readonly HashSet<string> StatusChangingOccurrenceTypes = new(StringComparer.Ordinal)
+    {
+        OccurrenceTypeCatalog.StruckOff,
+        OccurrenceTypeCatalog.Renewal,
+        OccurrenceTypeCatalog.Deferred,
+        OccurrenceTypeCatalog.Settled,
+        OccurrenceTypeCatalog.Forcible,
+        OccurrenceTypeCatalog.Revert,
+        OccurrenceTypeCatalog.Recovered,
+        OccurrenceTypeCatalog.ReferredToStart,
+    };
+
     private readonly DocGeneratorDbContext _db;
     private readonly TimeProvider _clock;
     private readonly TimeZoneInfo _timeZone;
@@ -64,6 +78,8 @@ public sealed class DocumentStatusHistoryBackfillService
             throw new ArgumentOutOfRangeException(nameof(batchSize), "حجم الدفعة يجب أن يكون موجبًا");
 
         var nowUtc = _clock.GetUtcNow().UtcDateTime;
+        // قائمة المعرفات تُلتقط قبل الدفعات؛ الملفات المنشأة أثناء التشغيل تُلتقط في جولة
+        // لاحقة (الأداة idempotent وتُعاد بحسب دليل التشغيل).
         var docIds = await _db.Documents.AsNoTracking()
             .OrderBy(d => d.Id)
             .Select(d => d.Id)
@@ -83,37 +99,30 @@ public sealed class DocumentStatusHistoryBackfillService
             batches++;
             scanned += batch.Length;
 
-            var docs = await _db.Documents.AsNoTracking()
-                .Include(d => d.RegistrationDate)
-                .Include(d => d.SourceDelegation)
-                .Where(d => batch.Contains(d.Id))
-                .ToListAsync(ct);
-            var occurrences = await _db.DocumentOccurrences.AsNoTracking()
-                .Where(o => batch.Contains(o.DocumentId))
-                .ToListAsync(ct);
-            var occurrencesByDoc = occurrences
-                .GroupBy(o => o.DocumentId)
-                .ToDictionary(g => g.Key, g => (IReadOnlyList<DocumentOccurrence>)g.ToList());
-
-            var auditByDoc = await LoadAuditChangesAsync(batch, ct);
-
-            BatchPlan plan;
             if (dryRun)
             {
+                var docs = await LoadDocumentsAsync(batch, ct);
+                var occurrencesByDoc = await LoadOccurrencesByDocAsync(batch, ct);
+                var auditByDoc = await LoadAuditChangesAsync(batch, ct);
                 var liveDry = await LoadLiveDocsAsync(batch, ct);
-                plan = PlanBatch(docs, liveDry, occurrencesByDoc, auditByDoc, nowUtc);
-                skippedLive += plan.SkippedLive;
-                backfilled += plan.Backfilled;
-                plannedCount += plan.Planned;
-                approximate += plan.Approximate;
+                var dryPlan = PlanBatch(docs, liveDry, occurrencesByDoc, auditByDoc, nowUtc);
+                skippedLive += dryPlan.SkippedLive;
+                backfilled += dryPlan.Backfilled;
+                plannedCount += dryPlan.Planned;
+                approximate += dryPlan.Approximate;
                 continue;
             }
 
-            // الاختيار/إعادة فحص السجل الحيّ داخل المعاملة نفسها (M3): كاتب حيّ قد يضيف
-            // صفًا بين التخطيط والكتابة — إعادة الفحص تمنع إدراج backfill لملف صار له سجل.
+            // M3: قفل صفوف الملفات FOR UPDATE ثم تحميل المستندات/الوقوعات/التدقيق/السجل الحيّ
+            // داخل معاملة الدفعة نفسها — لا يقرأ المخطِّط حالة قديمة ولا يتسابق مع كاتب حيّ.
             await using var transaction = await _db.Database.BeginTransactionAsync(ct);
+            await LockDocumentsForUpdateAsync(batch, ct);
+
+            var batchDocs = await LoadDocumentsAsync(batch, ct);
+            var batchOccurrences = await LoadOccurrencesByDocAsync(batch, ct);
+            var batchAudit = await LoadAuditChangesAsync(batch, ct);
             var liveDocs = await LoadLiveDocsAsync(batch, ct);
-            plan = PlanBatch(docs, liveDocs, occurrencesByDoc, auditByDoc, nowUtc);
+            var plan = PlanBatch(batchDocs, liveDocs, batchOccurrences, batchAudit, nowUtc);
 
             skippedLive += plan.SkippedLive;
             backfilled += plan.Backfilled;
@@ -144,6 +153,55 @@ public sealed class DocumentStatusHistoryBackfillService
             ApproximateRows: approximate,
             Batches: batches,
             DryRun: dryRun);
+    }
+
+    private async Task LockDocumentsForUpdateAsync(int[] batch, CancellationToken ct)
+    {
+        if (_db.Database.ProviderName?.Contains("Npgsql", StringComparison.Ordinal) != true)
+        {
+            throw new InvalidOperationException(
+                $"DocumentStatusHistoryBackfillService يتطلب مزوّد Npgsql (الحالي: {_db.Database.ProviderName ?? "غير محدد"}) — "
+                + "لا يوجد مسار بديل بلا قفل صفوف.");
+        }
+
+        var transaction = _db.Database.CurrentTransaction
+            ?? throw new InvalidOperationException(
+                "قفل صفوف التعبئة يتطلب معاملة نشطة — القفل يُحرَّر فور نهاية الأمر خارجها.");
+        var connection = _db.Database.GetDbConnection();
+        if (connection.State != ConnectionState.Open)
+            await connection.OpenAsync(ct);
+
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction.GetDbTransaction();
+        command.CommandText =
+            "SELECT \"Id\" FROM \"Documents\" WHERE \"Id\" = ANY(@ids) ORDER BY \"Id\" FOR UPDATE";
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = "ids";
+        parameter.Value = batch;
+        command.Parameters.Add(parameter);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            // استهلاك الصفوف فقط؛ القفل يبقى حتى نهاية المعاملة.
+        }
+    }
+
+    private async Task<List<Document>> LoadDocumentsAsync(int[] batch, CancellationToken ct) =>
+        await _db.Documents.AsNoTracking()
+            .Include(d => d.RegistrationDate)
+            .Include(d => d.SourceDelegation)
+            .Where(d => batch.Contains(d.Id))
+            .ToListAsync(ct);
+
+    private async Task<Dictionary<int, IReadOnlyList<DocumentOccurrence>>> LoadOccurrencesByDocAsync(
+        int[] batch, CancellationToken ct)
+    {
+        var occurrences = await _db.DocumentOccurrences.AsNoTracking()
+            .Where(o => batch.Contains(o.DocumentId))
+            .ToListAsync(ct);
+        return occurrences
+            .GroupBy(o => o.DocumentId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<DocumentOccurrence>)g.ToList());
     }
 
     private async Task<HashSet<int>> LoadLiveDocsAsync(int[] batch, CancellationToken ct)
@@ -338,10 +396,13 @@ public sealed class DocumentStatusHistoryBackfillService
 
         var occurrenceDates = await _db.DocumentOccurrences.AsNoTracking()
             .Where(o => o.EventDate != null)
-            .Select(o => new { o.DocumentId, o.EventDate })
+            .Select(o => new { o.DocumentId, o.OccurrenceType, o.EventDate })
             .ToListAsync(ct);
+        // B2: الوقوعات المرشّحة هي وقوعات تغيير الحالة فقط — لا Intervention ولا وقوعات
+        // الدوائر/نقل الملف التي لا تولّد انتقال حالة في السجل.
         var occurrenceDocsAfterActivation = occurrenceDates
-            .Where(o => LocalDate(o.EventDate!.Value) >= activationDate)
+            .Where(o => StatusChangingOccurrenceTypes.Contains(o.OccurrenceType)
+                && LocalDate(o.EventDate!.Value) >= activationDate)
             .Select(o => o.DocumentId)
             .ToHashSet();
 
@@ -357,11 +418,17 @@ public sealed class DocumentStatusHistoryBackfillService
             .Select(a => a.DocumentId)
             .ToHashSet();
 
+        var entryAfterActivation = documents
+            .Where(d => d.EntryDate(_timeZone) >= activationDate)
+            .Select(d => d.Id)
+            .ToHashSet();
+        var statusChangeAfterActivation = occurrenceDocsAfterActivation
+            .Concat(auditDocsAfterActivation)
+            .ToHashSet();
         var candidates = documents
-            .Where(d => d.EntryDate(_timeZone) >= activationDate
-                || historyAfterActivation.Contains(d.Id)
-                || occurrenceDocsAfterActivation.Contains(d.Id)
-                || auditDocsAfterActivation.Contains(d.Id))
+            .Where(d => entryAfterActivation.Contains(d.Id)
+                || statusChangeAfterActivation.Contains(d.Id)
+                || historyAfterActivation.Contains(d.Id))
             .ToList();
 
         var candidateIds = candidates.Select(d => d.Id).ToList();
@@ -401,12 +468,27 @@ public sealed class DocumentStatusHistoryBackfillService
                 continue;
             }
 
-            if (row.Source == DocumentStatusHistorySourceCatalog.Backfill)
+            if (row.Source == DocumentStatusHistorySourceCatalog.Backfill
+                && row.EffectiveDate >= activationDate)
             {
                 failures.Add(new HistoryVerificationFailure(
                     document.Id, expectedBucket, row.ToBucket,
                     $"آخر صف للفترة الجديدة مصدره backfill بتاريخ {row.EffectiveDate:yyyy-MM-dd} — "
                     + "لا إثبات أن الكاتب الحيّ يسجّل هذه الفترة"));
+                continue;
+            }
+
+            // ملف دخل أو تغيّرت حالته ضمن الفترة الجديدة يجب أن يكون صفّه الحاكم حيًّا
+            // (manual/system) وبتاريخ ≥ التفعيل؛ صف قديم (حيّ أو backfill) لا يثبت الفترة الجديدة.
+            var requiresLiveNewPeriodRow = entryAfterActivation.Contains(document.Id)
+                || statusChangeAfterActivation.Contains(document.Id);
+            if (requiresLiveNewPeriodRow
+                && (row.EffectiveDate < activationDate || row.Source == DocumentStatusHistorySourceCatalog.Backfill))
+            {
+                failures.Add(new HistoryVerificationFailure(
+                    document.Id, expectedBucket, row.ToBucket,
+                    $"لا يوجد صف حاكم حيّ بتاريخ ≥ {activationDate:yyyy-MM-dd} رغم دخول/تغيّر حالة "
+                    + $"ضمن الفترة الجديدة (آخر صف {row.Source} بتاريخ {row.EffectiveDate:yyyy-MM-dd})"));
                 continue;
             }
 

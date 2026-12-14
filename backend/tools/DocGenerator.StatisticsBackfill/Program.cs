@@ -42,7 +42,17 @@ if (string.IsNullOrWhiteSpace(rawConnection))
     return 2;
 }
 
-var connection = PostgresConnectionString.Normalize(rawConnection);
+string connection;
+try
+{
+    connection = PostgresConnectionString.Normalize(rawConnection);
+}
+catch (Exception ex)
+{
+    Console.Error.WriteLine($"سلسلة اتصال PostgreSQL غير صالحة: {ex.Message}");
+    return 2;
+}
+
 var timeZoneId = Environment.GetEnvironmentVariable("TimeZone__Id");
 var timeZone = ServerClock.ResolveTimeZone(timeZoneId);
 var clock = TimeProvider.System;
@@ -50,12 +60,18 @@ var nowLocal = DateOnly.FromDateTime(
     DocumentTemporal.ToLocalDate(clock.GetUtcNow().UtcDateTime, timeZone));
 
 DateOnly activationDate;
-if (string.IsNullOrWhiteSpace(activationRaw))
+if (activationRaw is null)
 {
     activationDate = nowLocal;
 }
 else
 {
+    if (string.IsNullOrWhiteSpace(activationRaw))
+    {
+        Console.Error.WriteLine("قيمة --activation-date مطلوبة — استخدم --activation-date=1/8/2026");
+        return 2;
+    }
+
     DateTime? parsed;
     try
     {
@@ -90,9 +106,12 @@ try
 
     var verification = await service.VerifyAsync(activationDate, CancellationToken.None);
 
+    var mode = verifyOnly ? "verify-only" : apply ? "apply" : "dry-run";
+    bool? dryRun = verifyOnly ? null : !apply;
     Console.WriteLine(JsonSerializer.Serialize(new
     {
-        dryRun = !apply,
+        mode,
+        dryRun,
         activationDate = activationDate.ToString("yyyy-MM-dd"),
         backfill,
         verification,

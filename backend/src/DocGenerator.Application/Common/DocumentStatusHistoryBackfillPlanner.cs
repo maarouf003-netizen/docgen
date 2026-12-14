@@ -96,7 +96,7 @@ public static class DocumentStatusHistoryBackfillPlanner
             IsInitial: rows.Count == 0));
 
         var events = new List<PlannedEvent>();
-        var occurrenceTargets = new Dictionary<string, List<DateOnly>>(StringComparer.Ordinal);
+        var occurrenceTargets = new Dictionary<string, List<OccurrenceDedupeTarget>>(StringComparer.Ordinal);
 
         foreach (var occurrence in occurrences)
         {
@@ -106,34 +106,35 @@ public static class DocumentStatusHistoryBackfillPlanner
             events.Add(planned);
             if (planned.TargetKey is not null)
             {
-                if (!occurrenceTargets.TryGetValue(planned.TargetKey, out var dates))
+                if (!occurrenceTargets.TryGetValue(planned.TargetKey, out var targets))
                 {
-                    dates = new List<DateOnly>();
-                    occurrenceTargets[planned.TargetKey] = dates;
+                    targets = new List<OccurrenceDedupeTarget>();
+                    occurrenceTargets[planned.TargetKey] = targets;
                 }
-                dates.Add(planned.Date);
+                var eventDate = occurrence.EventDate is { } occurrenceEvent
+                    ? LocalDate(occurrenceEvent, timeZone)
+                    : (DateOnly?)null;
+                targets.Add(new OccurrenceDedupeTarget(planned.Date, eventDate));
             }
         }
 
         foreach (var change in auditChanges)
         {
-            var targetKey = change.HasExecutedStatus && change.ExecutedStatus == ExecutedStatusCatalog.StruckOff
-                ? "X:" + ExecutedStatusCatalog.StruckOff
-                : change.HasExecStatus && !string.IsNullOrEmpty(change.ExecStatus)
-                    ? "E:" + change.ExecStatus
-                    : null;
-
+            var targetKey = ResolveAuditTargetKey(change);
             var changeDate = LocalDate(change.TimestampUtc, timeZone);
             if (targetKey is not null
-                && occurrenceTargets.TryGetValue(targetKey, out var occurrenceDates))
+                && occurrenceTargets.TryGetValue(targetKey, out var occurrenceTargetsForChange))
             {
-                // لا نُسقط تغيير تدقيق إلا إذا طابق وقعةً بنفس الهدف وفي نافذة يوم واحد
-                // (الوقعة القديمة بلا تاريخ قانوني قد تحمل يوم التسجيل لا يوم الحدث).
-                var matchIndex = occurrenceDates.FindIndex(d =>
-                    Math.Abs(d.DayNumber - changeDate.DayNumber) <= 1);
+                // لا نُسقط تغيير تدقيق إلا إذا طابق وقعةً بنفس الهدف وفي نافذة يوم واحد:
+                // نقارن تاريخ التدقيق بـ EventDate للوقعة (وهو يوم تسجيلها/حدوثها غالبًا)،
+                // ونقبل أيضًا مطابقة التاريخ القانوني المستخرج ضمن النافذة ذاتها.
+                var matchIndex = occurrenceTargetsForChange.FindIndex(t =>
+                    Math.Abs(t.PlannedDate.DayNumber - changeDate.DayNumber) <= 1
+                    || (t.EventDate is { } occurrenceEventDate
+                        && Math.Abs(occurrenceEventDate.DayNumber - changeDate.DayNumber) <= 1));
                 if (matchIndex >= 0)
                 {
-                    occurrenceDates.RemoveAt(matchIndex);
+                    occurrenceTargetsForChange.RemoveAt(matchIndex);
                     continue;
                 }
             }
@@ -238,6 +239,19 @@ public static class DocumentStatusHistoryBackfillPlanner
 
         return rows;
     }
+
+    private static string? ResolveAuditTargetKey(StatusAuditChange change)
+    {
+        if (change.HasExecutedStatus && change.ExecutedStatus == ExecutedStatusCatalog.StruckOff)
+            return "X:" + ExecutedStatusCatalog.StruckOff;
+        if (change.HasExecStatus)
+            return "E:" + (change.ExecStatus ?? ExecutionStatusCatalog.None);
+        if (change.HasExecutedStatus)
+            return "X:" + (change.ExecutedStatus ?? ExecutedStatusCatalog.None);
+        return null;
+    }
+
+    private sealed record OccurrenceDedupeTarget(DateOnly PlannedDate, DateOnly? EventDate);
 
     private static bool HasAnyStatus(DocumentStatusSnapshot snapshot) =>
         !string.IsNullOrWhiteSpace(snapshot.ExecStatus)

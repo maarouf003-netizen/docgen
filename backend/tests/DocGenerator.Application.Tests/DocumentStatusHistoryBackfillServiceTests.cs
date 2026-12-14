@@ -88,6 +88,26 @@ public class DocumentStatusHistoryBackfillServiceTests : PostgresDbTest
         await _db.SaveChangesAsync();
     }
 
+    private async Task AddOccurrenceAsync(
+        int documentId,
+        string occurrenceType,
+        DateTime eventDate,
+        string? details = null)
+    {
+        _db.DocumentOccurrences.Add(new DocumentOccurrence
+        {
+            DocumentId = documentId,
+            OccurrenceType = occurrenceType,
+            Source = OccurrenceSourceCatalog.System,
+            EventDate = eventDate,
+            Details = details,
+            CreatedById = 1,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+        });
+        await _db.SaveChangesAsync();
+    }
+
     [PostgresFact]
     public async Task Backfill_BuildsTimeline_IsIdempotent_AndVerificationPasses()
     {
@@ -290,6 +310,116 @@ public class DocumentStatusHistoryBackfillServiceTests : PostgresDbTest
         Assert.Equal(new DateOnly(2026, 7, 2), rows[1].EffectiveDate);
         Assert.Equal(DocumentStatsBucketCatalog.Key(DocumentStatsBucket.Deferred), rows[1].ToBucket);
         Assert.Equal(DocumentStatusHistoryConfidenceCatalog.Approximate, rows[1].Confidence);
+    }
+
+    [PostgresTheory]
+    [InlineData(OccurrenceTypeCatalog.Intervention)]
+    [InlineData(OccurrenceTypeCatalog.CircuitReferred)]
+    [InlineData(OccurrenceTypeCatalog.EntityChange)]
+    public async Task Verify_OldDocumentWithNonStatusOccurrenceAfterActivation_IsSkipped(string occurrenceType)
+    {
+        // B2: ملف قديم دخوله قبل التفعيل وله وقعة غير حالة (متدخلة/دائرة/تغيير جهة) بعده
+        // لا يُعدّ مرشّحًا للتحقق ولا يُرفض لكون صفه الحاكم backfill قديمًا.
+        var doc = await SeedApplicantAsync(
+            execStatus: ExecutionStatusCatalog.Deferred, baraetDate: null);
+        await AddHistoryAsync(doc.Id,
+            DocumentStatsBucketCatalog.Key(DocumentStatsBucket.Deferred),
+            ExecutionStatusCatalog.Deferred, null, null,
+            new DateOnly(2026, 6, 30), DocumentStatusHistorySourceCatalog.Backfill);
+        await AddOccurrenceAsync(doc.Id, occurrenceType,
+            new DateTime(2026, 7, 5, 9, 0, 0, DateTimeKind.Utc));
+
+        var verification = await _service.VerifyAsync(new DateOnly(2026, 7, 1));
+
+        Assert.Equal(0, verification.CheckedDocuments);
+        Assert.Equal(1, verification.SkippedOldDocuments);
+        Assert.Equal(0, verification.FailedDocuments);
+        Assert.Empty(verification.Failures);
+    }
+
+    [PostgresFact]
+    public async Task Verify_OldBackfillRowBeforeActivation_WithNewPeriodStatusOccurrence_Fails()
+    {
+        // B2/F9: رغم أن الحالة الحالية تطابق صف backfill القديم، وقعة تغيير حالة بعد
+        // التفعيل تتطلب صفًا حاكمًا حيًّا بتاريخ ≥ التفعيل؛ الصف القديم لا يكفي.
+        var doc = await SeedApplicantAsync();
+        await AddHistoryAsync(doc.Id,
+            DocumentStatsBucketCatalog.Key(DocumentStatsBucket.Executed),
+            ExecutionStatusCatalog.ExecutedBySettlement, null, null,
+            new DateOnly(2026, 6, 30), DocumentStatusHistorySourceCatalog.Backfill);
+        await AddOccurrenceAsync(doc.Id, OccurrenceTypeCatalog.Settled,
+            new DateTime(2026, 7, 5, 9, 0, 0, DateTimeKind.Utc),
+            details: "{\"baraetDate\":\"1/7/2026\"}");
+
+        var verification = await _service.VerifyAsync(new DateOnly(2026, 7, 1));
+
+        Assert.Equal(1, verification.CheckedDocuments);
+        Assert.Equal(1, verification.FailedDocuments);
+        Assert.Contains("حي", Assert.Single(verification.Failures).Detail, StringComparison.Ordinal);
+    }
+
+    [PostgresFact]
+    public async Task Verify_OldLiveRowBeforeActivation_WithNewPeriodStatusOccurrence_Fails()
+    {
+        // حتى الصف الحيّ إذا كان قبل التفعيل لا يثبت تغيّر حالة وقعت بعده.
+        var doc = await SeedApplicantAsync();
+        await AddHistoryAsync(doc.Id,
+            DocumentStatsBucketCatalog.Key(DocumentStatsBucket.Executed),
+            ExecutionStatusCatalog.ExecutedBySettlement, null, null,
+            new DateOnly(2026, 6, 30), DocumentStatusHistorySourceCatalog.Manual);
+        await AddOccurrenceAsync(doc.Id, OccurrenceTypeCatalog.Settled,
+            new DateTime(2026, 7, 5, 9, 0, 0, DateTimeKind.Utc),
+            details: "{\"baraetDate\":\"1/7/2026\"}");
+
+        var verification = await _service.VerifyAsync(new DateOnly(2026, 7, 1));
+
+        Assert.Equal(1, verification.CheckedDocuments);
+        Assert.Equal(1, verification.FailedDocuments);
+        Assert.Contains("حي", Assert.Single(verification.Failures).Detail, StringComparison.Ordinal);
+    }
+
+    [PostgresFact]
+    public async Task Verify_OldDocumentWithLiveNewPeriodRow_AndStatusOccurrence_Passes()
+    {
+        // وجود صف حيّ (manual/system) بتاريخ ≥ التفعيل يثبت الفترة الجديدة حتى لملف قديم.
+        var doc = await SeedApplicantAsync();
+        await AddHistoryAsync(doc.Id,
+            DocumentStatsBucketCatalog.Key(DocumentStatsBucket.Executed),
+            ExecutionStatusCatalog.ExecutedBySettlement, null, null,
+            new DateOnly(2026, 7, 5), DocumentStatusHistorySourceCatalog.System);
+        await AddOccurrenceAsync(doc.Id, OccurrenceTypeCatalog.Settled,
+            new DateTime(2026, 7, 5, 9, 0, 0, DateTimeKind.Utc),
+            details: "{\"baraetDate\":\"1/7/2026\"}");
+
+        var verification = await _service.VerifyAsync(new DateOnly(2026, 7, 1));
+
+        Assert.Equal(1, verification.CheckedDocuments);
+        Assert.Equal(0, verification.FailedDocuments);
+        Assert.Empty(verification.Failures);
+    }
+
+    [PostgresFact]
+    public async Task Verify_OldBackfillRowWithinNewPeriod_IsRejected()
+    {
+        // B2: الصف الحاكم backfill وتاريخه ≥ التفعيل ⇒ رفض صريح (لا إثبات للكاتب الحيّ).
+        var doc = await SeedApplicantAsync();
+        await AddHistoryAsync(doc.Id,
+            DocumentStatsBucketCatalog.Key(DocumentStatsBucket.Executed),
+            ExecutionStatusCatalog.ExecutedBySettlement, null, null,
+            new DateOnly(2026, 6, 30), DocumentStatusHistorySourceCatalog.Backfill);
+        await AddHistoryAsync(doc.Id,
+            DocumentStatsBucketCatalog.Key(DocumentStatsBucket.Executed),
+            ExecutionStatusCatalog.ExecutedBySettlement, null, null,
+            new DateOnly(2026, 7, 5), DocumentStatusHistorySourceCatalog.Backfill);
+        await AddOccurrenceAsync(doc.Id, OccurrenceTypeCatalog.Settled,
+            new DateTime(2026, 7, 5, 9, 0, 0, DateTimeKind.Utc),
+            details: "{\"baraetDate\":\"1/7/2026\"}");
+
+        var verification = await _service.VerifyAsync(new DateOnly(2026, 7, 1));
+
+        Assert.Equal(1, verification.CheckedDocuments);
+        Assert.Equal(1, verification.FailedDocuments);
+        Assert.Contains("backfill", Assert.Single(verification.Failures).Detail, StringComparison.Ordinal);
     }
 
     [PostgresFact]

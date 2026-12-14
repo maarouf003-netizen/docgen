@@ -178,7 +178,9 @@ public class DocumentStatusHistoryBackfillPlannerTests
         var audit = new[]
         {
             new StatusAuditChange(
-                AuditLogId: 5, TimestampUtc: new DateTime(2026, 8, 1, 9, 0, 0, DateTimeKind.Utc),
+                // 31/7 21:00 UTC = 1/8 00:00 محليًا: يسبق ترتيب الوقعة (القانوني 1/8 00:00)
+                // كي يظهر صف التدقيق مستقلًا فعلًا لو أُبطل الـdedupe.
+                AuditLogId: 5, TimestampUtc: new DateTime(2026, 7, 31, 21, 0, 0, DateTimeKind.Utc),
                 HasExecStatus: true, ExecStatus: ExecutionStatusCatalog.ExecutedBySettlement,
                 HasExecSubStatus: false, ExecSubStatus: null,
                 HasExecutedStatus: false, ExecutedStatus: null),
@@ -188,6 +190,158 @@ public class DocumentStatusHistoryBackfillPlannerTests
 
         Assert.Equal(2, rows.Count);
         Assert.Equal(7, rows[1].OccurrenceId);
+        Assert.Equal(new DateOnly(2026, 8, 1), rows[1].EffectiveDate);
+        Assert.DoesNotContain(rows, r => r.Reason.Contains("سجل التدقيق", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Dedupe_ComparesAuditDateWithOccurrenceEventDate_EvenWhenLegalDateDiffers()
+    {
+        var doc = Applicant(new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc));
+        doc.ExecStatus = ExecutionStatusCatalog.ExecutedBySettlement;
+        doc.BaraetDate = "15/8/2026";
+        var occurrence = new DocumentOccurrence
+        {
+            Id = 7,
+            DocumentId = 1,
+            OccurrenceType = OccurrenceTypeCatalog.Settled,
+            // EventDate محليًا 1/8، بينما التاريخ القانوني 15/8: التدقيق يطابق EventDate فقط
+            // ويسبق ترتيب الوقعة (القانوني 15/8) كي تظهر الطفرة لو أُزيلت المقارنة.
+            EventDate = new DateTime(2026, 8, 1, 9, 0, 0, DateTimeKind.Utc),
+            Details = "{\"baraetDate\":\"15/8/2026\"}",
+        };
+        var audit = new[]
+        {
+            new StatusAuditChange(
+                AuditLogId: 15,
+                TimestampUtc: new DateTime(2026, 8, 1, 6, 0, 0, DateTimeKind.Utc),
+                HasExecStatus: true, ExecStatus: ExecutionStatusCatalog.ExecutedBySettlement,
+                HasExecSubStatus: false, ExecSubStatus: null,
+                HasExecutedStatus: false, ExecutedStatus: null),
+        };
+
+        var rows = Plan(doc, new[] { occurrence }, audit);
+
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(7, rows[1].OccurrenceId);
+        Assert.Equal(new DateOnly(2026, 8, 15), rows[1].EffectiveDate);
+        Assert.DoesNotContain(rows, r => r.Reason.Contains("سجل التدقيق", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Dedupe_MatchesOccurrenceLegalDateWithinWindow_WhenEventDateDiffers()
+    {
+        var doc = Applicant(new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc));
+        doc.ExecStatus = ExecutionStatusCatalog.ExecutedBySettlement;
+        doc.BaraetDate = "2/8/2026";
+        var occurrence = new DocumentOccurrence
+        {
+            Id = 8,
+            DocumentId = 1,
+            OccurrenceType = OccurrenceTypeCatalog.Settled,
+            // EventDate بعيد (20/8)، والتاريخ القانوني 2/8 يطابق تاريخ التدقيق (1/8) ضمن
+            // نافذة يوم؛ التدقيق يسبق ترتيب الوقعة (2/8 00:00) كي يظهر لو أُزيلت المقارنة.
+            EventDate = new DateTime(2026, 8, 20, 9, 0, 0, DateTimeKind.Utc),
+            Details = "{\"baraetDate\":\"2/8/2026\"}",
+        };
+        var audit = new[]
+        {
+            new StatusAuditChange(
+                AuditLogId: 16,
+                TimestampUtc: new DateTime(2026, 8, 1, 6, 0, 0, DateTimeKind.Utc),
+                HasExecStatus: true, ExecStatus: ExecutionStatusCatalog.ExecutedBySettlement,
+                HasExecSubStatus: false, ExecSubStatus: null,
+                HasExecutedStatus: false, ExecutedStatus: null),
+        };
+
+        var rows = Plan(doc, new[] { occurrence }, audit);
+
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(8, rows[1].OccurrenceId);
+        Assert.Equal(new DateOnly(2026, 8, 2), rows[1].EffectiveDate);
+        Assert.DoesNotContain(rows, r => r.Reason.Contains("سجل التدقيق", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Dedupe_EmptyExecStatus_TargetKeyDeduplicatesRevertAudit()
+    {
+        var doc = Applicant(new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc));
+        doc.ExecStatus = ExecutionStatusCatalog.None;
+        var occurrences = new[]
+        {
+            new DocumentOccurrence
+            {
+                Id = 1, DocumentId = 1, OccurrenceType = OccurrenceTypeCatalog.Deferred,
+                EventDate = new DateTime(2026, 7, 1, 9, 0, 0, DateTimeKind.Utc),
+                Details = "{\"tarithDate\":\"1/7/2026\"}",
+            },
+            new DocumentOccurrence
+            {
+                // بلا Details: SortUtc = EventDate (2/8 09:00 UTC) بعد التدقيق (2/8 06:00 UTC)
+                // كي يظهر صف التدقيق مستقلًا لو غاب مفتاح E:"".
+                Id = 2, DocumentId = 1, OccurrenceType = OccurrenceTypeCatalog.Revert,
+                EventDate = new DateTime(2026, 8, 2, 9, 0, 0, DateTimeKind.Utc),
+            },
+        };
+        var audit = new[]
+        {
+            new StatusAuditChange(
+                AuditLogId: 21,
+                TimestampUtc: new DateTime(2026, 8, 2, 6, 0, 0, DateTimeKind.Utc),
+                HasExecStatus: true, ExecStatus: null,
+                HasExecSubStatus: false, ExecSubStatus: null,
+                HasExecutedStatus: false, ExecutedStatus: null),
+        };
+
+        var rows = Plan(doc, occurrences, audit);
+
+        var revertRow = Assert.Single(rows, r => r.EffectiveDate == new DateOnly(2026, 8, 2));
+        Assert.Equal(2, revertRow.OccurrenceId);
+        Assert.Equal(DocumentStatsBucketCatalog.Key(DocumentStatsBucket.Circulating), revertRow.ToBucket);
+        Assert.DoesNotContain(rows, r => r.Reason.Contains("سجل التدقيق", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Dedupe_EmptyExecutedStatus_TargetKeyDeduplicatesRenewalAudit()
+    {
+        var doc = new Document
+        {
+            Id = 3,
+            GeneralEntitySide = GeneralEntitySideCatalog.Executed,
+            IsDraft = false,
+            CreatedAt = new DateTime(2026, 6, 1, 9, 0, 0, DateTimeKind.Utc),
+            FileReceiptDate = new DateTime(2026, 6, 1, 9, 0, 0, DateTimeKind.Utc),
+            ExecutedStatus = ExecutedStatusCatalog.None,
+        };
+        var occurrences = new[]
+        {
+            new DocumentOccurrence
+            {
+                Id = 31, DocumentId = 3, OccurrenceType = OccurrenceTypeCatalog.StruckOff,
+                EventDate = new DateTime(2026, 7, 1, 9, 0, 0, DateTimeKind.Utc),
+            },
+            new DocumentOccurrence
+            {
+                Id = 32, DocumentId = 3, OccurrenceType = OccurrenceTypeCatalog.Renewal,
+                EventDate = new DateTime(2026, 8, 2, 9, 0, 0, DateTimeKind.Utc),
+            },
+        };
+        var audit = new[]
+        {
+            new StatusAuditChange(
+                AuditLogId: 22,
+                TimestampUtc: new DateTime(2026, 8, 2, 6, 0, 0, DateTimeKind.Utc),
+                HasExecStatus: false, ExecStatus: null,
+                HasExecSubStatus: false, ExecSubStatus: null,
+                HasExecutedStatus: true, ExecutedStatus: null),
+        };
+
+        var rows = Plan(doc, occurrences, audit);
+
+        var renewalRow = Assert.Single(rows, r => r.EffectiveDate == new DateOnly(2026, 8, 2));
+        Assert.Equal(32, renewalRow.OccurrenceId);
+        Assert.Equal(DocumentStatsBucketCatalog.Key(DocumentStatsBucket.Circulating), renewalRow.ToBucket);
+        Assert.DoesNotContain(rows, r => r.Reason.Contains("سجل التدقيق", StringComparison.Ordinal));
     }
 
     [Fact]
