@@ -117,6 +117,8 @@ public class ExecutionCircuitServiceTests : PostgresDbTest
         _completeRegistrations = new CompletePendingRegistrationsCommandHandler(
             documents, occurrences, users, alertsRepo, uow, _audit, classifier,
             TestClock.Provider, TestClock.TimeZone,
+            new DocumentStatusHistoryWriter(
+                new Repository<DocumentStatusHistory>(_db), TestClock.Provider, TestClock.TimeZone),
             new IPipelineBehavior<CompletePendingRegistrationsCommand, int>[]
             {
                 new TransactionBehavior<CompletePendingRegistrationsCommand, int>(_tx),
@@ -140,6 +142,8 @@ public class ExecutionCircuitServiceTests : PostgresDbTest
         _referFiles = new ReferCircuitFilesCommandHandler(
             circuitsRepo, branchesRepo, documents, new DelegationRepository(_db), occurrences, users,
             outbox, uow, _tx, _audit, TestClock.Provider, TestClock.TimeZone,
+            new DocumentStatusHistoryWriter(
+                new Repository<DocumentStatusHistory>(_db), TestClock.Provider, TestClock.TimeZone),
             new IPipelineBehavior<ReferCircuitFilesCommand, ReferCircuitFilesResult>[]
             {
                 new TransactionBehavior<ReferCircuitFilesCommand, ReferCircuitFilesResult>(_tx),
@@ -1611,6 +1615,8 @@ public class ExecutionCircuitServiceTests : PostgresDbTest
             new Repository<DocumentOccurrence>(_db),
             users, new HeadAlertOutbox(new HeadAlertOutboxStore(_db), tx),
             uow, tx, _audit, TestClock.Provider, TestClock.TimeZone,
+            new DocumentStatusHistoryWriter(
+                new Repository<DocumentStatusHistory>(_db), TestClock.Provider, TestClock.TimeZone),
             Array.Empty<IPipelineBehavior<ReferCircuitFilesCommand, ReferCircuitFilesResult>>(),
             new IdempotencyStore(_db));
     }

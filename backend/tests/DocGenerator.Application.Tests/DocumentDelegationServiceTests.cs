@@ -1928,6 +1928,28 @@ public class DocumentDelegationServiceTests : PostgresDbTest
         return (created.Id, source, target);
     }
 
+    [PostgresFact]
+    public async Task Register_WritesStatusHistoryRowAtRegistrationDate()
+    {
+        // سجل حالات الملف: تسجيل الإنابة يكتب صف الحدث (المناب يُعدّ «متداولًا» حتى قبل التسجيل
+        // وفق §1.3، لكن تغيّر IsDraft حدث تسجيل يجب ألا يمر بلا سجل).
+        var (_, _, target) = await CreateRegisteredDelegationAsync();
+
+        var rows = await _db.DocumentStatusHistories
+            .Where(h => h.DocumentId == target.Id)
+            .OrderBy(h => h.EffectiveDate).ThenBy(h => h.Id)
+            .ToListAsync();
+
+        Assert.Equal(2, rows.Count);
+        // تحديد صف التسجيل بالمصدر (يدوي) لا بترتيب التاريخ: الصف الابتدائي للمناب
+        // يُسجَّل بـCreatedAt (لحظة الإنشاء) وقد يكون بعد تاريخ القيد المدخل.
+        var registration = Assert.Single(rows,
+            h => h.Source == DocumentStatusHistorySourceCatalog.Manual);
+        Assert.Equal(new DateOnly(2026, 8, 5), registration.EffectiveDate);
+        Assert.Equal(DocumentStatsBucketCatalog.Key(DocumentStatsBucket.Circulating), registration.FromBucket);
+        Assert.Equal(DocumentStatsBucketCatalog.Key(DocumentStatsBucket.Circulating), registration.ToBucket);
+    }
+
     [PostgresTheory]
     [InlineData(ExecutionStatusCatalog.Deferred)]
     [InlineData(ExecutionStatusCatalog.DelegationExecuted)]

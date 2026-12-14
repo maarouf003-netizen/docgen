@@ -87,6 +87,8 @@ public static class DelegationWriteHandlerFactory
             new DbExceptionClassifier(),
             TestClock.Provider,
             TestClock.TimeZone,
+            new DocumentStatusHistoryWriter(
+                new Repository<DocumentStatusHistory>(db), TestClock.Provider, TestClock.TimeZone),
             Array.Empty<IPipelineBehavior<AssignDocumentDelegationCommand, DelegationDto?>>());
     }
 
@@ -117,6 +119,8 @@ public static class DelegationWriteHandlerFactory
             new DbExceptionClassifier(),
             TestClock.Provider,
             TestClock.TimeZone,
+            new DocumentStatusHistoryWriter(
+                new Repository<DocumentStatusHistory>(db), TestClock.Provider, TestClock.TimeZone),
             Array.Empty<IPipelineBehavior<RegisterDocumentDelegationCommand, DelegationDto?>>());
     }
 
@@ -142,6 +146,8 @@ public static class DelegationWriteHandlerFactory
             auditValue,
             TestClock.Provider,
             TestClock.TimeZone,
+            new DocumentStatusHistoryWriter(
+                new Repository<DocumentStatusHistory>(db), TestClock.Provider, TestClock.TimeZone),
             Array.Empty<IPipelineBehavior<CompleteDocumentDelegationCommand, DelegationDto?>>());
     }
 }

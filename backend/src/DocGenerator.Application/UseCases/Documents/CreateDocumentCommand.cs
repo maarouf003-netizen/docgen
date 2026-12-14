@@ -37,6 +37,7 @@ public sealed class CreateDocumentCommandHandler : CommandHandlerBase<CreateDocu
     private readonly TimeProvider _clock;
     private readonly TimeZoneInfo _timeZone;
     private readonly IIdempotencyStore? _idempotency;
+    private readonly IDocumentStatusHistoryWriter _statusHistory;
 
     public CreateDocumentCommandHandler(
         IDocumentRepository documents,
@@ -53,6 +54,7 @@ public sealed class CreateDocumentCommandHandler : CommandHandlerBase<CreateDocu
         IDocumentNumberRegistry numberRegistry,
         TimeProvider clock,
         TimeZoneInfo timeZone,
+        IDocumentStatusHistoryWriter statusHistory,
         IEnumerable<IPipelineBehavior<CreateDocumentCommand, DocumentResponse>> behaviors,
         IIdempotencyStore? idempotency = null)
         : base(behaviors)
@@ -71,6 +73,7 @@ public sealed class CreateDocumentCommandHandler : CommandHandlerBase<CreateDocu
         _numberRegistry = numberRegistry;
         _clock = clock;
         _timeZone = timeZone;
+        _statusHistory = statusHistory;
         _idempotency = idempotency;
     }
 
@@ -171,6 +174,8 @@ public sealed class CreateDocumentCommandHandler : CommandHandlerBase<CreateDocu
             // مع البيانات المُرحَّلة (بعد حفظ المستند فيُعرف رقمه داخل المعاملة نفسها).
             if (doc.ExecutedStatus == ExecutedStatusCatalog.StruckOff)
                 await _statusService.AddStruckOffOccurrenceAsync(doc, userId, token);
+            // الخط الزمني الابتدائي (ملحق أ): مسودة/دخول + الانتقالات القانونية المدفوعة بالحقول.
+            await _statusHistory.RecordInitialTimelineAsync(doc, token);
             await _uow.SaveChangesAsync(token);
             await _actionService.SeedInitialActionsAsync(doc, request.InitialActions, userId, actorName, token);
             return DocumentResponse.FromEntity(doc, CurrentYear());

@@ -220,6 +220,10 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
     الهجرات = رفض إقلاع مقصود (لا «no such column» عند أول طلب).
   - هجرات `SQLite` أُزيلت نهائيًا في `P0-02`؛ لا تُطبَّق على أي قاعدة تشغيل. المرجع الوحيد
     للإنتاج هو سياق `DocGeneratorPostgresDbContext` + `InitialPostgresBaseline`.
+- **Runtime المضيف (بند إصدار 2026-12-14):** نصيحة `GHSA-jhxf-6qff-p2jg` تشمل
+  `Microsoft.NETCore.App.Runtime.*`/`System.Text.Json` في runtime 10.0.x المتأثر. **قبل النشر**
+  تأكد أن runtime المضيف **10.0.16+** (أو 11.0.1+)؛ الحزمة `Microsoft.Bcl.Cryptography` ثُبّتت
+  على 10.0.16 في المستودع، لكن ترقية runtime مسؤولية المضيف. الدليل: `docs/REVIEW_DEBT.md`.
 - `Database:RetryMaxCount` / `RetryMaxDelaySeconds` — **معطّلة افتراضيًا** (`0`). بعد `P0-03`
   لا تُفعّل الإعادة إلا للعمليات التي تستخدم
   `ITransactionRunner.RunAsync(..., retryable: true)` ومعها `IUnitOfWorkFactory`
@@ -402,8 +406,11 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   ولا هجرة معلّقة (`dotnet ef migrations list`). الدليل:
   `docs/audit/466-addendum2-ci-and-migration-applied-20261207.md`. حالة بيئة `Render` التجريبية
   المؤرخة 2026-11-30 (10 صفوف) **تاريخية** ولا تُستخدم معيارًا حاليًا.
+- **تحديث 2026-12-14:** أُضيفت هجرة `AddDocumentStatusHistory` (جدول سجل حالات الملف) وهي
+  **معلّقة** على كل البيئات حتى التطبيق. إضافية وآمنة (جدول جديد فقط). طبّقها قبل نشر نسخة
+  المرحلة 1؛ بعد التطبيق يصير الحد **15 صفًّا، 0 معلّقة**.
 - **قائمة التحقق التشغيلية:** استخدم خطوات «أثناء نافذة نشر خاضعة للتحكم» أدناه
-  (النسخة الاحتياطية ← `database update` ← التحقق: **14 صفًّا** بلا تثبيت عدد جداول قديم).
+  (النسخة الاحتياطية ← `database update` ← التحقق: **15 صفًّا** بلا تثبيت عدد جداول قديم).
   ملف `docs/runbooks/release-window-pending-migrations.md` **لقطة تاريخية** لنافذة
   `P0-04 → W8b`؛ أرقامه (10 صفوف/52 جدولًا) تخصّ تلك النافذة ولا تصلح معيار تحقق حاليًا.
 - بعد `P0-02` يوجد **Baseline واحد** (`20261114101737_InitialPostgresBaseline`). أي
@@ -412,7 +419,7 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 - أثناء نافذة نشر خاضعة للتحكم (من مجلد `backend\`):
   1. نسخة احتياطية + استعادة مجرَّبة.
   2. `dotnet ef database update --context DocGeneratorPostgresDbContext`.
-  3. تحقق: `__EFMigrationsHistory` = **14 صفًّا** (آخرها `AddRestorationSourceFields`)،
+  3. تحقق: `__EFMigrationsHistory` = **15 صفًّا** (آخرها `AddDocumentStatusHistory`)،
      والجداول/المشغّلات وفق آخر هجرة (لا تُثبّت عددًا قديمًا)، والمشغّلات الأربعة على
      `AuditLogs`/`DocumentFieldChanges` موجودة، والفهرس `IX_Documents_CreatedAt_Id` موجود.
   4. **ثم** شغّل النسخة الجديدة (`Database:AutoMigrate=false` يرفض الإقلاع إن كان
@@ -688,6 +695,15 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   (إضافة أعمدة `NULL` فقط). الدليل والنسخة الاحتياطية في
   `docs/audit/466-addendum2-ci-and-migration-applied-20261207.md`.
   المرجع: `docs/audit/466-restoration-source-fields-20261207.md`.
+- [ ] **2026-12-14 — `AddDocumentStatusHistory` (سجل حالات الملف — إحصاءات نهاية الفترة):**
+  جدول جديد `DocumentStatusHistory` (وثيقة/صفوف إلحاقية لحالة الملف بتاريخ فعّال محلي +
+  `RecordedAt` UTC + مصنّف قبل/بعد + مصدر/دقة + `SupersedesId` للتصحيح) بفهارس as-of
+  وحركة الفترة. **إضافي وآمن** (جدول جديد فقط، لا يمسّ بيانات قائمة). **لم يُطبّق على أي
+  بيئة بعد**؛ نسخة احتياطية مُتحقَّقة ثم:
+  `dotnet ef database update --context DocGeneratorPostgresDbContext` — **فقط**، قبل نشر
+  نسخة الكاتب المركزي (`Database:AutoMigrate=false` يرفض الإقلاع إن كانت معلّقة).
+  التعبئة الرجعية أداة لاحقة (المرحلة 2)، والبيانات القديمة تُوسم تقديرية.
+  المرجع: `docs/PLAN-statistics-end-of-period.md` و`docs/audit/470-statistics-history-readiness-phase0-20261214.md`.
 - [ ] **أي هجرة جديدة بعد Baseline** — تُضاف هنا فور إنشائها، وتُطبَّق قبل نشر النسخة،
   ثم تُشطب بعد `dotnet ef database update --context DocGeneratorPostgresDbContext`.
 

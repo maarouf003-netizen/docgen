@@ -39,6 +39,7 @@ public sealed class UpdateDocumentCommandHandler
     private readonly IDocumentNumberRegistry _numberRegistry;
     private readonly TimeProvider _clock;
     private readonly TimeZoneInfo _timeZone;
+    private readonly IDocumentStatusHistoryWriter _statusHistory;
 
     public UpdateDocumentCommandHandler(
         IDocumentRepository documents,
@@ -54,6 +55,7 @@ public sealed class UpdateDocumentCommandHandler
         IDocumentNumberRegistry numberRegistry,
         TimeProvider clock,
         TimeZoneInfo timeZone,
+        IDocumentStatusHistoryWriter statusHistory,
         IEnumerable<IPipelineBehavior<UpdateDocumentCommand, DocumentResponse?>> behaviors)
         : base(behaviors)
     {
@@ -70,6 +72,7 @@ public sealed class UpdateDocumentCommandHandler
         _numberRegistry = numberRegistry;
         _clock = clock;
         _timeZone = timeZone;
+        _statusHistory = statusHistory;
     }
 
     protected override async Task<DocumentResponse?> HandleCoreAsync(
@@ -123,6 +126,7 @@ public sealed class UpdateDocumentCommandHandler
 
         // لقطة ما قبل التعديل — لتوليد صفوف «حقل/قبل/بعد» في سجل التعديلات.
         var before = Common.Audit.DocumentChangeTracker.Capture(doc);
+        var historyBefore = _statusHistory.Capture(doc);
 
         // التجديد عند تعديل ملف مشطوب إلى متداول: يُطبَّق بيان التجديد (رقم الملف الجديد إلزامي)
         // فيعود الملف برقمه ونوعه الجديدين لسنة الإعادة. التعديل دون تغيير الحالة لا يُجدَّد.
@@ -190,6 +194,28 @@ public sealed class UpdateDocumentCommandHandler
             else if (!wasStruckOff && ExecutedStatusCatalog.IsStruckOff(doc.ExecutedStatus))
                 await _statusService.AddStruckOffOccurrenceAsync(doc, command.UserId, token);
             _documents.Update(doc);
+            await _uow.SaveChangesAsync(token);
+            // سجل حالة الملف التاريخي إن تغيّرت من نموذج التحرير (شطب/تجديد/منفذ).
+            DateTime? historyEffective;
+            if (wasStruckOff && doc.ExecutedStatus == ExecutedStatusCatalog.None)
+            {
+                historyEffective = doc.RenewalDate;
+            }
+            else if (GeneralEntitySideCatalog.IsExecutedLike(doc.GeneralEntitySide))
+            {
+                historyEffective = DocumentStatusEffectiveDates.ForExecutedLikeStatus(doc, doc.ExecutedStatus);
+            }
+            else
+            {
+                historyEffective = DocumentStatusEffectiveDates.ForApplicantStatus(doc, doc.ExecStatus);
+                // مسودة صارت مقيدة: التاريخ الفعّال هو تاريخ الدخول (القيد)، لا لحظة التحرير.
+                if (historyEffective is null && !doc.IsDraft && historyBefore.IsDraft)
+                    historyEffective = DocumentStatsEntryDate.Resolve(doc, _timeZone).ToDateTime(TimeOnly.MinValue);
+            }
+            await _statusHistory.RecordTransitionAsync(
+                doc, historyBefore,
+                DocumentStatusHistoryWrite.Manual(historyEffective, reason: "تعديل المستند"),
+                token);
             await _uow.SaveChangesAsync(token);
             // الكاتب الوحيد: مزامنة صف القيد/فحص التفرد بعد حفظ حقول المستند.
             await _numberRegistry.SyncRegistrationAsync(doc, command.UserId, command.ActorName, request.WarningToken, token);

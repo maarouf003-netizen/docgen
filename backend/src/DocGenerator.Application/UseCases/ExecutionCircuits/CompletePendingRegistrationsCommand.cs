@@ -34,6 +34,7 @@ public sealed class CompletePendingRegistrationsCommandHandler
     private readonly TimeProvider _clock;
     private readonly TimeZoneInfo _timeZone;
     private readonly IReferenceDataCache? _cache;
+    private readonly IDocumentStatusHistoryWriter _statusHistory;
 
     public CompletePendingRegistrationsCommandHandler(
         IDocumentRepository documents,
@@ -45,6 +46,7 @@ public sealed class CompletePendingRegistrationsCommandHandler
         IDbExceptionClassifier dbErrors,
         TimeProvider clock,
         TimeZoneInfo timeZone,
+        IDocumentStatusHistoryWriter statusHistory,
         IEnumerable<IPipelineBehavior<CompletePendingRegistrationsCommand, int>> behaviors,
         IDocumentNumberRegistry? numberRegistry = null,
         IReferenceDataCache? cache = null)
@@ -59,6 +61,7 @@ public sealed class CompletePendingRegistrationsCommandHandler
         _dbErrors = dbErrors;
         _clock = clock;
         _timeZone = timeZone;
+        _statusHistory = statusHistory;
         _numberRegistry = numberRegistry;
         _cache = cache;
     }
@@ -118,6 +121,7 @@ public sealed class CompletePendingRegistrationsCommandHandler
 
                 // لقطة «قبل» للتدقيق الحقلي (S5) — قبل أي طفرة (بعد كل الحراس).
                 var before = DocumentChangeTracker.Capture(doc);
+                var historyBefore = _statusHistory.Capture(doc);
                 doc.FileNumber = number;
                 doc.FileType = type;
                 doc.FileYear = year;
@@ -149,6 +153,11 @@ public sealed class CompletePendingRegistrationsCommandHandler
                     UpdatedAt = now,
                 };
                 await _occurrences.AddAsync(occ, ct);
+                // سجل الحالة التاريخي: «بانتظار إعادة القيد» → متداول/مقيد بتاريخ الآن المحلي.
+                await _statusHistory.RecordTransitionAsync(
+                    doc, historyBefore,
+                    DocumentStatusHistoryWrite.System(now, reason: "إعادة قيد ملف معلّق"),
+                    ct);
                 completedAudit.Add((doc, before, number, type, year));
                 saved++;
             }

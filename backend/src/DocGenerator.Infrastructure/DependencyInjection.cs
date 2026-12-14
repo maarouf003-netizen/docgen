@@ -51,6 +51,8 @@ public static class DependencyInjection
         services.AddScoped<IIdempotencyStore, IdempotencyStore>();
         services.AddScoped<IAppealRepository, AppealRepository>();
         services.AddScoped<IStatisticsRepository, StatisticsRepository>();
+        // الكاتب المركزي لسجل حالات الملف (إحصاءات نهاية الفترة) — يُكتب داخل معاملات الأوامر.
+        services.AddScoped<IDocumentStatusHistoryWriter, DocumentStatusHistoryWriter>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IAuditLogger, AuditLogger>();
         services.AddScoped<ILoginRateLimiter, DbLoginRateLimiter>();

@@ -165,7 +165,8 @@ internal static class DocumentStatusRules
     internal static async Task<bool> ApplyDelegationInheritanceOrRecoveryAsync(
         Document source, IDocumentRepository documents, IDelegationRepository delegations,
         IRepository<DocumentOccurrence> occurrences, IUnitOfWork uow,
-        TimeProvider clock, TimeZoneInfo timeZone, CancellationToken token)
+        TimeProvider clock, TimeZoneInfo timeZone, IDocumentStatusHistoryWriter historyWriter,
+        CancellationToken token)
     {
         var state = source.ExecStatus;
         var subStatus = source.ExecSubStatus;
@@ -191,6 +192,7 @@ internal static class DocumentStatusRules
                 continue;
 
             DocumentOccurrence? occurrence = null;
+            var historyBefore = historyWriter.Capture(target);
             switch (state)
             {
                 case ExecutionStatusCatalog.Deferred:
@@ -222,6 +224,27 @@ internal static class DocumentStatusRules
             documents.Update(target);
             if (occurrence is not null)
                 await occurrences.AddAsync(occurrence, token);
+            // سجل حالة الملف المناب ضمن معاملة المنيب نفسها — بتاريخ المنيب القانوني.
+            await historyWriter.RecordTransitionAsync(
+                target, historyBefore,
+                DocumentStatusHistoryWrite.System(
+                    state switch
+                    {
+                        ExecutionStatusCatalog.Deferred
+                            => DocumentTemporal.TryParseFreeDate(source.TarithDate),
+                        ExecutionStatusCatalog.ExecutedBySettlement
+                            => DocumentTemporal.TryParseFreeDate(source.BaraetDate),
+                        ExecutionStatusCatalog.ExecutedForcibly
+                            => source.ForcibleTransferDate,
+                        _ => DocumentTemporal.TryParseFreeDate(source.SayerDate),
+                    },
+                    reason: state switch
+                    {
+                        ExecutionStatusCatalog.Deferred => "توريث حالة تريث المنيب",
+                        ExecutionStatusCatalog.None => "عودة المناب إلى المتداول بتراجع المنيب",
+                        _ => "استرداد المناب بعد تنفيذ المنيب",
+                    }),
+                token);
             await uow.SaveChangesAsync(token);
         }
 

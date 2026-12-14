@@ -45,6 +45,7 @@ public sealed class ReferCircuitFilesCommandHandler
     private readonly TimeZoneInfo _timeZone;
     private readonly IIdempotencyStore? _idempotency;
     private readonly IReferenceDataCache? _cache;
+    private readonly IDocumentStatusHistoryWriter _statusHistory;
 
     public ReferCircuitFilesCommandHandler(
         IRepository<ExecutionCircuit> circuits,
@@ -59,6 +60,7 @@ public sealed class ReferCircuitFilesCommandHandler
         IAuditLogger audit,
         TimeProvider clock,
         TimeZoneInfo timeZone,
+        IDocumentStatusHistoryWriter statusHistory,
         IEnumerable<IPipelineBehavior<ReferCircuitFilesCommand, ReferCircuitFilesResult>> behaviors,
         IIdempotencyStore? idempotency = null,
         IReferenceDataCache? cache = null)
@@ -76,6 +78,7 @@ public sealed class ReferCircuitFilesCommandHandler
         _audit = audit;
         _clock = clock;
         _timeZone = timeZone;
+        _statusHistory = statusHistory;
         _idempotency = idempotency;
         _cache = cache;
     }
@@ -189,6 +192,7 @@ public sealed class ReferCircuitFilesCommandHandler
 
                 // لقطة «قبل» للتدقيق الحقلي (S5) — قبل أي طفرة.
                 var before = DocumentChangeTracker.Capture(doc);
+                var historyBefore = _statusHistory.Capture(doc);
                 doc.CreatedById = command.Request.TargetLawyerId;
                 doc.Lawyer = targetFullName;
                 doc.ExecutionCircuitId = command.Request.TargetCircuitId;
@@ -315,6 +319,11 @@ public sealed class ReferCircuitFilesCommandHandler
                 };
                 await _occurrences.AddAsync(occ, token);
                 referredAudit.Add((doc, before));
+                // سجل الحالة التاريخي: المسودة/المتداول → «بانتظار إعادة القيد» (IsDraft=false).
+                await _statusHistory.RecordTransitionAsync(
+                    doc, historyBefore,
+                    DocumentStatusHistoryWrite.System(now, reason: "إحالة نقل دائرة — بانتظار إعادة القيد"),
+                    token);
                 referred++;
             }
             await _uow.SaveChangesAsync(token);

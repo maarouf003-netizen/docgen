@@ -38,6 +38,7 @@ public sealed class AssignDocumentDelegationCommandHandler
     private readonly IDbExceptionClassifier _dbErrors;
     private readonly TimeProvider _clock;
     private readonly TimeZoneInfo _timeZone;
+    private readonly IDocumentStatusHistoryWriter _statusHistory;
 
     public AssignDocumentDelegationCommandHandler(
         IDelegationRepository delegations,
@@ -52,6 +53,7 @@ public sealed class AssignDocumentDelegationCommandHandler
         IDbExceptionClassifier dbErrors,
         TimeProvider clock,
         TimeZoneInfo timeZone,
+        IDocumentStatusHistoryWriter statusHistory,
         IEnumerable<IPipelineBehavior<AssignDocumentDelegationCommand, DelegationDto?>> behaviors)
         : base(behaviors)
     {
@@ -67,6 +69,7 @@ public sealed class AssignDocumentDelegationCommandHandler
         _dbErrors = dbErrors;
         _clock = clock;
         _timeZone = timeZone;
+        _statusHistory = statusHistory;
     }
 
     protected override async Task<DelegationDto?> HandleCoreAsync(
@@ -215,6 +218,8 @@ public sealed class AssignDocumentDelegationCommandHandler
 
                 await _documents.AddAsync(target, token);
                 await _uow.SaveChangesAsync(token);
+                // الخط الزمني الابتدائي للمناب: مسودة عند الإنشاء (ثم يُقيَّد لاحقًا).
+                await _statusHistory.RecordInitialTimelineAsync(target, token);
 
                 await _alertOutbox.EnqueueSystemAsync(
                     new CreateSystemHeadAlertRequest(
