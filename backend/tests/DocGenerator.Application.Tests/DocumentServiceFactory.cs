@@ -123,6 +123,8 @@ public static class DocumentServiceFactory
         var publicEntitiesValue = publicEntities ?? new Repository<PublicEntity>(db);
         var publicEntityGroupsValue = publicEntityGroups ?? new Repository<PublicEntityGroup>(db);
         var occurrencesValue = occurrences ?? new Repository<DocumentOccurrence>(db);
+        var historyWriter = new DocumentStatusHistoryWriter(
+            new Repository<DocumentStatusHistory>(db), clockValue, timeZoneValue);
         var baseNumbersValue = baseNumbers ?? new Repository<DocumentBaseNumber>(db);
         var txContext = txValue as ITransactionContext
             ?? throw new InvalidOperationException(
@@ -167,26 +169,26 @@ public static class DocumentServiceFactory
         var statusCommands = new DocumentStatusHandlers(
             new UpdateDocumentStatusCommandHandler(
                 documentsValue, delegationsValue, writeGuard, txValue, uowValue, occurrencesValue,
-                clockValue, timeZoneValue, delegationService, alertServiceValue,
+                clockValue, timeZoneValue, delegationService, alertServiceValue, historyWriter,
                 Array.Empty<IPipelineBehavior<UpdateDocumentStatusCommand, bool>>()),
             new RevertDocumentStatusCommandHandler(
                 documentsValue, delegationsValue, writeGuard, txValue, uowValue, occurrencesValue,
-                clockValue, timeZoneValue, delegationService,
+                clockValue, timeZoneValue, delegationService, historyWriter,
                 Array.Empty<IPipelineBehavior<RevertDocumentStatusCommand, bool>>()),
             new ReturnFromReferredToStartCommandHandler(
                 documentsValue, delegationsValue, writeGuard, txValue, uowValue, occurrencesValue,
-                clockValue, timeZoneValue, statusService,
+                clockValue, timeZoneValue, statusService, historyWriter,
                 Array.Empty<IPipelineBehavior<ReturnFromReferredToStartCommand, bool>>()),
             new ConsiderExecutedByDelegationCommandHandler(
                 documentsValue, delegationsValue, writeGuard, txValue, uowValue, occurrencesValue,
-                clockValue, timeZoneValue, delegationService, alertServiceValue,
+                clockValue, timeZoneValue, delegationService, alertServiceValue, historyWriter,
                 Array.Empty<IPipelineBehavior<ConsiderExecutedByDelegationCommand, bool>>()),
             new UpdateExecutedStatusCommandHandler(
-                documentsValue, writeGuard, txValue, uowValue, occurrencesValue, statusService,
+                documentsValue, writeGuard, txValue, uowValue, occurrencesValue, statusService, historyWriter,
                 Array.Empty<IPipelineBehavior<UpdateExecutedStatusCommand, bool>>()),
             new RestoreStruckOffDocumentCommandHandler(
                 documentsValue, writeGuard, txValue, uowValue, statusService, delegationService,
-                clockValue, timeZoneValue,
+                clockValue, timeZoneValue, historyWriter,
                 Array.Empty<IPipelineBehavior<RestoreStruckOffDocumentCommand, bool>>()));
 
         var reads = new DocumentReadHandlers(
@@ -227,6 +229,7 @@ public static class DocumentServiceFactory
             numberRegistry,
             clockValue,
             timeZoneValue,
+            historyWriter,
             Array.Empty<IPipelineBehavior<CreateDocumentCommand, DocumentResponse>>(),
             idempotency);
 
@@ -244,6 +247,7 @@ public static class DocumentServiceFactory
             numberRegistry,
             clockValue,
             timeZoneValue,
+            historyWriter,
             Array.Empty<IPipelineBehavior<UpdateDocumentCommand, DocumentResponse?>>());
 
         var deleteDocument = new DeleteDocumentCommandHandler(

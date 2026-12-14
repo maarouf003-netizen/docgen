@@ -11,6 +11,8 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <!-- تثبيت صريح فوق التبعية: 10.0.2 يحمل GHSA-jhxf-6qff-p2jg (High)؛ المُصحَّح ≥ 10.0.16. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" />
     <!-- تثبيت صريح فوق التابع: 10.0.10 يحمل ثغرات High (NU1903) في حزمة XML. -->
     <PackageReference Include="System.Security.Cryptography.Xml" />

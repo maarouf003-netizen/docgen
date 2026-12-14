@@ -19,6 +19,22 @@
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
 
+  <!--
+    تحليل شجري لمصادر الحارس المعماري (لا regex): Roslyn المُرفَق مع SDK نفسه،
+    بلا حزمة NuGet إضافية (حزمة Microsoft.CodeAnalysis.CSharp تسحب تبعية تحمل
+    NU1903 في هذه البيئة بلا شبكة). المسار نسبي إلى SDK، فيعمل على Windows/Linux.
+  -->
+  <ItemGroup>
+    <Reference Include="Microsoft.CodeAnalysis">
+      <HintPath>$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Microsoft.CodeAnalysis.CSharp">
+      <HintPath>$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

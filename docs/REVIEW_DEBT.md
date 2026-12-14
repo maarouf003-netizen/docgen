@@ -28,6 +28,21 @@
 6. **لا تجميد للعمل:** موجة مراجعة واحدة بالتوازي مع 1–2 شريحة تطوير، إلا إذا ظهر
    `BLOCK` فيتوقف التطوير حتى الإغلاق.
 
+### دين أمني مُغلق (2026-12-14) — `Microsoft.Bcl.Cryptography`
+
+- **الأثر السابق:** `Microsoft.IdentityModel.Tokens 8.19.2` كان يسحب
+  `Microsoft.Bcl.Cryptography 10.0.2` الحامل لـ`GHSA-jhxf-6qff-p2jg` (عالي).
+- **الإغلاق:** تثبيت صريح `Microsoft.Bcl.Cryptography 10.0.16` (الإصدار المُصحَّح) في
+  `Directory.Packages.props` + `DocGenerator.Api` + `DocGenerator.Infrastructure`،
+  وتحديث ملفات `packages.lock.json`. أُزيل أي كبح `NuGetAuditSuppress`.
+- **الدليل:** `dotnet restore DocGenerator.sln --force-evaluate` نظيف،
+  و`dotnet list DocGenerator.sln package --vulnerable --include-transitive` بلا حزم متأثرة،
+  والبناء بلا `NU1903`.
+- **بند إصدار صريح (Runtime):** نصيحة `GHSA-jhxf-6qff-p2jg` تشمل أيضًا
+  `Microsoft.NETCore.App.Runtime.*`/`System.Text.Json` في runtime 10.0.x المتأثر.
+  **قبل النشر** يجب التأكد من runtime المضيف **10.0.16+** (أو 11.0.1+)؛ هذا خارج المستودع
+  ولا يُغلق بترقية الحزمة وحدها.
+
 ## 3. الموجات (مرتبة بالمخاطرة)
 
 ### 3.1 نطاق `W4` المثبَّت (2026-11-27)

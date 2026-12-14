@@ -34,6 +34,7 @@ public sealed class UpdateDocumentStatusCommandHandler
     private readonly TimeZoneInfo _timeZone;
     private readonly IDocumentDelegationService _delegationService;
     private readonly IHeadAlertService _alertService;
+    private readonly IDocumentStatusHistoryWriter _statusHistory;
 
     public UpdateDocumentStatusCommandHandler(
         IDocumentRepository documents,
@@ -46,6 +47,7 @@ public sealed class UpdateDocumentStatusCommandHandler
         TimeZoneInfo timeZone,
         IDocumentDelegationService delegationService,
         IHeadAlertService alertService,
+        IDocumentStatusHistoryWriter statusHistory,
         IEnumerable<IPipelineBehavior<UpdateDocumentStatusCommand, bool>> behaviors)
         : base(behaviors)
     {
@@ -59,6 +61,7 @@ public sealed class UpdateDocumentStatusCommandHandler
         _timeZone = timeZone;
         _delegationService = delegationService;
         _alertService = alertService;
+        _statusHistory = statusHistory;
     }
 
     protected override async Task<bool> HandleCoreAsync(
@@ -120,6 +123,7 @@ public sealed class UpdateDocumentStatusCommandHandler
 
         // لقطة ما قبل التغيير — لتوليد صفوف «حقل/قبل/بعد» في سجل التعديلات.
         var statusBefore = DocumentChangeTracker.Capture(doc);
+        var historyBefore = _statusHistory.Capture(doc);
 
         var details = new Dictionary<string, string>();
         switch (status)
@@ -295,10 +299,18 @@ public sealed class UpdateDocumentStatusCommandHandler
             var auditDetail = status == ExecutionStatusCatalog.StateStruckOff
                 ? $"حالة {ExecutionStatusCatalog.StateStruckOff}"
                 : $"حالة {ExecutionStatusCatalog.ToLabel(ExecutionStatusCatalog.Classify(status))}";
+            // سجل حالة الملف التاريخي — بتاريخها القانوني، داخل المعاملة نفسها.
+            await _statusHistory.RecordTransitionAsync(
+                doc, historyBefore,
+                DocumentStatusHistoryWrite.Manual(
+                    DocumentStatusEffectiveDates.ForApplicantStatus(doc, status),
+                    reason: auditDetail),
+                token);
+            await _uow.SaveChangesAsync(token);
             await _writeGuard.LogDocumentChangesAsync(statusBefore, doc, command.ActorName, "status", auditDetail, token);
             // ب4: توريث «تريث»/استرداد المناب يتبَع حالة المنيب الجديدة — داخل معاملة الحالة نفسها.
             await DocumentStatusRules.ApplyDelegationInheritanceOrRecoveryAsync(
-                doc, _documents, _delegations, _occurrences, _uow, _clock, _timeZone, token);
+                doc, _documents, _delegations, _occurrences, _uow, _clock, _timeZone, _statusHistory, token);
             // D3: نهائية مناب (استرداد/شطب يدوي) تؤرشف تنبيهات الإنابة العالقة —
             // قبل إطلاق تنبيهات الحالة الجديدة كي لا تُؤرشف التنبيهات الجديدة.
             await DocumentStatusRules.CleanupPendingCompletionAlertsAsync(
@@ -336,6 +348,7 @@ public sealed class RevertDocumentStatusCommandHandler
     private readonly TimeProvider _clock;
     private readonly TimeZoneInfo _timeZone;
     private readonly IDocumentDelegationService _delegationService;
+    private readonly IDocumentStatusHistoryWriter _statusHistory;
 
     public RevertDocumentStatusCommandHandler(
         IDocumentRepository documents,
@@ -347,6 +360,7 @@ public sealed class RevertDocumentStatusCommandHandler
         TimeProvider clock,
         TimeZoneInfo timeZone,
         IDocumentDelegationService delegationService,
+        IDocumentStatusHistoryWriter statusHistory,
         IEnumerable<IPipelineBehavior<RevertDocumentStatusCommand, bool>> behaviors)
         : base(behaviors)
     {
@@ -359,6 +373,7 @@ public sealed class RevertDocumentStatusCommandHandler
         _clock = clock;
         _timeZone = timeZone;
         _delegationService = delegationService;
+        _statusHistory = statusHistory;
     }
 
     protected override async Task<bool> HandleCoreAsync(
@@ -386,6 +401,7 @@ public sealed class RevertDocumentStatusCommandHandler
 
         // لقطة ما قبل التغيير — لتوليد صفوف «حقل/قبل/بعد» في سجل التعديلات.
         var revertBefore = DocumentChangeTracker.Capture(doc);
+        var historyBefore = _statusHistory.Capture(doc);
 
         // حقول كتاب الجهة العامة بالسير بالملف: رقم وتاريخ الكتاب وورودهما إلزامية.
         DocumentValidator.RequireField(fields, "sayerNumber", "رقم كتاب الجهة العامة بالسير بالملف");
@@ -433,9 +449,17 @@ public sealed class RevertDocumentStatusCommandHandler
             await _uow.SaveChangesAsync(token);
             await _writeGuard.LogDocumentChangesAsync(revertBefore, doc, command.ActorName, "status",
                 "تراجع عن الحالة وعاد الملف إلى المتداول", token);
+            // سجل حالة الملف التاريخي — بتاريخ كتاب السير بالملف (تاريخ التراجع القانوني).
+            await _statusHistory.RecordTransitionAsync(
+                doc, historyBefore,
+                DocumentStatusHistoryWrite.Manual(
+                    DocumentStatusEffectiveDates.ForApplicantStatus(doc, ExecutionStatusCatalog.None),
+                    reason: "تراجع عن الحالة وعاد الملف إلى المتداول"),
+                token);
+            await _uow.SaveChangesAsync(token);
             // ب4: عودة المناب الموروث-تريث تلقائيًا عند تراجع المنيب من «تريث» (D3).
             var targetsReverted = await DocumentStatusRules.ApplyDelegationInheritanceOrRecoveryAsync(
-                doc, _documents, _delegations, _occurrences, _uow, _clock, _timeZone, token);
+                doc, _documents, _delegations, _occurrences, _uow, _clock, _timeZone, _statusHistory, token);
             // مرآة: عودة المناب الفعلية تُنبه (T3 — متابعة السير بالملف). أما التراجع من
             // تسوية/جبريا فلا يُرجع منابًا (المسترد لا يُرجع — C1)، فلا يُطلق تنبيه
             // «انتهاء حالة التريث» على مناب مسترد (ضلال).
@@ -475,6 +499,7 @@ public sealed class ReturnFromReferredToStartCommandHandler
     private readonly TimeProvider _clock;
     private readonly TimeZoneInfo _timeZone;
     private readonly IDocumentStatusService _statusService;
+    private readonly IDocumentStatusHistoryWriter _statusHistory;
 
     public ReturnFromReferredToStartCommandHandler(
         IDocumentRepository documents,
@@ -486,6 +511,7 @@ public sealed class ReturnFromReferredToStartCommandHandler
         TimeProvider clock,
         TimeZoneInfo timeZone,
         IDocumentStatusService statusService,
+        IDocumentStatusHistoryWriter statusHistory,
         IEnumerable<IPipelineBehavior<ReturnFromReferredToStartCommand, bool>> behaviors)
         : base(behaviors)
     {
@@ -498,6 +524,7 @@ public sealed class ReturnFromReferredToStartCommandHandler
         _clock = clock;
         _timeZone = timeZone;
         _statusService = statusService;
+        _statusHistory = statusHistory;
     }
 
     protected override async Task<bool> HandleCoreAsync(
@@ -525,6 +552,7 @@ public sealed class ReturnFromReferredToStartCommandHandler
 
         // لقطة ما قبل التغيير — لتوليد صفوف «حقل/قبل/بعد» في سجل التعديلات.
         var returnBefore = DocumentChangeTracker.Capture(doc);
+        var historyBefore = _statusHistory.Capture(doc);
 
         // التوجيه باللازمة (§2-10): «منفذ جزئيا» على ملف «محال» ⟺ دخل من جزئيا — تستعيد
         // حالة جبريا والجزئية ومحفوظاتها كما هي (القرار 11)، والإلا عودة إلى متداول.
@@ -600,10 +628,23 @@ public sealed class ReturnFromReferredToStartCommandHandler
                 ? "أعاد السير بالملف من «محال الى البداية» منفذًا جزئيًا"
                 : "أعاد السير بالملف من «محال الى البداية» إلى المتداول";
             await _writeGuard.LogDocumentChangesAsync(returnBefore, doc, command.ActorName, "status", auditDetail, token);
+            // سجل حالة الملف التاريخي — تاريخ العودة القانوني (نتيجة جزئية: لحظة العودة الحالية،
+            // لا قرار الإحالة القديم؛ وإلا انقلب ترتيب as-of وبقي «محال» آخر صف).
+            await _statusHistory.RecordTransitionAsync(
+                doc, historyBefore,
+                DocumentStatusHistoryWrite.Manual(
+                    DocumentStatusEffectiveDates.ForReturnFromReferredToStart(
+                        returnsToPartiallyExecuted,
+                        doc.RenewalDate,
+                        doc.StruckOffDate,
+                        _clock.GetUtcNow().UtcDateTime),
+                    reason: auditDetail),
+                token);
+            await _uow.SaveChangesAsync(token);
             // ب4: عودة المناب الموروث-تريث تلقائيًا (D3) — عمليًا لا-عملية هنا (قرار 9 يحول
             // دون إنابات سارية على «محال»)، وتُستدعى للاتساق السلوكي مع التراجع.
             await DocumentStatusRules.ApplyDelegationInheritanceOrRecoveryAsync(
-                doc, _documents, _delegations, _occurrences, _uow, _clock, _timeZone, token);
+                doc, _documents, _delegations, _occurrences, _uow, _clock, _timeZone, _statusHistory, token);
             return true;
         }, ct));
 
@@ -638,6 +679,7 @@ public sealed class ConsiderExecutedByDelegationCommandHandler
     private readonly TimeZoneInfo _timeZone;
     private readonly IDocumentDelegationService _delegationService;
     private readonly IHeadAlertService _alertService;
+    private readonly IDocumentStatusHistoryWriter _statusHistory;
 
     public ConsiderExecutedByDelegationCommandHandler(
         IDocumentRepository documents,
@@ -650,6 +692,7 @@ public sealed class ConsiderExecutedByDelegationCommandHandler
         TimeZoneInfo timeZone,
         IDocumentDelegationService delegationService,
         IHeadAlertService alertService,
+        IDocumentStatusHistoryWriter statusHistory,
         IEnumerable<IPipelineBehavior<ConsiderExecutedByDelegationCommand, bool>> behaviors)
         : base(behaviors)
     {
@@ -663,6 +706,7 @@ public sealed class ConsiderExecutedByDelegationCommandHandler
         _timeZone = timeZone;
         _delegationService = delegationService;
         _alertService = alertService;
+        _statusHistory = statusHistory;
     }
 
     protected override async Task<bool> HandleCoreAsync(
@@ -703,6 +747,7 @@ public sealed class ConsiderExecutedByDelegationCommandHandler
 
         // لقطة ما قبل التغيير — لتوليد صفوف «حقل/قبل/بعد» في سجل التعديلات.
         var considerBefore = DocumentChangeTracker.Capture(doc);
+        var historyBefore = _statusHistory.Capture(doc);
 
         // «تاريخ تحويل بدل المبيع للجهة العامة» إلزامي (نص حر يُفسَّر ويُخزَّن زمنيًا)،
         // و«رقم الإشعار» اختياري — يدخلهما محامي المنيب من نافذة تغيير الحالة.
@@ -743,9 +788,17 @@ public sealed class ConsiderExecutedByDelegationCommandHandler
             await _uow.SaveChangesAsync(token);
             await _writeGuard.LogDocumentChangesAsync(considerBefore, doc, command.ActorName, "status",
                 "اعتُبر الملف منفذًا كاملًا بهذا البيع (منفذ جبريا — منفذ كاملا)", token);
+            // سجل حالة الملف التاريخي — تاريخ تحويل بدل المبيع للجهة العامة.
+            await _statusHistory.RecordTransitionAsync(
+                doc, historyBefore,
+                DocumentStatusHistoryWrite.Manual(
+                    doc.ForcibleTransferDate,
+                    reason: "اعتُبر الملف منفذًا كاملًا بهذا البيع"),
+                token);
+            await _uow.SaveChangesAsync(token);
             // ب4: استرداد المناب لاعتبار المنيب منفذًا كاملًا (وقف إجراءات الإنابة).
             await DocumentStatusRules.ApplyDelegationInheritanceOrRecoveryAsync(
-                doc, _documents, _delegations, _occurrences, _uow, _clock, _timeZone, token);
+                doc, _documents, _delegations, _occurrences, _uow, _clock, _timeZone, _statusHistory, token);
             // D3: المنابات المستردة هنا تحررت — أرشِف تنبيهاتها العالقة قبل إطلاق تنبيه الاسترداد.
             await DocumentStatusRules.CleanupPendingCompletionAlertsAsync(
                 command.DocumentId, _delegations, _documents, _alertService, token);
@@ -777,6 +830,7 @@ public sealed class UpdateExecutedStatusCommandHandler
     private readonly IUnitOfWork _uow;
     private readonly IRepository<DocumentOccurrence> _occurrences;
     private readonly IDocumentStatusService _statusService;
+    private readonly IDocumentStatusHistoryWriter _statusHistory;
 
     public UpdateExecutedStatusCommandHandler(
         IDocumentRepository documents,
@@ -785,6 +839,7 @@ public sealed class UpdateExecutedStatusCommandHandler
         IUnitOfWork uow,
         IRepository<DocumentOccurrence> occurrences,
         IDocumentStatusService statusService,
+        IDocumentStatusHistoryWriter statusHistory,
         IEnumerable<IPipelineBehavior<UpdateExecutedStatusCommand, bool>> behaviors)
         : base(behaviors)
     {
@@ -794,6 +849,7 @@ public sealed class UpdateExecutedStatusCommandHandler
         _uow = uow;
         _occurrences = occurrences;
         _statusService = statusService;
+        _statusHistory = statusHistory;
     }
 
     protected override async Task<bool> HandleCoreAsync(
@@ -812,6 +868,7 @@ public sealed class UpdateExecutedStatusCommandHandler
 
         // لقطة ما قبل التغيير — لتوليد صفوف «حقل/قبل/بعد» في سجل التعديلات.
         var executedBefore = DocumentChangeTracker.Capture(doc);
+        var historyBefore = _statusHistory.Capture(doc);
 
         var current = doc.ExecutedStatus;
         // حالة «منفذ» في صفة «الجهة العامة منفذ عليها» نهائية: لا تُغيَّر إلى متداول ولا إلى مشطوب
@@ -955,6 +1012,14 @@ public sealed class UpdateExecutedStatusCommandHandler
                 ? $"أعاد «{sideLabel}» إلى المتداول بكتاب الجهة العامة بالسير بالملف"
                 : $"حالة وضع «{sideLabel}»: {label}";
             await _writeGuard.LogDocumentChangesAsync(executedBefore, doc, command.ActorName, "executed-status", auditDetail, token);
+            // سجل حالة الملف التاريخي — بتاريخ الشطب/التنفيذ/الإيداع/كتاب السير القانوني.
+            await _statusHistory.RecordTransitionAsync(
+                doc, historyBefore,
+                DocumentStatusHistoryWrite.Manual(
+                    DocumentStatusEffectiveDates.ForExecutedLikeStatus(doc, doc.ExecutedStatus),
+                    reason: auditDetail),
+                token);
+            await _uow.SaveChangesAsync(token);
             return true;
         }, ct));
     }
@@ -980,6 +1045,7 @@ public sealed class RestoreStruckOffDocumentCommandHandler
     private readonly IDocumentDelegationService _delegationService;
     private readonly TimeProvider _clock;
     private readonly TimeZoneInfo _timeZone;
+    private readonly IDocumentStatusHistoryWriter _statusHistory;
 
     public RestoreStruckOffDocumentCommandHandler(
         IDocumentRepository documents,
@@ -990,6 +1056,7 @@ public sealed class RestoreStruckOffDocumentCommandHandler
         IDocumentDelegationService delegationService,
         TimeProvider clock,
         TimeZoneInfo timeZone,
+        IDocumentStatusHistoryWriter statusHistory,
         IEnumerable<IPipelineBehavior<RestoreStruckOffDocumentCommand, bool>> behaviors)
         : base(behaviors)
     {
@@ -1001,6 +1068,7 @@ public sealed class RestoreStruckOffDocumentCommandHandler
         _delegationService = delegationService;
         _clock = clock;
         _timeZone = timeZone;
+        _statusHistory = statusHistory;
     }
 
     protected override async Task<bool> HandleCoreAsync(
@@ -1030,6 +1098,7 @@ public sealed class RestoreStruckOffDocumentCommandHandler
 
         // لقطة ما قبل التغيير — لتوليد صفوف «حقل/قبل/بعد» في سجل التعديلات.
         var restoreBefore = DocumentChangeTracker.Capture(doc);
+        var historyBefore = _statusHistory.Capture(doc);
 
         // فك الشطب: العودة إلى متداول مع الإبقاء على تاريخ الشطب محفوظًا لعرضه بعد الإعادة.
         if (executedLike)
@@ -1054,6 +1123,14 @@ public sealed class RestoreStruckOffDocumentCommandHandler
             await _uow.SaveChangesAsync(token);
             await _writeGuard.LogDocumentChangesAsync(restoreBefore, doc, command.ActorName, "restore-struck-off",
                 "أعاد ملفًا مشطوبًا إلى المتداول مع تجديد رقم الملف", token);
+            // سجل حالة الملف التاريخي — تاريخ التجديد القانوني.
+            await _statusHistory.RecordTransitionAsync(
+                doc, historyBefore,
+                DocumentStatusHistoryWrite.Manual(
+                    doc.RenewalDate,
+                    reason: "إعادة ملف مشطوب إلى المتداول مع التجديد"),
+                token);
+            await _uow.SaveChangesAsync(token);
             // مرآة: فك الشطب «تغيّر حالة المنيب» يُنبه مناباته المعلقة بالصيغة العامة.
             // S1 يجعل وجود إنابات معلقة على مصدر مشطوب شبه معدوم — الاحتفاظ عام.
             await _delegationService.FireStatusChangeAlertsAsync(doc, DelegationStatusAlertKind.Generic, token);

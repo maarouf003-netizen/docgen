@@ -35,6 +35,7 @@ public sealed class RegisterDocumentDelegationCommandHandler
     private readonly IDbExceptionClassifier _dbErrors;
     private readonly TimeProvider _clock;
     private readonly TimeZoneInfo _timeZone;
+    private readonly IDocumentStatusHistoryWriter _statusHistory;
 
     public RegisterDocumentDelegationCommandHandler(
         IDelegationRepository delegations,
@@ -51,6 +52,7 @@ public sealed class RegisterDocumentDelegationCommandHandler
         IDbExceptionClassifier dbErrors,
         TimeProvider clock,
         TimeZoneInfo timeZone,
+        IDocumentStatusHistoryWriter statusHistory,
         IEnumerable<IPipelineBehavior<RegisterDocumentDelegationCommand, DelegationDto?>> behaviors)
         : base(behaviors)
     {
@@ -68,6 +70,7 @@ public sealed class RegisterDocumentDelegationCommandHandler
         _dbErrors = dbErrors;
         _clock = clock;
         _timeZone = timeZone;
+        _statusHistory = statusHistory;
     }
 
     protected override async Task<DelegationDto?> HandleCoreAsync(
@@ -179,6 +182,7 @@ public sealed class RegisterDocumentDelegationCommandHandler
                 DocumentDelegationService.ValidateSourceForDelegation(freshSource);
                 if (DelegationActivityPolicy.IsTargetTerminal(target) || target.IsDeleted)
                     throw new ArgumentException("لا يمكن تسجيل إنابة على ملف مشطوب أو منتهٍ");
+                var targetHistoryBefore = _statusHistory.Capture(target);
                 target.FileNumber = fileNumber;
                 target.FileYear = fileYear;
                 target.IsDraft = false;
@@ -189,6 +193,12 @@ public sealed class RegisterDocumentDelegationCommandHandler
                 if (_numberRegistry is not null)
                     await _numberRegistry.SyncRegistrationAsync(
                         target, userId, actorName, request.WarningToken, token);
+                // سجل حالة المناب: مسودة → مقيد بتاريخ قيد الإنابة القانوني (داخل المعاملة).
+                await _statusHistory.RecordTransitionAsync(
+                    target, targetHistoryBefore,
+                    DocumentStatusHistoryWrite.Manual(
+                        registrationDate, reason: "تسجيل إنابة — الملف المناب مقيد"),
+                    token);
 
                 delegation.Status = DelegationStatusCatalog.Registered;
                 delegation.UpdatedAt = DateTime.UtcNow;
@@ -269,6 +279,7 @@ public sealed class CompleteDocumentDelegationCommandHandler
     private readonly IAuditLogger _audit;
     private readonly TimeProvider _clock;
     private readonly TimeZoneInfo _timeZone;
+    private readonly IDocumentStatusHistoryWriter _statusHistory;
 
     public CompleteDocumentDelegationCommandHandler(
         IDelegationRepository delegations,
@@ -281,6 +292,7 @@ public sealed class CompleteDocumentDelegationCommandHandler
         IAuditLogger audit,
         TimeProvider clock,
         TimeZoneInfo timeZone,
+        IDocumentStatusHistoryWriter statusHistory,
         IEnumerable<IPipelineBehavior<CompleteDocumentDelegationCommand, DelegationDto?>> behaviors)
         : base(behaviors)
     {
@@ -294,6 +306,7 @@ public sealed class CompleteDocumentDelegationCommandHandler
         _audit = audit;
         _clock = clock;
         _timeZone = timeZone;
+        _statusHistory = statusHistory;
     }
 
     protected override async Task<DelegationDto?> HandleCoreAsync(
@@ -378,6 +391,7 @@ public sealed class CompleteDocumentDelegationCommandHandler
             _delegations.Update(delegation);
 
             // الملف المناب يُصبح «منفذ إنابة»: حالة نهائية تُعامل منفذًا في القوائم والإحصاءات.
+            var targetHistoryBefore = _statusHistory.Capture(target);
             target.ExecStatus = ExecutionStatusCatalog.DelegationExecuted;
             target.UpdatedAt = DateTime.UtcNow;
             _documents.Update(target);
@@ -387,6 +401,9 @@ public sealed class CompleteDocumentDelegationCommandHandler
             // كاملًا بهذا البيع» (تاريخ تحويل البدل ورقم الإشعار) من نافذة تغيير الحالة — وحينها
             // فقط يدخل مبلغ الإنابة ضمن «إحصاءات منفذ جبريا» مرة واحدة (مسار DelegationSalesAmount).
             var source = delegation.SourceDocument;
+            var sourceHistoryBefore = source is not null
+                ? _statusHistory.Capture(source)
+                : default;
             var markApplied = false;
             if (source is not null)
             {
@@ -443,6 +460,23 @@ public sealed class CompleteDocumentDelegationCommandHandler
                     token);
             }
 
+            await _uow.SaveChangesAsync(token);
+
+            // سجل حالات الملفات — المناب «منفذ إنابة» بتاريخ الإعادة، والمنيب «منفذ جبريا جزئيا»
+            // بتاريخ قرار الإحالة القطعية — داخل معاملة إتمام الإنابة نفسها.
+            await _statusHistory.RecordTransitionAsync(
+                target, targetHistoryBefore,
+                DocumentStatusHistoryWrite.System(returnDate, reason: "إتمام إنابة — الملف المناب منفذ إنابة"),
+                token);
+            if (markApplied && source is not null)
+            {
+                await _statusHistory.RecordTransitionAsync(
+                    source, sourceHistoryBefore,
+                    DocumentStatusHistoryWrite.System(
+                        DocumentTemporal.TryParseFreeDate(source.ForcedExecutionDate),
+                        reason: "إتمام إنابة — المنيب منفذ جبريا (منفذ جزئيا)"),
+                    token);
+            }
             await _uow.SaveChangesAsync(token);
 
             // وقعة تغيير حالة المنيب (تفعيل تلقائي «منفذ جبريا — منفذ جزئيا») ضمن المعاملة نفسها،

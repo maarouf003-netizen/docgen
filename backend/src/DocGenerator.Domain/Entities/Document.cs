@@ -429,6 +429,12 @@ public class Document : IDocumentExecutionState, IVersionedEntity
     public ICollection<DocumentOccurrence> Occurrences { get; set; } = new List<DocumentOccurrence>();
 
     /// <summary>
+    /// سجل انتقالات الحالة الزمني (إحصاءات نهاية الفترة): يُكتب من الكاتب المركزي داخل
+    /// معاملة تغيير الحالة، وتُبنى منه حالة الملف as-of وحركة الفترة.
+    /// </summary>
+    public ICollection<DocumentStatusHistory> StatusHistory { get; set; } = new List<DocumentStatusHistory>();
+
+    /// <summary>
     /// المتدخلون في الملف (شخص طبيعي/اعتباري/جهة عامة) مع بيانات طلب التدخل —
     /// صفة «الجهة العامة طالبة التنفيذ» أو «الجهة العامة منفذ عليها» فقط.
     /// </summary>
