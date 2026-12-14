@@ -209,9 +209,16 @@ public static class DocumentStatsBucketClassifier
         var side = string.IsNullOrWhiteSpace(generalEntitySide)
             ? GeneralEntitySideCatalog.Applicant
             : generalEntitySide!.Trim();
-        return GeneralEntitySideCatalog.IsExecutedLike(side)
-            ? ExecutionStatusCatalog.ExecutedFilter
-            : ExecutionStatusCatalog.StateCirculating;
+        if (GeneralEntitySideCatalog.IsExecutedLike(side))
+            return ExecutionStatusCatalog.ExecutedFilter;
+
+        // الحالات الشاذة على عائلة الطالبة: تُبقي شارة البوابة القائمة (منفذ) إن كانت
+        // `IsExecuted` القديمة تعدّها منفذة (منفذ إنابة/مسترد على غير المناب) — لا تغيير
+        // لشارات العرض في القوائم (خارج نطاق الخطة §9)؛ الإحصاءات وحدها تستخدم Unknown.
+        if (ExecutionStatusCatalog.IsExecuted(execStatus, execSubStatus))
+            return ExecutionStatusCatalog.ExecutedFilter;
+
+        return ExecutionStatusCatalog.StateCirculating;
     }
 
     private static string ToPortalFilter(DocumentStatsBucket bucket) => bucket switch

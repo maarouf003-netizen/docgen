@@ -57,6 +57,7 @@ public class DocumentStatusHistoryPersistenceTests : PostgresDbTest
     private static DocumentUpsertRequest ExecutedSample() => new()
     {
         GeneralEntitySide = GeneralEntitySideCatalog.Executed,
+        ContractTypeSelector = ContractTypeCatalog.Ordinary,
         FileNumber = "777",
         FileYear = "2024",
         FileReceiptDate = "1/6/2026",

@@ -160,6 +160,13 @@ public class DocumentStatsBucketClassifierTests
         Assert.Equal(ExecutionStatusCatalog.ExecutedFilter,
             DocumentStatsBucketClassifier.ClassifyPortalDisplay(
                 false, "", null, GeneralEntitySideCatalog.Executed, "قيمة شاذة"));
+        // شارات العرض القديمة: «منفذ إنابة»/«مسترد» على غير المناب كانت «منفذ» في البوابة.
+        Assert.Equal(ExecutionStatusCatalog.ExecutedFilter,
+            DocumentStatsBucketClassifier.ClassifyPortalDisplay(
+                false, ExecutionStatusCatalog.DelegationExecuted, null, GeneralEntitySideCatalog.Applicant, null));
+        Assert.Equal(ExecutionStatusCatalog.ExecutedFilter,
+            DocumentStatsBucketClassifier.ClassifyPortalDisplay(
+                false, ExecutionStatusCatalog.Recovered, null, GeneralEntitySideCatalog.Applicant, null));
     }
 
     [Theory]
