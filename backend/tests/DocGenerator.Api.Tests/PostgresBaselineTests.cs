@@ -36,7 +36,7 @@ public sealed class PostgresBaselineTests
             var migrations = await db.Database
                 .SqlQueryRaw<string>("SELECT \"MigrationId\" AS \"Value\" FROM \"__EFMigrationsHistory\"")
                 .ToListAsync();
-            Assert.Equal(14, migrations.Count);
+            Assert.Equal(15, migrations.Count);
             Assert.Contains(migrations, m => m.Contains("InitialPostgresBaseline", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("AddIdempotencyResponseMetadata", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("P0_06_OptimisticConcurrency", StringComparison.Ordinal));
@@ -51,6 +51,28 @@ public sealed class PostgresBaselineTests
             Assert.Contains(migrations, m => m.Contains("AddPublicEntityIntervener", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("AddPublicEntityRestoration", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("AddRestorationSourceFields", StringComparison.Ordinal));
+            Assert.Contains(migrations, m => m.Contains("AddDocumentStatusHistory", StringComparison.Ordinal));
+
+            // سجل حالات الملف (إحصاءات نهاية الفترة): الجدول وفهارسه موجودة بعد الهجرة.
+            var statusHistoryTables = await db.Database
+                .SqlQueryRaw<long>(
+                    """SELECT COUNT(*)::bigint AS "Value" FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'DocumentStatusHistory'""")
+                .SingleAsync();
+            Assert.Equal(1, statusHistoryTables);
+
+            var statusHistoryIndexes = await db.Database
+                .SqlQueryRaw<long>(
+                    """
+                    SELECT COUNT(*)::bigint AS "Value"
+                    FROM pg_indexes
+                    WHERE tablename = 'DocumentStatusHistory'
+                      AND indexname IN (
+                        'IX_DocumentStatusHistory_DocumentId_EffectiveDate_Id',
+                        'IX_DocumentStatusHistory_EffectiveDate_ToBucket',
+                        'IX_DocumentStatusHistory_SourceDelegationId')
+                    """)
+                .SingleAsync();
+            Assert.Equal(3, statusHistoryIndexes);
 
             // P6-01b: جدول مفاتيح Data Protection موجود بعد الهجرة.
             var dataProtectionTables = await db.Database
