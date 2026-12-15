@@ -606,6 +606,64 @@ public class EndOfPeriodStatsEngineTests
     }
 
     [Fact]
+    public void CirculatingSideSplit_FiveSides_CountsAndAmounts_ExcludeDelegatedAmounts()
+    {
+        var applicant = Doc(id: 1, regDate: new DateTime(2026, 6, 1));
+        applicant.AmountNumeric = 100;
+        applicant.Currency = "ليرة سورية";
+        var restoration = Doc(id: 2, side: GeneralEntitySideCatalog.Restoration,
+            regDate: new DateTime(2026, 6, 2));
+        restoration.AmountNumeric = 70;
+        var intervener = Doc(id: 3, side: GeneralEntitySideCatalog.Intervener,
+            regDate: null, createdAt: new DateTime(2026, 6, 3, 9, 0, 0, DateTimeKind.Utc));
+        intervener.InterventionDate = new DateTime(2026, 6, 3, 9, 0, 0, DateTimeKind.Utc);
+        intervener.AmountNumeric = 80;
+        var executed = Doc(id: 4, side: GeneralEntitySideCatalog.Executed,
+            regDate: new DateTime(2026, 6, 4), executedStatus: ExecutedStatusCatalog.None);
+        executed.ExecutedRequiredAmount = 200;
+        executed.ExecutedRequiredCurrency = "ليرة سورية";
+        var deposit = Doc(id: 5, side: GeneralEntitySideCatalog.Deposit,
+            regDate: new DateTime(2026, 6, 5), executedStatus: ExecutedStatusCatalog.None);
+        deposit.ExecutedRequiredAmount = 300;
+        deposit.ExecutedRequiredCurrency = "ليرة سورية";
+        var delegated = Doc(id: 6, regDate: new DateTime(2026, 6, 6), sourceDelegationId: 9);
+        delegated.AmountNumeric = 999;
+        var draft = Doc(id: 7, isDraft: true, regDate: new DateTime(2026, 6, 7));
+
+        var bundles = new[]
+        {
+            new HistoricalDocumentBundle(applicant, new[] { Row(1, new DateOnly(2026, 6, 1), "Circulating") }),
+            new HistoricalDocumentBundle(restoration, new[] { Row(2, new DateOnly(2026, 6, 2), "Circulating", side: GeneralEntitySideCatalog.Restoration) }),
+            new HistoricalDocumentBundle(intervener, new[] { Row(3, new DateOnly(2026, 6, 3), "Circulating", side: GeneralEntitySideCatalog.Intervener) }),
+            new HistoricalDocumentBundle(executed, new[] { Row(4, new DateOnly(2026, 6, 4), "Circulating", side: GeneralEntitySideCatalog.Executed, executedStatus: ExecutedStatusCatalog.None) }),
+            new HistoricalDocumentBundle(deposit, new[] { Row(5, new DateOnly(2026, 6, 5), "Circulating", side: GeneralEntitySideCatalog.Deposit, executedStatus: ExecutedStatusCatalog.None) }),
+            new HistoricalDocumentBundle(delegated, new[] { Row(6, new DateOnly(2026, 6, 6), "Circulating", sourceDelegationId: 9) }),
+            new HistoricalDocumentBundle(draft, new[] { Row(7, new DateOnly(2026, 6, 7), "Draft") }),
+        };
+
+        var june = EndOfPeriodStatsEngine.ComputeManager(
+            bundles, StatsPeriod.Monthly, Month(2026, 6).Start, Month(2026, 6).End, Tz);
+
+        Assert.Equal(6, june.Circulating);
+        var sides = june.CirculatingSideSplit!;
+        Assert.Equal(2, sides.Applicant.Count); // طالبة التنفيذ + المناب الجاري (بلا مبالغ)
+        Assert.Equal(1, sides.Restoration.Count);
+        Assert.Equal(1, sides.Intervener.Count);
+        Assert.Equal(1, sides.Executed.Count);
+        Assert.Equal(1, sides.Deposit.Count);
+        Assert.Equal(
+            june.Circulating,
+            sides.Applicant.Count + sides.Restoration.Count + sides.Intervener.Count
+                + sides.Executed.Count + sides.Deposit.Count);
+        Assert.Equal(100m, AmountOf(sides.Applicant.Amounts, "ليرة سورية"));
+        Assert.Equal(70m, AmountOf(sides.Restoration.Amounts, "ليرة سورية"));
+        Assert.Equal(80m, AmountOf(sides.Intervener.Amounts, "ليرة سورية"));
+        Assert.Equal(200m, AmountOf(sides.Executed.Amounts, "ليرة سورية"));
+        Assert.Equal(300m, AmountOf(sides.Deposit.Amounts, "ليرة سورية"));
+        Assert.Equal(750m, AmountOf(june.TotalAmounts, "ليرة سورية"));
+    }
+
+    [Fact]
     public void AllFilesInPeriod_IsCohort_DifferentFromInventoryFiles()
     {
         var oldDoc = Doc(id: 1, regDate: new DateTime(2026, 5, 1));

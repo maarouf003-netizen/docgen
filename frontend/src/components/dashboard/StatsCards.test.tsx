@@ -8,14 +8,22 @@ vi.mock('react-router-dom', () => ({
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
 }));
 
-function makeStats(): ManagerStatsDto {
+function makeStats(overrides: Partial<ManagerStatsDto> = {}): ManagerStatsDto {
   const split = { bankingCount: 0, ordinaryCount: 0, bankingAmounts: [], ordinaryAmounts: [] };
+  const side = { count: 0, amounts: [] };
   return {
     totalFiles: 6,
     circulating: 3,
     drafts: 1,
     deferred: 1,
     circulatingSplit: split,
+    circulatingSideSplit: {
+      applicant: side,
+      restoration: side,
+      intervener: side,
+      executed: side,
+      deposit: side,
+    },
     draftsSplit: split,
     deferredSplit: split,
     totalAmounts: [],
@@ -31,6 +39,7 @@ function makeStats(): ManagerStatsDto {
     executedAgainstAmount: 0,
     executedAgainstAmounts: [],
     depositTradingCount: 0,
+    depositTradingAmounts: [],
     depositExecutedCount: 0,
     depositExecutedAmount: 0,
     depositExecutedAmounts: [],
@@ -43,53 +52,125 @@ function makeStats(): ManagerStatsDto {
     registeredFiles: 0,
     registeredAmounts: [],
     delegationExecutedCount: 0,
-    executedTotal: 0,
+    executedTotal: 1,
     allFilesInPeriod: 0,
     inventoryFiles: 0,
     approximateStateCount: 0,
     approximatePeriod: false,
     unknownStatusCount: 0,
+    ...overrides,
   };
 }
 
-describe('StatsCards', () => {
-  it('يعرض البطل والمؤشرات بروابط التعمّق عند التفعيل', () => {
+describe('StatsCards — إحصائية نهاية الفترة وحركة الفترة', () => {
+  it('يعرض البطل والنص الإلزامي والمعادلة والبطاقات الأساسية', () => {
     render(<StatsCards stats={makeStats()} prevStats={null} showDrillLinks appealsStats={null} />);
 
-    expect(screen.getByRole('heading', { name: /متداولة ضمن/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'إحصائية نهاية الفترة' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
+    expect(screen.getByText('تشمل المتداول وتحت الرفع والتريث')).toBeVisible();
+    expect(screen.getByText(/المتداول \+ تحت الرفع \+ التريث/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'متداول' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'تحت رفع' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'منفذ' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'تريث' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'حركة الفترة' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'منفذ' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'محال الى البداية' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'الملفات المسجلة' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'عرض الملفات ←' }).length).toBeGreaterThan(0);
   });
 
   it('يخفي كل روابط التعمّق عند التعطيل (الرئيس/المدير)', () => {
     render(<StatsCards stats={makeStats()} prevStats={null} showDrillLinks={false} appealsStats={null} />);
 
-    expect(screen.getByRole('heading', { name: /متداولة ضمن/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'عرض الملفات ←' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'الاستئنافات' })).not.toBeInTheDocument();
-  });
-
-  it('يُظهر بطاقة الاستئنافات عند توفرها ويخفيها عند `null`', () => {
-    const { unmount } = render(
-      <StatsCards
-        stats={makeStats()}
-        prevStats={null}
-        showDrillLinks
-        appealsStats={{ pendingCount: 1, decidedInFavor: 0, decidedAgainst: 0, struckOffCount: 0 }}
-      />,
-    );
-    expect(screen.getByRole('heading', { name: 'الاستئنافات' })).toBeInTheDocument();
-    unmount();
-
-    render(<StatsCards stats={makeStats()} prevStats={null} showDrillLinks appealsStats={null} />);
     expect(screen.queryByRole('heading', { name: 'الاستئنافات' })).not.toBeInTheDocument();
   });
 
-  it('يعرض مبالغ العملات في البطل والإجمالي وتقسيم العقد (تغطية منقولة من اللوحة)', async () => {
+  it('يعرض تفصيل المتداول حسب الصفات الخمس مع مبالغ كل صفة', () => {
+    const stats = makeStats({
+      circulating: 10,
+      circulatingSideSplit: {
+        applicant: { count: 4, amounts: [{ currency: 'ليرة سورية', amount: 1000 }] },
+        restoration: { count: 2, amounts: [{ currency: 'دولار أمريكي', amount: 50 }] },
+        intervener: { count: 1, amounts: [] },
+        executed: { count: 2, amounts: [{ currency: 'ليرة سورية', amount: 700 }] },
+        deposit: { count: 1, amounts: [{ currency: 'يورو', amount: 30 }] },
+      },
+    });
+    render(<StatsCards stats={stats} prevStats={null} showDrillLinks appealsStats={null} />);
+
+    const section = screen.getByRole('region', { name: 'تفصيل المتداول حسب الصفة' });
+    for (const label of ['طالبة تنفيذ', 'طالبة ترميم', 'متدخلة', 'منفذ عليها', 'عرض وايداع']) {
+      expect(within(section).getByText(label)).toBeInTheDocument();
+    }
+    expect(within(section).getByText('1,000 ل.س')).toBeInTheDocument();
+    expect(within(section).getByText('50 دولار')).toBeInTheDocument();
+    expect(within(section).getByText('700 ل.س')).toBeInTheDocument();
+    expect(within(section).getByText('30 يورو')).toBeInTheDocument();
+    // الصفة التي بلا مبالغ لا تُعرض صفرًا مضللًا لمبلغ.
+    expect(within(section).getAllByText('بلا مبالغ')).toHaveLength(1);
+  });
+
+  it('يسقط تفصيل المتداول إلى التجميع القديم إن لم يوفّر الخادم circulatingSideSplit', () => {
+    const stats = makeStats({
+      circulatingSideSplit: undefined,
+      circulating: 5,
+      circulatingSplit: { bankingCount: 2, ordinaryCount: 1, bankingAmounts: [], ordinaryAmounts: [] },
+      tradingAgainstCount: 1,
+      tradingAgainstAmounts: [{ currency: 'ليرة سورية', amount: 250 }],
+      depositTradingCount: 1,
+      depositTradingAmounts: [{ currency: 'دولار أمريكي', amount: 40 }],
+    });
+    render(<StatsCards stats={stats} prevStats={null} showDrillLinks={false} appealsStats={null} />);
+
+    const section = screen.getByRole('region', { name: 'تفصيل المتداول حسب الصفة' });
+    expect(within(section).getByText('طالبة تنفيذ/ترميم/متدخلة')).toBeInTheDocument();
+    expect(within(section).getByText('منفذ عليها')).toBeInTheDocument();
+    expect(within(section).getByText('عرض وايداع')).toBeInTheDocument();
+    expect(within(section).getByText('250 ل.س')).toBeInTheDocument();
+    expect(within(section).getByText('40 دولار')).toBeInTheDocument();
+  });
+
+  it('يعرض شارة «تقديري» وعدد الحالات التقديرية عند approximatePeriod', () => {
+    const { rerender } = render(
+      <StatsCards
+        stats={makeStats({ approximatePeriod: true, approximateStateCount: 3 })}
+        prevStats={null}
+        showDrillLinks
+        appealsStats={null}
+      />,
+    );
+    expect(screen.getByText('تقديري')).toBeInTheDocument();
+    const quality = screen.getByRole('note', { name: 'جودة البيانات' });
+    expect(within(quality).getByText(/عدد الملفات المحسوبة تقديريًا/)).toBeInTheDocument();
+    expect(within(quality).getByText('3')).toBeInTheDocument();
+
+    rerender(
+      <StatsCards
+        stats={makeStats({ approximatePeriod: false, approximateStateCount: 0 })}
+        prevStats={null}
+        showDrillLinks
+        appealsStats={null}
+      />,
+    );
+    expect(screen.queryByText('تقديري')).not.toBeInTheDocument();
+  });
+
+  it('ينبّه على الحالات غير المعروفة بلا صفر كاذب ولا إسقاط صامت', () => {
+    const { rerender } = render(
+      <StatsCards stats={makeStats({ unknownStatusCount: 2 })} prevStats={null} showDrillLinks appealsStats={null} />,
+    );
+    const alert = screen.getByRole('status');
+    expect(alert).toHaveTextContent(/2/);
+    expect(alert).toHaveTextContent(/حالة غير معروفة/);
+
+    rerender(<StatsCards stats={makeStats({ unknownStatusCount: 0 })} prevStats={null} showDrillLinks appealsStats={null} />);
+    expect(screen.queryByText(/حالة غير معروفة/)).not.toBeInTheDocument();
+  });
+
+  it('يعرض مبالغ العملات في البطل والإجمالي وتقسيم العقد', async () => {
     const user = userEvent.setup();
     const stats = makeStats();
     stats.tradingAgainstAmounts = [
@@ -108,41 +189,99 @@ describe('StatsCards', () => {
     };
     render(<StatsCards stats={stats} prevStats={null} showDrillLinks appealsStats={null} />);
 
-    // المبالغ خلف زر التوسيع في كل بطاقة (نفس سلوك اللوحة).
-    const hero = screen.getByRole('heading', { name: /متداولة ضمن/ }).closest('article') as HTMLElement;
-    await user.click(within(hero).getByRole('button', { name: 'عرض التفاصيل' }));
-    expect(within(hero).getByText('5,000 ل.س')).toBeInTheDocument();
-    expect(within(hero).getByText('200 دولار')).toBeInTheDocument();
-
     const total = screen.getByRole('heading', { name: 'إجمالي الملفات' }).closest('article') as HTMLElement;
     await user.click(within(total).getByRole('button', { name: 'عرض التفاصيل' }));
     expect(within(total).getByText('2,000 ل.س')).toBeInTheDocument();
     expect(within(total).getByText('1,200 دولار')).toBeInTheDocument();
 
-    expect(screen.getByText('1,600 ل.س')).toBeInTheDocument();
-    expect(screen.getByText('300 دولار')).toBeInTheDocument();
+    const circulating = screen.getByRole('heading', { name: 'متداول' }).closest('article') as HTMLElement;
+    await user.click(within(circulating).getByRole('button', { name: 'عرض التفاصيل' }));
+    expect(within(circulating).getByText('1,600 ل.س')).toBeInTheDocument();
+    expect(within(circulating).getByText('300 دولار')).toBeInTheDocument();
   });
 
-  it('يعرض مبالغ «منفذ للضد» و«عرض وايداع» مفصولة لكل عملة (BQ-029)', async () => {
-    const user = userEvent.setup();
-    const stats = makeStats();
-    stats.executedAgainstCount = 1;
-    stats.executedAgainstAmount = 1000;
-    stats.executedAgainstAmounts = [
-      { currency: 'ليرة سورية', amount: 1000 },
-      { currency: 'دولار أمريكي', amount: 200 },
-    ];
-    stats.depositExecutedCount = 1;
-    stats.depositExecutedAmount = 700;
-    stats.depositExecutedAmounts = [
-      { currency: 'ليرة سورية', amount: 700 },
-      { currency: 'يورو', amount: 50 },
-    ];
+  it('يعرض «منفذ» بتفصيله و«إنابة منفذة» عددًا فقط بلا مبالغ', () => {
+    const stats = makeStats({
+      settledCount: 2,
+      settledCollected: 1500,
+      settledCollectedAmounts: [{ currency: 'ليرة سورية', amount: 1500 }],
+      forcibleCount: 1,
+      forcibleCollected: 800,
+      forcibleCollectedAmounts: [{ currency: 'ليرة سورية', amount: 800 }],
+      executedAgainstCount: 1,
+      executedAgainstAmount: 1000,
+      executedAgainstAmounts: [
+        { currency: 'ليرة سورية', amount: 1000 },
+        { currency: 'دولار أمريكي', amount: 200 },
+      ],
+      depositExecutedCount: 1,
+      depositExecutedAmount: 700,
+      depositExecutedAmounts: [
+        { currency: 'ليرة سورية', amount: 700 },
+        { currency: 'يورو', amount: 50 },
+      ],
+      delegationExecutedCount: 3,
+    });
     render(<StatsCards stats={stats} prevStats={null} showDrillLinks appealsStats={null} />);
 
     const executed = screen.getByRole('heading', { name: 'منفذ' }).closest('article') as HTMLElement;
-    await user.click(within(executed).getByRole('button', { name: 'عرض التفاصيل' }));
-    expect(within(executed).getByText(/1,000.*ل\.س.*200.*دولار/s)).toBeInTheDocument();
-    expect(within(executed).getByText(/700.*ل\.س.*50.*يورو/s)).toBeInTheDocument();
+    expect(within(executed).getByText('5')).toBeInTheDocument(); // 2+1+1+1
+    expect(within(executed).getByText('1,500 ل.س')).toBeInTheDocument();
+    expect(within(executed).getByText('800 ل.س')).toBeInTheDocument();
+    expect(within(executed).getByText('1,000 ل.س')).toBeInTheDocument();
+    expect(within(executed).getByText('200 دولار')).toBeInTheDocument();
+    expect(within(executed).getByText('700 ل.س')).toBeInTheDocument();
+    expect(within(executed).getByText('50 يورو')).toBeInTheDocument();
+
+    const delegation = within(executed).getByText('إنابة منفذة').parentElement as HTMLElement;
+    expect(within(delegation).getByText('3')).toBeInTheDocument();
+    expect(within(delegation).getByText('عدد فقط بلا مبالغ')).toBeInTheDocument();
+    // لا تُعرض مبالغ للإنابة المنفذة داخل صفها.
+    expect(within(delegation).queryByText(/ل\.س|دولار|يورو/)).not.toBeInTheDocument();
+  });
+
+  it('يعرض الملفات المسجلة بتفصيل الصفات الخمس والمبالغ حسب العملة', () => {
+    const stats = makeStats({
+      registeredFiles: 7,
+      registeredAmounts: [
+        { currency: 'ليرة سورية', amount: 4500 },
+        { currency: 'دولار أمريكي', amount: 300 },
+      ],
+      registeredSplit: {
+        applicant: { count: 2, amounts: [{ currency: 'ليرة سورية', amount: 1000 }] },
+        restoration: { count: 1, amounts: [] },
+        intervener: { count: 1, amounts: [{ currency: 'يورو', amount: 20 }] },
+        executed: { count: 2, amounts: [{ currency: 'ليرة سورية', amount: 3500 }] },
+        deposit: { count: 1, amounts: [{ currency: 'دولار أمريكي', amount: 300 }] },
+      },
+    });
+    render(<StatsCards stats={stats} prevStats={null} showDrillLinks appealsStats={null} />);
+
+    const registered = screen.getByRole('heading', { name: 'الملفات المسجلة' }).closest('article') as HTMLElement;
+    expect(within(registered).getByText('7')).toBeInTheDocument();
+    expect(within(registered).getByText('4,500 ل.س')).toBeInTheDocument();
+    for (const label of ['طالبة تنفيذ', 'طالبة ترميم', 'متدخلة', 'منفذ عليها', 'عرض وايداع']) {
+      expect(within(registered).getByText(label)).toBeInTheDocument();
+    }
+  });
+
+  it('يعرض الاستئنافات عند توفرها ويحسب المشطوب ضمن المجموع (قيمة غير صفرية)', () => {
+    const stats = makeStats();
+    const { unmount } = render(
+      <StatsCards
+        stats={stats}
+        prevStats={null}
+        showDrillLinks
+        appealsStats={{ pendingCount: 2, decidedInFavor: 1, decidedAgainst: 3, struckOffCount: 4 }}
+      />,
+    );
+    const appeals = screen.getByRole('heading', { name: 'الاستئنافات' }).closest('article') as HTMLElement;
+    expect(within(appeals).getByText('10')).toBeInTheDocument(); // 2+1+3+4
+    const struck = within(appeals).getByText('مشطوب').parentElement as HTMLElement;
+    expect(within(struck).getByText('4')).toBeInTheDocument();
+    unmount();
+
+    render(<StatsCards stats={stats} prevStats={null} showDrillLinks appealsStats={null} />);
+    expect(screen.queryByRole('heading', { name: 'الاستئنافات' })).not.toBeInTheDocument();
   });
 });

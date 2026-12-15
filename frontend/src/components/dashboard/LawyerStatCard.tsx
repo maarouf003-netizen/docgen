@@ -17,6 +17,9 @@ export function LawyerStatCard({
   drillLabel = 'عرض الملفات',
   detailsLabel = 'عرض التفاصيل',
   aside,
+  note,
+  alwaysShowDetails = false,
+  headingAs = 'h3',
   children,
 }: {
   title: string;
@@ -27,20 +30,28 @@ export function LawyerStatCard({
   drillLabel?: string;
   detailsLabel?: string;
   aside?: ReactNode;
+  /** نص إلزامي/معادلة تظهر دائمًا أسفل الرقم (بلا طي). */
+  note?: ReactNode;
+  /** إظهار التفاصيل مباشرة بلا زر طي (لبطاقات الحركة). */
+  alwaysShowDetails?: boolean;
+  /** مستوى عنوان البطاقة للحفاظ على هرمية العناوين داخل الأقسام. */
+  headingAs?: 'h3' | 'h4';
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const detailsId = useId();
+  const Heading = headingAs;
+  const detailsVisible = children != null && (alwaysShowDetails || open);
 
   return (
     <article
-      className={`bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden ${
+      className={`bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden min-w-0 ${
         hero ? 'border-emerald-200 ring-1 ring-emerald-100 p-5 sm:p-6' : 'p-4 sm:p-5'
       }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <h3 className={`font-bold text-gray-700 ${hero ? 'text-base' : 'text-sm'} truncate`}>{title}</h3>
+          <Heading className={`font-bold text-gray-700 ${hero ? 'text-base' : 'text-sm'} break-words`}>{title}</Heading>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
             <span
               className={`font-bold text-gray-900 tabular-nums ${hero ? 'text-4xl sm:text-5xl' : 'text-2xl sm:text-3xl'}`}
@@ -54,8 +65,10 @@ export function LawyerStatCard({
         {aside ? <div className="shrink-0">{aside}</div> : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 mt-3">
-        {children ? (
+      {note ? <div className="mt-2 text-xs text-gray-600 space-y-1 min-w-0 break-words">{note}</div> : null}
+
+      {children && !alwaysShowDetails ? (
+        <div className="flex flex-wrap items-center gap-2 mt-3">
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -65,19 +78,25 @@ export function LawyerStatCard({
           >
             {open ? 'إخفاء التفاصيل' : detailsLabel}
           </button>
-        ) : null}
-        {drillTo ? (
+        </div>
+      ) : null}
+
+      {drillTo ? (
+        <div className="flex flex-wrap items-center gap-2 mt-2">
           <Link
             to={drillTo}
             className="min-h-11 inline-flex items-center px-3 rounded-lg text-sm text-sky-700 hover:bg-sky-50 focus-visible:ring-2 focus-visible:ring-sky-600 font-medium"
           >
             {drillLabel} ←
           </Link>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
-      {children && open ? (
-        <div id={detailsId} className="mt-2 pt-3 border-t border-gray-100 text-xs">
+      {detailsVisible ? (
+        <div
+          id={alwaysShowDetails ? undefined : detailsId}
+          className="mt-2 pt-3 border-t border-gray-100 text-xs min-w-0 break-words"
+        >
           {children}
         </div>
       ) : null}

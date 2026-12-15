@@ -73,6 +73,24 @@ export type MonthlyStatDto = components['schemas']['MonthlyStatDto'];
 
 export type StatsPeriod = 'yearly' | 'quarterly' | 'monthly';
 
+/** مقياس الرسم الزمني (`GET /api/stats/trend`). */
+export type StatsTrendMetric = 'registered' | 'executed' | 'circulating';
+
+/** خيارات قائمة «إحصائيات محامي الفرع» (`GET /api/stats/manager/lawyers`). */
+export type ManagerLawyerMetric = 'all' | 'circulating' | 'draft' | 'deferred' | 'executed' | 'appeals';
+
+/** نقطة شهرية في الرسم الزمني. */
+export type MonthPointDto = components['schemas']['MonthPointDto'];
+
+/** تفصيل المتداول حسب الصفة الخمس (طالبة/ترميم/متدخلة/منفذ عليها/إيداع). */
+export type ManagerCirculatingSplitDto = components['schemas']['ManagerCirculatingSplitDto'];
+
+/** طرف واحد في تفصيل الصفات: عدد + مبالغ بعملاتها. */
+export type ManagerRegisteredSideDto = components['schemas']['ManagerRegisteredSideDto'];
+
+/** تفصيل «الملفات المسجلة» حسب الصفة الخمس. */
+export type ManagerRegisteredSplitDto = components['schemas']['ManagerRegisteredSplitDto'];
+
 /** مبلغ مجمّع بعملة محددة (ليرة سورية / دولار أمريكي / يورو / «أخرى»)، بقيمة غير صفرية. */
 export type CurrencyAmountDto = components['schemas']['CurrencyAmountDto'];
 

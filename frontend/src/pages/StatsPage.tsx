@@ -8,7 +8,16 @@ import { ManagerStatsSection } from '../components/dashboard/ManagerStatsSection
 import { LawyersTable } from '../components/dashboard/LawyersTable';
 import { mostRecentSelection, previousSelection } from '../components/dashboard/dashboardFormat';
 import type { PeriodSelection } from '../components/dashboard/dashboardTypes';
-import type { BranchDto, ManagerLawyerStatDto, ManagerStatsDto, MonthlyStatDto, StatsPeriod } from '../types';
+import type {
+  BranchDto,
+  ManagerLawyerMetric,
+  ManagerLawyerStatDto,
+  ManagerStatsDto,
+  MonthPointDto,
+  MonthlyStatDto,
+  StatsPeriod,
+  StatsTrendMetric,
+} from '../types';
 
 /** هويات ثابتة للقوائم قبل وصول البيانات (تُبقي تبعيات التأثير/الذاكرة مستقرة). */
 const EMPTY_PERIODS: MonthlyStatDto[] = [];
@@ -19,7 +28,7 @@ const EMPTY_BRANCHES: BranchDto[] = [];
  * - المحامي: إحصائياته الشخصية (`/stats/me`) بروابط التعمّق.
  * - رئيس القسم/الشعبة: إحصائيات نطاقه (`/stats/manager` — النطاق إجباري خلفيًا:
  *   القسم لدوائره، والشعبة لدوائرها — قرار §2.27)
- *   بلا روابط تعمّق وبلا استئنافات (`null` تلقائيًا)، مع جدول محامي النطاق.
+ *   بلا روابط تعمّق، مع جدول محامي النطاق (وبطاقة الاستئنافات تظهر إن أعادها الخادم).
  * - المدير/مشرف النظام: إحصائيات عامة (`/stats/manager` مع مرشح فرع اختياري)
  *   عبر `ManagerStatsSection` — تُفتح من بطاقة «الإحصائيات» في اللوحة
  *   (مثل المحامي ورئيس القسم، لا عرض مباشر في اللوحة).
@@ -33,6 +42,8 @@ export default function StatsPage() {
   const [period, setPeriod] = useState<StatsPeriod>('yearly');
   const [selection, setSelection] = useState<PeriodSelection | null>(null);
   const [branchId, setBranchId] = useState<number | null>(null);
+  const [lawyersMetric, setLawyersMetric] = useState<ManagerLawyerMetric>('all');
+  const [trendMetric, setTrendMetric] = useState<StatsTrendMetric>('registered');
   // رئيس بلا فرع (ورئيس شعبة برمز بلا شعبة): حالة محرّمة تُرفض عند الدخول أصلًا — فإن وُجدت (دفاع عمقي)
   // لا تُطلق طلباته ويُخفى القسم، فتبقى رسالة تعيين الفرع الوحيدة في الجدول أدناه.
   const headMissingBranch =
@@ -140,11 +151,11 @@ export default function StatsPage() {
       selection?.month ?? null,
       selection?.quarter ?? null,
       effectiveBranchId,
+      lawyersMetric,
     ],
     enabled: managerLawyersEnabled,
-    placeholderData: keepPreviousData,
     queryFn: async ({ signal }) => {
-      const params: Record<string, unknown> = { period };
+      const params: Record<string, unknown> = { period, metric: lawyersMetric };
       if (selection) {
         params.year = selection.year;
         if (selection.month != null) params.month = selection.month;
@@ -158,9 +169,36 @@ export default function StatsPage() {
       return Array.isArray(data) ? data : [];
     },
   });
+
+  // الرسم الزمني: متاح للمدير/المشرف/رئيس القسم/رئيس الشعبة (نطاقه خلفيًا)،
+  // ولا يُطلق للمحامي أصلًا لأن `/stats/trend` محصور بالإدارة/الرؤساء.
+  const trendEnabled = userReady && !headMissingBranch && (isManager || isHeadOrSubHead);
+  const trendYear = selection?.year ?? null;
+  const trendQuery = useQuery({
+    queryKey: ['stats', 'trend', trendMetric, trendYear, effectiveBranchId],
+    enabled: trendEnabled && selection != null,
+    queryFn: async ({ signal }) => {
+      const params: Record<string, unknown> = { metric: trendMetric, year: trendYear };
+      if (effectiveBranchId) params.branchId = effectiveBranchId;
+      const { data } = await api.get<MonthPointDto[]>('/stats/trend', { params, signal });
+      return Array.isArray(data) ? data : [];
+    },
+  });
+  const trendProps = trendEnabled
+    ? {
+        metric: trendMetric,
+        onMetricChange: setTrendMetric,
+        points: trendQuery.data ?? null,
+        error: trendQuery.isError ? getApiErrorMessage(trendQuery.error) : '',
+        loading: trendQuery.isPending,
+        year: trendYear,
+      }
+    : null;
+
   const lawyers = lawyersQuery.data ?? [];
   const statsError = statsQuery.isError ? getApiErrorMessage(statsQuery.error) : '';
   const lawyersError = lawyersQuery.isError ? getApiErrorMessage(lawyersQuery.error) : '';
+  const lawyersLoading = lawyersQuery.isPending;
 
   useEffect(() => {
     setSelection(mostRecentSelection(available, period));
@@ -193,7 +231,12 @@ export default function StatsPage() {
           prevStats={prevStatsQuery.data ?? null}
           lawyers={lawyers}
           lawyersError={lawyersError}
+          lawyersLoading={lawyersLoading}
+          lawyersMetric={lawyersMetric}
+          onLawyersMetricChange={setLawyersMetric}
           error={statsError}
+          appealsStats={statsQuery.data?.appeals ?? null}
+          trend={trendProps}
         />
       ) : (
         <>
@@ -206,11 +249,12 @@ export default function StatsPage() {
               onSelectionChange={setSelection}
               stats={statsQuery.data ?? null}
               prevStats={prevStatsQuery.data ?? null}
-              appealsStats={isHeadOrSubHead ? null : (statsQuery.data?.appeals ?? null)}
+              appealsStats={statsQuery.data?.appeals ?? null}
               error={statsError}
               showDrillLinks={!isHeadOrSubHead}
               sectionLabel={isHeadOrSubHead ? (isSubHead ? 'إحصائيات الشعبة' : 'إحصائيات القسم') : 'إحصائيات المحامي'}
               sectionId={isHeadOrSubHead ? 'branch-stats' : 'lawyer-stats'}
+              trend={isHeadOrSubHead ? trendProps : null}
             />
           )}
           {isHeadOrSubHead ? (
@@ -220,6 +264,9 @@ export default function StatsPage() {
                 branchId={headMissingBranch ? null : (user?.branchId ?? null)}
                 lawyers={lawyers}
                 error={lawyersError}
+                loading={lawyersLoading}
+                metric={lawyersMetric}
+                onMetricChange={setLawyersMetric}
                 noBranchMessage={noBranchMessage}
               />
             </div>

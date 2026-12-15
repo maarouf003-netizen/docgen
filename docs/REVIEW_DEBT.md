@@ -459,3 +459,16 @@
 **ملاحظة:** `F-4` أُغلق للبيئة الحية بسجل النتيجة المؤرخة (كل المؤشرات 0)؛ ويبقى **إلزاميًا لكل
 بيئة جديدة** قبل أول نشر لها (الاستعلام نفسه، وإعادة تعيين/تعطيل الصيغ غير المملّحة أو المشوّهة إن
 وُجدت). أي بيئة غير `Development` تحتاج متغيرات `P2-03` كاملة بسبب `M-5`.
+
+## 11) دين متابعة الإحصاءات — المرحلة 4 (2026-12-15)
+
+> المرجع: `docs/audit/476-statistics-phase4-ui-20261215.md` و`docs/audit/477-statistics-phase4-independent-review-20261215.md`.
+> الحكم: `APPROVE WITH FOLLOW-UP` (لا `BLOCK`)؛ الدمج مسموح مع البنود التالية.
+
+| # | البند | الشدة | الحالة |
+|---|---|---|---|
+| `STATS4-1` | دلالات `metric` في `GetManagerLawyerStatsAsync` التقليدي (`HistoricalMode=false`): الملفات داخل نافذة الفترة فقط بدل `InventoryFiles`، و`executed` بالحالة الحالية لا تاريخ التنفيذ | MAJOR | مفتوح — يُغلق بتفعيل `Statistics:HistoricalMode=true` بعد التعبئة/التحقق أو بمواءمة legacy |
+| `STATS4-2` | `GetPersonalAppealsStatsAsync` التقليدي يحسب «المنظور» بشرط `CreatedAt` داخل الفترة بدل «منظور حتى نهاية الفترة» مثل `ComputeAppeals` | MINOR | مفتوح |
+| `STATS4-3` | اختبار انحدار لفشل إعادة جلب نفس المفتاح في `lawyersQuery`/`trendQuery` بعد إزالة `placeholderData` | MINOR | مفتوح |
+| `STATS4-4` | موروث من 475: تحويل as-of/الحركة إلى SQL `LATERAL`/`ROW_NUMBER` + قياس ميزانية `stats-manager-historical` | متابعة أداء | مفتوح |
+| `STATS4-5` | موروث من 475: توقيت `DelegationSalesAmount` (لا حقل تاريخ بيع في النموذج) و`ApproximateStateCount` لا يعدّ تقدير المبالغ | متابعة | مفتوح |

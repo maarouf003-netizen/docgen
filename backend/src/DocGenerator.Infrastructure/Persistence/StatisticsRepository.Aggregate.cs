@@ -39,6 +39,53 @@ public partial class StatisticsRepository
 
         var activeBankingBuckets = new Dictionary<string, decimal>();
         var activeOrdinaryBuckets = new Dictionary<string, decimal>();
+        var circSideApplicantBuckets = new Dictionary<string, decimal>();
+        var circSideRestorationBuckets = new Dictionary<string, decimal>();
+        var circSideIntervenerBuckets = new Dictionary<string, decimal>();
+        var circSideExecutedBuckets = new Dictionary<string, decimal>();
+        var circSideDepositBuckets = new Dictionary<string, decimal>();
+        var circSideApplicantCount = 0;
+        var circSideRestorationCount = 0;
+        var circSideIntervenerCount = 0;
+        var circSideExecutedCount = 0;
+        var circSideDepositCount = 0;
+
+        void AccumulateApplicantLikeCirculatingSide(ManagerStatRow row)
+        {
+            var side = string.IsNullOrWhiteSpace(row.GeneralEntitySide)
+                ? GeneralEntitySideCatalog.Applicant
+                : row.GeneralEntitySide.Trim();
+            Dictionary<string, decimal> sideBuckets;
+            switch (side)
+            {
+                case GeneralEntitySideCatalog.Restoration:
+                    circSideRestorationCount++;
+                    sideBuckets = circSideRestorationBuckets;
+                    break;
+                case GeneralEntitySideCatalog.Intervener:
+                    circSideIntervenerCount++;
+                    sideBuckets = circSideIntervenerBuckets;
+                    break;
+                default:
+                    circSideApplicantCount++;
+                    sideBuckets = circSideApplicantBuckets;
+                    break;
+            }
+            if (row.SourceDelegationId != null)
+                return;
+            if (ContractTypeCatalog.IsBanking(row.ContractTypeSelector))
+            {
+                AddAmount(sideBuckets, row.Currency, row.AmountNumeric);
+                AddAmount(sideBuckets, row.Currency2, row.Amount2Numeric);
+                AddAmount(sideBuckets, row.Currency3, row.Amount3Numeric);
+            }
+            else
+            {
+                AddAmount(sideBuckets, row.InclusionCurrency, row.InclusionAmountNumeric);
+                AddAmount(sideBuckets, row.InclusionCurrency2, row.InclusionAmount2Numeric);
+                AddAmount(sideBuckets, row.InclusionCurrency3, row.InclusionAmount3Numeric);
+            }
+        }
         var draftsBankingBuckets = new Dictionary<string, decimal>();
         var draftsOrdinaryBuckets = new Dictionary<string, decimal>();
         var deferredBankingBuckets = new Dictionary<string, decimal>();
@@ -79,9 +126,8 @@ public partial class StatisticsRepository
             if (rowBucket != DocumentStatsBucket.StruckOff)
                 allFilesInPeriod++;
 
-            if (rowBucket == DocumentStatsBucket.Unknown)
-                continue;
-
+            // «الملفات المسجلة» (خطة §2.3): حدث قيد داخل الفترة غير المناب وغير المسودة،
+            // والمشطوب مشمول؛ الحالة غير المعروفة لا تمنع احتساب حدث القيد (تطابق المحرك).
             if (!r.IsDraft && r.SourceDelegationId == null)
             {
                 registeredFiles++;
@@ -141,7 +187,7 @@ public partial class StatisticsRepository
                 }
             }
 
-            if (rowBucket == DocumentStatsBucket.StruckOff)
+            if (rowBucket is DocumentStatsBucket.StruckOff or DocumentStatsBucket.Unknown)
                 continue;
 
             // فصل السبب: غياب الإخطار لجهتي «منفذ عليها/إيداع» لا يُنسب إلى «تعذّر تحليل تاريخ القيد».
@@ -167,12 +213,16 @@ public partial class StatisticsRepository
                 else
                 {
                     tradingAgainstCount++;
+                    circSideExecutedCount++;
                     AddAmount(tradingAgainstBuckets, r.ExecutedRequiredCurrency, r.ExecutedRequiredAmount);
                     AddAmount(tradingAgainstBuckets, r.ExecutedRequiredCurrency2, r.ExecutedRequiredAmount2);
                     AddAmount(tradingAgainstBuckets, r.ExecutedRequiredCurrency3, r.ExecutedRequiredAmount3);
                     AddAmount(totalBuckets, r.ExecutedRequiredCurrency, r.ExecutedRequiredAmount);
                     AddAmount(totalBuckets, r.ExecutedRequiredCurrency2, r.ExecutedRequiredAmount2);
                     AddAmount(totalBuckets, r.ExecutedRequiredCurrency3, r.ExecutedRequiredAmount3);
+                    AddAmount(circSideExecutedBuckets, r.ExecutedRequiredCurrency, r.ExecutedRequiredAmount);
+                    AddAmount(circSideExecutedBuckets, r.ExecutedRequiredCurrency2, r.ExecutedRequiredAmount2);
+                    AddAmount(circSideExecutedBuckets, r.ExecutedRequiredCurrency3, r.ExecutedRequiredAmount3);
                 }
                 continue;
             }
@@ -196,12 +246,16 @@ public partial class StatisticsRepository
                 else
                 {
                     depositTradingCount++;
+                    circSideDepositCount++;
                     AddAmount(depositTradingBuckets, r.ExecutedRequiredCurrency, r.ExecutedRequiredAmount);
                     AddAmount(depositTradingBuckets, r.ExecutedRequiredCurrency2, r.ExecutedRequiredAmount2);
                     AddAmount(depositTradingBuckets, r.ExecutedRequiredCurrency3, r.ExecutedRequiredAmount3);
                     AddAmount(totalBuckets, r.ExecutedRequiredCurrency, r.ExecutedRequiredAmount);
                     AddAmount(totalBuckets, r.ExecutedRequiredCurrency2, r.ExecutedRequiredAmount2);
                     AddAmount(totalBuckets, r.ExecutedRequiredCurrency3, r.ExecutedRequiredAmount3);
+                    AddAmount(circSideDepositBuckets, r.ExecutedRequiredCurrency, r.ExecutedRequiredAmount);
+                    AddAmount(circSideDepositBuckets, r.ExecutedRequiredCurrency2, r.ExecutedRequiredAmount2);
+                    AddAmount(circSideDepositBuckets, r.ExecutedRequiredCurrency3, r.ExecutedRequiredAmount3);
                 }
                 continue;
             }
@@ -273,6 +327,7 @@ public partial class StatisticsRepository
                 AccumulateContract(r,
                     ref activeBanking, ref activeOrdinary,
                     activeBankingBuckets, activeOrdinaryBuckets, totalBuckets);
+                AccumulateApplicantLikeCirculatingSide(r);
             }
             else if (string.IsNullOrEmpty(r.ExecStatus) && !r.IsDraft)
             {
@@ -280,6 +335,7 @@ public partial class StatisticsRepository
                 AccumulateContract(r,
                     ref activeBanking, ref activeOrdinary,
                     activeBankingBuckets, activeOrdinaryBuckets, totalBuckets);
+                AccumulateApplicantLikeCirculatingSide(r);
             }
         }
 
@@ -339,7 +395,13 @@ public partial class StatisticsRepository
                 ToCurrencyAmounts(referredBankingBuckets), ToCurrencyAmounts(referredOrdinaryBuckets)),
             PeriodDateFallbackCount: periodFallbackCount,
             PeriodDateFromReceiptCount: periodReceiptCount,
-            DepositTradingAmounts: ToCurrencyAmounts(depositTradingBuckets));
+            DepositTradingAmounts: ToCurrencyAmounts(depositTradingBuckets),
+            CirculatingSideSplit: new ManagerCirculatingSplitDto(
+                new ManagerRegisteredSideDto(circSideApplicantCount, ToCurrencyAmounts(circSideApplicantBuckets)),
+                new ManagerRegisteredSideDto(circSideRestorationCount, ToCurrencyAmounts(circSideRestorationBuckets)),
+                new ManagerRegisteredSideDto(circSideIntervenerCount, ToCurrencyAmounts(circSideIntervenerBuckets)),
+                new ManagerRegisteredSideDto(circSideExecutedCount, ToCurrencyAmounts(circSideExecutedBuckets)),
+                new ManagerRegisteredSideDto(circSideDepositCount, ToCurrencyAmounts(circSideDepositBuckets))));
     }
 
     /// <summary>

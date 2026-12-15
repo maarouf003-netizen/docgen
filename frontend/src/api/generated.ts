@@ -4329,6 +4329,13 @@ export interface components {
             password: string;
             username: string;
         };
+        ManagerCirculatingSplitDto: {
+            applicant: components["schemas"]["ManagerRegisteredSideDto"];
+            deposit: components["schemas"]["ManagerRegisteredSideDto"];
+            executed: components["schemas"]["ManagerRegisteredSideDto"];
+            intervener: components["schemas"]["ManagerRegisteredSideDto"];
+            restoration: components["schemas"]["ManagerRegisteredSideDto"];
+        };
         ManagerContractSplitDto: {
             bankingAmounts: components["schemas"]["CurrencyAmountDto"][];
             /** Format: int32 */
@@ -4376,6 +4383,7 @@ export interface components {
             approximateStateCount: number;
             /** Format: int32 */
             circulating: number;
+            circulatingSideSplit?: components["schemas"]["ManagerCirculatingSplitDto"];
             circulatingSplit: components["schemas"]["ManagerContractSplitDto"];
             /** Format: int32 */
             deferred: number;

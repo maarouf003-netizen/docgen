@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import StatsPage from './StatsPage';
@@ -88,6 +88,7 @@ beforeEach(() => {
     if (url === '/stats/me') return Promise.resolve({ data: STATS });
     if (url === '/stats/manager') return Promise.resolve({ data: STATS });
     if (url === '/stats/manager/lawyers') return Promise.resolve({ data: [] });
+    if (url === '/stats/trend') return Promise.resolve({ data: [] });
     return Promise.resolve({ data: {} });
   });
 });
@@ -97,7 +98,7 @@ describe('StatsPage', () => {
     renderWithQueryClient(<StatsPage />);
 
     expect(await screen.findByRole('heading', { name: 'الإحصائيات' })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'متداولة ضمن السنة 2026' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
 
     const calls = () => vi.mocked(api.get).mock.calls.filter(([url]) => url === '/stats/me');
@@ -162,13 +163,13 @@ describe('StatsPage', () => {
     renderWithQueryClient(<StatsPage />);
 
     expect(await screen.findByLabelText('إحصائيات القسم')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'متداولة ضمن السنة 2026' })).toBeInTheDocument();
-    // بلا روابط تعمّق وبلا استئنافات لرئيس القسم.
+    expect(screen.getByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
+    // بلا روابط تعمّق لرئيس القسم؛ ولا استئنافات عندما لا يعيدها الخادم.
     expect(screen.queryByRole('link', { name: 'عرض الملفات ←' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'الاستئنافات' })).not.toBeInTheDocument();
     // جدول محامي الفرع حاضرة.
     expect(screen.getByRole('heading', { name: 'إحصائيات محامي الفرع' })).toBeInTheDocument();
-    expect(screen.getByText('محامي دمشق')).toBeInTheDocument();
+    expect(await screen.findByText('محامي دمشق')).toBeInTheDocument();
 
     const urls = vi.mocked(api.get).mock.calls.map(([url]) => url);
     expect(urls).toContain('/stats/manager');
@@ -406,5 +407,142 @@ describe('StatsPage — عقد P6-01g/14 (TanStack Query)', () => {
       callsAfter.some(([, config]) => (config as { params?: { year?: number } })?.params?.year == null),
     ).toBe(false);
     expect(screen.queryByText(/لا توجد فترات مسجلة/)).not.toBeInTheDocument();
+  });
+});
+
+describe('StatsPage — الإحصاءات الجديدة والرسم الزمني وجدول المحامين', () => {
+  it('تطلب الرسم الزمني للمدير وتبدّل مقياسه', async () => {
+    useAuthMock.mockReturnValue({
+      user: { id: 9, username: 'manager1', fullName: 'مدير', role: 'manager', branchId: null },
+    });
+    const user = userEvent.setup();
+    const points = Array.from({ length: 12 }, (_, i) => ({ year: 2026, month: i + 1, count: i === 0 ? 2 : 0 }));
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/branches') return Promise.resolve({ data: [] });
+      if (url === '/stats/periods') return Promise.resolve({ data: PERIODS });
+      if (url === '/stats/manager') return Promise.resolve({ data: STATS });
+      if (url === '/stats/manager/lawyers') return Promise.resolve({ data: [] });
+      if (url === '/stats/trend') return Promise.resolve({ data: points });
+      return Promise.resolve({ data: {} });
+    });
+
+    const { queryClient } = renderWithQueryClient(<StatsPage />);
+    expect(await screen.findByRole('heading', { name: 'إحصائية نهاية الفترة' })).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: /الرسم الزمني لمقياس «مسجلة»/ })).toBeInTheDocument();
+
+    const trendCalls = () =>
+      vi.mocked(api.get).mock.calls.filter(([url]) => url === '/stats/trend');
+    await waitFor(() =>
+      expect(
+        trendCalls().some(
+          ([, config]) =>
+            (config as { params?: { metric?: string; year?: number } })?.params?.metric === 'registered' &&
+            (config as { params?: { year?: number } })?.params?.year === 2026,
+        ),
+      ).toBe(true),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'منفذة' }));
+    await waitFor(() =>
+      expect(
+        trendCalls().some(
+          ([, config]) =>
+            (config as { params?: { metric?: string } })?.params?.metric === 'executed',
+        ),
+      ).toBe(true),
+    );
+    expect(queryClient.getQueryData(['stats', 'trend', 'executed', 2026, null])).toEqual(points);
+  });
+
+  it('المحامي لا يطلب /stats/trend (نقطة غير متاحة لدوره)', async () => {
+    renderWithQueryClient(<StatsPage />);
+    expect(await screen.findByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
+    const urls = vi.mocked(api.get).mock.calls.map(([url]) => url);
+    expect(urls).not.toContain('/stats/trend');
+  });
+
+  it('فشل الرسم الزمني لا يخفي إحصاءات الفترة ويعرض خطأً واضحًا', async () => {
+    useAuthMock.mockReturnValue({
+      user: { id: 9, username: 'manager1', fullName: 'مدير', role: 'manager', branchId: null },
+    });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/branches') return Promise.resolve({ data: [] });
+      if (url === '/stats/periods') return Promise.resolve({ data: PERIODS });
+      if (url === '/stats/manager') return Promise.resolve({ data: STATS });
+      if (url === '/stats/manager/lawyers') return Promise.resolve({ data: [] });
+      if (url === '/stats/trend') return Promise.reject({ message: 'تعذّر الرسم الزمني' });
+      return Promise.resolve({ data: {} });
+    });
+
+    renderWithQueryClient(<StatsPage />);
+    expect(await screen.findByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('تعذّر الرسم الزمني');
+  });
+
+  it('اختيار مقياس جدول المحامين يرسل metric إلى /stats/manager/lawyers ويحدّث المفتاح', async () => {
+    useAuthMock.mockReturnValue({
+      user: { id: 9, username: 'manager1', fullName: 'مدير', role: 'manager', branchId: null },
+    });
+    const user = userEvent.setup();
+    const { queryClient } = renderWithQueryClient(<StatsPage />);
+    expect(await screen.findByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
+
+    await user.selectOptions(await screen.findByLabelText('الفرع'), '1');
+    await waitFor(() => {
+      const calls = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/stats/manager/lawyers');
+      expect(
+        calls.some(([, config]) => (config as { params?: { metric?: string } })?.params?.metric === 'all'),
+      ).toBe(true);
+    });
+
+    await user.selectOptions(await screen.findByLabelText('المقياس'), 'executed');
+    await waitFor(() => {
+      const calls = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/stats/manager/lawyers');
+      expect(
+        calls.some(
+          ([, config]) =>
+            (config as { params?: { metric?: string } })?.params?.metric === 'executed' &&
+            (config as { params?: { branchId?: number } })?.params?.branchId === 1,
+        ),
+      ).toBe(true);
+    });
+    expect(
+      queryClient
+        .getQueryCache()
+        .findAll({ queryKey: ['stats', 'manager', 'lawyers'] })
+        .some((q) => q.queryKey.includes('executed')),
+    ).toBe(true);
+  });
+
+  it('يعرض بطاقة الاستئنافات للمدير عند احتواء الاستجابة عليها بقيمة مشطوب غير صفرية', async () => {
+    useAuthMock.mockReturnValue({
+      user: { id: 9, username: 'manager1', fullName: 'مدير', role: 'manager', branchId: null },
+    });
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url === '/branches') return Promise.resolve({ data: [] });
+      if (url === '/stats/periods') return Promise.resolve({ data: PERIODS });
+      if (url === '/stats/manager')
+        return Promise.resolve({
+          data: {
+            ...STATS,
+            appeals: {
+              pendingCount: 1,
+              decidedInFavor: 1,
+              decidedAgainst: 1,
+              struckOffCount: 2,
+            },
+          },
+        });
+      if (url === '/stats/manager/lawyers') return Promise.resolve({ data: [] });
+      if (url === '/stats/trend') return Promise.resolve({ data: [] });
+      return Promise.resolve({ data: {} });
+    });
+
+    renderWithQueryClient(<StatsPage />);
+    const heading = await screen.findByRole('heading', { name: 'الاستئنافات' });
+    const card = heading.closest('article') as HTMLElement;
+    expect(within(card).getByText('5')).toBeInTheDocument(); // 1+1+1+2
+    const struck = within(card).getByText('مشطوب').parentElement as HTMLElement;
+    expect(within(struck).getByText('2')).toBeInTheDocument();
   });
 });

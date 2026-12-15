@@ -1,4 +1,13 @@
-import type { AppealReminderDto, HeadAlertTargetType, ManagerStatsDto, MonthlyStatDto, ReminderDto, StatsPeriod } from '../../types';
+import type {
+  AppealReminderDto,
+  HeadAlertTargetType,
+  ManagerLawyerMetric,
+  ManagerStatsDto,
+  MonthlyStatDto,
+  ReminderDto,
+  StatsPeriod,
+  StatsTrendMetric,
+} from '../../types';
 import { tripleName } from '../../utils/documentDisplay';
 import type { PeriodOption, PeriodSelection } from './dashboardTypes';
 
@@ -50,6 +59,49 @@ export const PERIODS: { key: StatsPeriod; label: string }[] = [
 ];
 
 export const QUARTERS = ['الأول', 'الثاني', 'الثالث', 'الرابع'];
+
+/** خيارات قائمة «إحصائيات محامي الفرع» (خطة §2.5/§4.3). */
+export const MANAGER_LAWYER_METRICS: { key: ManagerLawyerMetric; label: string }[] = [
+  { key: 'all', label: 'كل الملفات' },
+  { key: 'circulating', label: 'متداول' },
+  { key: 'draft', label: 'تحت رفع' },
+  { key: 'deferred', label: 'تريث' },
+  { key: 'executed', label: 'منفذ' },
+  { key: 'appeals', label: 'الاستئنافات' },
+];
+
+export function managerLawyerMetricLabel(metric: ManagerLawyerMetric): string {
+  return MANAGER_LAWYER_METRICS.find((m) => m.key === metric)?.label ?? 'كل الملفات';
+}
+
+/** مقاييس الرسم الزمني (`GET /api/stats/trend`). */
+export const STATS_TREND_METRICS: { key: StatsTrendMetric; label: string }[] = [
+  { key: 'registered', label: 'مسجلة' },
+  { key: 'executed', label: 'منفذة' },
+  { key: 'circulating', label: 'متداولة' },
+];
+
+export function statsTrendMetricLabel(metric: StatsTrendMetric): string {
+  return STATS_TREND_METRICS.find((m) => m.key === metric)?.label ?? 'مسجلة';
+}
+
+/** وقت التحديث المحلي بصيغة 24 ساعة ثابتة (عرض فقط). */
+export function formatUpdatedTime(value: Date): string {
+  return value.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+
+/** قائمة مبالغ مع بديل عددي قديم بعملة الليرة عند غياب القائمة التفصيلية. */
+export function currencyAmountsOrFallback(
+  amounts: { currency: string; amount: number | string }[] | null | undefined,
+  fallback: number | string | null | undefined,
+  fallbackCurrency = 'ليرة سورية',
+): { currency: string; amount: number }[] {
+  if (amounts && amounts.length > 0) {
+    return amounts.map((a) => ({ currency: a.currency, amount: Number(a.amount) || 0 }));
+  }
+  const value = Number(fallback ?? 0);
+  return value ? [{ currency: fallbackCurrency, amount: value }] : [];
+}
 
 /** تسمية قصيرة للعملة المعروفة في الإحصاءات (وإلا تبقى العملة كما هي). */
 const CURRENCY_SHORT: Record<string, string> = {

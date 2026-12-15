@@ -175,7 +175,12 @@ public record ManagerStatsDto(
     /// </summary>
     int PeriodDateFromReceiptCount = 0,
     /// <summary>مبالغ «عرض وايداع» المتداولة (المعروض = ExecutedRequiredAmount ×3) حسب العملة.</summary>
-    List<CurrencyAmountDto>? DepositTradingAmounts = null);
+    List<CurrencyAmountDto>? DepositTradingAmounts = null,
+    /// <summary>
+    /// تفصيل «المتداول» حسب الصفات الخمس (طالبة تنفيذ/طالبة ترميم/متدخلة/منفذ عليها/عرض وايداع)
+    /// مع عدد كل صفة ومبالغها حسب العملة (خطة §2.1/§5.1؛ المناب بلا مبالغ).
+    /// </summary>
+    ManagerCirculatingSplitDto? CirculatingSideSplit = null);
 
 /// <summary>عدادات بطاقة «الاستئنافات» في لوحة المحامي وفق فلاتر الفترة.</summary>
 public record AppealsStatsDto(
@@ -190,6 +195,14 @@ public record ManagerRegisteredSideDto(int Count, List<CurrencyAmountDto> Amount
 
 /// <summary>تفصيل «الملفات المسجلة» حسب الصفة الخمس (خطة §2.3).</summary>
 public record ManagerRegisteredSplitDto(
+    ManagerRegisteredSideDto Applicant,
+    ManagerRegisteredSideDto Restoration,
+    ManagerRegisteredSideDto Intervener,
+    ManagerRegisteredSideDto Executed,
+    ManagerRegisteredSideDto Deposit);
+
+/// <summary>تفصيل «المتداول» عند نهاية الفترة حسب الصفة الخمس (خطة §2.1/§5.1).</summary>
+public record ManagerCirculatingSplitDto(
     ManagerRegisteredSideDto Applicant,
     ManagerRegisteredSideDto Restoration,
     ManagerRegisteredSideDto Intervener,
