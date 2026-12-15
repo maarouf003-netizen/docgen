@@ -62,7 +62,7 @@ function makeStats(overrides: Partial<ManagerStatsDto> = {}): ManagerStatsDto {
   };
 }
 
-describe('StatsCards — إحصائية نهاية الفترة وحركة الفترة', () => {
+describe('StatsCards — إحصائية نهاية الفترة وحركة الملفات', () => {
   it('يعرض البطل والنص الإلزامي والمعادلة والبطاقات الأساسية', () => {
     render(<StatsCards stats={makeStats()} prevStats={null} showDrillLinks appealsStats={null} />);
 
@@ -73,7 +73,7 @@ describe('StatsCards — إحصائية نهاية الفترة وحركة ال�
     expect(screen.getByRole('heading', { name: 'متداول' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'تحت رفع' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'تريث' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'حركة الفترة' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'حركة الملفات' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'منفذ' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'محال الى البداية' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'الملفات المسجلة' })).toBeInTheDocument();
@@ -240,6 +240,16 @@ describe('StatsCards — إحصائية نهاية الفترة وحركة ال�
     expect(within(delegation).queryByText(/ل\.س|دولار|يورو/)).not.toBeInTheDocument();
   });
 
+  it('يعرض النصوص التوضيحية المحدّثة في بطاقتي المسجلة وتفصيل المتداول', () => {
+    const stats = makeStats({ registeredFiles: 3 });
+    render(<StatsCards stats={stats} prevStats={null} showDrillLinks={false} appealsStats={null} />);
+
+    const registered = screen.getByRole('heading', { name: 'الملفات المسجلة' }).closest('article') as HTMLElement;
+    expect(within(registered).getByText('المشطوب والمناب غير محسوبين')).toBeInTheDocument();
+    const breakdown = screen.getByRole('region', { name: 'تفصيل المتداول حسب الصفة' });
+    expect(within(breakdown).getByText('الانابات محسوبة بالعدد دون المبالغ')).toBeInTheDocument();
+  });
+
   it('يعرض الملفات المسجلة بتفصيل الصفات الخمس والمبالغ حسب العملة', () => {
     const stats = makeStats({
       registeredFiles: 7,
@@ -275,10 +285,11 @@ describe('StatsCards — إحصائية نهاية الفترة وحركة ال�
         appealsStats={{ pendingCount: 2, decidedInFavor: 1, decidedAgainst: 3, struckOffCount: 4 }}
       />,
     );
-    const appeals = screen.getByRole('heading', { name: 'الاستئنافات' }).closest('article') as HTMLElement;
+    const appeals = screen.getByRole('region', { name: 'الاستئنافات' });
     expect(within(appeals).getByText('10')).toBeInTheDocument(); // 2+1+3+4
     const struck = within(appeals).getByText('مشطوب').parentElement as HTMLElement;
     expect(within(struck).getByText('4')).toBeInTheDocument();
+    expect(within(appeals).queryByText(/منظور حتى نهاية الفترة/)).not.toBeInTheDocument();
     unmount();
 
     render(<StatsCards stats={stats} prevStats={null} showDrillLinks appealsStats={null} />);

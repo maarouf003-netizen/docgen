@@ -122,7 +122,7 @@ export function StatsTrendChart({
       ) : allZero ? (
         <p className="text-sm text-gray-600">لا توجد حركة مسجلة لهذا المقياس في السنة المختارة.</p>
       ) : hasPoints ? (
-        <figure aria-describedby={descriptionId} className="min-w-0">
+        <figure aria-describedby={descriptionId} className="relative min-w-0">
           <svg
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             className="w-full h-auto max-h-72 text-emerald-600"

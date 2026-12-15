@@ -54,7 +54,7 @@ export function CirculatingBreakdown({ stats }: { stats: ManagerStatsDto }) {
     <section aria-label="تفصيل المتداول حسب الصفة" className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-5 min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
         <h4 className="font-bold text-gray-800">تفصيل المتداول حسب الصفة</h4>
-        <span className="text-xs text-gray-500">المناب الجاري يُعدّ بالعدد دون مبالغ</span>
+        <span className="text-xs text-gray-500">الانابات محسوبة بالعدد دون المبالغ</span>
       </div>
       <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3">
         {sides.map((side) => (

@@ -45,9 +45,9 @@ function AmountRow({
 }
 
 /**
- * بطاقات «حركة الفترة» (خطة §2.2/§5.1): منفذ وتفصيله + إنابة منفذة (عدد فقط)،
- * محال الى البداية، الملفات المسجلة ومبالغها حسب العملة/الصفة، وبطاقة الاستئنافات.
- * التفاصيل ظاهرة مباشرة (بلا طي) لأنها جوهر القراءة.
+ * بطاقات «حركة الملفات» (خطة §2.2/§5.1): منفذ وتفصيله + إنابة منفذة (عدد فقط)،
+ * محال الى البداية، الملفات المسجلة ومبالغها حسب العملة/الصفة، وبطاقة الاستئنافات
+ * بعرض كامل أسفلها. التفاصيل ظاهرة مباشرة (بلا طي) لأنها جوهر القراءة.
  */
 export function StatsFlowCards({ stats, prevStats, showDrillLinks, appealsStats }: StatsFlowCardsProps) {
   const drill = (to: string) => (showDrillLinks ? to : undefined);
@@ -83,8 +83,8 @@ export function StatsFlowCards({ stats, prevStats, showDrillLinks, appealsStats 
     : [];
 
   return (
-    <section aria-label="حركة الفترة" className="min-w-0">
-      <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-3 text-balance">حركة الفترة</h3>
+    <section aria-label="حركة الملفات" className="min-w-0">
+      <h3 className="text-base sm:text-lg font-bold text-gray-900 mb-3 text-balance">حركة الملفات</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 items-start">
         <LawyerStatCard
           headingAs="h4"
@@ -158,7 +158,7 @@ export function StatsFlowCards({ stats, prevStats, showDrillLinks, appealsStats 
           alwaysShowDetails
           note={
             <p className="text-gray-500">
-              المشطوب مشمول (حدث قيد)، والمسودة والمناب مستبعدان.
+              المشطوب والمناب غير محسوبين
             </p>
           }
         >
@@ -181,15 +181,17 @@ export function StatsFlowCards({ stats, prevStats, showDrillLinks, appealsStats 
             ) : null}
           </div>
         </LawyerStatCard>
+      </div>
 
-        {appealsStats ? (
+      {appealsStats ? (
+        <div className="mt-3 sm:mt-4">
           <AppealsCard
             appealsStats={appealsStats}
             prevAppeals={prevStats?.appeals ?? null}
             drillTo={drill('/appeals')}
           />
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </section>
   );
 }
