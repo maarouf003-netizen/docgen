@@ -56,7 +56,7 @@ test.describe('mobile 375px — no horizontal overflow', () => {
 
     await expect(page.getByRole('heading', { name: 'الإحصائيات' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'إحصائية نهاية الفترة' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'حركة الفترة' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'حركة الملفات' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'الرسم الزمني' })).toBeVisible();
     await expectNoHorizontalOverflow(page, '/stats');
 

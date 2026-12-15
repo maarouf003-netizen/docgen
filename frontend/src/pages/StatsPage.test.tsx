@@ -539,8 +539,7 @@ describe('StatsPage — الإحصاءات الجديدة والرسم الزم�
     });
 
     renderWithQueryClient(<StatsPage />);
-    const heading = await screen.findByRole('heading', { name: 'الاستئنافات' });
-    const card = heading.closest('article') as HTMLElement;
+    const card = await screen.findByRole('region', { name: 'الاستئنافات' });
     expect(within(card).getByText('5')).toBeInTheDocument(); // 1+1+1+2
     const struck = within(card).getByText('مشطوب').parentElement as HTMLElement;
     expect(within(struck).getByText('2')).toBeInTheDocument();

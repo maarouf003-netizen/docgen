@@ -25,6 +25,8 @@ describe('StatsTrendChart', () => {
 
     const chart = screen.getByRole('img', { name: /الرسم الزمني لمقياس «مسجلة».*إجمالي 7/s });
     expect(chart).toBeInTheDocument();
+    // حاوية `relative` تمنع عناصر `sr-only` المطلقة من توسيع تمرير المستند (مساحة فارغة أسفل الصفحة).
+    expect(screen.getByRole('figure')).toHaveClass('relative');
     expect(screen.getByRole('button', { name: 'مسجلة' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'منفذة' })).toHaveAttribute('aria-pressed', 'false');
 

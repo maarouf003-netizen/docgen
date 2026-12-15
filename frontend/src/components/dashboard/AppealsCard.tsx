@@ -1,6 +1,7 @@
+import { Link } from 'react-router-dom';
 import type { AppealsStatsDto } from '../../types';
 import { deltaPercent, formatNumber } from './dashboardFormat';
-import { LawyerStatCard } from './LawyerStatCard';
+import { DeltaBadge } from './DeltaBadge';
 
 export interface AppealsCardProps {
   appealsStats: AppealsStatsDto;
@@ -18,53 +19,64 @@ function appealsTotal(a: AppealsStatsDto): number {
 }
 
 /**
- * بطاقة «الاستئنافات» (خطة §2.4/§5.1): منظور حتى نهاية الفترة،
- * محسوم للصالح/للضد، ومشطوب خلال الفترة — أربعة عدّادات ظاهرة.
+ * بطاقة «الاستئنافات» بعرض كامل (على نمط بطاقة تفصيل المتداول حسب الصفة):
+ * أربعة عدّادات ظاهرة — منظور، محسوم للصالح، محسوم للضد، ومشطوب.
  */
 export function AppealsCard({ appealsStats, prevAppeals = null, drillTo }: AppealsCardProps) {
   const total = appealsTotal(appealsStats);
   const prevTotal = prevAppeals ? appealsTotal(prevAppeals) : null;
+  const items = [
+    { key: 'pending', label: 'منظور', value: Number(appealsStats.pendingCount ?? 0), tone: 'text-gray-900' },
+    {
+      key: 'inFavor',
+      label: 'محسوم للصالح',
+      value: Number(appealsStats.decidedInFavor ?? 0),
+      tone: 'text-emerald-700',
+    },
+    {
+      key: 'against',
+      label: 'محسوم للضد',
+      value: Number(appealsStats.decidedAgainst ?? 0),
+      tone: 'text-red-700',
+    },
+    { key: 'struckOff', label: 'مشطوب', value: Number(appealsStats.struckOffCount ?? 0), tone: 'text-gray-700' },
+  ];
 
   return (
-    <LawyerStatCard
-      headingAs="h4"
-      title="الاستئنافات"
-      value={total}
-      delta={deltaPercent(total, prevTotal)}
-      drillTo={drillTo}
-      alwaysShowDetails
-      note={
-        <p className="text-gray-500">
-          منظور حتى نهاية الفترة، والمحسوم والمشطوب خلال الفترة.
-        </p>
-      }
+    <section
+      aria-label="الاستئنافات"
+      className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-5 min-w-0"
     >
-      <dl className="grid grid-cols-2 gap-2 min-w-0">
-        <div className="rounded-lg bg-red-50/70 px-2 py-1.5">
-          <dt className="text-gray-600">منظور</dt>
-          <dd className="font-bold text-gray-900 tabular-nums" dir="ltr">
-            {formatNumber(Number(appealsStats.pendingCount ?? 0))}
-          </dd>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h4 className="font-bold text-gray-800">الاستئنافات</h4>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-2xl sm:text-3xl font-bold text-gray-900 tabular-nums" dir="ltr">
+            {formatNumber(total)}
+          </span>
+          <DeltaBadge value={deltaPercent(total, prevTotal)} />
+          {drillTo ? (
+            <Link
+              to={drillTo}
+              className="min-h-11 inline-flex items-center px-3 rounded-lg text-sm text-sky-700 hover:bg-sky-50 focus-visible:ring-2 focus-visible:ring-sky-600 font-medium"
+            >
+              عرض الملفات ←
+            </Link>
+          ) : null}
         </div>
-        <div className="rounded-lg bg-emerald-50/70 px-2 py-1.5">
-          <dt className="text-gray-600">محسوم للصالح</dt>
-          <dd className="font-bold text-emerald-700 tabular-nums" dir="ltr">
-            {formatNumber(Number(appealsStats.decidedInFavor ?? 0))}
-          </dd>
-        </div>
-        <div className="rounded-lg bg-red-50/70 px-2 py-1.5">
-          <dt className="text-gray-600">محسوم للضد</dt>
-          <dd className="font-bold text-red-700 tabular-nums" dir="ltr">
-            {formatNumber(Number(appealsStats.decidedAgainst ?? 0))}
-          </dd>
-        </div>
-        <div className="rounded-lg bg-gray-100 px-2 py-1.5">
-          <dt className="text-gray-600">مشطوب</dt>
-          <dd className="font-bold text-gray-700 tabular-nums" dir="ltr">
-            {formatNumber(Number(appealsStats.struckOffCount ?? 0))}
-          </dd>
-        </div>
+      </div>
+      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+        {items.map((item) => (
+          <div
+            key={item.key}
+            className="min-w-0 rounded-xl border border-gray-100 bg-gray-50/70 px-3 py-2.5"
+          >
+            <dt className="text-xs font-medium text-gray-600 break-words">{item.label}</dt>
+            <dd className={`text-xl font-bold tabular-nums mt-0.5 ${item.tone}`} dir="ltr">
+              {formatNumber(item.value)}
+            </dd>
+          </div>
+        ))}
       </dl>
-    </LawyerStatCard>
+    </section>
   );
 }
