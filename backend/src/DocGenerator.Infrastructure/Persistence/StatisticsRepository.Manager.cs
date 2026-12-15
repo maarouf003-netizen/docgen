@@ -94,7 +94,15 @@ public partial class StatisticsRepository
             .Where(d => branchId == null || d.BranchId == branchId)
             .Where(d => d.ExecutedStatus != ExecutedStatusCatalog.StruckOff && d.ExecStatus != ExecutionStatusCatalog.StateStruckOff)
             .CountAsync(ct);
-        return AggregateManagerStats(rows, period, window, inventoryFiles);
+        var result = AggregateManagerStats(rows, period, window, inventoryFiles);
+        var appealsRows = await LoadManagerAppealsAsync(branchId, ownerSectionId, fullAccess, ct);
+        return appealsRows.Count == 0
+            ? result
+            : result with
+            {
+                Appeals = EndOfPeriodStatsEngine.ComputeAppeals(
+                    appealsRows, window.Start, window.End, _timeZone),
+            };
     }
 
     public async Task<ManagerStatsDto> GetPersonalStatsAsync(StatsPeriod period, int userId,
@@ -198,6 +206,7 @@ public partial class StatisticsRepository
                 a.Outcome,
                 a.CreatedAt,
                 a.DecisionDate,
+                a.StruckOffDate,
             })
             .ToListAsync(ct);
         if (rows.Count == 0)
@@ -213,8 +222,11 @@ public partial class StatisticsRepository
         var against = rows.Count(r =>
             r.Status == AppealStatusCatalog.Decided && r.Outcome == AppealOutcomeCatalog.Against
             && InLocalPeriod(r.DecisionDate, r.CreatedAt, start, end));
+        var struckOff = rows.Count(r =>
+            r.Status == AppealStatusCatalog.StruckOff
+            && InLocalPeriod(r.StruckOffDate, r.CreatedAt, start, end));
 
-        return new AppealsStatsDto(pending, inFavor, against);
+        return new AppealsStatsDto(pending, inFavor, against, struckOff);
     }
 
     /// <summary>
@@ -228,6 +240,33 @@ public partial class StatisticsRepository
 
         var local = TimeZoneInfo.ConvertTimeFromUtc(AsUtc(createdAtUtc), _timeZone);
         return local >= start && local < end;
+    }
+
+    /// <summary>عدّ استئنافات الفترة في المسار التقليدي (منظور + محسوم + مشطوب) لمحامٍ واحد.</summary>
+    private int CountLegacyAppealsInWindow(
+        IEnumerable<DocumentAppeal> appeals, DateTime start, DateTime end)
+    {
+        var total = 0;
+        foreach (var appeal in appeals)
+        {
+            if (appeal.Status == AppealStatusCatalog.Pending
+                && InLocalPeriod(null, appeal.CreatedAt, start, end))
+            {
+                total++;
+            }
+            else if (appeal.Status == AppealStatusCatalog.Decided
+                && (appeal.Outcome == AppealOutcomeCatalog.InFavor || appeal.Outcome == AppealOutcomeCatalog.Against)
+                && InLocalPeriod(appeal.DecisionDate, appeal.CreatedAt, start, end))
+            {
+                total++;
+            }
+            else if (appeal.Status == AppealStatusCatalog.StruckOff
+                && InLocalPeriod(appeal.StruckOffDate, appeal.CreatedAt, start, end))
+            {
+                total++;
+            }
+        }
+        return total;
     }
 
     public async Task<List<ManagerLawyerStatDto>> GetManagerLawyerStatsAsync(StatsPeriod period, int branchId,
@@ -248,7 +287,13 @@ public partial class StatisticsRepository
                 d.CreatedById,
                 RegDateParsed = d.RegistrationDate != null ? d.RegistrationDate.DateParsed : null,
                 InterventionDate = d.GeneralEntitySide == GeneralEntitySideCatalog.Intervener ? d.InterventionDate : null,
-                CreatedAt = d.CreatedAt,
+                d.CreatedAt,
+                d.IsDraft,
+                d.ExecStatus,
+                d.ExecSubStatus,
+                d.ExecutedStatus,
+                d.GeneralEntitySide,
+                d.SourceDelegationId,
             })
             .ToListAsync(ct);
 
@@ -258,6 +303,7 @@ public partial class StatisticsRepository
             .ToListAsync(ct);
 
         var counts = new Dictionary<int, Dictionary<(int Year, int Month), (int Count, int Fallback)>>();
+        var metricCounts = new Dictionary<int, int>();
         foreach (var r in rows)
         {
             // فترة الملف: تاريخ التدخل لصفة «الجهة العامة متدخلة»، وإلا تاريخ قيده، وإن لم
@@ -274,6 +320,34 @@ public partial class StatisticsRepository
             }
             var (count, fallback) = months.TryGetValue(key, out var e) ? e : (0, 0);
             months[key] = (count + 1, fallback + (r.RegDateParsed is null ? 1 : 0));
+
+            var classification = DocumentStatsBucketClassifier.Classify(
+                r.IsDraft, r.ExecStatus, r.ExecSubStatus,
+                r.GeneralEntitySide, r.ExecutedStatus, r.SourceDelegationId);
+            var matchesMetric = metric switch
+            {
+                ManagerLawyerMetric.Circulating =>
+                    classification.CountsInMainStats && classification.Bucket == DocumentStatsBucket.Circulating,
+                ManagerLawyerMetric.Draft =>
+                    classification.CountsInMainStats && classification.Bucket == DocumentStatsBucket.Draft,
+                ManagerLawyerMetric.Deferred =>
+                    classification.CountsInMainStats && classification.Bucket == DocumentStatsBucket.Deferred,
+                ManagerLawyerMetric.Executed =>
+                    classification.Bucket == DocumentStatsBucket.Executed
+                    && classification.Delegation == DelegationStatsState.NotDelegated,
+                ManagerLawyerMetric.Appeals => false,
+                _ => true,
+            };
+            if (matchesMetric)
+                metricCounts[r.CreatedById] = metricCounts.GetValueOrDefault(r.CreatedById) + 1;
+        }
+
+        var appealsByLawyer = new Dictionary<int, int>();
+        if (metric == ManagerLawyerMetric.Appeals)
+        {
+            var scopedAppeals = await LoadManagerAppealsAsync(branchId, ownerSectionId, fullAccess, ct);
+            foreach (var group in scopedAppeals.Where(a => a.AssignedLawyerId != null).GroupBy(a => a.AssignedLawyerId!.Value))
+                appealsByLawyer[group.Key] = CountLegacyAppealsInWindow(group, window.Start, window.End);
         }
 
         var points = new List<(int Year, int Month)>();
@@ -284,17 +358,24 @@ public partial class StatisticsRepository
             .Select(l =>
             {
                 var months = counts.TryGetValue(l.Id, out var m) ? m : new Dictionary<(int, int), (int, int)>();
-                var lawyerPoints = points
-                    .Select(p =>
-                    {
-                        var (count, fallback) = months.TryGetValue((p.Year, p.Month), out var e) ? e : (0, 0);
-                        return new ManagerPeriodPointDto(p.Year, p.Month, count, fallback);
-                    })
-                    .ToList();
+                var lawyerPoints = metric == ManagerLawyerMetric.All
+                    ? points
+                        .Select(p =>
+                        {
+                            var (count, fallback) = months.TryGetValue((p.Year, p.Month), out var e) ? e : (0, 0);
+                            return new ManagerPeriodPointDto(p.Year, p.Month, count, fallback);
+                        })
+                        .ToList()
+                    : new List<ManagerPeriodPointDto>();
+                var totalCount = metric == ManagerLawyerMetric.Appeals
+                    ? appealsByLawyer.GetValueOrDefault(l.Id)
+                    : metric == ManagerLawyerMetric.All
+                        ? lawyerPoints.Sum(p => p.Count)
+                        : metricCounts.GetValueOrDefault(l.Id);
                 return new ManagerLawyerStatDto(
                     l.Id,
                     string.IsNullOrWhiteSpace(l.FullName) ? l.Username : l.FullName,
-                    lawyerPoints.Sum(p => p.Count),
+                    totalCount,
                     lawyerPoints);
             })
             .OrderByDescending(l => l.TotalCount)

@@ -1710,4 +1710,170 @@ public class StatisticsRepositoryTests : PostgresDbTest
         Assert.Equal(1, me.TotalCount);
         Assert.Equal(1, me.Points.Single().FromCreatedAtCount);
     }
+
+    [PostgresFact]
+    public async Task LegacyManagerStats_ExcludesUnknownAndInheritedDeferredFromMain_KeepsStruckInRegistered()
+    {
+        var today = TestClock.Today;
+        var source = RegisteredDoc(1, false, null, D(today.Year, today.Month, 1));
+        _db.Documents.Add(source);
+        _db.SaveChanges();
+        await AddDelegatedTargetAsync(source, 100, ExecutionStatusCatalog.Deferred,
+            D(today.Year, today.Month, 2));
+
+        _db.Documents.AddRange(
+            new Document
+            {
+                BranchId = 1,
+                CreatedById = 1,
+                IsDraft = false,
+                ExecStatus = ExecutionStatusCatalog.StateStruckOff,
+                AmountNumeric = 400,
+                Currency = "ليرة سورية",
+                RegistrationDate = new DocumentRegistrationDate
+                {
+                    Date = D(today.Year, today.Month, 3),
+                    DateParsed = new DateTime(today.Year, today.Month, 3),
+                },
+            },
+            new Document
+            {
+                BranchId = 1,
+                CreatedById = 1,
+                IsDraft = false,
+                ExecStatus = "حالة غير معروفة",
+                AmountNumeric = 500,
+                Currency = "ليرة سورية",
+                RegistrationDate = new DocumentRegistrationDate
+                {
+                    Date = D(today.Year, today.Month, 4),
+                    DateParsed = new DateTime(today.Year, today.Month, 4),
+                },
+            });
+        _db.SaveChanges();
+
+        var s = await _stats.GetManagerStatsAsync(StatsPeriod.Monthly, 1);
+
+        Assert.Equal(1, s.TotalFiles);
+        Assert.Equal(1, s.Circulating);
+        Assert.Equal(0, s.Deferred); // المناب الموروث-تريث لا يُحتسب في الإحصاء الرئيسي
+        Assert.Equal(1, s.UnknownStatusCount);
+        // الطالبة + المشطوب + Unknown (حدثا قيد)، بلا المناب (تطابق المحرك).
+        Assert.Equal(3, s.RegisteredFiles);
+        Assert.Equal(1, s.CirculatingSideSplit!.Applicant.Count);
+        Assert.Equal(1, s.CirculatingSideSplit.Restoration.Count + s.CirculatingSideSplit.Intervener.Count
+            + s.CirculatingSideSplit.Executed.Count + s.CirculatingSideSplit.Deposit.Count);
+        // المخزون: 3 صفوف قديمة في الفرع + الأصل + المناب + Unknown (المشطوب مستبعد).
+        Assert.Equal(6, s.InventoryFiles);
+    }
+
+    [PostgresFact]
+    public async Task LegacyPersonalAppeals_CountsStruckOffInPeriod()
+    {
+        var today = TestClock.Today;
+        var doc = RegisteredDoc(1, false, null, D(today.Year, today.Month, 1));
+        _db.Documents.Add(doc);
+        _db.SaveChanges();
+        _db.DocumentAppeals.Add(new DocumentAppeal
+        {
+            DocumentId = doc.Id,
+            Status = AppealStatusCatalog.StruckOff,
+            AssignedLawyerId = 1,
+            CreatedById = 1,
+            CreatedAt = new DateTime(today.Year, today.Month, 2, 9, 0, 0, DateTimeKind.Utc),
+            StruckOffDate = new DateTime(today.Year, today.Month, 5),
+        });
+        _db.SaveChanges();
+
+        var s = await _stats.GetPersonalStatsAsync(StatsPeriod.Monthly, 1);
+
+        Assert.NotNull(s.Appeals);
+        Assert.Equal(1, s.Appeals!.StruckOffCount);
+    }
+
+    [PostgresFact]
+    public async Task LegacyManagerLawyerStats_HonorsMetric()
+    {
+        var today = TestClock.Today;
+        var first = RegisteredDoc(1, false, null, D(today.Year, today.Month, 2));
+        _db.Documents.AddRange(
+            first,
+            RegisteredDoc(1, true, null, D(today.Year, today.Month, 3)),
+            RegisteredDoc(1, false, ExecutionStatusCatalog.Deferred, D(today.Year, today.Month, 4)),
+            RegisteredDoc(1, false, ExecutionStatusCatalog.ExecutedBySettlement, D(today.Year, today.Month, 5)));
+        _db.SaveChanges();
+        _db.DocumentAppeals.AddRange(
+            new DocumentAppeal
+            {
+                DocumentId = first.Id,
+                Status = AppealStatusCatalog.Pending,
+                AssignedLawyerId = 1,
+                CreatedById = 1,
+                CreatedAt = new DateTime(today.Year, today.Month, 3, 9, 0, 0, DateTimeKind.Utc),
+            },
+            new DocumentAppeal
+            {
+                DocumentId = first.Id,
+                Status = AppealStatusCatalog.StruckOff,
+                AssignedLawyerId = 1,
+                CreatedById = 1,
+                CreatedAt = new DateTime(today.Year, today.Month, 4, 9, 0, 0, DateTimeKind.Utc),
+                StruckOffDate = new DateTime(today.Year, today.Month, 6),
+            });
+        _db.SaveChanges();
+
+        var all = await _stats.GetManagerLawyerStatsAsync(
+            StatsPeriod.Monthly, 1, year: today.Year, month: today.Month, metric: ManagerLawyerMetric.All);
+        var allMe = Assert.Single(all, l => l.LawyerId == 1);
+        Assert.Equal(4, allMe.TotalCount);
+        Assert.NotEmpty(allMe.Points);
+
+        var circulating = await _stats.GetManagerLawyerStatsAsync(
+            StatsPeriod.Monthly, 1, year: today.Year, month: today.Month, metric: ManagerLawyerMetric.Circulating);
+        var circMe = Assert.Single(circulating, l => l.LawyerId == 1);
+        Assert.Equal(1, circMe.TotalCount);
+        Assert.Empty(circMe.Points);
+
+        var draft = await _stats.GetManagerLawyerStatsAsync(
+            StatsPeriod.Monthly, 1, year: today.Year, month: today.Month, metric: ManagerLawyerMetric.Draft);
+        Assert.Equal(1, Assert.Single(draft, l => l.LawyerId == 1).TotalCount);
+
+        var deferred = await _stats.GetManagerLawyerStatsAsync(
+            StatsPeriod.Monthly, 1, year: today.Year, month: today.Month, metric: ManagerLawyerMetric.Deferred);
+        Assert.Equal(1, Assert.Single(deferred, l => l.LawyerId == 1).TotalCount);
+
+        var executed = await _stats.GetManagerLawyerStatsAsync(
+            StatsPeriod.Monthly, 1, year: today.Year, month: today.Month, metric: ManagerLawyerMetric.Executed);
+        Assert.Equal(1, Assert.Single(executed, l => l.LawyerId == 1).TotalCount);
+
+        var appeals = await _stats.GetManagerLawyerStatsAsync(
+            StatsPeriod.Monthly, 1, year: today.Year, month: today.Month, metric: ManagerLawyerMetric.Appeals);
+        var appealsMe = Assert.Single(appeals, l => l.LawyerId == 1);
+        Assert.Equal(2, appealsMe.TotalCount); // منظور + مشطوب خلال الفترة
+        Assert.Empty(appealsMe.Points);
+    }
+
+    [PostgresFact]
+    public async Task LegacyManagerStats_IncludesScopedAppealsWithStruckOff()
+    {
+        var today = TestClock.Today;
+        var doc = RegisteredDoc(1, false, null, D(today.Year, today.Month, 2));
+        _db.Documents.Add(doc);
+        _db.SaveChanges();
+        _db.DocumentAppeals.Add(new DocumentAppeal
+        {
+            DocumentId = doc.Id,
+            Status = AppealStatusCatalog.StruckOff,
+            AssignedLawyerId = 1,
+            CreatedById = 1,
+            CreatedAt = new DateTime(today.Year, today.Month, 3, 9, 0, 0, DateTimeKind.Utc),
+            StruckOffDate = new DateTime(today.Year, today.Month, 6),
+        });
+        _db.SaveChanges();
+
+        var s = await _stats.GetManagerStatsAsync(StatsPeriod.Monthly, 1);
+
+        Assert.NotNull(s.Appeals);
+        Assert.Equal(1, s.Appeals!.StruckOffCount);
+    }
 }

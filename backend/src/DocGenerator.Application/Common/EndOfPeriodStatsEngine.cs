@@ -71,6 +71,16 @@ public static class EndOfPeriodStatsEngine
 
         var circulatingBankingBuckets = new Dictionary<string, decimal>();
         var circulatingOrdinaryBuckets = new Dictionary<string, decimal>();
+        var circSideApplicantAmounts = new Dictionary<string, decimal>();
+        var circSideRestorationAmounts = new Dictionary<string, decimal>();
+        var circSideIntervenerAmounts = new Dictionary<string, decimal>();
+        var circSideExecutedAmounts = new Dictionary<string, decimal>();
+        var circSideDepositAmounts = new Dictionary<string, decimal>();
+        var circSideApplicantCount = 0;
+        var circSideRestorationCount = 0;
+        var circSideIntervenerCount = 0;
+        var circSideExecutedCount = 0;
+        var circSideDepositCount = 0;
         var draftsBankingBuckets = new Dictionary<string, decimal>();
         var draftsOrdinaryBuckets = new Dictionary<string, decimal>();
         var deferredBankingBuckets = new Dictionary<string, decimal>();
@@ -162,12 +172,16 @@ public static class EndOfPeriodStatsEngine
                                 tradingAgainstCount++;
                                 AddTripleToBuckets(tradingAgainstBuckets, triple);
                                 AddTripleToBuckets(totalBuckets, triple);
+                                circSideExecutedCount++;
+                                AddTripleToBuckets(circSideExecutedAmounts, triple);
                             }
                             else
                             {
                                 depositTradingCount++;
                                 AddTripleToBuckets(depositTradingBuckets, triple);
                                 AddTripleToBuckets(totalBuckets, triple);
+                                circSideDepositCount++;
+                                AddTripleToBuckets(circSideDepositAmounts, triple);
                             }
                         }
                         else
@@ -177,6 +191,27 @@ public static class EndOfPeriodStatsEngine
                                 delegated,
                                 ref circulatingBanking, ref circulatingOrdinary,
                                 circulatingBankingBuckets, circulatingOrdinaryBuckets, totalBuckets);
+                            Dictionary<string, decimal> sideAmounts;
+                            switch (endSide)
+                            {
+                                case GeneralEntitySideCatalog.Restoration:
+                                    circSideRestorationCount++;
+                                    sideAmounts = circSideRestorationAmounts;
+                                    break;
+                                case GeneralEntitySideCatalog.Intervener:
+                                    circSideIntervenerCount++;
+                                    sideAmounts = circSideIntervenerAmounts;
+                                    break;
+                                default:
+                                    circSideApplicantCount++;
+                                    sideAmounts = circSideApplicantAmounts;
+                                    break;
+                            }
+                            if (!delegated)
+                            {
+                                AddTripleToBuckets(sideAmounts,
+                                    ResolveEndTriple(document, endRow, endSide, AmountSource.DebtForContract));
+                            }
                         }
                         break;
                     case DocumentStatsBucket.Draft:
@@ -359,7 +394,13 @@ public static class EndOfPeriodStatsEngine
                 ToCurrencyAmounts(referredBankingBuckets), ToCurrencyAmounts(referredOrdinaryBuckets)),
             PeriodDateFallbackCount: periodFallbackCount,
             PeriodDateFromReceiptCount: periodReceiptCount,
-            DepositTradingAmounts: ToCurrencyAmounts(depositTradingBuckets));
+            DepositTradingAmounts: ToCurrencyAmounts(depositTradingBuckets),
+            CirculatingSideSplit: new ManagerCirculatingSplitDto(
+                new ManagerRegisteredSideDto(circSideApplicantCount, ToCurrencyAmounts(circSideApplicantAmounts)),
+                new ManagerRegisteredSideDto(circSideRestorationCount, ToCurrencyAmounts(circSideRestorationAmounts)),
+                new ManagerRegisteredSideDto(circSideIntervenerCount, ToCurrencyAmounts(circSideIntervenerAmounts)),
+                new ManagerRegisteredSideDto(circSideExecutedCount, ToCurrencyAmounts(circSideExecutedAmounts)),
+                new ManagerRegisteredSideDto(circSideDepositCount, ToCurrencyAmounts(circSideDepositAmounts))));
     }
 
     /// <summary>حالة الملف عند نهاية لحظة معيّنة (كما في إحصائية نهاية الفترة).</summary>

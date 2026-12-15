@@ -183,10 +183,9 @@ describe('ManagerStatsSection — وسم مصدر الفترة', () => {
       />,
     );
 
-    expect(screen.getByRole('heading', { name: /متداولة ضمن/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'إجمالي الملفات' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'عرض الملفات ←' })).not.toBeInTheDocument();
     // الدلتا: 6 مقابل 3 = +100%.
     expect(screen.getByLabelText('ارتفاع +100% عن الفترة السابقة')).toBeInTheDocument();
-    expect(screen.getByText(/الملفات المسجَّلة شهريًا/)).toBeInTheDocument();
   });
 });

@@ -3750,6 +3750,34 @@
         ],
         "type": "object"
       },
+      "ManagerCirculatingSplitDto": {
+        "additionalProperties": false,
+        "properties": {
+          "applicant": {
+            "$ref": "#/components/schemas/ManagerRegisteredSideDto"
+          },
+          "deposit": {
+            "$ref": "#/components/schemas/ManagerRegisteredSideDto"
+          },
+          "executed": {
+            "$ref": "#/components/schemas/ManagerRegisteredSideDto"
+          },
+          "intervener": {
+            "$ref": "#/components/schemas/ManagerRegisteredSideDto"
+          },
+          "restoration": {
+            "$ref": "#/components/schemas/ManagerRegisteredSideDto"
+          }
+        },
+        "required": [
+          "applicant",
+          "deposit",
+          "executed",
+          "intervener",
+          "restoration"
+        ],
+        "type": "object"
+      },
       "ManagerContractSplitDto": {
         "additionalProperties": false,
         "properties": {
@@ -3907,6 +3935,9 @@
           "circulating": {
             "format": "int32",
             "type": "integer"
+          },
+          "circulatingSideSplit": {
+            "$ref": "#/components/schemas/ManagerCirculatingSplitDto"
           },
           "circulatingSplit": {
             "$ref": "#/components/schemas/ManagerContractSplitDto"

@@ -1,6 +1,8 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { LawyersTable } from './LawyersTable';
+import { stubMobile } from '../../test/stubMobile';
 
 describe('LawyersTable', () => {
   it('يعرض الجدول مع حاشية الوسم عند وجود نقاط محسوبة بتاريخ الإدخال', () => {
@@ -74,5 +76,50 @@ describe('LawyersTable', () => {
     expect(screen.getByText('محامي دمشق')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('تُعرض آخر قائمة ناجحة');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('LawyersTable — المقياس وعرض الجوال', () => {
+  afterEach(() => stubMobile(false));
+
+  const ROWS = [
+    { lawyerId: 1, lawyerName: 'محامي أول', totalCount: 4, points: [] },
+    { lawyerId: 2, lawyerName: 'محامي ثانٍ', totalCount: 1, points: [] },
+  ];
+
+  it('يعرض عمودًا واحدًا حسب المقياس المختار ويبدّل القائمة المنسدلة', async () => {
+    const user = userEvent.setup();
+    const onMetricChange = vi.fn();
+    render(
+      <LawyersTable
+        showTable
+        branchId={1}
+        lawyers={ROWS}
+        metric="circulating"
+        onMetricChange={onMetricChange}
+      />,
+    );
+
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(2);
+    expect(within(table).getByRole('columnheader', { name: 'متداول' })).toBeInTheDocument();
+    expect(within(table).queryByText('كانون الثاني')).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('المقياس'), 'executed');
+    expect(onMetricChange).toHaveBeenCalledWith('executed');
+  });
+
+  it('يتحول إلى بطاقات على الجوال بلا جدول', () => {
+    stubMobile(true);
+    render(
+      <LawyersTable showTable branchId={1} lawyers={ROWS} metric="all" onMetricChange={vi.fn()} />,
+    );
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    const cards = screen.getByRole('list', { name: 'إحصائيات المحامي (بطاقات)' });
+    expect(within(cards).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(cards).getByText('محامي أول')).toBeInTheDocument();
+    expect(within(cards).getByText('4')).toBeInTheDocument();
+    expect(within(cards).getAllByText('كل الملفات').length).toBeGreaterThan(0);
   });
 });

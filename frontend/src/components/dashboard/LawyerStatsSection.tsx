@@ -6,24 +6,20 @@ import type {
   StatsPeriod,
 } from '../../types';
 import {
+  formatUpdatedTime,
   periodOptions,
   selectionValue,
-  trendDirectionText,
-  zeroFilledMonthlyCounts,
 } from './dashboardFormat';
 import type { PeriodSelection } from './dashboardTypes';
-import { Sparkline } from './Sparkline';
 import { StatsCards } from './StatsCards';
 import { PeriodScopeGroup, PeriodSelect } from './StatsPeriodControls';
+import { StatsTrendChart, type StatsTrendProps } from './StatsTrendChart';
 
 /**
- * قسم الإحصائيات المعاد هيكلته (للمحامي — `ManagerStatsSection` يبقى للمدير):
- * بطاقة بطل «متداولة ضمن الفترة» (ليست لقطة العمل الجاري — الفترة معلنة دائمًا) +
- * 4 مؤشرات بدلتا عن الفترة السابقة + `sparkline` واحد للمسجَّلة شهريًا +
- * تفاصيل مصرفي/عادي والمبالغ خلف توسيع + روابط تعمّق لقوائم الملفات.
- *
- * يُعاد استخدامه لرئيس القسم في `/stats` عبر `showDrillLinks={false}`
- * (بلا روابط تعمّق) — الاستئنافات تُخفى تلقائيًا عبر `appealsStats={null}`.
+ * قسم الإحصائيات للمحامي (بروابط تعمّق واستئنافات) ولرئيس القسم/الشعبة
+ * (بلا روابط تعمّق، والاستئنافات تظهر إن أعادها الخادم) — يستخدم بطاقات
+ * «إحصائية نهاية الفترة» و«حركة الفترة» الجديدة. الرسم الزمني يُمرر للرؤساء
+ * فقط (نقطة `/stats/trend` متاحة للمدير/الرئيس وليس للمحامي).
  */
 export function LawyerStatsSection({
   period,
@@ -38,6 +34,7 @@ export function LawyerStatsSection({
   showDrillLinks = true,
   sectionLabel = 'إحصائيات المحامي',
   sectionId = 'lawyer-stats',
+  trend = null,
 }: {
   period: StatsPeriod;
   onPeriodChange: (p: StatsPeriod) => void;
@@ -51,6 +48,7 @@ export function LawyerStatsSection({
   showDrillLinks?: boolean;
   sectionLabel?: string;
   sectionId?: string;
+  trend?: StatsTrendProps | null;
 }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
@@ -67,14 +65,11 @@ export function LawyerStatsSection({
   const options = periodOptions(availablePeriods, period);
   const selectedValue = selectionValue(selection);
 
-  const trendPoints = zeroFilledMonthlyCounts(availablePeriods);
-  const trendDirection = trendDirectionText(trendPoints);
-
   const fallbackCount = stats.periodDateFallbackCount ?? 0;
   const receiptCount = stats.periodDateFromReceiptCount ?? 0;
 
   return (
-    <section aria-label={sectionLabel} id={sectionId} className="scroll-mt-4">
+    <section aria-label={sectionLabel} id={sectionId} className="scroll-mt-4 min-w-0">
       {error ? (
         <p
           role="status"
@@ -83,15 +78,14 @@ export function LawyerStatsSection({
           {error} — تُعرض آخر أرقام ناجحة.
         </p>
       ) : null}
-      <div className="sticky top-0 z-10 bg-gray-100/95 backdrop-blur py-2 mb-4">
+      <div className="sticky top-0 z-10 bg-gray-100/95 backdrop-blur py-2 mb-4 min-w-0">
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
           <PeriodScopeGroup period={period} onPeriodChange={onPeriodChange} />
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
             {updatedAt ? (
               <span className="text-xs text-gray-400 tabular-nums">
-                حُدّث الآن{' '}
-                {updatedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                حُدّث الآن {formatUpdatedTime(updatedAt)}
               </span>
             ) : null}
             <PeriodSelect
@@ -143,10 +137,13 @@ export function LawyerStatsSection({
         prevStats={prevStats}
         showDrillLinks={showDrillLinks}
         appealsStats={appealsStats}
-        sparkline={
-          <Sparkline points={trendPoints} description={`الملفات المسجَّلة شهريًا: ${trendDirection}`} />
-        }
       />
+
+      {trend ? (
+        <div className="mt-4 sm:mt-5">
+          <StatsTrendChart {...trend} />
+        </div>
+      ) : null}
     </section>
   );
 }

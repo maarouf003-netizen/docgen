@@ -55,7 +55,17 @@ test.describe('mobile 375px — no horizontal overflow', () => {
     await page.goto('/stats');
 
     await expect(page.getByRole('heading', { name: 'الإحصائيات' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'إحصائية نهاية الفترة' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'حركة الفترة' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'الرسم الزمني' })).toBeVisible();
     await expectNoHorizontalOverflow(page, '/stats');
+
+    const branchSelect = page.getByLabel('الفرع');
+    await expect.poll(async () => branchSelect.locator('option').count()).toBeGreaterThan(1);
+    await branchSelect.selectOption({ index: 1 });
+    await expect(page.getByRole('heading', { name: 'إحصائيات محامي الفرع' })).toBeVisible();
+    await page.getByRole('button', { name: 'منفذة' }).click();
+    await expectNoHorizontalOverflow(page, '/stats (branch + trend metric)');
   });
 
   test('branches management fits 375px', async ({ page }) => {
