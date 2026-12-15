@@ -401,14 +401,16 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 
 ### تطبيق هجرات قاعدة البيانات عند النشر (إلزامي)
 
-- **حالة البيئة الحيّة (2026-12-07):** الهجرات الأربع عشرة **مطبّقة جميعها** على بيئة
-  `Supabase` الحية: `__EFMigrationsHistory` = **14 صفًّا** (آخرها `AddRestorationSourceFields`)،
-  ولا هجرة معلّقة (`dotnet ef migrations list`). الدليل:
-  `docs/audit/466-addendum2-ci-and-migration-applied-20261207.md`. حالة بيئة `Render` التجريبية
-  المؤرخة 2026-11-30 (10 صفوف) **تاريخية** ولا تُستخدم معيارًا حاليًا.
-- **تحديث 2026-12-14:** أُضيفت هجرة `AddDocumentStatusHistory` (جدول سجل حالات الملف) وهي
-  **معلّقة** على كل البيئات حتى التطبيق. إضافية وآمنة (جدول جديد فقط). طبّقها قبل نشر نسخة
-  المرحلة 1؛ بعد التطبيق يصير الحد **15 صفًّا، 0 معلّقة**.
+- **حالة البيئة الحيّة (2026-12-15):** الهجرات الخمس عشرة **مطبّقة جميعها** على بيئة
+  `Supabase` الحية: `__EFMigrationsHistory` = **15 صفًّا** (آخرها
+  `20261214092444_AddDocumentStatusHistory`)، ولا هجرة معلّقة (`dotnet ef migrations list`).
+  الدليل: `docs/audit/478-statistics-migration-applied-supabase-20261215.md` (نسخة احتياطية
+  كاملة لمخطط `public` مُتحقَّقة قبل التطبيق). حالة بيئة `Render` التجريبية المؤرخة 2026-11-30
+  (10 صفوف) وملاحظة 14 صفًّا المؤرخة 2026-12-07 **تاريخيتان** ولا تُستخدمان معيارًا حاليًا.
+- **تحديث 2026-12-14/15:** أُضيفت هجرة `AddDocumentStatusHistory` (جدول سجل حالات الملف) ثم
+  طُبّقت على `Supabase` الحية **2026-12-15** بأمر
+  `dotnet ef database update --context DocGeneratorPostgresDbContext` فقط ⇒ الحد المطلوب الآن
+  **15 صفًّا، 0 معلّقة**. جدول `DocumentStatusHistory` موجود (0 صفوف) و`Documents` بقي 29 صفًّا.
 - **قائمة التحقق التشغيلية:** استخدم خطوات «أثناء نافذة نشر خاضعة للتحكم» أدناه
   (النسخة الاحتياطية ← `database update` ← التحقق: **15 صفًّا** بلا تثبيت عدد جداول قديم).
   ملف `docs/runbooks/release-window-pending-migrations.md` **لقطة تاريخية** لنافذة
@@ -698,13 +700,17 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   (إضافة أعمدة `NULL` فقط). الدليل والنسخة الاحتياطية في
   `docs/audit/466-addendum2-ci-and-migration-applied-20261207.md`.
   المرجع: `docs/audit/466-restoration-source-fields-20261207.md`.
-- [ ] **2026-12-14 — `AddDocumentStatusHistory` (سجل حالات الملف — إحصاءات نهاية الفترة):**
+- [x] **2026-12-14 — `AddDocumentStatusHistory` (سجل حالات الملف — إحصاءات نهاية الفترة):**
   جدول جديد `DocumentStatusHistory` (وثيقة/صفوف إلحاقية لحالة الملف بتاريخ فعّال محلي +
   `RecordedAt` UTC + مصنّف قبل/بعد + مصدر/دقة + `SupersedesId` للتصحيح) بفهارس as-of
-  وحركة الفترة. **إضافي وآمن** (جدول جديد فقط، لا يمسّ بيانات قائمة). **لم يُطبّق على أي
-  بيئة بعد**؛ نسخة احتياطية مُتحقَّقة ثم:
-  `dotnet ef database update --context DocGeneratorPostgresDbContext` — **فقط**، قبل نشر
-  نسخة الكاتب المركزي (`Database:AutoMigrate=false` يرفض الإقلاع إن كانت معلّقة).
+  وحركة الفترة. **إضافي وآمن** (جدول جديد فقط، لا يمسّ بيانات قائمة).
+  **طُبّقت على البيئة الحية (Supabase) 2026-12-15:** `__EFMigrationsHistory` = **15 صفًّا،
+  0 معلّقة**، وجدول `DocumentStatusHistory` موجود (0 صفوف)، و`Documents` بقي 29 صفًّا. النسخة
+  الاحتياطية الكاملة لمخطط `public` (351,325 بايت، مشفّرة `EFS` خارج المستودع،
+  `SHA-256 = a1225cdfd3812dd5ee6621d334828080a6a5bd2b22cb8a93e8b5f806a15da6a8`) أُخذت
+  وتحقّقت بـ`pg_restore` قبل التطبيق. التطبيق تمّ بـ:
+  `dotnet ef database update --context DocGeneratorPostgresDbContext` — **فقط**.
+  الدليل: `docs/audit/478-statistics-migration-applied-supabase-20261215.md`.
   التعبئة الرجعية أداة لاحقة (المرحلة 2)، والبيانات القديمة تُوسم تقديرية.
   المرجع: `docs/PLAN-statistics-end-of-period.md` و`docs/audit/470-statistics-history-readiness-phase0-20261214.md`.
 - [ ] **أي هجرة جديدة بعد Baseline** — تُضاف هنا فور إنشائها، وتُطبَّق قبل نشر النسخة،
