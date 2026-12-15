@@ -12,6 +12,13 @@ namespace DocGenerator.Application.Tests;
 /// <see cref="StatisticsOptions.HistoricalMode"/>، as-of، الحركة، الفترات، الرسم،
 /// جدول المحامين بالمقياس، واستئنافات المحامي.
 /// </summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class HistoricalStatisticsRepositoryCollection
+{
+    public const string Name = "historical-statistics-postgres";
+}
+
+[Collection(HistoricalStatisticsRepositoryCollection.Name)]
 public class HistoricalStatisticsRepositoryTests : PostgresDbTest
 {
     private readonly StatisticsRepository _stats;
