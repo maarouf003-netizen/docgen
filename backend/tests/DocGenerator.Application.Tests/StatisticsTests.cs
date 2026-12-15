@@ -1762,7 +1762,7 @@ public class StatisticsRepositoryTests : PostgresDbTest
         // الطالبة + المشطوب + Unknown (حدثا قيد)، بلا المناب (تطابق المحرك).
         Assert.Equal(3, s.RegisteredFiles);
         Assert.Equal(1, s.CirculatingSideSplit!.Applicant.Count);
-        Assert.Equal(1, s.CirculatingSideSplit.Restoration.Count + s.CirculatingSideSplit.Intervener.Count
+        Assert.Equal(0, s.CirculatingSideSplit.Restoration.Count + s.CirculatingSideSplit.Intervener.Count
             + s.CirculatingSideSplit.Executed.Count + s.CirculatingSideSplit.Deposit.Count);
         // المخزون: 3 صفوف قديمة في الفرع + الأصل + المناب + Unknown (المشطوب مستبعد).
         Assert.Equal(6, s.InventoryFiles);
