@@ -320,6 +320,7 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<GetManagerLawyerStatsQuery, List<ManagerLawyerStatDto>>, GetManagerLawyerStatsQueryHandler>();
         services.AddScoped<IQueryHandler<GetPersonalStatsQuery, ManagerStatsDto>, GetPersonalStatsQueryHandler>();
         services.AddScoped<IQueryHandler<GetAvailablePeriodsQuery, List<MonthlyStatDto>>, GetAvailablePeriodsQueryHandler>();
+        services.AddScoped<IQueryHandler<GetTrendQuery, List<MonthPointDto>>, GetTrendQueryHandler>();
         return services;
     }
 }

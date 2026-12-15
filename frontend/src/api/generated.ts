@@ -3188,6 +3188,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stats/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Statistics_Trend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users": {
         parameters: {
             query?: never;
@@ -3345,6 +3361,8 @@ export interface components {
             decidedInFavor: number;
             /** Format: int32 */
             pendingCount: number;
+            /** Format: int32 */
+            struckOffCount: number;
         };
         ApplicantPublicEntityDto: {
             branch?: string | null;
@@ -4337,19 +4355,39 @@ export interface components {
             /** Format: int32 */
             year: number;
         };
+        ManagerRegisteredSideDto: {
+            amounts: components["schemas"]["CurrencyAmountDto"][];
+            /** Format: int32 */
+            count: number;
+        };
+        ManagerRegisteredSplitDto: {
+            applicant: components["schemas"]["ManagerRegisteredSideDto"];
+            deposit: components["schemas"]["ManagerRegisteredSideDto"];
+            executed: components["schemas"]["ManagerRegisteredSideDto"];
+            intervener: components["schemas"]["ManagerRegisteredSideDto"];
+            restoration: components["schemas"]["ManagerRegisteredSideDto"];
+        };
         ManagerStatsDto: {
             /** Format: int32 */
-            active: number;
-            activeSplit: components["schemas"]["ManagerContractSplitDto"];
+            allFilesInPeriod: number;
             appeals?: components["schemas"]["AppealsStatsDto"];
+            approximatePeriod: boolean;
+            /** Format: int32 */
+            approximateStateCount: number;
+            /** Format: int32 */
+            circulating: number;
+            circulatingSplit: components["schemas"]["ManagerContractSplitDto"];
             /** Format: int32 */
             deferred: number;
             deferredSplit: components["schemas"]["ManagerContractSplitDto"];
+            /** Format: int32 */
+            delegationExecutedCount: number;
             /** Format: double */
             depositExecutedAmount: number;
             depositExecutedAmounts: components["schemas"]["CurrencyAmountDto"][];
             /** Format: int32 */
             depositExecutedCount: number;
+            depositTradingAmounts?: components["schemas"]["CurrencyAmountDto"][] | null;
             /** Format: int32 */
             depositTradingCount: number;
             /** Format: int32 */
@@ -4360,11 +4398,15 @@ export interface components {
             executedAgainstAmounts: components["schemas"]["CurrencyAmountDto"][];
             /** Format: int32 */
             executedAgainstCount: number;
+            /** Format: int32 */
+            executedTotal: number;
             /** Format: double */
             forcibleCollected: number;
             forcibleCollectedAmounts: components["schemas"]["CurrencyAmountDto"][];
             /** Format: int32 */
             forcibleCount: number;
+            /** Format: int32 */
+            inventoryFiles: number;
             /** Format: int32 */
             periodDateFallbackCount: number;
             /** Format: int32 */
@@ -4378,6 +4420,10 @@ export interface components {
             referredSplit?: components["schemas"]["ManagerContractSplitDto"];
             /** Format: int32 */
             referredToStartCount: number;
+            registeredAmounts: components["schemas"]["CurrencyAmountDto"][];
+            /** Format: int32 */
+            registeredFiles: number;
+            registeredSplit?: components["schemas"]["ManagerRegisteredSplitDto"];
             /** Format: double */
             settledCollected: number;
             settledCollectedAmounts: components["schemas"]["CurrencyAmountDto"][];
@@ -4389,6 +4435,8 @@ export interface components {
             tradingAgainstAmounts: components["schemas"]["CurrencyAmountDto"][];
             /** Format: int32 */
             tradingAgainstCount: number;
+            /** Format: int32 */
+            unknownStatusCount: number;
         };
         MarkForumReadRequest: {
             /** Format: int32 */
@@ -4414,6 +4462,14 @@ export interface components {
             absorbedGroupIds: number[];
             /** Format: int32 */
             survivorGroupId: number;
+        };
+        MonthPointDto: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            month: number;
+            /** Format: int32 */
+            year: number;
         };
         MonthlyStatDto: {
             /** Format: int32 */
@@ -10165,6 +10221,7 @@ export interface operations {
                 year?: number;
                 month?: number;
                 quarter?: number;
+                metric?: string;
             };
             header?: never;
             path?: never;
@@ -10232,6 +10289,32 @@ export interface operations {
                     "application/json": components["schemas"]["MonthlyStatDto"][];
                     "text/json": components["schemas"]["MonthlyStatDto"][];
                     "text/plain": components["schemas"]["MonthlyStatDto"][];
+                };
+            };
+        };
+    };
+    Statistics_Trend: {
+        parameters: {
+            query?: {
+                metric?: string;
+                year?: number;
+                branchId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthPointDto"][];
+                    "text/json": components["schemas"]["MonthPointDto"][];
+                    "text/plain": components["schemas"]["MonthPointDto"][];
                 };
             };
         };

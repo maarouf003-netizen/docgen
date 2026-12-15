@@ -13,11 +13,14 @@ public partial class StatisticsRepository
         int? year = null, int? month = null, int? quarter = null, CancellationToken ct = default,
         int? ownerSectionId = null, bool fullAccess = true)
     {
+        if (HistoricalMode)
+            return await GetHistoricalManagerStatsAsync(
+                period, branchId, year, month, quarter, ownerSectionId, fullAccess, ct);
+
         var window = GetPeriodWindow(period, year, month, quarter);
         var (utcStart, utcEnd) = ToUtcWindow(window);
         var rows = await InOwnerScope(_db.Documents.AsNoTracking(), ownerSectionId, fullAccess)
             .Where(d => branchId == null || d.BranchId == branchId)
-            .Where(d => d.ExecutedStatus != ExecutedStatusCatalog.StruckOff && d.ExecStatus != ExecutionStatusCatalog.StateStruckOff)
             .Select(d => new ManagerStatRow
             {
                 IsDraft = d.IsDraft,
@@ -87,17 +90,23 @@ public partial class StatisticsRepository
                 : r.PeriodDate >= window.Start && r.PeriodDate < window.End)
             .ToListAsync(ct);
 
-        return AggregateManagerStats(rows, period, window);
+        var inventoryFiles = await InOwnerScope(_db.Documents.AsNoTracking(), ownerSectionId, fullAccess)
+            .Where(d => branchId == null || d.BranchId == branchId)
+            .Where(d => d.ExecutedStatus != ExecutedStatusCatalog.StruckOff && d.ExecStatus != ExecutionStatusCatalog.StateStruckOff)
+            .CountAsync(ct);
+        return AggregateManagerStats(rows, period, window, inventoryFiles);
     }
 
     public async Task<ManagerStatsDto> GetPersonalStatsAsync(StatsPeriod period, int userId,
         int? year = null, int? month = null, int? quarter = null, CancellationToken ct = default)
     {
+        if (HistoricalMode)
+            return await GetHistoricalPersonalStatsAsync(period, userId, year, month, quarter, ct);
+
         var window = GetPeriodWindow(period, year, month, quarter);
         var (utcStart, utcEnd) = ToUtcWindow(window);
         var rows = await _db.Documents.AsNoTracking()
             .Where(d => d.CreatedById == userId)
-            .Where(d => d.ExecutedStatus != ExecutedStatusCatalog.StruckOff && d.ExecStatus != ExecutionStatusCatalog.StateStruckOff)
             .Select(d => new ManagerStatRow
             {
                 IsDraft = d.IsDraft,
@@ -164,7 +173,11 @@ public partial class StatisticsRepository
                 : r.PeriodDate >= window.Start && r.PeriodDate < window.End)
             .ToListAsync(ct);
 
-        return AggregateManagerStats(rows, period, window)
+        var inventoryFiles = await _db.Documents.AsNoTracking()
+            .Where(d => d.CreatedById == userId)
+            .Where(d => d.ExecutedStatus != ExecutedStatusCatalog.StruckOff && d.ExecStatus != ExecutionStatusCatalog.StateStruckOff)
+            .CountAsync(ct);
+        return AggregateManagerStats(rows, period, window, inventoryFiles)
             with
         { Appeals = await GetPersonalAppealsStatsAsync(userId, window.Start, window.End, ct) };
     }
@@ -219,8 +232,13 @@ public partial class StatisticsRepository
 
     public async Task<List<ManagerLawyerStatDto>> GetManagerLawyerStatsAsync(StatsPeriod period, int branchId,
         int? year = null, int? month = null, int? quarter = null, CancellationToken ct = default,
-        int? ownerSectionId = null, bool fullAccess = true)
+        int? ownerSectionId = null, bool fullAccess = true,
+        ManagerLawyerMetric metric = ManagerLawyerMetric.All)
     {
+        if (HistoricalMode)
+            return await GetHistoricalManagerLawyerStatsAsync(
+                period, branchId, year, month, quarter, ownerSectionId, fullAccess, metric, ct);
+
         var window = GetPeriodWindow(period, year, month, quarter);
         var rows = await InOwnerScope(_db.Documents.AsNoTracking(), ownerSectionId, fullAccess)
             .Where(d => d.BranchId == branchId)

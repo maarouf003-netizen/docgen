@@ -114,7 +114,10 @@ public sealed class StatisticsHandlerParityTests
         var (method, args) = Assert.Single(repo.Calls);
         Assert.Equal("GetManagerLawyerStatsAsync", method);
         Assert.Equal(
-            new object?[] { StatsPeriod.Quarterly, 5, 2026, null, 2, cts.Token, 3, false }, args);
+            new object?[]
+            {
+                StatsPeriod.Quarterly, 5, 2026, null, 2, cts.Token, 3, false, ManagerLawyerMetric.All,
+            }, args);
         Assert.Null(result);
     }
 
@@ -130,6 +133,21 @@ public sealed class StatisticsHandlerParityTests
         var (method, args) = Assert.Single(repo.Calls);
         Assert.Equal("GetPersonalStatsAsync", method);
         Assert.Equal(new object?[] { StatsPeriod.Yearly, 9, 2026, null, null, cts.Token }, args);
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task Trend_ForwardsMetricYearScopeAndToken()
+    {
+        var repo = new RecordingStatisticsRepository();
+        using var cts = new CancellationTokenSource();
+
+        var result = await repo.GetTrendAsync(StatsTrendMetric.Executed, 2026, 5, cts.Token, 3, false);
+
+        var (method, args) = Assert.Single(repo.Calls);
+        Assert.Equal("GetTrendAsync", method);
+        Assert.Equal(
+            new object?[] { StatsTrendMetric.Executed, 2026, 5, cts.Token, 3, false }, args);
         Assert.Null(result);
     }
 
@@ -195,11 +213,20 @@ public sealed class StatisticsHandlerParityTests
 
         public Task<List<ManagerLawyerStatDto>> GetManagerLawyerStatsAsync(StatsPeriod period, int branchId,
             int? year = null, int? month = null, int? quarter = null, CancellationToken ct = default,
-            int? ownerSectionId = null, bool fullAccess = true)
+            int? ownerSectionId = null, bool fullAccess = true,
+            ManagerLawyerMetric metric = ManagerLawyerMetric.All)
         {
             Calls.Add((nameof(GetManagerLawyerStatsAsync),
-                [period, branchId, year, month, quarter, ct, ownerSectionId, fullAccess]));
+                [period, branchId, year, month, quarter, ct, ownerSectionId, fullAccess, metric]));
             return Task.FromResult<List<ManagerLawyerStatDto>>(null!);
+        }
+
+        public Task<List<MonthPointDto>> GetTrendAsync(StatsTrendMetric metric, int? year, int? branchId,
+            CancellationToken ct = default, int? ownerSectionId = null, bool fullAccess = true)
+        {
+            Calls.Add((nameof(GetTrendAsync),
+                [metric, year, branchId, ct, ownerSectionId, fullAccess]));
+            return Task.FromResult<List<MonthPointDto>>(null!);
         }
 
         public Task<ManagerStatsDto> GetPersonalStatsAsync(StatsPeriod period, int userId,

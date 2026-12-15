@@ -216,12 +216,17 @@
           "pendingCount": {
             "format": "int32",
             "type": "integer"
+          },
+          "struckOffCount": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "required": [
           "decidedAgainst",
           "decidedInFavor",
-          "pendingCount"
+          "pendingCount",
+          "struckOffCount"
         ],
         "type": "object"
       },
@@ -3834,18 +3839,77 @@
         ],
         "type": "object"
       },
+      "ManagerRegisteredSideDto": {
+        "additionalProperties": false,
+        "properties": {
+          "amounts": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyAmountDto"
+            },
+            "type": "array"
+          },
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amounts",
+          "count"
+        ],
+        "type": "object"
+      },
+      "ManagerRegisteredSplitDto": {
+        "additionalProperties": false,
+        "properties": {
+          "applicant": {
+            "$ref": "#/components/schemas/ManagerRegisteredSideDto"
+          },
+          "deposit": {
+            "$ref": "#/components/schemas/ManagerRegisteredSideDto"
+          },
+          "executed": {
+            "$ref": "#/components/schemas/ManagerRegisteredSideDto"
+          },
+          "intervener": {
+            "$ref": "#/components/schemas/ManagerRegisteredSideDto"
+          },
+          "restoration": {
+            "$ref": "#/components/schemas/ManagerRegisteredSideDto"
+          }
+        },
+        "required": [
+          "applicant",
+          "deposit",
+          "executed",
+          "intervener",
+          "restoration"
+        ],
+        "type": "object"
+      },
       "ManagerStatsDto": {
         "additionalProperties": false,
         "properties": {
-          "active": {
+          "allFilesInPeriod": {
             "format": "int32",
             "type": "integer"
           },
-          "activeSplit": {
-            "$ref": "#/components/schemas/ManagerContractSplitDto"
-          },
           "appeals": {
             "$ref": "#/components/schemas/AppealsStatsDto"
+          },
+          "approximatePeriod": {
+            "type": "boolean"
+          },
+          "approximateStateCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "circulating": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "circulatingSplit": {
+            "$ref": "#/components/schemas/ManagerContractSplitDto"
           },
           "deferred": {
             "format": "int32",
@@ -3853,6 +3917,10 @@
           },
           "deferredSplit": {
             "$ref": "#/components/schemas/ManagerContractSplitDto"
+          },
+          "delegationExecutedCount": {
+            "format": "int32",
+            "type": "integer"
           },
           "depositExecutedAmount": {
             "format": "double",
@@ -3867,6 +3935,13 @@
           "depositExecutedCount": {
             "format": "int32",
             "type": "integer"
+          },
+          "depositTradingAmounts": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyAmountDto"
+            },
+            "nullable": true,
+            "type": "array"
           },
           "depositTradingCount": {
             "format": "int32",
@@ -3893,6 +3968,10 @@
             "format": "int32",
             "type": "integer"
           },
+          "executedTotal": {
+            "format": "int32",
+            "type": "integer"
+          },
           "forcibleCollected": {
             "format": "double",
             "type": "number"
@@ -3904,6 +3983,10 @@
             "type": "array"
           },
           "forcibleCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "inventoryFiles": {
             "format": "int32",
             "type": "integer"
           },
@@ -3935,6 +4018,19 @@
           "referredToStartCount": {
             "format": "int32",
             "type": "integer"
+          },
+          "registeredAmounts": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyAmountDto"
+            },
+            "type": "array"
+          },
+          "registeredFiles": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "registeredSplit": {
+            "$ref": "#/components/schemas/ManagerRegisteredSplitDto"
           },
           "settledCollected": {
             "format": "double",
@@ -3969,13 +4065,21 @@
           "tradingAgainstCount": {
             "format": "int32",
             "type": "integer"
+          },
+          "unknownStatusCount": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "required": [
-          "active",
-          "activeSplit",
+          "allFilesInPeriod",
+          "approximatePeriod",
+          "approximateStateCount",
+          "circulating",
+          "circulatingSplit",
           "deferred",
           "deferredSplit",
+          "delegationExecutedCount",
           "depositExecutedAmount",
           "depositExecutedAmounts",
           "depositExecutedCount",
@@ -3985,20 +4089,25 @@
           "executedAgainstAmount",
           "executedAgainstAmounts",
           "executedAgainstCount",
+          "executedTotal",
           "forcibleCollected",
           "forcibleCollectedAmounts",
           "forcibleCount",
+          "inventoryFiles",
           "periodDateFallbackCount",
           "periodDateFromReceiptCount",
           "periodYear",
           "referredToStartCount",
+          "registeredAmounts",
+          "registeredFiles",
           "settledCollected",
           "settledCollectedAmounts",
           "settledCount",
           "totalAmounts",
           "totalFiles",
           "tradingAgainstAmounts",
-          "tradingAgainstCount"
+          "tradingAgainstCount",
+          "unknownStatusCount"
         ],
         "type": "object"
       },
@@ -4092,6 +4201,29 @@
         "required": [
           "absorbedGroupIds",
           "survivorGroupId"
+        ],
+        "type": "object"
+      },
+      "MonthPointDto": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "month": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "year": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "month",
+          "year"
         ],
         "type": "object"
       },
@@ -14906,6 +15038,14 @@
               "format": "int32",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "metric",
+            "schema": {
+              "default": "all",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -15053,6 +15193,76 @@
                 "schema": {
                   "items": {
                     "$ref": "#/components/schemas/MonthlyStatDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "tags": [
+          "Statistics"
+        ]
+      }
+    },
+    "/api/stats/trend": {
+      "get": {
+        "operationId": "Statistics_Trend",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "metric",
+            "schema": {
+              "default": "registered",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "branchId",
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MonthPointDto"
+                  },
+                  "type": "array"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MonthPointDto"
+                  },
+                  "type": "array"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MonthPointDto"
                   },
                   "type": "array"
                 }

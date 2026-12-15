@@ -13,7 +13,8 @@ public sealed record GetManagerLawyerStatsQuery(
     int? Month = null,
     int? Quarter = null,
     int? OwnerSectionId = null,
-    bool FullAccess = true) : IQuery<List<ManagerLawyerStatDto>>;
+    bool FullAccess = true,
+    ManagerLawyerMetric Metric = ManagerLawyerMetric.All) : IQuery<List<ManagerLawyerStatDto>>;
 
 internal sealed class GetManagerLawyerStatsQueryHandler
     : QueryHandlerBase<GetManagerLawyerStatsQuery, List<ManagerLawyerStatDto>>
@@ -36,5 +37,6 @@ internal sealed class GetManagerLawyerStatsQueryHandler
             query.Quarter,
             ct,
             query.OwnerSectionId,
-            query.FullAccess);
+            query.FullAccess,
+            query.Metric);
 }

@@ -35,7 +35,21 @@ public sealed class StatisticsBranchGuardTests
             => throw new NotImplementedException();
     }
 
-    private static StatisticsController ControllerFor(string role, int? branchId)
+    private sealed class CapturingTrendHandler : IQueryHandler<GetTrendQuery, List<MonthPointDto>>
+    {
+        public GetTrendQuery? Query { get; private set; }
+
+        public Task<List<MonthPointDto>> HandleAsync(GetTrendQuery query, CancellationToken ct = default)
+        {
+            Query = query;
+            return Task.FromResult(new List<MonthPointDto>());
+        }
+    }
+
+    private static StatisticsController ControllerFor(
+        string role, int? branchId,
+        IQueryHandler<GetTrendQuery, List<MonthPointDto>>? trend = null,
+        int? sectionId = null)
     {
         var claims = new List<Claim>
         {
@@ -45,6 +59,8 @@ public sealed class StatisticsBranchGuardTests
         };
         if (branchId.HasValue)
             claims.Add(new Claim("branch_id", branchId.Value.ToString()));
+        if (sectionId.HasValue)
+            claims.Add(new Claim("section_id", sectionId.Value.ToString()));
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
         var controller = new StatisticsController(
             new StubQueryHandler<GetMonthlyStatsQuery, List<MonthlyStatDto>>(new List<MonthlyStatDto>()),
@@ -55,6 +71,7 @@ public sealed class StatisticsBranchGuardTests
             new ThrowingQueryHandler<GetManagerLawyerStatsQuery, List<ManagerLawyerStatDto>>(),
             new ThrowingQueryHandler<GetPersonalStatsQuery, ManagerStatsDto>(),
             new StubQueryHandler<GetAvailablePeriodsQuery, List<MonthlyStatDto>>(new List<MonthlyStatDto>()),
+            trend ?? new StubQueryHandler<GetTrendQuery, List<MonthPointDto>>(new List<MonthPointDto>()),
             new DocGenerator.Api.Authorization.UserCapabilities());
         controller.ControllerContext = new ControllerContext
         {
@@ -92,6 +109,33 @@ public sealed class StatisticsBranchGuardTests
         var result = await ControllerFor(role, branchId: null).AvailablePeriods(null, CancellationToken.None);
 
         AssertForbiddenWithBranchMessage(result);
+    }
+
+    [Theory]
+    [InlineData("head")]
+    [InlineData("subhead")]
+    public async Task Trend_RestrictedRole_ForcesOwnBranchAndScope(string role)
+    {
+        var trend = new CapturingTrendHandler();
+        var result = await ControllerFor(role, branchId: 5, trend: trend, sectionId: 7)
+            .Trend("circulating", 2026, branchId: 99, CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(result.Result);
+        Assert.NotNull(trend.Query);
+        Assert.Equal(5, trend.Query!.BranchId);
+        Assert.False(trend.Query.FullAccess);
+        Assert.Equal(role == "subhead" ? 7 : null, trend.Query.OwnerSectionId);
+        Assert.Equal(StatsTrendMetric.Circulating, trend.Query.Metric);
+    }
+
+    [Fact]
+    public async Task Trend_InvalidMetric_ReturnsBadRequest()
+    {
+        var result = await ControllerFor("manager", branchId: 5)
+            .Trend("bogus", 2026, branchId: null, CancellationToken.None);
+
+        var bad = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal((int)HttpStatusCode.BadRequest, bad.StatusCode);
     }
 
 }

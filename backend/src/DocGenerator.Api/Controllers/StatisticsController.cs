@@ -26,6 +26,7 @@ public class StatisticsController : ControllerBase
     private readonly IQueryHandler<GetManagerLawyerStatsQuery, List<ManagerLawyerStatDto>> _managerLawyerStats;
     private readonly IQueryHandler<GetPersonalStatsQuery, ManagerStatsDto> _personalStats;
     private readonly IQueryHandler<GetAvailablePeriodsQuery, List<MonthlyStatDto>> _availablePeriods;
+    private readonly IQueryHandler<GetTrendQuery, List<MonthPointDto>> _trend;
     private readonly IUserCapabilities _capabilities;
 
     public StatisticsController(
@@ -37,6 +38,7 @@ public class StatisticsController : ControllerBase
         IQueryHandler<GetManagerLawyerStatsQuery, List<ManagerLawyerStatDto>> managerLawyerStats,
         IQueryHandler<GetPersonalStatsQuery, ManagerStatsDto> personalStats,
         IQueryHandler<GetAvailablePeriodsQuery, List<MonthlyStatDto>> availablePeriods,
+        IQueryHandler<GetTrendQuery, List<MonthPointDto>> trend,
         IUserCapabilities capabilities)
     {
         _monthly = monthly;
@@ -47,6 +49,7 @@ public class StatisticsController : ControllerBase
         _managerLawyerStats = managerLawyerStats;
         _personalStats = personalStats;
         _availablePeriods = availablePeriods;
+        _trend = trend;
         _capabilities = capabilities;
     }
 
@@ -177,11 +180,19 @@ public class StatisticsController : ControllerBase
         [FromQuery] int? year = null,
         [FromQuery] int? month = null,
         [FromQuery] int? quarter = null,
+        [FromQuery] string metric = "all",
         CancellationToken ct = default)
     {
         var invalid = ValidatePeriod(period, year, month, quarter);
         if (invalid is not null)
             return invalid;
+        if (!TryParseLawyerMetric(metric, out var parsedMetric))
+            return ApiProblem.Result(
+                HttpContext,
+                StatusCodes.Status400BadRequest,
+                ApiErrorCodes.ValidationFailed,
+                "metric غير صالح — القيم المقبولة: all|circulating|draft|deferred|executed|appeals",
+                field: "metric");
 
         // جدول المحامين بالنطاق نفسه (§12): العدّ ضمن نطاق المالك فقط.
         if (HasFullAccess)
@@ -194,12 +205,92 @@ public class StatisticsController : ControllerBase
                     "branchId مطلوب لجدول محامي الفرع",
                     field: "branchId");
             return Ok(await _managerLawyerStats.HandleAsync(
-                new GetManagerLawyerStatsQuery(period, branchId, year, month, quarter), ct));
+                new GetManagerLawyerStatsQuery(
+                    period, branchId, year, month, quarter, Metric: parsedMetric), ct));
         }
         var scopeError = RequireOwnerScope(out var own, out var ownerSectionId, out _);
         if (scopeError is not null) return scopeError;
         return Ok(await _managerLawyerStats.HandleAsync(
-            new GetManagerLawyerStatsQuery(period, own, year, month, quarter, ownerSectionId, false), ct));
+            new GetManagerLawyerStatsQuery(
+                period, own, year, month, quarter, ownerSectionId, false, parsedMetric), ct));
+    }
+
+    [HttpGet("stats/trend")]
+    [Authorize(Roles = "manager,admin,head,subhead")]
+    public async Task<ActionResult<List<MonthPointDto>>> Trend(
+        [FromQuery] string metric = "registered",
+        [FromQuery] int? year = null,
+        [FromQuery] int? branchId = null,
+        CancellationToken ct = default)
+    {
+        if (!TryParseTrendMetric(metric, out var parsedMetric))
+            return ApiProblem.Result(
+                HttpContext,
+                StatusCodes.Status400BadRequest,
+                ApiErrorCodes.ValidationFailed,
+                "metric غير صالح — القيم المقبولة: registered|executed|circulating",
+                field: "metric");
+        if (year is < 1900 or > 2100)
+            return ApiProblem.Result(
+                HttpContext,
+                StatusCodes.Status400BadRequest,
+                ApiErrorCodes.ValidationFailed,
+                "سنة غير صالحة",
+                field: "year");
+
+        if (HasFullAccess)
+            return Ok(await _trend.HandleAsync(new GetTrendQuery(parsedMetric, year, branchId), ct));
+        var scopeError = RequireOwnerScope(out var own, out var ownerSectionId, out _);
+        if (scopeError is not null) return scopeError;
+        return Ok(await _trend.HandleAsync(
+            new GetTrendQuery(parsedMetric, year, own, ownerSectionId, false), ct));
+    }
+
+    private static bool TryParseLawyerMetric(string? metric, out ManagerLawyerMetric parsed)
+    {
+        switch (metric?.Trim().ToLowerInvariant())
+        {
+            case "all":
+                parsed = ManagerLawyerMetric.All;
+                return true;
+            case "circulating":
+                parsed = ManagerLawyerMetric.Circulating;
+                return true;
+            case "draft":
+                parsed = ManagerLawyerMetric.Draft;
+                return true;
+            case "deferred":
+                parsed = ManagerLawyerMetric.Deferred;
+                return true;
+            case "executed":
+                parsed = ManagerLawyerMetric.Executed;
+                return true;
+            case "appeals":
+                parsed = ManagerLawyerMetric.Appeals;
+                return true;
+            default:
+                parsed = ManagerLawyerMetric.All;
+                return false;
+        }
+    }
+
+    private static bool TryParseTrendMetric(string? metric, out StatsTrendMetric parsed)
+    {
+        switch (metric?.Trim().ToLowerInvariant())
+        {
+            case "registered":
+                parsed = StatsTrendMetric.Registered;
+                return true;
+            case "executed":
+                parsed = StatsTrendMetric.Executed;
+                return true;
+            case "circulating":
+                parsed = StatsTrendMetric.Circulating;
+                return true;
+            default:
+                parsed = StatsTrendMetric.Registered;
+                return false;
+        }
     }
 
     [HttpGet("stats/me")]

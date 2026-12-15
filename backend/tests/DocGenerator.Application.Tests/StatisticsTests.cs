@@ -397,7 +397,7 @@ public class StatisticsRepositoryTests : PostgresDbTest
         // متداول + منفذ جزئيا = active (2)؛ مسودتان (بإحداهما تاريخ قيد) = draft (2)؛ تريث = deferred
         // المسودة الأخيرة بلا تاريخ قيد تُحسب في شهر إدخالها (الحالي). TotalFiles = active + drafts + deferred
         Assert.Equal(5, s.TotalFiles);
-        Assert.Equal(2, s.Active);
+        Assert.Equal(2, s.Circulating);
         Assert.Equal(2, s.Drafts);
         Assert.Equal(1, s.Deferred);
         Assert.Equal(1, s.SettledCount);
@@ -516,16 +516,28 @@ public class StatisticsRepositoryTests : PostgresDbTest
         // «منفذ بالتسوية» عددًا فقط — بلا مبالغ بيع الأموال (تُحسب في بطاقة المنيب عند
         // اعتباره منفذًا جبريًا)، ولا يبقى ضائعًا بين الفئات.
         var today = TestClock.Today;
-
-        _db.Documents.Add(RegisteredDoc(1, false, ExecutionStatusCatalog.DelegationExecuted,
-            D(today.Year, today.Month, 3)));
+        var source = new Document
+        {
+            BranchId = 1,
+            CreatedById = 1,
+            IsDraft = false,
+            BorrowerName = "منيب",
+            BorrowerFamily = "س",
+            ExecStatus = string.Empty,
+            // المنيب خارج نافذة الشهر كي يقتصر الفحص على المناب المنفذ.
+            CreatedAt = new DateTime(today.Year, today.Month, 1, 9, 0, 0, DateTimeKind.Utc).AddMonths(-2),
+        };
+        _db.Documents.Add(source);
         _db.SaveChanges();
+        await AddDelegatedTargetAsync(source, 0, ExecutionStatusCatalog.DelegationExecuted,
+            D(today.Year, today.Month, 3));
 
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Monthly, 1);
 
-        Assert.Equal(1, s.SettledCount);
+        Assert.Equal(0, s.SettledCount);
+        Assert.Equal(1, s.DelegationExecutedCount);
         Assert.Equal(0m, s.SettledCollected);
-        Assert.Equal(0, s.Active);
+        Assert.Equal(0, s.Circulating);
         Assert.Equal(0, s.TotalFiles);
     }
 
@@ -545,7 +557,7 @@ public class StatisticsRepositoryTests : PostgresDbTest
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Monthly, 1);
 
         Assert.Equal(1, s.TotalFiles);
-        Assert.Equal(1, s.Active);
+        Assert.Equal(1, s.Circulating);
         Assert.Equal(0, s.Deferred);
     }
 
@@ -596,7 +608,7 @@ public class StatisticsRepositoryTests : PostgresDbTest
 
         // ملف واحد من «طالبة تنفيذ» (متداول) + ملفان من وضع «منفذ عليها» (منفذ/متداول)
         // والمشطوب مستبعد: «منفذ للضد» يحمل المبلغ المدفوع، «متداول للضد» يحمل المبلغ المطلوب.
-        Assert.Equal(1, s.Active);
+        Assert.Equal(2, s.Circulating); // طالبة متداولة + منفذ عليها متداول
         Assert.Equal(0, s.SettledCount);
         Assert.Equal(0, s.ForcibleCount);
         Assert.Equal(1, s.ExecutedAgainstCount);
@@ -816,7 +828,7 @@ public class StatisticsRepositoryTests : PostgresDbTest
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Quarterly, 1);
 
         Assert.Equal(1, s.TotalFiles);
-        Assert.Equal(1, s.Active);
+        Assert.Equal(1, s.Circulating);
         Assert.Equal(today.Year, s.PeriodYear);
         Assert.Equal((today.Month - 1) / 3 + 1, s.PeriodQuarter);
         Assert.Null(s.PeriodMonth);
@@ -839,7 +851,7 @@ public class StatisticsRepositoryTests : PostgresDbTest
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Yearly, 1);
 
         Assert.Equal(1, s.TotalFiles);
-        Assert.Equal(1, s.Active);
+        Assert.Equal(1, s.Circulating);
         Assert.Equal(today.Year, s.PeriodYear);
         Assert.Null(s.PeriodQuarter);
         Assert.Null(s.PeriodMonth);
@@ -860,7 +872,7 @@ public class StatisticsRepositoryTests : PostgresDbTest
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Monthly, 1);
 
         Assert.Equal(2, s.TotalFiles);
-        Assert.Equal(1, s.Active);
+        Assert.Equal(1, s.Circulating);
         Assert.Equal(1, s.Deferred);
         Assert.Equal(1, s.SettledCount);
         Assert.Equal(1, s.ForcibleCount);
@@ -885,10 +897,10 @@ public class StatisticsRepositoryTests : PostgresDbTest
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Monthly, 1);
 
         // متداول (2 ملفات مصرفي) = 100 + 200، تحت رفع = 300، تريث = 400 — كلها بعملة ل.س.
-        Assert.Equal(2, s.Active);
-        Assert.Equal(2, s.ActiveSplit.BankingCount);
-        Assert.Equal(0, s.ActiveSplit.OrdinaryCount);
-        Assert.Equal(300m, AmountOf(s.ActiveSplit.BankingAmounts, "ليرة سورية"));
+        Assert.Equal(2, s.Circulating);
+        Assert.Equal(2, s.CirculatingSplit.BankingCount);
+        Assert.Equal(0, s.CirculatingSplit.OrdinaryCount);
+        Assert.Equal(300m, AmountOf(s.CirculatingSplit.BankingAmounts, "ليرة سورية"));
         Assert.Equal(1, s.Drafts);
         Assert.Equal(1, s.DraftsSplit.BankingCount);
         Assert.Equal(300m, AmountOf(s.DraftsSplit.BankingAmounts, "ليرة سورية"));
@@ -925,10 +937,11 @@ public class StatisticsRepositoryTests : PostgresDbTest
         Assert.Equal(0, s.ReferredSplit.OrdinaryCount);
         Assert.Equal(200m, AmountOf(s.ReferredSplit.BankingAmounts, "ليرة سورية"));
         Assert.Equal(2000m, AmountOf(s.ReferredSplit.BankingAmounts, "دولار أمريكي"));
-        Assert.Equal(1, s.Active);
+        Assert.Equal(1, s.Circulating);
         Assert.Equal(0, s.ForcibleCount);
-        Assert.Equal(2, s.TotalFiles);
-        Assert.Equal(300m, AmountOf(s.TotalAmounts, "ليرة سورية"));
+        Assert.Equal(1, s.TotalFiles); // المحال خارج الإجمالي (خطة §1.2)
+        Assert.Equal(100m, AmountOf(s.TotalAmounts, "ليرة سورية"));
+        Assert.Equal(0m, AmountOf(s.TotalAmounts, "دولار أمريكي"));
     }
 
     [PostgresFact]
@@ -981,12 +994,12 @@ public class StatisticsRepositoryTests : PostgresDbTest
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Monthly, 1);
 
         // متداول للصالح: مصرفي واحد وعادي واحد، ومبالغ كلٍّ بعملته الفعلية.
-        Assert.Equal(2, s.Active);
-        Assert.Equal(1, s.ActiveSplit.BankingCount);
-        Assert.Equal(1, s.ActiveSplit.OrdinaryCount);
-        Assert.Equal(100m, AmountOf(s.ActiveSplit.BankingAmounts, "دولار أمريكي"));
-        Assert.Equal(50m, AmountOf(s.ActiveSplit.BankingAmounts, "يورو"));
-        Assert.Equal(200m, AmountOf(s.ActiveSplit.OrdinaryAmounts, "ليرة سورية"));
+        Assert.Equal(2, s.Circulating);
+        Assert.Equal(1, s.CirculatingSplit.BankingCount);
+        Assert.Equal(1, s.CirculatingSplit.OrdinaryCount);
+        Assert.Equal(100m, AmountOf(s.CirculatingSplit.BankingAmounts, "دولار أمريكي"));
+        Assert.Equal(50m, AmountOf(s.CirculatingSplit.BankingAmounts, "يورو"));
+        Assert.Equal(200m, AmountOf(s.CirculatingSplit.OrdinaryAmounts, "ليرة سورية"));
         // التريث: عادي واحد بمبلغ يورو.
         Assert.Equal(1, s.Deferred);
         Assert.Equal(0, s.DeferredSplit.BankingCount);
@@ -1069,12 +1082,12 @@ public class StatisticsRepositoryTests : PostgresDbTest
 
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Monthly, 1);
 
-        Assert.Equal(1, s.ActiveSplit.OrdinaryCount);
-        Assert.Equal(0, s.ActiveSplit.BankingCount);
-        Assert.Equal(200m, AmountOf(s.ActiveSplit.OrdinaryAmounts, "ليرة سورية"));
-        Assert.Equal(100m, AmountOf(s.ActiveSplit.OrdinaryAmounts, "دولار أمريكي"));
-        Assert.Equal(40m, AmountOf(s.ActiveSplit.OrdinaryAmounts, "يورو"));
-        Assert.DoesNotContain(s.ActiveSplit.BankingAmounts, a => a.Currency == "ليرة سورية");
+        Assert.Equal(1, s.CirculatingSplit.OrdinaryCount);
+        Assert.Equal(0, s.CirculatingSplit.BankingCount);
+        Assert.Equal(200m, AmountOf(s.CirculatingSplit.OrdinaryAmounts, "ليرة سورية"));
+        Assert.Equal(100m, AmountOf(s.CirculatingSplit.OrdinaryAmounts, "دولار أمريكي"));
+        Assert.Equal(40m, AmountOf(s.CirculatingSplit.OrdinaryAmounts, "يورو"));
+        Assert.DoesNotContain(s.CirculatingSplit.BankingAmounts, a => a.Currency == "ليرة سورية");
         // الإجمالي (دون المنفذ) يجمع المبالغ العادية الثلاثة بعملاتها.
         Assert.Equal(200m, AmountOf(s.TotalAmounts, "ليرة سورية"));
         Assert.Equal(100m, AmountOf(s.TotalAmounts, "دولار أمريكي"));
@@ -1172,7 +1185,7 @@ public class StatisticsRepositoryTests : PostgresDbTest
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Monthly, 1, year: 2026, month: 5);
 
         Assert.Equal(2, s.TotalFiles);
-        Assert.Equal(1, s.Active);
+        Assert.Equal(1, s.Circulating);
         Assert.Equal(1, s.Deferred);
         Assert.Equal(2026, s.PeriodYear);
         Assert.Equal(5, s.PeriodMonth);
@@ -1191,7 +1204,7 @@ public class StatisticsRepositoryTests : PostgresDbTest
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Quarterly, 1, year: 2026, quarter: 2);
 
         Assert.Equal(2, s.TotalFiles);
-        Assert.Equal(2, s.Active);
+        Assert.Equal(2, s.Circulating);
         Assert.Equal(0, s.Deferred);
         Assert.Equal(2026, s.PeriodYear);
         Assert.Equal(2, s.PeriodQuarter);
@@ -1210,7 +1223,7 @@ public class StatisticsRepositoryTests : PostgresDbTest
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Yearly, 1, year: 2026);
 
         Assert.Equal(1, s.TotalFiles);
-        Assert.Equal(1, s.Active);
+        Assert.Equal(1, s.Circulating);
         Assert.Equal(0, s.Deferred);
         Assert.Equal(2026, s.PeriodYear);
         Assert.Null(s.PeriodQuarter);
@@ -1441,9 +1454,9 @@ public class StatisticsRepositoryTests : PostgresDbTest
 
         // الملفان (منيب + مناب) يُعدان في المتداول بمصرفيين،
         // لكن مبلغ المناب (200) لا يدخل سلال المبالغ (يبقى 100 للمنيب فقط).
-        Assert.Equal(2, s.Active);
-        Assert.Equal(2, s.ActiveSplit.BankingCount);
-        Assert.Equal(100m, AmountOf(s.ActiveSplit.BankingAmounts, "ليرة سورية"));
+        Assert.Equal(2, s.Circulating);
+        Assert.Equal(2, s.CirculatingSplit.BankingCount);
+        Assert.Equal(100m, AmountOf(s.CirculatingSplit.BankingAmounts, "ليرة سورية"));
         Assert.Equal(100m, AmountOf(s.TotalAmounts, "ليرة سورية"));
     }
 
@@ -1459,9 +1472,9 @@ public class StatisticsRepositoryTests : PostgresDbTest
 
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Monthly, 1);
 
-        // المسترد (مناب) يُطوى عددًا في بطاقة «منفذ بالتسوية» بلا مبالغ:
-        // العدد 2 (منيب محصّل 150 + مسترد عدد فقط) والمبلغ 150 للمنيب ذاته.
-        Assert.Equal(2, s.SettledCount);
+        // المسترد (مناب) لا يضيف عدّادًا رئيسيًا ولا «إنابة منفذة» جديدة؛ يبقى المنيب فقط.
+        Assert.Equal(1, s.SettledCount);
+        Assert.Equal(0, s.DelegationExecutedCount);
         Assert.Equal(150m, s.SettledCollected);
         Assert.Equal(150m, AmountOf(s.SettledCollectedAmounts, "ليرة سورية"));
     }
@@ -1480,8 +1493,9 @@ public class StatisticsRepositoryTests : PostgresDbTest
 
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Monthly, 1);
 
-        // المناب المسوّى (صف قديم) يُعدّ في settledCount، ومحصّلاته (400) لا تدخل السلة (تبقى 150).
-        Assert.Equal(2, s.SettledCount);
+        // المناب المسوّى (صف قديم) شاذ ولا يدخل «منفذ» الرئيسي؛ تبقى محصّلات المنيب 150.
+        Assert.Equal(1, s.SettledCount);
+        Assert.Equal(0, s.DelegationExecutedCount);
         Assert.Equal(150m, s.SettledCollected);
         Assert.Equal(150m, AmountOf(s.SettledCollectedAmounts, "ليرة سورية"));
     }
@@ -1497,10 +1511,10 @@ public class StatisticsRepositoryTests : PostgresDbTest
 
         var s = await _stats.GetPersonalStatsAsync(StatsPeriod.Monthly, 1, year: 2026, month: 5);
 
-        Assert.Equal(2, s.Active);
-        Assert.Equal(100m, AmountOf(s.ActiveSplit.BankingAmounts, "ليرة سورية"));
+        Assert.Equal(2, s.Circulating);
+        Assert.Equal(100m, AmountOf(s.CirculatingSplit.BankingAmounts, "ليرة سورية"));
         Assert.Equal(100m, AmountOf(s.TotalAmounts, "ليرة سورية"));
-        Assert.Equal(0m, AmountOf(s.ActiveSplit.OrdinaryAmounts, "ليرة سورية"));
+        Assert.Equal(0m, AmountOf(s.CirculatingSplit.OrdinaryAmounts, "ليرة سورية"));
     }
 
     [PostgresFact]
@@ -1567,8 +1581,9 @@ public class StatisticsRepositoryTests : PostgresDbTest
 
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Monthly, 1, year: 2026, month: 5);
 
-        // ملفا «منفذ عليها/إيداع» خارج إجمالي البطاقات (أسطر فرعية) لكن عدّادا الوسم يشملانهما.
-        Assert.Equal(2, s.TotalFiles);
+        // الإجمالي = متداول (طالبة + منفذ عليها + إيداع) + تحت رفع + تريث.
+        Assert.Equal(4, s.TotalFiles);
+        Assert.Equal(4, s.Circulating);
         Assert.Equal(1, s.PeriodDateFallbackCount);
         Assert.Equal(2, s.PeriodDateFromReceiptCount);
     }

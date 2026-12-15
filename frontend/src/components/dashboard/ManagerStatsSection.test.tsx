@@ -7,10 +7,10 @@ function makeStats(overrides: Partial<ManagerStatsDto> = {}): ManagerStatsDto {
   const split = { bankingCount: 0, ordinaryCount: 0, bankingAmounts: [], ordinaryAmounts: [] };
   return {
     totalFiles: 3,
-    active: 2,
+    circulating: 2,
     drafts: 1,
     deferred: 0,
-    activeSplit: split,
+    circulatingSplit: split,
     draftsSplit: split,
     deferredSplit: split,
     totalAmounts: [],
@@ -35,6 +35,15 @@ function makeStats(overrides: Partial<ManagerStatsDto> = {}): ManagerStatsDto {
     periodMonth: 5,
     periodDateFallbackCount: 0,
     periodDateFromReceiptCount: 0,
+    registeredFiles: 0,
+    registeredAmounts: [],
+    delegationExecutedCount: 0,
+    executedTotal: 0,
+    allFilesInPeriod: 0,
+    inventoryFiles: 0,
+    approximateStateCount: 0,
+    approximatePeriod: false,
+    unknownStatusCount: 0,
     ...overrides,
   };
 }

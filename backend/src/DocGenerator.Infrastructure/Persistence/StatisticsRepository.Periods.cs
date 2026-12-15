@@ -16,6 +16,9 @@ public partial class StatisticsRepository
     public async Task<List<MonthlyStatDto>> GetAvailablePeriodsAsync(int? branchId, int? userId, CancellationToken ct = default,
         int? ownerSectionId = null, bool fullAccess = true)
     {
+        if (HistoricalMode)
+            return await GetHistoricalAvailablePeriodsAsync(branchId, userId, ownerSectionId, fullAccess, ct);
+
         // قراءة عمودين فقط (تاريخ قيد محلول/تاريخ إدخال) ثم تجميع محلي: قياس W8b
         // أثبت أن تقسيمها إلى استعلامين (GROUP BY للمسجلين + احتياط) يضاعف المسح
         // ويبطئ، فبقيت قراءة ضيقة واحدة بدل تجميع SQL غير مربح.

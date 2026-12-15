@@ -10,7 +10,8 @@ namespace DocGenerator.Infrastructure.Persistence;
 public partial class StatisticsRepository
 {
     private static ManagerStatsDto AggregateManagerStats(
-        List<ManagerStatRow> rows, StatsPeriod period, (DateTime Start, DateTime End) window)
+        List<ManagerStatRow> rows, StatsPeriod period, (DateTime Start, DateTime End) window,
+        int? inventoryFilesOverride = null)
     {
         var active = 0;
         var drafts = 0;
@@ -50,9 +51,99 @@ public partial class StatisticsRepository
         var depositExecutedBuckets = new Dictionary<string, decimal>();
         var settledCollectedBuckets = new Dictionary<string, decimal>();
         var forcibleCollectedBuckets = new Dictionary<string, decimal>();
+        var depositTradingBuckets = new Dictionary<string, decimal>();
+        var delegationExecutedCount = 0;
+        var unknownStatusCount = 0;
+        var allFilesInPeriod = 0;
+
+        var registeredFiles = 0;
+        var registeredBuckets = new Dictionary<string, decimal>();
+        var registeredApplicantBuckets = new Dictionary<string, decimal>();
+        var registeredRestorationBuckets = new Dictionary<string, decimal>();
+        var registeredIntervenerBuckets = new Dictionary<string, decimal>();
+        var registeredExecutedBuckets = new Dictionary<string, decimal>();
+        var registeredDepositBuckets = new Dictionary<string, decimal>();
+        var registeredApplicantCount = 0;
+        var registeredRestorationCount = 0;
+        var registeredIntervenerCount = 0;
+        var registeredExecutedCount = 0;
+        var registeredDepositCount = 0;
 
         foreach (var r in rows)
         {
+            var rowBucket = DocumentStatsBucketClassifier.Classify(
+                r.IsDraft, r.ExecStatus, r.ExecSubStatus, r.GeneralEntitySide,
+                r.ExecutedStatus, r.SourceDelegationId).Bucket;
+            if (rowBucket == DocumentStatsBucket.Unknown)
+                unknownStatusCount++;
+            if (rowBucket != DocumentStatsBucket.StruckOff)
+                allFilesInPeriod++;
+
+            if (rowBucket == DocumentStatsBucket.Unknown)
+                continue;
+
+            if (!r.IsDraft && r.SourceDelegationId == null)
+            {
+                registeredFiles++;
+                var regSide = string.IsNullOrWhiteSpace(r.GeneralEntitySide)
+                    ? GeneralEntitySideCatalog.Applicant
+                    : r.GeneralEntitySide.Trim();
+                Dictionary<string, decimal> sideBuckets;
+                switch (regSide)
+                {
+                    case GeneralEntitySideCatalog.Restoration:
+                        registeredRestorationCount++;
+                        sideBuckets = registeredRestorationBuckets;
+                        break;
+                    case GeneralEntitySideCatalog.Intervener:
+                        registeredIntervenerCount++;
+                        sideBuckets = registeredIntervenerBuckets;
+                        break;
+                    case GeneralEntitySideCatalog.Executed:
+                        registeredExecutedCount++;
+                        sideBuckets = registeredExecutedBuckets;
+                        break;
+                    case GeneralEntitySideCatalog.Deposit:
+                        registeredDepositCount++;
+                        sideBuckets = registeredDepositBuckets;
+                        break;
+                    default:
+                        registeredApplicantCount++;
+                        sideBuckets = registeredApplicantBuckets;
+                        break;
+                }
+                if (GeneralEntitySideCatalog.IsExecutedLike(regSide))
+                {
+                    AddAmount(sideBuckets, r.ExecutedRequiredCurrency, r.ExecutedRequiredAmount);
+                    AddAmount(sideBuckets, r.ExecutedRequiredCurrency2, r.ExecutedRequiredAmount2);
+                    AddAmount(sideBuckets, r.ExecutedRequiredCurrency3, r.ExecutedRequiredAmount3);
+                    AddAmount(registeredBuckets, r.ExecutedRequiredCurrency, r.ExecutedRequiredAmount);
+                    AddAmount(registeredBuckets, r.ExecutedRequiredCurrency2, r.ExecutedRequiredAmount2);
+                    AddAmount(registeredBuckets, r.ExecutedRequiredCurrency3, r.ExecutedRequiredAmount3);
+                }
+                else if (ContractTypeCatalog.IsBanking(r.ContractTypeSelector))
+                {
+                    AddAmount(sideBuckets, r.Currency, r.AmountNumeric);
+                    AddAmount(sideBuckets, r.Currency2, r.Amount2Numeric);
+                    AddAmount(sideBuckets, r.Currency3, r.Amount3Numeric);
+                    AddAmount(registeredBuckets, r.Currency, r.AmountNumeric);
+                    AddAmount(registeredBuckets, r.Currency2, r.Amount2Numeric);
+                    AddAmount(registeredBuckets, r.Currency3, r.Amount3Numeric);
+                }
+                else
+                {
+                    AddAmount(sideBuckets, r.InclusionCurrency, r.InclusionAmountNumeric);
+                    AddAmount(sideBuckets, r.InclusionCurrency2, r.InclusionAmount2Numeric);
+                    AddAmount(sideBuckets, r.InclusionCurrency3, r.InclusionAmount3Numeric);
+                    AddAmount(registeredBuckets, r.InclusionCurrency, r.InclusionAmountNumeric);
+                    AddAmount(registeredBuckets, r.InclusionCurrency2, r.InclusionAmount2Numeric);
+                    AddAmount(registeredBuckets, r.InclusionCurrency3, r.InclusionAmount3Numeric);
+                }
+            }
+
+            if (rowBucket == DocumentStatsBucket.StruckOff)
+                continue;
+
             // فصل السبب: غياب الإخطار لجهتي «منفذ عليها/إيداع» لا يُنسب إلى «تعذّر تحليل تاريخ القيد».
             if (r.PeriodDateReceiptMissing)
                 periodReceiptCount++;
@@ -79,6 +170,9 @@ public partial class StatisticsRepository
                     AddAmount(tradingAgainstBuckets, r.ExecutedRequiredCurrency, r.ExecutedRequiredAmount);
                     AddAmount(tradingAgainstBuckets, r.ExecutedRequiredCurrency2, r.ExecutedRequiredAmount2);
                     AddAmount(tradingAgainstBuckets, r.ExecutedRequiredCurrency3, r.ExecutedRequiredAmount3);
+                    AddAmount(totalBuckets, r.ExecutedRequiredCurrency, r.ExecutedRequiredAmount);
+                    AddAmount(totalBuckets, r.ExecutedRequiredCurrency2, r.ExecutedRequiredAmount2);
+                    AddAmount(totalBuckets, r.ExecutedRequiredCurrency3, r.ExecutedRequiredAmount3);
                 }
                 continue;
             }
@@ -102,6 +196,12 @@ public partial class StatisticsRepository
                 else
                 {
                     depositTradingCount++;
+                    AddAmount(depositTradingBuckets, r.ExecutedRequiredCurrency, r.ExecutedRequiredAmount);
+                    AddAmount(depositTradingBuckets, r.ExecutedRequiredCurrency2, r.ExecutedRequiredAmount2);
+                    AddAmount(depositTradingBuckets, r.ExecutedRequiredCurrency3, r.ExecutedRequiredAmount3);
+                    AddAmount(totalBuckets, r.ExecutedRequiredCurrency, r.ExecutedRequiredAmount);
+                    AddAmount(totalBuckets, r.ExecutedRequiredCurrency2, r.ExecutedRequiredAmount2);
+                    AddAmount(totalBuckets, r.ExecutedRequiredCurrency3, r.ExecutedRequiredAmount3);
                 }
                 continue;
             }
@@ -109,21 +209,25 @@ public partial class StatisticsRepository
             // «منفذ بالتسوية» (الملف المنيب): يُحتسب عددًا ومبالغ محصّلة. ب6: المنفذ-الإنابة
             // «DelegationExecuted» والمسترد «Recovered» (منابان دائمًا) يُطويان عددًا فقط
             // في settledCount دون مبالغ — مبالغ البيع تُعرض في بطاقة المنيب.
-            if (r.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement)
+            if (r.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement && r.SourceDelegationId == null)
             {
                 settledCount++;
-                // ب6: المناب يُعدّ بلا مبالغ — محصّلات مناب مسوّى (صفوف قديمة) لا تدخل السلة.
-                if (r.SourceDelegationId == null)
-                {
-                    AddAmount(settledCollectedBuckets, r.CollectedCurrency, r.CollectedAmount);
-                    AddAmount(settledCollectedBuckets, r.CollectedCurrency2, r.CollectedAmount2);
-                    AddAmount(settledCollectedBuckets, r.CollectedCurrency3, r.CollectedAmount3);
-                }
+                AddAmount(settledCollectedBuckets, r.CollectedCurrency, r.CollectedAmount);
+                AddAmount(settledCollectedBuckets, r.CollectedCurrency2, r.CollectedAmount2);
+                AddAmount(settledCollectedBuckets, r.CollectedCurrency3, r.CollectedAmount3);
             }
-            else if (r.ExecStatus == ExecutionStatusCatalog.DelegationExecuted
-                || r.ExecStatus == ExecutionStatusCatalog.Recovered)
+            else if (r.SourceDelegationId != null
+                && (r.ExecStatus == ExecutionStatusCatalog.DelegationExecuted
+                    || r.ExecStatus == ExecutionStatusCatalog.Recovered
+                    || r.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement))
             {
-                settledCount++;
+                // المناب: لا يدخل «منفذ» الرئيسي ولا «إنابة منفذة» إلا عند إتمام الإنابة.
+                if (r.ExecStatus == ExecutionStatusCatalog.DelegationExecuted)
+                    delegationExecutedCount++;
+            }
+            else if (r.SourceDelegationId != null && r.ExecStatus == ExecutionStatusCatalog.Deferred)
+            {
+                // المناب الموروث-تريث لا يدخل الإحصاء الرئيسي (المنيب هو المتريث).
             }
             else if (r.ExecStatus == ExecutionStatusCatalog.ExecutedForcibly
                 && r.ExecSubStatus != ExecutionStatusCatalog.SubPartiallyExecuted)
@@ -159,7 +263,8 @@ public partial class StatisticsRepository
                 referredToStart++;
                 AccumulateContract(r,
                     ref referredBanking, ref referredOrdinary,
-                    referredBankingBuckets, referredOrdinaryBuckets, totalBuckets);
+                    referredBankingBuckets, referredOrdinaryBuckets, totalBuckets,
+                    includeInTotal: false);
             }
             else if (r.ExecStatus == ExecutionStatusCatalog.ExecutedForcibly
                 && r.ExecSubStatus == ExecutionStatusCatalog.SubPartiallyExecuted)
@@ -178,12 +283,14 @@ public partial class StatisticsRepository
             }
         }
 
+        var circulating = active + tradingAgainstCount + depositTradingCount;
+        var approximateCount = periodFallbackCount + periodReceiptCount;
         return new ManagerStatsDto(
-            TotalFiles: active + drafts + deferred + referredToStart,
-            Active: active,
+            TotalFiles: circulating + drafts + deferred,
+            Circulating: circulating,
             Drafts: drafts,
             Deferred: deferred,
-            ActiveSplit: new ManagerContractSplitDto(
+            CirculatingSplit: new ManagerContractSplitDto(
                 activeBanking, activeOrdinary,
                 ToCurrencyAmounts(activeBankingBuckets), ToCurrencyAmounts(activeOrdinaryBuckets)),
             DraftsSplit: new ManagerContractSplitDto(
@@ -208,15 +315,31 @@ public partial class StatisticsRepository
             DepositExecutedCount: depositExecutedCount,
             DepositExecutedAmount: depositExecutedBuckets.TryGetValue("ليرة سورية", out var depositPrimary) ? depositPrimary : 0,
             DepositExecutedAmounts: ToCurrencyAmounts(depositExecutedBuckets),
+            PeriodYear: window.Start.Year,
+            PeriodQuarter: period == StatsPeriod.Quarterly ? (window.Start.Month - 1) / 3 + 1 : null,
+            PeriodMonth: period == StatsPeriod.Monthly ? window.Start.Month : null,
+            RegisteredFiles: registeredFiles,
+            RegisteredAmounts: ToCurrencyAmounts(registeredBuckets),
+            RegisteredSplit: new ManagerRegisteredSplitDto(
+                new ManagerRegisteredSideDto(registeredApplicantCount, ToCurrencyAmounts(registeredApplicantBuckets)),
+                new ManagerRegisteredSideDto(registeredRestorationCount, ToCurrencyAmounts(registeredRestorationBuckets)),
+                new ManagerRegisteredSideDto(registeredIntervenerCount, ToCurrencyAmounts(registeredIntervenerBuckets)),
+                new ManagerRegisteredSideDto(registeredExecutedCount, ToCurrencyAmounts(registeredExecutedBuckets)),
+                new ManagerRegisteredSideDto(registeredDepositCount, ToCurrencyAmounts(registeredDepositBuckets))),
+            DelegationExecutedCount: delegationExecutedCount,
+            ExecutedTotal: settledCount + forcibleCount + executedAgainstCount + depositExecutedCount,
+            AllFilesInPeriod: allFilesInPeriod,
+            InventoryFiles: inventoryFilesOverride ?? rows.Count,
+            ApproximateStateCount: approximateCount,
+            ApproximatePeriod: approximateCount > 0,
+            UnknownStatusCount: unknownStatusCount,
             ReferredToStartCount: referredToStart,
             ReferredSplit: new ManagerContractSplitDto(
                 referredBanking, referredOrdinary,
                 ToCurrencyAmounts(referredBankingBuckets), ToCurrencyAmounts(referredOrdinaryBuckets)),
-            PeriodYear: window.Start.Year,
-            PeriodQuarter: period == StatsPeriod.Quarterly ? (window.Start.Month - 1) / 3 + 1 : null,
-            PeriodMonth: period == StatsPeriod.Monthly ? window.Start.Month : null,
             PeriodDateFallbackCount: periodFallbackCount,
-            PeriodDateFromReceiptCount: periodReceiptCount);
+            PeriodDateFromReceiptCount: periodReceiptCount,
+            DepositTradingAmounts: ToCurrencyAmounts(depositTradingBuckets));
     }
 
     /// <summary>
@@ -229,7 +352,8 @@ public partial class StatisticsRepository
         ManagerStatRow r,
         ref int bankingCount, ref int ordinaryCount,
         Dictionary<string, decimal> bankingBuckets, Dictionary<string, decimal> ordinaryBuckets,
-        Dictionary<string, decimal> totalBuckets)
+        Dictionary<string, decimal> totalBuckets,
+        bool includeInTotal = true)
     {
         var banking = ContractTypeCatalog.IsBanking(r.ContractTypeSelector);
         if (banking) bankingCount++;
@@ -243,18 +367,24 @@ public partial class StatisticsRepository
             AddAmount(bankingBuckets, r.Currency, r.AmountNumeric);
             AddAmount(bankingBuckets, r.Currency2, r.Amount2Numeric);
             AddAmount(bankingBuckets, r.Currency3, r.Amount3Numeric);
-            AddAmount(totalBuckets, r.Currency, r.AmountNumeric);
-            AddAmount(totalBuckets, r.Currency2, r.Amount2Numeric);
-            AddAmount(totalBuckets, r.Currency3, r.Amount3Numeric);
+            if (includeInTotal)
+            {
+                AddAmount(totalBuckets, r.Currency, r.AmountNumeric);
+                AddAmount(totalBuckets, r.Currency2, r.Amount2Numeric);
+                AddAmount(totalBuckets, r.Currency3, r.Amount3Numeric);
+            }
         }
         else
         {
             AddAmount(ordinaryBuckets, r.InclusionCurrency, r.InclusionAmountNumeric);
             AddAmount(ordinaryBuckets, r.InclusionCurrency2, r.InclusionAmount2Numeric);
             AddAmount(ordinaryBuckets, r.InclusionCurrency3, r.InclusionAmount3Numeric);
-            AddAmount(totalBuckets, r.InclusionCurrency, r.InclusionAmountNumeric);
-            AddAmount(totalBuckets, r.InclusionCurrency2, r.InclusionAmount2Numeric);
-            AddAmount(totalBuckets, r.InclusionCurrency3, r.InclusionAmount3Numeric);
+            if (includeInTotal)
+            {
+                AddAmount(totalBuckets, r.InclusionCurrency, r.InclusionAmountNumeric);
+                AddAmount(totalBuckets, r.InclusionCurrency2, r.InclusionAmount2Numeric);
+                AddAmount(totalBuckets, r.InclusionCurrency3, r.InclusionAmount3Numeric);
+            }
         }
     }
 }

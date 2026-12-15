@@ -30,7 +30,7 @@ import { api } from '../api/client';
 
 const STATS: ManagerStatsDto = {
   totalFiles: 10,
-  active: 4,
+  circulating: 4,
   drafts: 2,
   deferred: 1,
   settledCount: 2,
@@ -49,7 +49,7 @@ const STATS: ManagerStatsDto = {
   depositExecutedAmounts: [],
   referredToStartCount: 0,
   totalAmounts: [],
-  activeSplit: { bankingCount: 4, ordinaryCount: 0, bankingAmounts: [], ordinaryAmounts: [] },
+  circulatingSplit: { bankingCount: 4, ordinaryCount: 0, bankingAmounts: [], ordinaryAmounts: [] },
   draftsSplit: { bankingCount: 2, ordinaryCount: 0, bankingAmounts: [], ordinaryAmounts: [] },
   deferredSplit: { bankingCount: 1, ordinaryCount: 0, bankingAmounts: [], ordinaryAmounts: [] },
   tradingAgainstAmounts: [],
@@ -58,6 +58,15 @@ const STATS: ManagerStatsDto = {
   periodMonth: null,
   periodDateFallbackCount: 0,
   periodDateFromReceiptCount: 0,
+  registeredFiles: 0,
+  registeredAmounts: [],
+  delegationExecutedCount: 0,
+  executedTotal: 0,
+  allFilesInPeriod: 0,
+  inventoryFiles: 0,
+  approximateStateCount: 0,
+  approximatePeriod: false,
+  unknownStatusCount: 0,
 };
 
 const PERIODS: MonthlyStatDto[] = [{ year: 2026, month: 8, count: 3 }];

@@ -3,6 +3,7 @@ export interface AppealsStatsDto {
   pendingCount: number;
   decidedInFavor: number;
   decidedAgainst: number;
+  struckOffCount: number;
 }
 
 /* ── الاستئنافات على الملف التنفيذي ──────────────────────────────────── */

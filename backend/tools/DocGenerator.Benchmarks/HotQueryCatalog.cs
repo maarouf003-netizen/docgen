@@ -1,4 +1,5 @@
 using DocGenerator.Application.Common;
+using DocGenerator.Application.DTOs;
 using DocGenerator.Infrastructure.Persistence;
 
 namespace DocGenerator.Benchmarks;
@@ -329,6 +330,19 @@ public static class HotQueryCatalog
                 var repository = new StatisticsRepository(db, TimeProvider.System, TimeZoneInfo.Utc);
                 var stats = await repository.GetBranchesSummaryAsync(ct);
                 return new QueryOutcome(stats.Count, $"branches={stats.Count};total={stats.Sum(s => s.TotalDocuments)}");
+            }),
+
+        new HotQuery(
+            "stats-manager-historical",
+            "إحصاءات نهاية الفترة (as-of/الحركة) — محرك المرحلة 3 في الوضع التاريخي",
+            async (db, ct) =>
+            {
+                var repository = new StatisticsRepository(
+                    db, TimeProvider.System, TimeZoneInfo.Utc,
+                    new StatisticsOptions { HistoricalMode = true });
+                var stats = await repository.GetManagerStatsAsync(
+                    StatsPeriod.Monthly, branchId: null, ct: ct);
+                return new QueryOutcome(1, $"total={stats.TotalFiles};circulating={stats.Circulating}");
             }),
 
         new HotQuery(
