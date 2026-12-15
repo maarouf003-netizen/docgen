@@ -48,6 +48,13 @@ public static class DependencyInjection
         services.AddScoped<IDocumentAccessReader, DocumentAccessReader>();
         // لا مفتاح إعداد للإنتاج: السلوك الانتقالي للاختبارات يُحقن مباشرة في مصنع الاختبار.
         services.AddSingleton(new NumberRegistryOptions());
+        // المرحلة 2/3: مفتاح الوضع التاريخي وتاريخ التفعيل (Statistics:HistoricalMode/ActivationDate).
+        var statsSection = configuration?.GetSection(StatisticsOptions.SectionName);
+        services.AddSingleton(new StatisticsOptions
+        {
+            HistoricalMode = bool.TryParse(statsSection?["HistoricalMode"], out var historicalMode) && historicalMode,
+            ActivationDate = statsSection?["ActivationDate"],
+        });
         services.AddScoped<IDocumentNumberRegistry, DocumentNumberRegistry>();
         services.AddScoped<IExecutionActionService, ExecutionActionService>();
         services.AddScoped<IDocumentStatusService, DocumentStatusService>();

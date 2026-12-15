@@ -424,6 +424,9 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
      `AuditLogs`/`DocumentFieldChanges` موجودة، والفهرس `IX_Documents_CreatedAt_Id` موجود.
   4. **ثم** شغّل النسخة الجديدة (`Database:AutoMigrate=false` يرفض الإقلاع إن كان
      المخطط ناقصًا).
+  5. **بعد نشر الكاتب وقبل تفعيل الوضع التاريخي للإحصاءات:** شغّل أداة التعبئة والتحقق
+     حسب `docs/runbooks/statistics-backfill.md` (محاكاة جافة ← `--apply` ← تحقق
+     `failedDocuments = 0` للفترة الجديدة ← `Statistics__HistoricalMode=true`).
 - **تحقق آلي من تاريخ الهجرات (`P7-02b`):** بعد تطبيق الهجرات على القاعدة المستهدفة، شغّل:
   ```powershell
   $env:DOCGEN_MIGRATION_CONNECTION="Host=...;Port=...;Database=...;Username=...;Password=..."
