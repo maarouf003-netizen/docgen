@@ -133,15 +133,17 @@
     `dotnet ef database update --context DocGeneratorPostgresDbContext` (`__EFMigrationsHistory`
     = 14 صفًّا، 0 معلّقة).
   - **`20261214092444_AddDocumentStatusHistory` (سجل حالات الملف — إحصاءات نهاية الفترة):**
-    جدول جديد `DocumentStatusHistory` + ثلاث فهارس as-of/حركة؛ **غير مطبّقة على أي بيئة بعد**.
-    إضافية وآمنة (جدول جديد فقط). تُطبّق قبل نشر نسخة المرحلة 1 بنسخة احتياطية مُتحقَّقة ثم
-    `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط** ⇒ 15 صفًّا،
-    0 معلّقة.
-- **الحالة (2026-12-14):** أُضيفت هجرة `AddDocumentStatusHistory` (جدول سجل حالات الملف —
-  إحصاءات نهاية الفترة) وهي **غير مطبّقة على أي بيئة** حتى الآن (بيئة Supabase الحية على
-  14 صفًّا). إضافية وآمنة (جدول جديد فقط). تُطبّق قبل نشر نسخة المرحلة 1 بنسخة احتياطية
-  مُتحقَّقة ثم `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط**؛
-  فبعد التطبيق يصير الحد المطلوب **15 صفًّا، 0 معلّقة**.
+    جدول جديد `DocumentStatusHistory` + خمسة فهارس as-of/حركة/مراجع؛ **مطبّقة على بيئة
+    Supabase الحية 2026-12-15** بعد نسخة احتياطية كاملة لمخطط `public` مُتحقَّقة بـ`SHA-256`
+    و`pg_restore`، وبأمر `dotnet ef database update --context DocGeneratorPostgresDbContext`
+    **فقط** ⇒ 15 صفًّا، 0 معلّقة. الدليل والتفاصيل:
+    `docs/audit/478-statistics-migration-applied-supabase-20261215.md`.
+- **الحالة (2026-12-15):** بيئة `Supabase` الحية على **15 صفًّا، 0 معلّقة** (آخرها
+  `AddDocumentStatusHistory`)، وجدول `DocumentStatusHistory` موجود بفهارسه و0 صفوف، و`Documents`
+  بقي 29 صفًّا. النسخة الاحتياطية المشفّرة خارج المستودع: 351,325 بايت و
+  `SHA-256 = a1225cdfd3812dd5ee6621d334828080a6a5bd2b22cb8a93e8b5f806a15da6a8`.
+  سبب فشل نشر `Render` (الهجرة المعلّقة مع `Database:AutoMigrate=false`) أُزيل؛ يلزم إعادة النشر
+  ثم تحقق الدخان. **لا هجرة معلّقة الآن على أي بيئة حية معروفة.**
 - **لأي بيئة جديدة (staging/إنتاج فعلي):** ابدأ من الصفر وطبّق القائمة بالترتيب عبر
   `dotnet ef database update --context DocGeneratorPostgresDbContext`، بعد نسخة احتياطية
   مُتحقَّقة وفحص `p0-07b` إن كانت البيانات قائمة.
