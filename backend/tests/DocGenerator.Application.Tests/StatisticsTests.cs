@@ -1741,7 +1741,8 @@ public class StatisticsRepositoryTests : PostgresDbTest
                 BranchId = 1,
                 CreatedById = 1,
                 IsDraft = false,
-                ExecStatus = "حالة غير معروفة",
+                // «منفذ إنابة» على غير المناب = حالة شاذة تصنّف Unknown (قيمة مسموحة بقيد القاعدة).
+                ExecStatus = ExecutionStatusCatalog.DelegationExecuted,
                 AmountNumeric = 500,
                 Currency = "ليرة سورية",
                 RegistrationDate = new DocumentRegistrationDate

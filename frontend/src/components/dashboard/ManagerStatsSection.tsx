@@ -97,7 +97,7 @@ export function ManagerStatsSection({
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
             {updatedAt ? (
-              <span className="text-xs text-gray-400 tabular-nums">
+              <span className="text-xs text-gray-600 tabular-nums">
                 حُدّث الآن {formatUpdatedTime(updatedAt)}
               </span>
             ) : null}

@@ -145,7 +145,7 @@ export function StatsFlowCards({ stats, prevStats, showDrillLinks, appealsStats 
               <CurrencyAmountList amounts={stats.referredSplit.ordinaryAmounts} />
             </div>
           ) : (
-            <p className="text-gray-400">لا توجد مبالغ مسجلة</p>
+            <p className="text-gray-600">لا توجد مبالغ مسجلة</p>
           )}
         </LawyerStatCard>
 

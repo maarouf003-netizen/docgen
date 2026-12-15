@@ -80,7 +80,7 @@ export function LawyersTable({
         {loading && lawyers.length === 0 ? (
           <p className="text-gray-500 text-sm motion-safe:animate-pulse">جارِ تحميل الجدول…</p>
         ) : lawyers.length === 0 ? (
-          <p className="text-gray-400 text-sm">لا يوجد محامون في هذا الفرع</p>
+          <p className="text-gray-600 text-sm">لا يوجد محامون في هذا الفرع</p>
         ) : isMobile ? (
           <ul aria-label="إحصائيات المحامي (بطاقات)" className="space-y-2">
             {lawyers.map((l) => (
@@ -131,7 +131,7 @@ export function LawyersTable({
   }
 
   if (showTable) {
-    return <p className="text-sm text-gray-400 mb-6">{noBranchMessage}</p>;
+    return <p className="text-sm text-gray-600 mb-6">{noBranchMessage}</p>;
   }
 
   return null;

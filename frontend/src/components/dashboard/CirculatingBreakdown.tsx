@@ -69,7 +69,7 @@ export function CirculatingBreakdown({ stats }: { stats: ManagerStatsDto }) {
             {side.amounts.length > 0 ? (
               <CurrencyAmountList amounts={side.amounts} />
             ) : (
-              <p className="text-[11px] text-gray-400 mt-1">بلا مبالغ</p>
+              <p className="text-[11px] text-gray-600 mt-1">بلا مبالغ</p>
             )}
           </li>
         ))}

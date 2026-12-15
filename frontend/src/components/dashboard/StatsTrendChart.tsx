@@ -118,9 +118,9 @@ export function StatsTrendChart({
       {loading && !hasPoints ? (
         <p className="text-sm text-gray-500 motion-safe:animate-pulse">جارِ تحميل الرسم الزمني…</p>
       ) : !hasPoints && !error ? (
-        <p className="text-sm text-gray-400">لا توجد بيانات للرسم الزمني في هذه السنة.</p>
+        <p className="text-sm text-gray-600">لا توجد بيانات للرسم الزمني في هذه السنة.</p>
       ) : allZero ? (
-        <p className="text-sm text-gray-400">لا توجد حركة مسجلة لهذا المقياس في السنة المختارة.</p>
+        <p className="text-sm text-gray-600">لا توجد حركة مسجلة لهذا المقياس في السنة المختارة.</p>
       ) : hasPoints ? (
         <figure aria-describedby={descriptionId} className="min-w-0">
           <svg
