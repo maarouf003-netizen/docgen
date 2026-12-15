@@ -186,6 +186,35 @@ public class ManagerStatsIntegrationTests : IAsyncLifetime
     }
 
     [PostgresFact]
+    public async Task ManagerLawyerStats_InvalidMetric_ReturnsBadRequest()
+    {
+        var manager = _factory.AuthorizedClient("manager");
+        var response = await manager.GetAsync(
+            "/api/stats/manager/lawyers?period=monthly&branchId=1&metric=unknown");
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task Trend_InvalidMetric_ReturnsBadRequest()
+    {
+        var manager = _factory.AuthorizedClient("manager");
+        var response = await manager.GetAsync("/api/stats/trend?metric=unknown");
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task Trend_ReturnsTwelveMonthlyPoints()
+    {
+        var manager = _factory.AuthorizedClient("manager");
+        var response = await manager.GetAsync("/api/stats/trend?metric=registered&year=2026");
+        response.EnsureSuccessStatusCode();
+        var points = await response.Content.ReadFromJsonAsync<List<MonthPointDto>>();
+        Assert.NotNull(points);
+        Assert.Equal(12, points.Count);
+        Assert.Equal(Enumerable.Range(1, 12), points.Select(p => p.Month));
+    }
+
+    [PostgresFact]
     public async Task ManagerLawyerStats_ReturnsBranchLawyers()
     {
         var manager = _factory.AuthorizedClient("manager");

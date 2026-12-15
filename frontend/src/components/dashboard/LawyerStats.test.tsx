@@ -97,10 +97,10 @@ describe('Sparkline', () => {
 
 const SECTION_STATS: ManagerStatsDto = {
   totalFiles: 6,
-  active: 3,
+  circulating: 3,
   drafts: 1,
   deferred: 1,
-  activeSplit: { bankingCount: 3, ordinaryCount: 0, bankingAmounts: [], ordinaryAmounts: [] },
+  circulatingSplit: { bankingCount: 3, ordinaryCount: 0, bankingAmounts: [], ordinaryAmounts: [] },
   draftsSplit: { bankingCount: 1, ordinaryCount: 0, bankingAmounts: [], ordinaryAmounts: [] },
   deferredSplit: { bankingCount: 1, ordinaryCount: 0, bankingAmounts: [], ordinaryAmounts: [] },
   totalAmounts: [],
@@ -125,6 +125,15 @@ const SECTION_STATS: ManagerStatsDto = {
   periodMonth: null,
   periodDateFallbackCount: 0,
   periodDateFromReceiptCount: 0,
+  registeredFiles: 0,
+  registeredAmounts: [],
+  delegationExecutedCount: 0,
+  executedTotal: 0,
+  allFilesInPeriod: 0,
+  inventoryFiles: 0,
+  approximateStateCount: 0,
+  approximatePeriod: false,
+  unknownStatusCount: 0,
 };
 
 function renderSection(stats: ManagerStatsDto | null, error = '', fallback = 0) {

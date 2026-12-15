@@ -41,7 +41,12 @@ public interface IStatisticsRepository
     /// </summary>
     Task<List<ManagerLawyerStatDto>> GetManagerLawyerStatsAsync(StatsPeriod period, int branchId,
         int? year = null, int? month = null, int? quarter = null, CancellationToken ct = default,
-        int? ownerSectionId = null, bool fullAccess = true);
+        int? ownerSectionId = null, bool fullAccess = true,
+        ManagerLawyerMetric metric = ManagerLawyerMetric.All);
+
+    /// <summary>الرسم الزمني المستقل حسب المقياس (خطة §2.9): المسجلة/المنفذة/المتداولة شهريًا.</summary>
+    Task<List<MonthPointDto>> GetTrendAsync(StatsTrendMetric metric, int? year, int? branchId,
+        CancellationToken ct = default, int? ownerSectionId = null, bool fullAccess = true);
 
     /// <summary>بطاقات إحصاءات الفترة لملفات مستخدم محدد (المحامي على ملفاته هو).</summary>
     Task<ManagerStatsDto> GetPersonalStatsAsync(StatsPeriod period, int userId,

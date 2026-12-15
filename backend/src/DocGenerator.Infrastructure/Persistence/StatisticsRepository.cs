@@ -16,12 +16,30 @@ public partial class StatisticsRepository : IStatisticsRepository
     private readonly DocGeneratorDbContext _db;
     private readonly TimeProvider _clock;
     private readonly TimeZoneInfo _timeZone;
+    private readonly StatisticsOptions _options;
 
-    public StatisticsRepository(DocGeneratorDbContext db, TimeProvider clock, TimeZoneInfo timeZone)
+    public StatisticsRepository(
+        DocGeneratorDbContext db,
+        TimeProvider clock,
+        TimeZoneInfo timeZone,
+        StatisticsOptions? options = null)
     {
         _db = db;
         _clock = clock;
         _timeZone = timeZone;
+        _options = options ?? new StatisticsOptions();
+    }
+
+    private bool HistoricalMode => _options.HistoricalMode;
+
+    private DateOnly? ResolveActivationDate()
+    {
+        var parsed = DocumentTemporal.TryParseFreeDate(_options.ActivationDate);
+        if (parsed is null)
+            return null;
+        return parsed.Value.Kind == DateTimeKind.Utc
+            ? DateOnly.FromDateTime(DocumentTemporal.ToLocalDate(parsed.Value, _timeZone))
+            : DateOnly.FromDateTime(parsed.Value);
     }
 
     /// <summary>العملات المعروفة في شاشة الإحصاءات بترتيب العرض الثابت.</summary>
@@ -123,4 +141,7 @@ public partial class StatisticsRepository : IStatisticsRepository
         var start = new DateTime(startYear, startMonth, 1);
         return (start, start.AddMonths(months));
     }
+
+    private DateOnly TodayLocal()
+        => DateOnly.FromDateTime(ServerClock.Now(_clock, _timeZone));
 }

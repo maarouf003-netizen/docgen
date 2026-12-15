@@ -212,8 +212,8 @@ public class StatisticsGoldenNumbersTests : PostgresDbTest
     {
         var s = await _stats.GetManagerStatsAsync(StatsPeriod.Monthly, branchId: null);
 
-        Assert.Equal(2, s.TotalFiles);
-        Assert.Equal(0, s.Active);
+        Assert.Equal(3, s.TotalFiles);
+        Assert.Equal(1, s.Circulating);
         Assert.Equal(1, s.Drafts);
         Assert.Equal(1, s.Deferred);
         Assert.Equal(0, s.SettledCount);
@@ -231,8 +231,8 @@ public class StatisticsGoldenNumbersTests : PostgresDbTest
         Assert.Equal(8, s.PeriodMonth);
         Assert.Null(s.PeriodQuarter);
 
-        Assert.Equal(0, s.ActiveSplit.BankingCount);
-        Assert.Equal(0, s.ActiveSplit.OrdinaryCount);
+        Assert.Equal(0, s.CirculatingSplit.BankingCount);
+        Assert.Equal(0, s.CirculatingSplit.OrdinaryCount);
         Assert.Equal(1, s.DraftsSplit.BankingCount);
         Assert.Equal(0, s.DraftsSplit.OrdinaryCount);
         Assert.Equal(new[] { new CurrencyAmountDto("ليرة سورية", 250m) }, s.DraftsSplit.BankingAmounts);
@@ -242,7 +242,7 @@ public class StatisticsGoldenNumbersTests : PostgresDbTest
         Assert.Equal(
             new[]
             {
-                new CurrencyAmountDto("ليرة سورية", 250m),
+                new CurrencyAmountDto("ليرة سورية", 950m),
                 new CurrencyAmountDto("يورو", 300m),
             },
             s.TotalAmounts);

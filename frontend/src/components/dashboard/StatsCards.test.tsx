@@ -12,10 +12,10 @@ function makeStats(): ManagerStatsDto {
   const split = { bankingCount: 0, ordinaryCount: 0, bankingAmounts: [], ordinaryAmounts: [] };
   return {
     totalFiles: 6,
-    active: 3,
+    circulating: 3,
     drafts: 1,
     deferred: 1,
-    activeSplit: split,
+    circulatingSplit: split,
     draftsSplit: split,
     deferredSplit: split,
     totalAmounts: [],
@@ -40,6 +40,15 @@ function makeStats(): ManagerStatsDto {
     periodMonth: null,
     periodDateFallbackCount: 0,
     periodDateFromReceiptCount: 0,
+    registeredFiles: 0,
+    registeredAmounts: [],
+    delegationExecutedCount: 0,
+    executedTotal: 0,
+    allFilesInPeriod: 0,
+    inventoryFiles: 0,
+    approximateStateCount: 0,
+    approximatePeriod: false,
+    unknownStatusCount: 0,
   };
 }
 
@@ -70,7 +79,7 @@ describe('StatsCards', () => {
         stats={makeStats()}
         prevStats={null}
         showDrillLinks
-        appealsStats={{ pendingCount: 1, decidedInFavor: 0, decidedAgainst: 0 }}
+        appealsStats={{ pendingCount: 1, decidedInFavor: 0, decidedAgainst: 0, struckOffCount: 0 }}
       />,
     );
     expect(screen.getByRole('heading', { name: 'الاستئنافات' })).toBeInTheDocument();
@@ -91,7 +100,7 @@ describe('StatsCards', () => {
       { currency: 'ليرة سورية', amount: 2000 },
       { currency: 'دولار أمريكي', amount: 1200 },
     ];
-    stats.activeSplit = {
+    stats.circulatingSplit = {
       bankingCount: 2,
       ordinaryCount: 1,
       bankingAmounts: [{ currency: 'ليرة سورية', amount: 1600 }],

@@ -107,7 +107,7 @@ export default function AccountPage() {
     statsQuery.data != null || personalQuery.data != null || unreadQuery.data != null;
   // «—» لفشل بلا بيانات فقط؛ وفشل إعادة جلب بعد نجاح يُبقي آخر رقم مع تنبيه غير حاجب.
   const filesValue = statsQuery.data
-    ? formatNumber(statsQuery.data.totalFiles)
+    ? formatNumber(statsQuery.data.allFilesInPeriod ?? statsQuery.data.totalFiles)
     : statsError
       ? '—'
       : '…';

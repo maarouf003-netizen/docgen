@@ -54,7 +54,7 @@ function inWeekIso(offset: number): string {
 
 const MANAGER_STATS: ManagerStatsDto = {
   totalFiles: 10,
-  active: 4,
+  circulating: 4,
   drafts: 2,
   deferred: 1,
   settledCount: 2,
@@ -72,7 +72,7 @@ const MANAGER_STATS: ManagerStatsDto = {
   depositExecutedAmount: 750,
   depositExecutedAmounts: [],
   totalAmounts: [{ currency: 'ليرة سورية', amount: 4500 }],
-  activeSplit: {
+  circulatingSplit: {
     bankingCount: 2,
     ordinaryCount: 0,
     bankingAmounts: [
@@ -112,6 +112,15 @@ const MANAGER_STATS: ManagerStatsDto = {
   periodMonth: 8,
   periodDateFallbackCount: 0,
   periodDateFromReceiptCount: 0,
+  registeredFiles: 0,
+  registeredAmounts: [],
+  delegationExecutedCount: 0,
+  executedTotal: 0,
+  allFilesInPeriod: 0,
+  inventoryFiles: 0,
+  approximateStateCount: 0,
+  approximatePeriod: false,
+  unknownStatusCount: 0,
 };
 
 const MANAGER_LAWYERS: ManagerLawyerStatDto[] = [

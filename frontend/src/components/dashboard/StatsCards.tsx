@@ -25,10 +25,8 @@ export function StatsCards({ stats, prevStats, showDrillLinks, appealsStats, spa
   const periodName = periodLabel(stats);
   const drill = (to: string) => (showDrillLinks ? to : undefined);
 
-  const heroValue = (stats.active ?? 0) + (stats.tradingAgainstCount ?? 0) + (stats.depositTradingCount ?? 0);
-  const prevHero = prevStats
-    ? (prevStats.active ?? 0) + (prevStats.tradingAgainstCount ?? 0) + (prevStats.depositTradingCount ?? 0)
-    : null;
+  const heroValue = stats.circulating ?? 0;
+  const prevHero = prevStats ? (prevStats.circulating ?? 0) : null;
   const executedValue =
     stats.settledCount + stats.forcibleCount + Number(stats.executedAgainstCount ?? 0) + Number(stats.depositExecutedCount ?? 0);
   const prevExecuted = prevStats
@@ -38,11 +36,11 @@ export function StatsCards({ stats, prevStats, showDrillLinks, appealsStats, spa
       Number(prevStats.depositExecutedCount ?? 0)
     : null;
   const appealsValue = appealsStats
-    ? appealsStats.pendingCount + appealsStats.decidedInFavor + appealsStats.decidedAgainst
+    ? appealsStats.pendingCount + appealsStats.decidedInFavor + appealsStats.decidedAgainst + (appealsStats.struckOffCount ?? 0)
     : 0;
   const prevAppealsValue =
     prevStats?.appeals != null
-      ? prevStats.appeals.pendingCount + prevStats.appeals.decidedInFavor + prevStats.appeals.decidedAgainst
+      ? prevStats.appeals.pendingCount + prevStats.appeals.decidedInFavor + prevStats.appeals.decidedAgainst + (prevStats.appeals.struckOffCount ?? 0)
       : null;
 
   return (
@@ -61,9 +59,9 @@ export function StatsCards({ stats, prevStats, showDrillLinks, appealsStats, spa
             <span className="font-bold text-gray-800">متداول للصالح</span>
             <span className="text-gray-500 tabular-nums" dir="ltr">
               {' '}
-              ({stats.active})
+              ({stats.circulatingSplit.bankingCount + stats.circulatingSplit.ordinaryCount})
             </span>
-            <ContractSplit split={stats.activeSplit} />
+            <ContractSplit split={stats.circulatingSplit} />
           </div>
           <div>
             <span className="font-bold text-gray-800">عرض وايداع</span>

@@ -86,8 +86,8 @@ public record ManagerContractSplitDto(
 /// بطاقات إحصاءات المدير على الملفات المقيَّدة في نطاق الفترة.
 /// إجمالي الملفات = متداول + تحت رفع + تريث (دون المنفذ).
 /// مبالغ كل حالة (للصالح/تحت رفع/تريث) مجمّعة حسب العملة الفعلية ومفصولة مصرفي/عادي:
-/// المتداول بطاقة مركبة عددها الكبير = Active + TradingAgainstCount وداخلها صفّا
-/// «متداول للصالح» (ActiveSplit) و«متداول للضد» (TradingAgainstCount + TradingAgainstAmounts
+/// المتداول بطاقة مركبة عددها الكبير = Circulating + TradingAgainstCount وداخلها صفّا
+/// «متداول للصالح» (CirculatingSplit) و«متداول للضد» (TradingAgainstCount + TradingAgainstAmounts
 /// حيث المبالغ المطلوبة الثلاثة كلٌّ بعملتها)، وبطاقة «التريث» مفصولة مصرفي/عادي (DeferredSplit).
 /// بطاقتا وضع «الجهة العامة منفذ عليها» معزولتان عن نظام «طالبة التنفيذ»:
 /// «متداول للضد» = ملفات متداول فقط (المنفذ/المشطوب مستبعدان)،
@@ -104,10 +104,10 @@ public record ManagerContractSplitDto(
 /// </summary>
 public record ManagerStatsDto(
     int TotalFiles,
-    int Active,
+    int Circulating,
     int Drafts,
     int Deferred,
-    ManagerContractSplitDto ActiveSplit,
+    ManagerContractSplitDto CirculatingSplit,
     ManagerContractSplitDto DraftsSplit,
     ManagerContractSplitDto DeferredSplit,
     List<CurrencyAmountDto> TotalAmounts,
@@ -130,15 +130,35 @@ public record ManagerStatsDto(
     int? PeriodQuarter,
     int? PeriodMonth,
     /// <summary>
+    /// عدّاد «الملفات المسجلة» (حدث قيد خلال الفترة، غير المناب وغير المسودة) ومبالغها
+    /// موزّعة حسب العملة وصفة الملف (خطة §2.2/§2.3).
+    /// </summary>
+    int RegisteredFiles,
+    List<CurrencyAmountDto> RegisteredAmounts,
+    ManagerRegisteredSplitDto? RegisteredSplit,
+    /// <summary>الإنابات التي أُتمّت إنابتها داخل الفترة (عدد فقط بلا مبالغ — خطة §2.7).</summary>
+    int DelegationExecutedCount,
+    /// <summary>مجموع حركة التنفيذ الرئيسية (تسوية/جبري/للضد/إيداع) — لا يشمل المناب.</summary>
+    int ExecutedTotal,
+    /// <summary>كوهورت الدخول: كل الملفات غير المشطوبة التي دخلت الفترة (مثل «ملفاتي هذه السنة»).</summary>
+    int AllFilesInPeriod,
+    /// <summary>كل الملفات غير المشطوبة عند نهاية الفترة (حالة نهاية الفترة، بما فيها المناب والمنفذ).</summary>
+    int InventoryFiles,
+    /// <summary>عدد الملفات التي حُسبت حالتها تقديريًا لنقص التاريخ الفعّال.</summary>
+    int ApproximateStateCount,
+    /// <summary>هل الفترة تقديرية كليًا أو جزئيًا؟ (قبل تاريخ التفعيل أو لوجود حالات تقديرية).</summary>
+    bool ApproximatePeriod,
+    /// <summary>عدد الملفات بحالة غير معروفة عند نهاية الفترة (لا تدخل الإجمالي ولا المتداول).</summary>
+    int UnknownStatusCount,
+    /// <summary>
     /// إحصاء استئنافات المحامي في نطاق الفترة (للمحامي فقط عبر /stats/me):
-    /// المنظورة قيد النظر، والمحسومة للصالح وللضد. null عند غياب أي استئناف
-    /// لِيُخفى البطاقة من اللوحة.
+    /// المنظورة حتى نهاية الفترة، والمحسومة للصالح/للضد والمشطوبة خلال الفترة.
+    /// null عند غياب أي استئناف لِيُخفى البطاقة من اللوحة.
     /// </summary>
     AppealsStatsDto? Appeals = null,
     /// <summary>
-    /// ملفات «محال الى البداية» (خطة RTS) في نطاق الفترة: عدد + توزيع مصرفي/عادي
-    /// (ReferredSplit) مرآة بطاقة التريث — ومنها من دخل من «منفذ جزئيا» فيُنقل عدّه
-    /// ومبالغه من المتداول هنا، وTotalFiles يشمله (متداول + تحت رفع + تريث + محال).
+    /// ملفات «محال الى البداية» (حركة الفترة): عدد + توزيع مصرفي/عادي (ReferredSplit)
+    /// ومبالغها. خارج TotalFiles (خطة §1.2: الإجمالي = المتداول + تحت الرفع + التريث).
     /// </summary>
     int ReferredToStartCount = 0,
     ManagerContractSplitDto? ReferredSplit = null,
@@ -153,13 +173,50 @@ public record ManagerStatsDto(
     /// إدخالها لغياب تاريخ ورود الإخطار (`FileReceiptDate`) — تاريخ القيد ليس تاريخهما المعتمد
     /// أصلًا، فيُفصل عدّاده وتصريحه عن سبب القيد أعلاه.
     /// </summary>
-    int PeriodDateFromReceiptCount = 0);
+    int PeriodDateFromReceiptCount = 0,
+    /// <summary>مبالغ «عرض وايداع» المتداولة (المعروض = ExecutedRequiredAmount ×3) حسب العملة.</summary>
+    List<CurrencyAmountDto>? DepositTradingAmounts = null);
 
 /// <summary>عدادات بطاقة «الاستئنافات» في لوحة المحامي وفق فلاتر الفترة.</summary>
 public record AppealsStatsDto(
     int PendingCount,
     int DecidedInFavor,
-    int DecidedAgainst);
+    int DecidedAgainst,
+    /// <summary>الاستئنافات المشطوبة خلال الفترة (خطة §4.2).</summary>
+    int StruckOffCount = 0);
+
+/// <summary>توزيع «الملفات المسجلة» حسب الصفة الخمس: عدد + مبالغ كل صفة بعملاتها.</summary>
+public record ManagerRegisteredSideDto(int Count, List<CurrencyAmountDto> Amounts);
+
+/// <summary>تفصيل «الملفات المسجلة» حسب الصفة الخمس (خطة §2.3).</summary>
+public record ManagerRegisteredSplitDto(
+    ManagerRegisteredSideDto Applicant,
+    ManagerRegisteredSideDto Restoration,
+    ManagerRegisteredSideDto Intervener,
+    ManagerRegisteredSideDto Executed,
+    ManagerRegisteredSideDto Deposit);
+
+/// <summary>مقياس الرسم الزمني (خطة §2.9): المسجلة/المنفذة/المتداولة شهريًا.</summary>
+public enum StatsTrendMetric
+{
+    Registered = 1,
+    Executed = 2,
+    Circulating = 3,
+}
+
+/// <summary>نقطة شهرية في الرسم الزمني (`GET /api/stats/trend`).</summary>
+public record MonthPointDto(int Year, int Month, int Count);
+
+/// <summary>خيارات قائمة «إحصائيات محامي الفرع» (خطة §4.3).</summary>
+public enum ManagerLawyerMetric
+{
+    All = 0,
+    Circulating = 1,
+    Draft = 2,
+    Deferred = 3,
+    Executed = 4,
+    Appeals = 5,
+}
 
 /// <summary>نقطة زمنية داخل نطاق الفترة (شهر) لجدول محامي الفرع، مع وسم المصدر: ملفات النقطة المحسوبة بتاريخ إدخالها لغياب تاريخ قيدها أو تعذّر تحليله.</summary>
 public record ManagerPeriodPointDto(int Year, int Month, int Count, int FromCreatedAtCount = 0);
