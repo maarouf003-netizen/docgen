@@ -348,4 +348,21 @@ describe('ReviewsList', () => {
     expect(await screen.findByText(/تعذّر تحديث القائمة:/)).toBeInTheDocument();
     expect(screen.getByText(/مطالعة بملف/)).toBeInTheDocument();
   });
+
+  it('يعرض سطر موضوع صغيرًا تحت الكتاب العام لرئيس القسم دون الكتاب المرتبط بملف', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'head', id: 5 }, hasFullAccess: false, isHead: true });
+    const general = { ...generalLetter(), snippet: 'موضوع مطالعة عامة مختصر' };
+    const linked = { ...linkedLetter(), snippet: 'موضوع مطالعة مرتبطة مختصر' };
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { items: [linked, general], page: 1, perPage: 20, totalCount: 2 },
+    });
+    renderList();
+
+    const heading = await screen.findByText('كتاب مطالعة عام غير مرتبط بملف');
+    const snippet = screen.getByText('موضوع مطالعة عامة مختصر');
+    expect(snippet).toHaveClass('text-xs', 'truncate');
+    expect(snippet.closest('a')).toBe(heading.closest('a'));
+    expect(snippet.previousElementSibling).toBe(heading);
+    expect(screen.queryByText('موضوع مطالعة مرتبطة مختصر')).not.toBeInTheDocument();
+  });
 });

@@ -270,4 +270,21 @@ describe('CorrespondencesList', () => {
     expect(await screen.findByText(/اختر المحافظة لعرض المراسلات/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '+ مراسلة جديدة' })).not.toBeInTheDocument();
   });
+
+  it('يعرض سطر موضوع صغيرًا تحت المراسلة العامة لرئيس القسم دون المراسلة المرتبطة بملف', async () => {
+    useAuthMock.mockReturnValue({ user: { role: 'head', id: 5 }, hasFullAccess: false, isHead: true });
+    const general = { ...generalItem(), snippet: 'موضوع مراسلة عامة مختصر' };
+    const linked = { ...linkedItem(), snippet: 'موضوع مراسلة مرتبطة مختصر' };
+    (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { items: [linked, general], page: 1, perPage: 20, totalCount: 2 },
+    });
+    renderList();
+
+    const heading = await screen.findByText('مراسلة عامة غير مرتبطة بملف');
+    const snippet = screen.getByText('موضوع مراسلة عامة مختصر');
+    expect(snippet).toHaveClass('text-xs', 'truncate');
+    expect(snippet.closest('a')).toBe(heading.closest('a'));
+    expect(snippet.previousElementSibling).toBe(heading);
+    expect(screen.queryByText('موضوع مراسلة مرتبطة مختصر')).not.toBeInTheDocument();
+  });
 });

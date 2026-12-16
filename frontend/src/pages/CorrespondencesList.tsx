@@ -226,6 +226,9 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
                 <h3 className="font-semibold text-gray-800 text-sm leading-relaxed break-words">
                   {correspondenceTitle(item.fileContext)}
                 </h3>
+                {item.snippet && (!item.fileContext || (!hasFullAccess && !isHeadOrSubHead)) && (
+                  <p className="text-xs text-gray-500 mt-1 truncate">{item.snippet}</p>
+                )}
                 <p className="text-xs text-gray-500 mt-1">
                   من: <span className="font-medium text-gray-700">{item.creatorName}</span>
                   {' · '}إلى: <span className="font-medium text-gray-700">{item.targetName}</span>
@@ -239,9 +242,6 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
                       <> · فرع الإدارة: <span className="font-medium text-gray-700">{item.administrativeBranchName}</span></>
                     )}
                   </p>
-                )}
-                {!hasFullAccess && !isHeadOrSubHead && item.snippet && (
-                  <p className="text-xs text-gray-500 mt-1 truncate">{item.snippet}</p>
                 )}
               </Link>
             </li>

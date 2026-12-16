@@ -94,6 +94,47 @@ describe('UsersManagement', () => {
     });
   });
 
+  it('يفرّغ حقول نموذج الإضافة ويعيد القيم الافتراضية عند الإلغاء وإعادة الفتح', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: '+ إضافة مستخدم' }));
+    await user.type(screen.getByPlaceholderText('مثال: محمد أحمد علي'), 'مستخدم سابق');
+    await user.selectOptions(screen.getByLabelText('الدور'), 'head');
+    await user.selectOptions(screen.getByLabelText('الفرع'), '1');
+    await user.type(screen.getByLabelText(/كلمة المرور/), 'TestPass1234');
+
+    await user.click(screen.getByRole('button', { name: 'إلغاء' }));
+    expect(screen.queryByPlaceholderText('مثال: محمد أحمد علي')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '+ إضافة مستخدم' }));
+    expect(screen.getByPlaceholderText('مثال: محمد أحمد علي')).toHaveValue('');
+    expect(screen.getByLabelText('الدور')).toHaveValue('lawyer');
+    expect(screen.getByLabelText('الفرع')).toHaveValue('');
+    expect(screen.getByLabelText(/كلمة المرور/)).toHaveValue('');
+  });
+
+  it('يمسح رسالة الخطأ والحقول الفارغة عند إعادة فتح النموذج بعد محاولة فاشلة', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: '+ إضافة مستخدم' }));
+    await user.type(screen.getByPlaceholderText('مثال: محمد أحمد علي'), 'رئيس بلا فرع');
+    await user.selectOptions(screen.getByLabelText('الدور'), 'head');
+    await user.type(screen.getByLabelText(/كلمة المرور/), 'TestPass1234');
+    await user.click(screen.getByRole('button', { name: 'إنشاء المستخدم' }));
+    expect(await screen.findByText(/يجب تحديد الفرع/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'إلغاء' }));
+    await user.click(screen.getByRole('button', { name: '+ إضافة مستخدم' }));
+
+    expect(screen.queryByText(/يجب تحديد الفرع/)).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText('مثال: محمد أحمد علي')).toHaveValue('');
+    expect(screen.getByLabelText('الدور')).toHaveValue('lawyer');
+    expect(screen.getByLabelText('الفرع')).toHaveValue('');
+    expect(screen.getByLabelText(/كلمة المرور/)).toHaveValue('');
+  });
+
   it('يعرض رسالة خطأ عند إنشاء مستخدم بدور فرع دون اختيار فرع', async () => {
     const user = userEvent.setup();
     renderPage();

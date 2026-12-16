@@ -201,7 +201,7 @@ export default function ReviewsList() {
                 <h3 className="font-semibold text-gray-800 text-sm leading-relaxed break-words">
                   {reviewLetterTitle(item.fileContext)}
                 </h3>
-                {!hasFullAccess && !isHeadOrSubHead && item.snippet && (
+                {item.snippet && (!item.fileContext || (!hasFullAccess && !isHeadOrSubHead)) && (
                   <p className="text-xs text-gray-500 mt-1 truncate">{item.snippet}</p>
                 )}
                 {(hasFullAccess || isHeadOrSubHead) && (
