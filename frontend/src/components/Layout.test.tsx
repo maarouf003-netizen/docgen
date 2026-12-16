@@ -153,9 +153,9 @@ describe('Layout', () => {
     stubMatchMedia(false);
     renderWithQueryClient(<Layout />);
 
-    expect(
-      screen.getByAltText('شعار إدارة قضايا الدولة — الجمهورية العربية السورية'),
-    ).toBeInTheDocument();
+    const logo = screen.getByAltText('شعار إدارة قضايا الدولة — الجمهورية العربية السورية');
+    expect(logo).toHaveClass('w-16', 'h-16', 'object-contain');
+    expect(logo).not.toHaveClass('rounded-full');
     expect(screen.getByText('منصة إدارة الملفات التنفيذية المدعومة بمولد مستندات آلي')).toBeInTheDocument();
     expect(screen.queryByAltText('علم الجمهورية العربية السورية')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'مسار' })).toBeInTheDocument();
@@ -242,12 +242,15 @@ describe('Layout', () => {
 
   it('يعرض زر القائمة والتنقل السفلي على شاشة الموبايل', () => {
     stubMatchMedia(true);
-    renderWithQueryClient(<Layout />);
+    const { container } = renderWithQueryClient(<Layout />);
 
     expect(screen.queryByRole('navigation', { name: 'القائمة الرئيسية' })).not.toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'التنقل السفلي' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'فتح القائمة' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const mobileLogo = container.querySelector('img[aria-hidden="true"]');
+    expect(mobileLogo).toHaveClass('w-10', 'h-10', 'object-contain');
+    expect(mobileLogo).not.toHaveClass('rounded-full');
   });
 
   it('يفتح الدرج عند النقر على زر القائمة ويغلقه عند النقر على رابط', async () => {

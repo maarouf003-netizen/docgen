@@ -147,7 +147,7 @@ export default function DocumentsList() {
             autoComplete="off"
             value={query}
             onChange={(e) => { setQuery(e.target.value); resetPaging(); }}
-            placeholder="بحث بالاسم الثنائي أو الثلاثي لأحد المنفذ عليهم أو ورثة المتوفى، رقم العقد، دائرة التنفيذ…"
+            placeholder="ابحث بالاسم الثنائي أو الثلاثي أو اسم الوريث، رقم الملف…"
             className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 min-h-11"
           />
         </div>

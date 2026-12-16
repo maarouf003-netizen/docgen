@@ -116,4 +116,14 @@ describe('MessageComposer mention picker', () => {
     await waitFor(() => expect(apiGet).not.toHaveBeenCalled());
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
+
+  it('حاوية حقل الرسالة وزر الإرسال ذات خلفية بيضاء بحواف مقصوصة', () => {
+    renderWithQueryClient(<Harness />);
+
+    const field = screen.getByLabelText(/نص الرسالة/);
+    const container = field.closest('.bg-white');
+    expect(container).toHaveClass('rounded-2xl', 'border', 'border-gray-200', 'shadow-sm');
+    expect(container).not.toHaveClass('border-t');
+    expect(screen.getByRole('button', { name: 'إرسال الرسالة' })).toBeInTheDocument();
+  });
 });

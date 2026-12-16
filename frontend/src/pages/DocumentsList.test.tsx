@@ -2766,7 +2766,10 @@ describe('DocumentsList — فلتر الحالة من الـ URL (تعمّق ا
       expect(search).toHaveAttribute('name', 'q');
       expect(search).toHaveAttribute('type', 'search');
       expect(search).toHaveAttribute('autocomplete', 'off');
-      expect(search).toHaveAttribute('placeholder', expect.stringContaining('…'));
+      expect(search).toHaveAttribute(
+        'placeholder',
+        'ابحث بالاسم الثنائي أو الثلاثي أو اسم الوريث، رقم الملف…',
+      );
     });
 
     it('الجدول الواسع ملفوف بحاوية تمرير أفقي والبحث بحاوية قابلة للانكماش (لا تجاوز 375px)', async () => {

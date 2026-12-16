@@ -10,7 +10,7 @@ export default function DeletedDocuments() {
 
   const config: ArchivedDocumentsListConfig = {
     title: 'الملفات المحذوفة',
-    searchPlaceholder: 'بحث بالاسم الثنائي أو الثلاثي لأحد المنفذ عليهم أو ورثة المتوفى، رقم العقد، دائرة التنفيذ...',
+    searchPlaceholder: 'ابحث بالاسم الثنائي أو الثلاثي أو اسم الوريث، رقم الملف…',
     emptyText: 'لا توجد ملفات محذوفة',
     showBackLink: false,
     fetchEndpoint: '/documents/deleted/list',
