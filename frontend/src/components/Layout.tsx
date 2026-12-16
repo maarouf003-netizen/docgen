@@ -16,7 +16,7 @@ import {
 } from './correspondence/correspondenceDisplay';
 import { ComingSoonToast } from './ComingSoonToast';
 import { ICONS } from './dashboard/dashboardIcons';
-import nationalEmblem from '../assets/national.png';
+import appLogo from '../assets/logo.png';
 import { formatRoleScope } from '../auth/roleLabels';
 
 interface NavItem {
@@ -226,11 +226,11 @@ export default function Layout() {
     <>
       <div className="p-4 border-b border-emerald-700 text-center">
         <img
-          src={nationalEmblem}
+          src={appLogo}
           alt="شعار إدارة قضايا الدولة — الجمهورية العربية السورية"
-          width={56}
-          height={56}
-          className="w-14 h-14 mx-auto mb-1 rounded-full bg-white p-0.5 object-cover ring-1 ring-white/30 drop-shadow-md"
+          width={64}
+          height={64}
+          className="w-16 h-16 mx-auto mb-1 object-contain drop-shadow-md"
         />
         <h1 className="text-xl font-bold">مسار</h1>
         <p className="text-xs text-emerald-300 mt-1">
@@ -343,12 +343,12 @@ export default function Layout() {
                 ☰
               </button>
               <img
-                src={nationalEmblem}
+                src={appLogo}
                 alt=""
                 aria-hidden="true"
-                width={36}
-                height={36}
-                className="w-9 h-9 shrink-0 rounded-full bg-white object-cover"
+                width={40}
+                height={40}
+                className="w-10 h-10 shrink-0 object-contain drop-shadow-sm"
               />
               <h1 className="text-lg font-bold text-emerald-900">مسار</h1>
               {canHaveCorrespondenceUnseen && (

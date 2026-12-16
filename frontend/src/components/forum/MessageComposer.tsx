@@ -161,7 +161,7 @@ export default function MessageComposer({
   };
 
   return (
-    <div className="border-t border-gray-200 bg-white px-3 py-2 sm:px-4">
+    <div className="rounded-2xl border border-gray-200 bg-white px-3 py-2 shadow-sm sm:px-4">
       {quote && (
         <div className="mb-2 flex items-start gap-2 rounded-lg border-s-4 border-emerald-500 bg-gray-50 px-2 py-1.5">
           <div className="min-w-0 flex-1">

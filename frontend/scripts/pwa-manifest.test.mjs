@@ -45,8 +45,26 @@ describe('PWA manifest', () => {
     }
   });
 
-  it('index.html يربط الـ manifest ويضبط theme-color', () => {
+  it('index.html يربط الـ manifest ويضبط theme-color وأيقونة favicon.png', () => {
     expect(indexHtml).toContain('<link rel="manifest" href="/manifest.json" />');
     expect(indexHtml).toContain('<meta name="theme-color" content="#064e3b" />');
+    expect(indexHtml).toContain('<link rel="icon" type="image/png" href="/favicon.png" />');
+    const faviconPath = join(frontendRoot, 'public', 'favicon.png');
+    expect(existsSync(faviconPath)).toBe(true);
+    const bytes = readFileSync(faviconPath);
+    expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`).toBe('64x64');
+  });
+
+  it('شعار الواجهة الجديد logo.png موجود وRGBA والأصول القديمة أُزيلت', () => {
+    const logoPath = join(frontendRoot, 'src', 'assets', 'logo.png');
+    expect(existsSync(logoPath)).toBe(true);
+    const bytes = readFileSync(logoPath);
+    expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`).toBe('512x512');
+    // نوع اللون 6 = RGBA (يقبل قناة الشفافية للخلفية المقصوصة على شكل الدرع).
+    expect(bytes[25]).toBe(6);
+    expect(existsSync(join(frontendRoot, 'src', 'assets', 'national.png'))).toBe(false);
+    expect(existsSync(join(frontendRoot, 'public', 'favicon.svg'))).toBe(false);
   });
 });

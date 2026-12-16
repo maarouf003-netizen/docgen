@@ -5,7 +5,7 @@ import { useAuth } from '../auth/useAuth';
 import { getHomeForRole } from '../auth/roleHome';
 import type { LoginBranchSelectionResponse, LoginResponse } from '../types';
 import { normalizeUsernameInput } from '../utils/usernameInput';
-import nationalEmblem from '../assets/national.png';
+import appLogo from '../assets/logo.png';
 import programLogo from '../assets/program-logo.png';
 import syrianFlag from '../assets/flag.jpg';
 import { FlagStripe } from '../components/FlagStripe';
@@ -117,11 +117,11 @@ export default function Login() {
         />
         <div className="relative flex flex-1 flex-col items-center justify-end px-10 pt-24 pb-12 text-center text-white">
           <img
-            src={nationalEmblem}
+            src={appLogo}
             alt="شعار إدارة قضايا الدولة — الجمهورية العربية السورية"
-            width={96}
-            height={96}
-            className="h-24 w-24 rounded-full bg-white p-1 shadow-xl ring-1 ring-white/40 object-cover"
+            width={104}
+            height={104}
+            className="h-[104px] w-[104px] object-contain drop-shadow-xl"
           />
           <p className="mt-5 text-sm font-medium tracking-wide text-amber-200">
             الجمهورية العربية السورية
@@ -150,11 +150,11 @@ export default function Login() {
           {/* هوية مضغوطة للجوال فقط (اللوحة الجانبية مخفية تحته) */}
           <div className="mb-4 text-center lg:hidden">
             <img
-              src={nationalEmblem}
+              src={appLogo}
               alt="شعار إدارة قضايا الدولة — الجمهورية العربية السورية"
-              width={80}
-              height={80}
-              className="mx-auto h-20 w-20 rounded-full bg-white p-1 shadow-md ring-1 ring-gray-200 object-cover"
+              width={88}
+              height={88}
+              className="mx-auto h-[88px] w-[88px] object-contain drop-shadow-md"
             />
             <p className="mt-2 text-xs font-medium text-emerald-800">الجمهورية العربية السورية</p>
             <p className="text-sm font-bold text-emerald-950">وزارة العدل — إدارة قضايا الدولة</p>

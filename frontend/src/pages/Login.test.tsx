@@ -46,9 +46,13 @@ describe('Login', () => {
   it('يعرض شعار الإدارة والعلم والهوية الرسمية في صفحة الدخول المقسومة', () => {
     render(<Login />);
 
-    expect(
-      screen.getAllByAltText('شعار إدارة قضايا الدولة — الجمهورية العربية السورية').length,
-    ).toBeGreaterThanOrEqual(2);
+    const logos = screen.getAllByAltText('شعار إدارة قضايا الدولة — الجمهورية العربية السورية');
+    expect(logos.length).toBeGreaterThanOrEqual(2);
+    // الشعار الجديد أكبر قليلًا، محفوظ النسبة، ومقصوص على شكل الدرع بلا إطار دائري.
+    expect(logos[0]).toHaveClass('h-[104px]', 'w-[104px]', 'object-contain');
+    expect(logos[0]).not.toHaveClass('rounded-full');
+    expect(logos[1]).toHaveClass('h-[88px]', 'w-[88px]', 'object-contain');
+    expect(logos[1]).not.toHaveClass('rounded-full');
     expect(screen.getByAltText('علم الجمهورية العربية السورية')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'مسار' })).toBeInTheDocument();
     expect(

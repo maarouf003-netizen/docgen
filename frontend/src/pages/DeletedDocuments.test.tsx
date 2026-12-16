@@ -96,7 +96,7 @@ describe('DeletedDocuments', () => {
     renderWithQueryClient(<DeletedDocuments />);
     await screen.findByText('لا توجد ملفات محذوفة');
 
-    await user.type(screen.getByPlaceholderText(/بحث بالاسم الثنائي/), 'أحمد');
+    await user.type(screen.getByPlaceholderText(/ابحث بالاسم الثنائي/), 'أحمد');
 
     const [url] = vi.mocked(api.get).mock.calls.at(-1) as [string];
     expect(url).toContain('q=' + encodeURIComponent('أحمد'));
