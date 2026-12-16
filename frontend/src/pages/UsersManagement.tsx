@@ -137,14 +137,24 @@ export default function UsersManagement() {
   const sectionsLoading = sectionsQuery.isFetching;
   const editSectionsLoading = editSectionsQuery.isFetching;
 
-  const resetForm = () => {
+  const clearCreateForm = () => {
     setFullName('');
     setRole('lawyer');
     setBranchId(null);
     setSectionId(null);
     setPassword('');
     setFormError('');
+  };
+
+  const resetForm = () => {
+    clearCreateForm();
     setShowForm(false);
+  };
+
+  // عند فتح/إغلاق نموذج الإضافة نُفرّغ الحقول دائمًا حتى لا تبقى بيانات مستخدم سابق.
+  const toggleCreateForm = () => {
+    clearCreateForm();
+    setShowForm((v) => !v);
   };
 
   const validate = (pw: string): string => {
@@ -277,7 +287,7 @@ export default function UsersManagement() {
           {loading ? 'جارِ التحميل...' : `${userCountFormatter.format(users.length)} مستخدم`}
         </div>
         <button
-          onClick={() => setShowForm((v) => !v)}
+          onClick={toggleCreateForm}
           className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
         >
           {showForm ? 'إلغاء' : '+ إضافة مستخدم'}
