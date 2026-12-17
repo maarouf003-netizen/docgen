@@ -198,6 +198,40 @@ describe('DocumentsList', () => {
     expect(within(table).queryByText('المقترض')).not.toBeInTheDocument();
   });
 
+  it('جدول الملفات المكتبي مرن ضد تراكب رؤوس الأعمدة: table-auto + عرض أدنى + تمرير أفقي والتفاف عناوين الفلاتر', async () => {
+    mockPage([makeDocument({ id: 1 })]);
+    renderList();
+
+    const table = await screen.findByRole('table');
+    expect(table.className).not.toContain('table-fixed');
+    expect(table.className).toContain('table-auto');
+    expect(table.className).toContain('min-w-[940px]');
+    expect(table.parentElement?.className).toContain('overflow-x-auto');
+
+    const filterButtons = [
+      'فلترة فرع الإدارة',
+      'فلترة الحالة',
+      'فلترة طالب التنفيذ',
+      'فلترة فرع الجهة العامة',
+      'فلترة الجهة العامة المنفذ عليها',
+      'فلترة دائرة التنفيذ',
+      'فلترة المحامي المختص',
+    ];
+    for (const name of filterButtons) {
+      const button = within(table).getByRole('button', { name });
+      expect(button.className).not.toContain('whitespace-nowrap');
+      expect(button.className).toContain('min-w-0');
+      const labelWrap = button.querySelector('span');
+      expect(labelWrap?.className).toContain('whitespace-normal');
+      expect(labelWrap?.className).toContain('break-words');
+    }
+
+    for (const header of within(table).getAllByRole('columnheader')) {
+      expect(header.className).toContain('text-start');
+      expect(header.className).not.toContain('whitespace-nowrap');
+    }
+  });
+
   it('يعرض اسم أول «طالب تنفيذ» (الاسم الثلاثي) في عمود طالب التنفيذ لملف وضع «منفذ عليه»', async () => {
     const page: PagedResult<DocumentResponse> = {
       page: 1,

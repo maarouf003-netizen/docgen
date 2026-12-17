@@ -105,15 +105,17 @@ export function ColumnFilter({ label, ariaLabel, value, onChange, allLabel, opti
         aria-expanded={filterMenu.open}
         aria-haspopup="menu"
         aria-label={ariaLabel}
-        className="inline-flex items-start whitespace-nowrap min-h-11 text-sm font-bold text-emerald-900 hover:text-emerald-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg"
+        className="inline-flex w-full min-w-0 min-h-11 items-start text-start text-sm font-bold leading-snug text-emerald-900 hover:text-emerald-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg"
       >
-        <span className="inline-flex items-center gap-1">
-          <span>{label}</span>
+        <span className="min-w-0 whitespace-normal break-words">
+          {label}
+          {/* لا فاصل بين آخر كلمة والسهم كي لا ينفرد السهم بسطر عند التفاف العنوان. */}
+          &nbsp;
           <svg
             viewBox="0 0 20 20"
             fill="currentColor"
             aria-hidden="true"
-            className={`w-4 h-4 shrink-0 ${isActive ? 'text-red-600' : 'text-gray-400'}`}
+            className={`inline-block w-4 h-4 align-[-0.125em] ${isActive ? 'text-red-600' : 'text-gray-400'}`}
           >
             <path
               fillRule="evenodd"
@@ -323,7 +325,9 @@ export function ActionsCell({
     >
       {latest ? (
         <>
-          <div className={`${compact ? 'text-xs' : ''} text-gray-800 truncate`}>
+          {/* `line-clamp-1` يُظهر سطرًا واحدًا مع قصّ «…» دون `white-space: nowrap`
+              الذي كان يفرض عرضًا أدنى ضخمًا لعمود الإجراءات في جدول `table-auto`. */}
+          <div className={`${compact ? 'text-xs' : ''} text-gray-800 line-clamp-1 break-words`}>
             {richToPlainText(latest.text)}
           </div>
           <div className="text-emerald-700 text-xs mt-0.5">{latest.actionDate || '—'}</div>

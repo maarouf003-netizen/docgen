@@ -360,11 +360,13 @@ export default function DocumentsList() {
             </div>
           ) : (
             <div className="bg-white rounded-xl shadow overflow-x-auto">
-              <table className="w-full table-fixed text-sm">
+              {/* جدول مرن: `table-auto` + عرض أدنى + السماح بالتفاف رؤوس الأعمدة يمنع تراكبها،
+                  وعند ضيق الحاوية يظهر تمرير أفقي داخل الغلاف بدل ضغط الأعمدة. */}
+              <table className="w-full min-w-[940px] table-auto text-sm">
                 <thead className="bg-gray-50 text-emerald-900 font-bold">
                   <tr className="text-right">
                     {canSeeAdministrativeBranch && (
-                      <th className="px-4 py-3 align-top w-[9%]">
+                      <th className="px-3 py-3 align-top text-start w-[9%]">
                         <ColumnFilter
                           label="فرع الإدارة"
                           ariaLabel="فلترة فرع الإدارة"
@@ -375,7 +377,7 @@ export default function DocumentsList() {
                         />
                       </th>
                     )}
-                    <th className="px-4 py-3 align-top w-[8%]">
+                    <th className="px-3 py-3 align-top text-start w-[8%]">
                       <ColumnFilter
                         label="الحالة"
                         ariaLabel="فلترة الحالة"
@@ -385,7 +387,7 @@ export default function DocumentsList() {
                         options={STATUS_OPTIONS}
                       />
                     </th>
-                    <th className="px-4 py-3 align-top w-[12%]">
+                    <th className="px-3 py-3 align-top text-start w-[12%]">
                       <ColumnFilter
                         label="طالب التنفيذ"
                         ariaLabel="فلترة طالب التنفيذ"
@@ -395,7 +397,7 @@ export default function DocumentsList() {
                         options={applicants}
                       />
                     </th>
-                    <th className="px-4 py-3 align-top w-[10%]">
+                    <th className="px-3 py-3 align-top text-start w-[10%]">
                       <ColumnFilter
                         label="فرع الجهة العامة"
                         ariaLabel="فلترة فرع الجهة العامة"
@@ -405,7 +407,7 @@ export default function DocumentsList() {
                         options={publicEntityBranches}
                       />
                     </th>
-                    <th className="px-4 py-3 align-top w-[14%]">
+                    <th className="px-3 py-3 align-top text-start w-[14%]">
                       <ColumnFilter
                         label="المنفذ عليه"
                         ariaLabel="فلترة الجهة العامة المنفذ عليها"
@@ -415,7 +417,7 @@ export default function DocumentsList() {
                         options={executedEntities}
                       />
                     </th>
-                    <th className="px-4 py-3 align-top w-[11%]">
+                    <th className="px-3 py-3 align-top text-start w-[11%]">
                       <ColumnFilter
                         label="دائرة التنفيذ"
                         ariaLabel="فلترة دائرة التنفيذ"
@@ -425,9 +427,9 @@ export default function DocumentsList() {
                         options={courts}
                       />
                     </th>
-                    <th className="px-4 py-3 align-top w-[9%]">رقم الملف</th>
+                    <th className="px-3 py-3 align-top text-start w-[9%]">رقم الملف</th>
                     {canSeeAssignedLawyer && (
-                      <th className="px-4 py-3 align-top w-[10%]">
+                      <th className="px-3 py-3 align-top text-start w-[10%]">
                         <ColumnFilter
                           label="المحامي المختص"
                           ariaLabel="فلترة المحامي المختص"
@@ -438,7 +440,7 @@ export default function DocumentsList() {
                         />
                       </th>
                     )}
-                    <th className="px-4 py-3 align-top w-[14%]">الإجراءات والملاحظات</th>
+                    <th className="px-3 py-3 align-top text-start w-[14%]">الإجراءات والملاحظات</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -449,17 +451,17 @@ export default function DocumentsList() {
                       className={d.id === focusId ? 'bg-emerald-50' : 'hover:bg-gray-50'}
                     >
                       {canSeeAdministrativeBranch && (
-                        <td className="px-4 py-3">{d.administrativeBranchName || '—'}</td>
+                        <td className="px-3 py-3 align-top">{d.administrativeBranchName || '—'}</td>
                       )}
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3 align-top">
                         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                           <StatusBadge d={d} />
                           <RestorationBadge side={d.generalEntitySide} />
                         </div>
                       </td>
-                      <td className="px-4 py-3">{applicantName(d) || '—'}</td>
-                      <td className="px-4 py-3">{entityBranchDisplay(d) || '—'}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3 align-top">{applicantName(d) || '—'}</td>
+                      <td className="px-3 py-3 align-top">{entityBranchDisplay(d) || '—'}</td>
+                      <td className="px-3 py-3 align-top">
                         <Link
                           to={`/documents/${d.id}`}
                           onClick={() => openDocument(d.id)}
@@ -473,14 +475,14 @@ export default function DocumentsList() {
                           )}
                         </Link>
                       </td>
-                      <td className="px-4 py-3">{d.court || '—'}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3 align-top">{d.court || '—'}</td>
+                      <td className="px-3 py-3 align-top">
                         <FileNumber d={d} />
                       </td>
                       {canSeeAssignedLawyer && (
-                        <td className="px-4 py-3">{d.lawyer || '—'}</td>
+                        <td className="px-3 py-3 align-top">{d.lawyer || '—'}</td>
                       )}
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3 align-top">
                         <ActionsCell d={d} onClick={() => setActionsDocId(d.id)} />
                       </td>
                     </tr>
