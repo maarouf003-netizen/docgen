@@ -149,7 +149,7 @@ public class ExportProjectionTests : PostgresDbTest
     private static List<string> WorkbookFirstDataRow(Stream workbook)
     {
         using var doc = SpreadsheetDocument.Open(workbook, false);
-        var sheetData = doc.WorkbookPart!.WorksheetParts.First().Worksheet.GetFirstChild<SheetData>()!;
+        var sheetData = doc!.WorkbookPart!.WorksheetParts.First()!.Worksheet!.GetFirstChild<SheetData>()!;
         return sheetData.Elements<Row>().Skip(1).First()
             .Elements<Cell>().Select(c => c.InlineString?.Text?.Text ?? string.Empty).ToList();
     }

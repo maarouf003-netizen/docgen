@@ -73,8 +73,8 @@ public class DocumentsExportIntegrationTests : IAsyncLifetime
 
         using var stream = new MemoryStream(bytes);
         using var doc = SpreadsheetDocument.Open(stream, false);
-        var worksheetPart = doc.WorkbookPart!.WorksheetParts.First();
-        var sheetData = worksheetPart.Worksheet.GetFirstChild<SheetData>()!;
+        var worksheetPart = doc!.WorkbookPart!.WorksheetParts.First()!;
+        var sheetData = worksheetPart.Worksheet!.GetFirstChild<SheetData>()!;
         var headerRow = sheetData.Elements<Row>().First();
 
         // رؤوس المدير الكاملة بتسلسلها المعتمد:
@@ -151,7 +151,7 @@ public class DocumentsExportIntegrationTests : IAsyncLifetime
 
         using var stream = new MemoryStream(bytes);
         using var doc = SpreadsheetDocument.Open(stream, false);
-        var sheetData = doc.WorkbookPart!.WorksheetParts.First().Worksheet.GetFirstChild<SheetData>()!;
+        var sheetData = doc!.WorkbookPart!.WorksheetParts.First()!.Worksheet!.GetFirstChild<SheetData>()!;
         var headerRow = sheetData.Elements<Row>().First();
         var headers = headerRow.Elements<Cell>()
             .Select(c => c.InlineString?.Text?.Text ?? string.Empty)
@@ -331,7 +331,7 @@ public class DocumentsExportIntegrationTests : IAsyncLifetime
     {
         using var stream = new MemoryStream(bytes);
         using var doc = SpreadsheetDocument.Open(stream, false);
-        var sheetData = doc.WorkbookPart!.WorksheetParts.First().Worksheet.GetFirstChild<SheetData>()!;
+        var sheetData = doc!.WorkbookPart!.WorksheetParts.First()!.Worksheet!.GetFirstChild<SheetData>()!;
         return sheetData.Elements<Row>()
             .Skip(1)
             .Select(r => r.Elements<Cell>().Select(c => c.InlineString?.Text?.Text ?? string.Empty).ToList())

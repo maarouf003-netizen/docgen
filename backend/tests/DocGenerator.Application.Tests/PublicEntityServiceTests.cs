@@ -650,7 +650,7 @@ public class PublicEntityServiceTests : PostgresDbTest
         Assert.DoesNotContain("وزاره التعليم", after.SearchText);
 
         // إدخال تدقيق واحد للملف يجمع تغيّرَي الطالب والمنفذ المطابق.
-        var syncLog = Assert.Single(_audit.ChangeLogs.Where(c => c.DocumentId == doc.Id));
+        var syncLog = Assert.Single(_audit.ChangeLogs, c => c.DocumentId == doc.Id);
         Assert.Contains(syncLog.Changes, c => c.FieldKey == nameof(Document.Applicant));
         Assert.Contains(syncLog.Changes, c => c.FieldKey == "__Col_ExecutedPublicEntities");
     }
@@ -2302,7 +2302,7 @@ public class PublicEntityServiceTests : PostgresDbTest
         await _createEntity.CreateAsync(new CreatePublicEntityRequest("جهة نشطة أ", "ministry", "دمشق", "الفرع الرئيسي"), ManagerActor());
 
         var result = await _listGroups.ListGroupsAsync(new EntityGroupListQuery(null, null, 1, 20, IncludeIds: new[] { 999999 }), ManagerActor());
-        Assert.Empty(result.Items.Where(g => g.GroupId == 999999));
+        Assert.DoesNotContain(result.Items, g => g.GroupId == 999999);
     }
 
     private async Task<(int targetGroupId, int absorbedGroupId)> SeedTwoGroupsForUnifyAsync()

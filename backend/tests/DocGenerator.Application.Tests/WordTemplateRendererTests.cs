@@ -241,7 +241,7 @@ public class WordTemplateRendererTests : IDisposable
         using var ms = new MemoryStream(result);
         using var doc = WordprocessingDocument.Open(ms, false);
         Assert.NotNull(doc.MainDocumentPart);
-        Assert.Contains("دمشق", doc.MainDocumentPart!.Document.Body!.InnerText);
+        Assert.Contains("دمشق", doc!.MainDocumentPart!.Document!.Body!.InnerText);
     }
 
     [Fact]

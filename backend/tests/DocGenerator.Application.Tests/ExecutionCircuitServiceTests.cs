@@ -655,7 +655,7 @@ public class ExecutionCircuitServiceTests : PostgresDbTest
         _db.ChangeTracker.Clear();
 
         var circuits = await _circuits.ListMineAsync(_branchId, null);
-        var mine = Assert.Single(circuits.Where(c => c.Id == a));
+        var mine = Assert.Single(circuits, c => c.Id == a);
         Assert.Equal(2, mine.FileCount);
         Assert.Equal(3, mine.DeletedFileCount);
         Assert.Equal(0, mine.PendingCount);
@@ -1069,7 +1069,7 @@ public class ExecutionCircuitServiceTests : PostgresDbTest
 
         await RenameAsync(circuit, _branchId, null, "head1", "دائرة جديدة", null, actorUserId: _headId);
 
-        var log = Assert.Single(_audit.ChangeLogs.Where(c => c.ActionType == "rename_circuit" && c.DocumentId == docId));
+        var log = Assert.Single(_audit.ChangeLogs, c => c.ActionType == "rename_circuit" && c.DocumentId == docId);
         Assert.NotEmpty(log.Changes);
     }
 
@@ -1083,7 +1083,7 @@ public class ExecutionCircuitServiceTests : PostgresDbTest
         await ReferFilesAsync(source, _branchId, null, _headId, "head1",
             new ReferCircuitFilesRequest { FileIds = new List<int> { docId }, TargetLawyerId = _lawyer2Id, TargetCircuitId = target });
 
-        var log = Assert.Single(_audit.ChangeLogs.Where(c => c.ActionType == "refer_circuit_files" && c.DocumentId == docId));
+        var log = Assert.Single(_audit.ChangeLogs, c => c.ActionType == "refer_circuit_files" && c.DocumentId == docId);
         Assert.NotEmpty(log.Changes);
     }
 
@@ -1106,7 +1106,7 @@ public class ExecutionCircuitServiceTests : PostgresDbTest
                 },
             });
 
-        var log = Assert.Single(_audit.ChangeLogs.Where(c => c.ActionType == "complete_registrations" && c.DocumentId == docId));
+        var log = Assert.Single(_audit.ChangeLogs, c => c.ActionType == "complete_registrations" && c.DocumentId == docId);
         Assert.NotEmpty(log.Changes);
     }
 
@@ -1130,10 +1130,10 @@ public class ExecutionCircuitServiceTests : PostgresDbTest
         await CreateDocAsync(a, _lawyer1Id, "760", "2026");
         await CreateDocAsync(a, _lawyer2Id, "761", "2026");
         var stats = await _circuits.CircuitStatsAsync(_branchId, null, false);
-        var rowA = Assert.Single(stats.Where(s => s.CircuitName == "دائرة أ"));
+        var rowA = Assert.Single(stats, s => s.CircuitName == "دائرة أ");
         Assert.Equal(2, rowA.FileCount);
         Assert.Equal(2, rowA.LawyerCount);
-        var rowB = Assert.Single(stats.Where(s => s.CircuitName == "دائرة ب"));
+        var rowB = Assert.Single(stats, s => s.CircuitName == "دائرة ب");
         Assert.Equal(0, rowB.FileCount);
         Assert.Equal(0, rowB.LawyerCount);
     }

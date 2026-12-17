@@ -222,7 +222,7 @@ public class ManagerStatsIntegrationTests : IAsyncLifetime
         summary.EnsureSuccessStatusCode();
         var branches = await summary.Content.ReadFromJsonAsync<List<BranchSummaryDto>>();
         Assert.NotNull(branches);
-        var damascus = Assert.Single(branches.Where(b => b.BranchName.Contains("دمشق")));
+        var damascus = Assert.Single(branches, b => b.BranchName.Contains("دمشق"));
 
         var response = await manager.GetAsync($"/api/stats/manager/lawyers?period=monthly&branchId={damascus.BranchId}");
         response.EnsureSuccessStatusCode();

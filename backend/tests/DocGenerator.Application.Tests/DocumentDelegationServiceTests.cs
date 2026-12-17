@@ -917,7 +917,7 @@ public class DocumentDelegationServiceTests : PostgresDbTest
                 _lawyer1.Id, "lawyer1"));
         Assert.Contains("إنابة سارية", ex.Message);
 
-        Assert.Empty(_db.ChangeTracker.Entries().Where(e => e.State == EntityState.Modified));
+        Assert.DoesNotContain(_db.ChangeTracker.Entries(), e => e.State == EntityState.Modified);
         var stored = await _db.DocumentDelegations.AsNoTracking().SingleAsync(d => d.Id == second.Id);
         Assert.Equal("دائرة تنفيذ حلب", stored.DelegatedCourt);
     }
