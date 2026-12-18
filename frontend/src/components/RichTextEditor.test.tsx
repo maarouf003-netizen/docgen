@@ -23,9 +23,11 @@ describe('RichTextEditor', () => {
 
     const editor = await screen.findByLabelText('محرر النص');
     await user.click(screen.getByRole('button', { name: 'عريض' }));
-    await user.type(editor, 'مهم');
+    // التنسيق يعيد التركيز فورًا للمحرر؛ يلي ذلك كتابة مباشرة دون نقرة ثانية تُبدّد العلامة.
+    expect(editor).toHaveFocus();
+    await user.keyboard('مهم');
 
-    expect(onChange).toHaveBeenCalledWith('<p><strong>مهم</strong></p>');
+    expect(onChange).toHaveBeenLastCalledWith('<p><strong>مهم</strong></p>');
   });
 
   it('يطبّق لون النص المختار على النص المكتوب', async () => {
@@ -35,7 +37,8 @@ describe('RichTextEditor', () => {
 
     const editor = await screen.findByLabelText('محرر النص');
     await user.click(screen.getByRole('button', { name: 'نص أحمر' }));
-    await user.type(editor, 'تنبيه');
+    expect(editor).toHaveFocus();
+    await user.keyboard('تنبيه');
 
     const lastCall = onChange.mock.lastCall?.[0] as string;
     expect(lastCall).toContain('تنبيه');
@@ -50,9 +53,10 @@ describe('RichTextEditor', () => {
     const editor = await screen.findByLabelText('محرر النص');
     await user.click(screen.getByRole('button', { name: 'عريض' }));
     await user.click(screen.getByRole('button', { name: 'مسح التنسيق' }));
-    await user.type(editor, 'عادي');
+    expect(editor).toHaveFocus();
+    await user.keyboard('عادي');
 
-    expect(onChange).toHaveBeenCalledWith('<p>عادي</p>');
+    expect(onChange).toHaveBeenLastCalledWith('<p>عادي</p>');
   });
 
   it('يتراجع عن الكتابة ويعيدها عبر زري التراجع والإعادة', async () => {
