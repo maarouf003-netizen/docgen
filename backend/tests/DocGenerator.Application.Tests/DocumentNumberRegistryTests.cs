@@ -227,7 +227,7 @@ public class DocumentNumberRegistryTests : PostgresDbTest
         Assert.Equal(row.Id, updated.Id);
 
         // نقطة 1: التصحيح يُسجَّل صفّ حقل فعلي (قبل/بعد) يظهر في «سجل التعديلات».
-        var log = Assert.Single(_audit.ChangeLogs.Where(c => c.ActionType == "correct_number"));
+        var log = Assert.Single(_audit.ChangeLogs, c => c.ActionType == "correct_number");
         var change = Assert.Single(log.Changes);
         Assert.Equal("BaseNumber", change.FieldKey);
         Assert.Equal($"رقم الأساس {_currentYear}", change.FieldLabel);
@@ -246,7 +246,7 @@ public class DocumentNumberRegistryTests : PostgresDbTest
             doc.Id, _currentYear, row.Id, "800", _userId, "lawyer", null, default);
 
         // لا تغيير فعلي ⇒ لا صفّ حقل (لا ظهور زائف في سجل التعديلات).
-        var log = Assert.Single(_audit.ChangeLogs.Where(c => c.ActionType == "correct_number"));
+        var log = Assert.Single(_audit.ChangeLogs, c => c.ActionType == "correct_number");
         Assert.Empty(log.Changes);
     }
 

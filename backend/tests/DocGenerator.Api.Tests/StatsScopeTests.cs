@@ -100,7 +100,7 @@ public sealed class StatsScopeTests : IAsyncLifetime
     {
         using var stream = new MemoryStream(bytes);
         using var doc = SpreadsheetDocument.Open(stream, false);
-        var sheetData = doc.WorkbookPart!.WorksheetParts.First().Worksheet.GetFirstChild<SheetData>()!;
+        var sheetData = doc!.WorkbookPart!.WorksheetParts.First()!.Worksheet!.GetFirstChild<SheetData>()!;
         return sheetData.Elements<Row>().First().Elements<Cell>()
             .Select(c => c.InlineString?.Text?.Text ?? string.Empty).ToList();
     }
@@ -109,7 +109,7 @@ public sealed class StatsScopeTests : IAsyncLifetime
     {
         using var stream = new MemoryStream(bytes);
         using var doc = SpreadsheetDocument.Open(stream, false);
-        var sheetData = doc.WorkbookPart!.WorksheetParts.First().Worksheet.GetFirstChild<SheetData>()!;
+        var sheetData = doc!.WorkbookPart!.WorksheetParts.First()!.Worksheet!.GetFirstChild<SheetData>()!;
         return sheetData.Elements<Row>().Skip(1)
             .Select(r => r.Elements<Cell>().ElementAt(index).InlineString?.Text?.Text ?? string.Empty).ToList();
     }

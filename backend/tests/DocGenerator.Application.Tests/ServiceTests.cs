@@ -3309,8 +3309,8 @@ public class DocumentUseCaseTests : PostgresDbTest
         // لا يتضاعف الإجراء المطابق، وتُضاف الملاحظة الجديدة فقط.
         var list = await _actions.GetExecutionActionsAsync(doc.Id);
         Assert.Equal(2, list.Count);
-        Assert.Single(list.Where(a => a.Type == "action" && a.Text == "إشعار أول"));
-        Assert.Single(list.Where(a => a.Type == "note" && a.Text == "متابعة لاحقة"));
+        Assert.Single(list, a => a.Type == "action" && a.Text == "إشعار أول");
+        Assert.Single(list, a => a.Type == "note" && a.Text == "متابعة لاحقة");
     }
 
     [PostgresFact]
@@ -3330,8 +3330,8 @@ public class DocumentUseCaseTests : PostgresDbTest
 
         var list = await _actions.GetExecutionActionsAsync(doc.Id);
         Assert.Equal(2, list.Count);
-        Assert.Single(list.Where(a => a.Type == "action" && a.Text == "إجراء قائم"));
-        Assert.Single(list.Where(a => a.Type == "note" && a.Text == "ملاحظة جديدة"));
+        Assert.Single(list, a => a.Type == "action" && a.Text == "إجراء قائم");
+        Assert.Single(list, a => a.Type == "note" && a.Text == "ملاحظة جديدة");
     }
 
     private async Task SeedUser2Async()

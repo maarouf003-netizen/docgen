@@ -60,8 +60,8 @@ public class ExcelExportSecurityTests
         var workbookBytes = ReadAllBytes(stream);
 
         using var document = SpreadsheetDocument.Open(new MemoryStream(workbookBytes), false);
-        var cells = document.WorkbookPart!.WorksheetParts.Single()
-            .Worksheet.Descendants<Cell>().ToList();
+        var cells = document!.WorkbookPart!.WorksheetParts.Single()!
+            .Worksheet!.Descendants<Cell>().ToList();
 
         Assert.All(cells, cell => Assert.Null(cell.CellFormula));
 

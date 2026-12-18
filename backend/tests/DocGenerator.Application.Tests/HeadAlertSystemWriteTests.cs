@@ -267,7 +267,7 @@ public class HeadAlertSystemWriteTests : IAsyncLifetime
         var alerts = await db.HeadAlerts.AsNoTracking().OrderBy(a => a.Id).ToListAsync();
 
         // صف واحد نشط (البديل) — لا صفان، ولا أرشفة للبديل نفسه.
-        var active = Assert.Single(alerts.Where(a => !a.IsArchived));
+        var active = Assert.Single(alerts, a => !a.IsArchived);
         Assert.Equal("نص بديل", active.Message);
         Assert.Null(active.ArchivedAt);
     }
@@ -319,11 +319,11 @@ public class HeadAlertSystemWriteTests : IAsyncLifetime
         // لا صف توأم: صفّان فقط (القديم المؤرشف والبديل النشط).
         Assert.Equal(2, alerts.Count);
 
-        var archived = Assert.Single(alerts.Where(a => a.IsArchived));
+        var archived = Assert.Single(alerts, a => a.IsArchived);
         Assert.Equal(HeadAlertKindCatalog.DelegationPendingApproval, archived.Kind);
         Assert.NotNull(archived.ArchivedAt);
 
-        var kept = Assert.Single(alerts.Where(a => !a.IsArchived));
+        var kept = Assert.Single(alerts, a => !a.IsArchived);
         Assert.Equal(HeadAlertKindCatalog.DelegationMirrorUpdated, kept.Kind);
         Assert.Equal("تحديث نسخة المناب", kept.Message);
         Assert.Null(kept.ArchivedAt);
