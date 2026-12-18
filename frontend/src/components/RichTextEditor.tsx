@@ -178,6 +178,19 @@ export default function RichTextEditor({
   const currentFontSize = (textStyleAttributes.fontSize as string | undefined) ?? '';
 
   /**
+   * تنفيذ أمر شريط الأدوات مع إعادة التركيز إلى المحرر **متزامنًا** قبل الأمر.
+   * Tiptap 3.35 صيّر أمر `focus()` مؤجلًا إلى `requestAnimationFrame`؛ لو اكتفينا به
+   * لأصبح الضغط على زر التنسيق ثم الكتابة فورًا يوجّه ضغطات المفاتيح إلى الزر بدل
+   * المحرر (وتُفقد العلامة/اللون). `editor.view.focus()` يعيد تركيز ProseMirror
+   * فورًا، ثم يُطبَّق الأمر على التحديد الحالي دون انتظار الإطار التالي.
+   */
+  type Chain = ReturnType<Editor['chain']>;
+  const runEditorCommand = (build: (chain: Chain) => Chain) => {
+    editor.view.focus();
+    build(editor.chain()).run();
+  };
+
+  /**
    * تطبيق خصائص النمط على العلامة الحالية مع دمجها مع خصائصها القائمة
    * (تغيير الخط لا يلغي اللون والعكس)، وإزالة الخاصية عند القيمة الفارغة.
    */
@@ -187,7 +200,7 @@ export default function RichTextEditor({
       if (next === null || next === '') delete merged[name];
       else merged[name] = next;
     }
-    editor.chain().focus().setMark('textStyle', merged).run();
+    runEditorCommand((chain) => chain.setMark('textStyle', merged));
   };
 
   return (
@@ -196,21 +209,21 @@ export default function RichTextEditor({
         <ToolbarButton
           label="تراجع"
           disabled={!editor.can().undo()}
-          onClick={() => editor.chain().focus().undo().run()}
+          onClick={() => runEditorCommand((chain) => chain.undo())}
         >
           <span aria-hidden="true">↩</span>
         </ToolbarButton>
         <ToolbarButton
           label="إعادة"
           disabled={!editor.can().redo()}
-          onClick={() => editor.chain().focus().redo().run()}
+          onClick={() => runEditorCommand((chain) => chain.redo())}
         >
           <span aria-hidden="true">↪</span>
         </ToolbarButton>
         <ToolbarButton
           label="عريض"
           active={editor.isActive('bold')}
-          onClick={() => editor.chain().focus().toggleBold().run()}
+          onClick={() => runEditorCommand((chain) => chain.toggleBold())}
         >
           <b>B</b>
         </ToolbarButton>
@@ -246,7 +259,19 @@ export default function RichTextEditor({
         </div>
         <ToolbarButton
           label="مسح التنسيق"
-          onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
+          onClick={() =>
+            runEditorCommand((chain) =>
+              chain
+                .unsetAllMarks()
+                .clearNodes()
+                // الاختيار الفارغ لا يمسح `storedMarks` في `unsetAllMarks`؛ نُصفّرها كي
+                // لا يبقى التنسيق المعلّق (عريض/لون) فعّالًا على أول حرف يُكتب بعد المسح.
+                .command(({ tr }) => {
+                  if (tr.selection.empty) tr.setStoredMarks(null);
+                  return true;
+                }),
+            )
+          }
         >
           <span aria-hidden="true">{'A\u0336'}</span>
         </ToolbarButton>
