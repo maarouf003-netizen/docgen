@@ -20,20 +20,23 @@
  *
  * التشغيل:
  *   node scripts/migration-watchlist-guard.mjs
+ *   node scripts/migration-watchlist-guard.mjs --root <path>
  *   node scripts/migration-watchlist-guard.mjs --self-test
  */
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const ROOT = join(import.meta.dirname, '..');
-const MIGRATIONS_DIR = join(
-  ROOT,
+const MIGRATIONS_SUBDIR = [
   'backend',
   'src',
   'DocGenerator.Infrastructure',
   'Persistence',
   'MigrationsPostgres',
-);
+];
 const DEPLOYMENT_HANDOFF_FILE = 'docs/DEPLOYMENT_HANDOFF.md';
 
 const TARGETS = [
@@ -72,9 +75,12 @@ function extractSection(text, headingFragment, level) {
   return lines.slice(start, end).join('\n');
 }
 
-/** @returns {{ file: string, className: string }[]} */
-function listMigrations() {
-  return readdirSync(MIGRATIONS_DIR)
+/**
+ * @param {string} root
+ * @returns {{ file: string, className: string }[]}
+ */
+function listMigrations(root) {
+  return readdirSync(join(root, ...MIGRATIONS_SUBDIR))
     .filter((name) => /^\d{14}_[A-Za-z0-9_]+\.cs$/.test(name))
     .map((name) => ({
       file: name,
@@ -136,78 +142,31 @@ function validateDeploymentHandoff(text, migrations) {
   return problems;
 }
 
-function selfTest() {
-  const migrations = [
-    { file: '20260101000000_First.cs', className: 'First' },
-    { file: '20260102000000_Second.cs', className: 'Second' },
-  ];
-  const valid = [
-    '- المتوقع: **2 هجرة** في `__EFMigrationsHistory` (آخرها `Second`).',
-    '- [ ] `__EFMigrationsHistory` = **2**، و`AutoMigrate=false` يُقلع بنجاح.',
-  ].join('\n');
-  const cases = [
-    { name: 'ملف تسليم مطابق', text: valid, expect: 0 },
-    {
-      name: 'عدد الهجرات قديم (1 بدل 2)',
-      text: valid.replace('**2 هجرة**', '**1 هجرة**').replace('= **2**', '= **1**'),
-      expect: 2,
-    },
-    {
-      name: 'آخر هجرة معلنة قديمة',
-      text: valid.replace('(آخرها `Second`)', '(آخرها `First`)'),
-      expect: 1,
-    },
-    {
-      name: 'غياب سطر المتوقع',
-      text: '- [ ] `__EFMigrationsHistory` = **2**، و`AutoMigrate=false` يُقلع بنجاح.',
-      expect: 1,
-    },
-    {
-      name: 'غياب بند القبول',
-      text: '- المتوقع: **2 هجرة** في `__EFMigrationsHistory` (آخرها `Second`).',
-      expect: 1,
-    },
-  ];
-
-  let failed = 0;
-  for (const testCase of cases) {
-    const got = validateDeploymentHandoff(testCase.text, migrations).length;
-    if (got !== testCase.expect) {
-      console.error(`  [FAIL] ${testCase.name}: متوقع ${testCase.expect}، وُجد ${got}`);
-      failed += 1;
-    } else {
-      console.log(`  [ok] ${testCase.name}`);
-    }
-  }
-
-  if (failed > 0) {
-    console.error('migration-watchlist-guard: self-test فشل.');
-    process.exit(1);
-  }
-  console.log(`migration-watchlist-guard: self-test نظيف (${cases.length} حالات).`);
-}
-
-function runGuard() {
-  const migrations = listMigrations();
-  if (migrations.length === 0) {
-    console.error(`migration-watchlist-guard: لم يُعثر على أي هجرة في ${MIGRATIONS_DIR}`);
-    process.exit(1);
-  }
-
+/**
+ * يتحقق من تسجيل كل هجرة كبند في قسمي `RUN_GUIDE.md` و`AGENTS.md`.
+ *
+ * @param {Record<string, string | null>} fileTexts
+ * @param {{ file: string, className: string }[]} migrations
+ * @returns {{ problems: string[], sections: Map<string, string> }}
+ */
+function validateWatchlists(fileTexts, migrations) {
   const problems = [];
   const sections = new Map();
 
   for (const target of TARGETS) {
-    const text = readFileSync(join(ROOT, target.file), 'utf8');
-    const section = extractSection(text, target.heading, target.level);
+    const text = fileTexts[target.file];
+    if (typeof text !== 'string') {
+      problems.push(`${target.file}: تعذّر قراءة الملف أو غيابه.`);
+      continue;
+    }
 
+    const section = extractSection(text, target.heading, target.level);
     if (section === null) {
       problems.push(
         `${target.file}: تعذّر العثور على قسم «${target.heading}» — إن أُعيدت تسمية القسم فحدّث الحارس.`,
       );
       continue;
     }
-
     sections.set(target.file, section);
 
     // المطابقة داخل بنود القائمة فقط (`- ...`)، لا في أي نص حر داخل القسم: ذكر الاسم
@@ -229,8 +188,223 @@ function runGuard() {
     }
   }
 
+  return { problems, sections };
+}
+
+function writeFixture(root, overrides = {}) {
+  const migrationsDir = join(root, ...MIGRATIONS_SUBDIR);
+  mkdirSync(migrationsDir, { recursive: true });
+  writeFileSync(join(migrationsDir, '20260101000000_First.cs'), '// fixture\n', 'utf8');
+  writeFileSync(join(migrationsDir, '20260102000000_Second.cs'), '// fixture\n', 'utf8');
+
+  const runGuide =
+    overrides.runGuide ??
+    [
+      '### هجرات بانتظار التطبيق (قائمة تراكمية)',
+      '- [x] `20260101000000_First`',
+      '- [x] `20260102000000_Second`',
+    ].join('\n');
+  const agents =
+    overrides.agents ??
+    [
+      '## تذكير الهجرات المعلّقة',
+      '- `20260101000000_First`',
+      '- `20260102000000_Second`',
+    ].join('\n');
+  const handoff =
+    overrides.handoff ??
+    [
+      '- المتوقع: **2 هجرة** في `__EFMigrationsHistory` (آخرها `Second`).',
+      '- [ ] `__EFMigrationsHistory` = **2**، و`AutoMigrate=false` يُقلع بنجاح.',
+    ].join('\n');
+
+  writeFileSync(join(root, 'RUN_GUIDE.md'), runGuide, 'utf8');
+  writeFileSync(join(root, 'AGENTS.md'), agents, 'utf8');
+  mkdirSync(join(root, 'docs'), { recursive: true });
+  writeFileSync(join(root, DEPLOYMENT_HANDOFF_FILE), handoff, 'utf8');
+}
+
+function selfTest() {
+  const migrations = [
+    { file: '20260101000000_First.cs', className: 'First' },
+    { file: '20260102000000_Second.cs', className: 'Second' },
+  ];
+  const validRunGuide = [
+    '### هجرات بانتظار التطبيق (قائمة تراكمية)',
+    '- [x] `20260101000000_First`',
+    '- [x] `20260102000000_Second`',
+  ].join('\n');
+  const validAgents = [
+    '## تذكير الهجرات المعلّقة',
+    '- `20260101000000_First`',
+    '- `20260102000000_Second`',
+  ].join('\n');
+  const validHandoff = [
+    '- المتوقع: **2 هجرة** في `__EFMigrationsHistory` (آخرها `Second`).',
+    '- [ ] `__EFMigrationsHistory` = **2**، و`AutoMigrate=false` يُقلع بنجاح.',
+  ].join('\n');
+
+  const handoffCases = [
+    { name: 'ملف تسليم مطابق', text: validHandoff, expect: 0 },
+    {
+      name: 'عدد الهجرات قديم (1 بدل 2)',
+      text: validHandoff.replace('**2 هجرة**', '**1 هجرة**').replace('= **2**', '= **1**'),
+      expect: 2,
+    },
+    {
+      name: 'آخر هجرة معلنة قديمة',
+      text: validHandoff.replace('(آخرها `Second`)', '(آخرها `First`)'),
+      expect: 1,
+    },
+    {
+      name: 'غياب سطر المتوقع',
+      text: '- [ ] `__EFMigrationsHistory` = **2**، و`AutoMigrate=false` يُقلع بنجاح.',
+      expect: 1,
+    },
+    {
+      name: 'غياب بند القبول',
+      text: '- المتوقع: **2 هجرة** في `__EFMigrationsHistory` (آخرها `Second`).',
+      expect: 1,
+    },
+  ];
+  const watchlistCases = [
+    {
+      name: 'قائمتا RUN_GUIDE وAGENTS مكتملتان',
+      runGuide: validRunGuide,
+      agents: validAgents,
+      expect: 0,
+    },
+    {
+      name: 'هجرة ناقصة من بنود RUN_GUIDE',
+      runGuide: '### هجرات بانتظار التطبيق\n- [x] `20260101000000_First`\n',
+      agents: validAgents,
+      expect: 1,
+    },
+    {
+      name: 'هجرة ناقصة من بنود AGENTS',
+      runGuide: validRunGuide,
+      agents: '## تذكير الهجرات المعلّقة\n- `20260101000000_First`\n',
+      expect: 1,
+    },
+    {
+      name: 'ذكر الهجرة في نص حر لا يُعدّ تسجيلًا',
+      runGuide:
+        '### هجرات بانتظار التطبيق\n- [x] `20260101000000_First`\nنص يذكر 20260102000000_Second خارج البنود.\n',
+      agents: validAgents,
+      expect: 1,
+    },
+    {
+      name: 'قسم RUN_GUIDE مفقود',
+      runGuide: '# وثيقة بلا قسم الهجرات\n- [x] `20260101000000_First`\n- [x] `20260102000000_Second`\n',
+      agents: validAgents,
+      expect: 1,
+    },
+  ];
+
+  let failed = 0;
+  let total = 0;
+  const record = (name, got, expect, detail = '') => {
+    total += 1;
+    if (got !== expect) {
+      console.error(`  [FAIL] ${name}: ${detail || `متوقع ${expect}، وُجد ${got}`}`);
+      failed += 1;
+    } else {
+      console.log(`  [ok] ${name}`);
+    }
+  };
+
+  for (const testCase of handoffCases) {
+    record(testCase.name, validateDeploymentHandoff(testCase.text, migrations).length, testCase.expect);
+  }
+  for (const testCase of watchlistCases) {
+    const got = validateWatchlists(
+      { 'RUN_GUIDE.md': testCase.runGuide, 'AGENTS.md': testCase.agents },
+      migrations,
+    ).problems.length;
+    record(testCase.name, got, testCase.expect);
+  }
+
+  const tmpDir = mkdtempSync(join(tmpdir(), 'migration-watchlist-guard-'));
   try {
-    const handoffText = readFileSync(join(ROOT, DEPLOYMENT_HANDOFF_FILE), 'utf8');
+    const script = fileURLToPath(import.meta.url);
+    const runCli = () => spawnSync(process.execPath, [script, '--root', tmpDir], { encoding: 'utf8' });
+
+    writeFixture(tmpDir);
+    let result = runCli();
+    record('CLI: ملفات صحيحة تمرّ', result.status, 0, result.stderr.trim());
+
+    writeFixture(tmpDir, {
+      handoff:
+        '- المتوقع: **1 هجرة** في `__EFMigrationsHistory` (آخرها `First`).\n' +
+        '- [ ] `__EFMigrationsHistory` = **1**، و`AutoMigrate=false` يُقلع بنجاح.',
+    });
+    result = runCli();
+    record(
+      'CLI: انحراف ملف التسليم يفشل',
+      result.status === 1 && result.stderr.includes(DEPLOYMENT_HANDOFF_FILE) ? 1 : 0,
+      1,
+      result.stderr.trim(),
+    );
+
+    writeFixture(tmpDir, {
+      runGuide: '### هجرات بانتظار التطبيق\n- [x] `20260101000000_First`\n',
+    });
+    result = runCli();
+    record(
+      'CLI: هجرة ناقصة من RUN_GUIDE تفشل',
+      result.status === 1 && result.stderr.includes('Second') ? 1 : 0,
+      1,
+      result.stderr.trim(),
+    );
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  if (failed > 0) {
+    console.error('migration-watchlist-guard: self-test فشل.');
+    process.exit(1);
+  }
+  console.log(`migration-watchlist-guard: self-test نظيف (${total} حالات).`);
+}
+
+function parseRootArg() {
+  const index = process.argv.indexOf('--root');
+  if (index === -1) return ROOT;
+  const value = process.argv[index + 1];
+  if (!value) {
+    console.error('migration-watchlist-guard: --root يحتاج مسارًا.');
+    process.exit(1);
+  }
+  return resolve(value);
+}
+
+function runGuard(root) {
+  let migrations;
+  try {
+    migrations = listMigrations(root);
+  } catch {
+    console.error(`migration-watchlist-guard: تعذّر قراءة مجلد الهجرات في ${root}`);
+    process.exit(1);
+  }
+  if (migrations.length === 0) {
+    console.error(`migration-watchlist-guard: لم يُعثر على أي هجرة في ${join(root, ...MIGRATIONS_SUBDIR)}`);
+    process.exit(1);
+  }
+
+  const problems = [];
+  const fileTexts = {};
+  for (const target of TARGETS) {
+    try {
+      fileTexts[target.file] = readFileSync(join(root, target.file), 'utf8');
+    } catch {
+      fileTexts[target.file] = null;
+    }
+  }
+  const { problems: watchProblems, sections } = validateWatchlists(fileTexts, migrations);
+  problems.push(...watchProblems);
+
+  try {
+    const handoffText = readFileSync(join(root, DEPLOYMENT_HANDOFF_FILE), 'utf8');
     problems.push(...validateDeploymentHandoff(handoffText, migrations));
   } catch {
     problems.push(`${DEPLOYMENT_HANDOFF_FILE}: تعذّر قراءة الملف.`);
@@ -262,5 +436,5 @@ function runGuard() {
 if (process.argv.includes('--self-test')) {
   selfTest();
 } else {
-  runGuard();
+  runGuard(parseRootArg());
 }
