@@ -27,6 +27,39 @@ function bundleReport(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), bundleReport()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // تقسيم صريح للمكتبات المشتركة الكبيرة: إبقاء حزمة الدخول ضمن سقف
+        // `entryBytes` (300KB) مع حفظ المكتبات في حزم مستقلة قابلة للتخزين المؤقت
+        // بدل أن يدمجها Rolldown تلقائيًا في `index` (P6-05).
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'router-vendor',
+              test: /node_modules[\\/]react-router(-dom)?[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'query-vendor',
+              test: /node_modules[\\/]@tanstack[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'axios-vendor',
+              test: /node_modules[\\/]axios[\\/]/,
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {
