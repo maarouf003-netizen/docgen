@@ -52,8 +52,10 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v7
-      # شجرة الاعتماديات المثبتة (jsdom 30 + undici 8) تتطلب Node ≥ 22 وقت التشغيل —
-      # التثبيت على 20 يُسقط كل ملفات vitest بخطأ `markAsUncloneable` ( undici/jsdom ).
+      # شجرة الاعتماديات المثبتة (jsdom 31 + undici) تتطلب Node وفق `engines`:
+      # `^22.22.2 || ^24.15.0 || >=26.0.0` — نفس `engines.node` في `frontend/package.json`.
+      # Node 20 يُسقط كل ملفات vitest بخطأ `markAsUncloneable` (undici/jsdom)؛
+      # `node-version: 24` (آخر 24.x، ≥ 24.15.0) هو المسار الثابت في CI.
       - uses: actions/setup-node@v7
         with:
           node-version: 24
