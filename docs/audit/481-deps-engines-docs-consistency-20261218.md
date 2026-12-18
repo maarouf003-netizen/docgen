@@ -61,8 +61,8 @@
 | الطلب | الإجراء | الحالة النهائية | الأساس الفني |
 |---|---|---|---|
 | `#209` `@types/node` 24.13.3 → 26.6.12 | إغلاق بتعليق | `CLOSED` | `CI` على `node-version: 24` و`engines.node` يطلب `^24.15.0`؛ `@types/node` يبقى 24.x (المثبّت `24.19.5`) حتى قرار ترقية runtime إلى Node 26 |
-| `#211` مجموعة NuGet (17 حزمة، منها AngleSharp 1.11.0) | إغلاق كـ`superseded` | `CLOSED` | فشل `MSB3277` لتعارض `Microsoft.EntityFrameworkCore` 10.0.10/10.0.15؛ `#497` وما بعده غطّى الحزم على `master` (`AngleSharp 1.11.1`، EF/Microsoft.* 10.0.16، OpenXml 3.5.1، HtmlSanitizer 9.2.1039، Swashbuckle 6.9.0، xunit 2.9.3) |
-| `#208` TypeScript 6.0.2 → 7.0.2 | تعليق فقط | `OPEN` | فشل `frontend` في `openapi-typescript` (`createKeywordTypeNode` undefined) وفشل `guards` في `use-effect-fetch-guard.mjs:226` (`ts.ScriptTarget.Latest` undefined)؛ مؤجل حتى ترحيل السكربتات لواجهة TypeScript 7 |
+| `#211` مجموعة NuGet (17 حزمة، منها AngleSharp 1.11.0) | إغلاق كـ`superseded` | `CLOSED` | فشل `MSB3277` لتعارض `Microsoft.EntityFrameworkCore` 10.0.10/10.0.15؛ `#497` وما بعده غطّى الحزم على `master` (`AngleSharp 1.11.1`، EF Core 10.0.16، `Microsoft.AspNetCore.*` 10.0.16، `Microsoft.Extensions.*` 10.0.16 عدا `TimeProvider.Testing 9.10.0`، `Microsoft.NET.Test.Sdk 17.14.2`، OpenXml 3.5.1، HtmlSanitizer 9.2.1039، Swashbuckle 6.9.0، xunit 2.9.3) |
+| `#208` TypeScript `~6.0.2` (المثبّت `6.0.3`) → `~7.0.2` | تعليق فقط | `OPEN` | فشل `frontend` في `openapi-typescript` (`createKeywordTypeNode` undefined) وفشل `guards` في `use-effect-fetch-guard.mjs:226` (`ts.ScriptTarget.Latest` undefined)؛ مؤجل حتى ترحيل السكربتات لواجهة TypeScript 7 |
 | `#485` Microsoft.Extensions.Configuration.Abstractions 10.0.16 → 11.0.1 | تعليق فقط | `OPEN` | `CI` أخضر لكنها حزمة من خط `.NET 11` بينما المشروع على `.NET 10`؛ بانتظار قرار المالك بشأن `.NET 11` |
 | `#486` Serilog.AspNetCore 10.0.0 → 11.0.1 | تعليق فقط | `OPEN` | يسحب `System.Text.Json 11.0.0` الحامل لـ`GHSA-jhxf-6qff-p2jg` و`GHSA-mr7c-36pq-2g89`، فيفشل `restore --locked-mode` بـ`NU1903` في مهام متعددة؛ بانتظار قرار `.NET 11` |
 
