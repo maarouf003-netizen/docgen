@@ -71,6 +71,8 @@ jobs:
       - name: Build
         run: npm run build
       # P6-05: سقوف الحزمة (إجمالي/أكبر حزمة/الدخول) — تفشل عند أي قفزة غير مقصودة.
+      - name: Bundle budget self-test
+        run: npm run budget:self-test
       - name: Bundle budget
         run: npm run budget
       # P6-06: الأنواع المولَّدة من لقطة OpenAPI يجب أن تكون مطابقة لها. توليد مختلف
