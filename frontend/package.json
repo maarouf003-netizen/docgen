@@ -36,9 +36,9 @@
     "@tiptap/starter-kit": "^3.35.2",
     "axios": "^1.19.0",
     "dompurify": "^3.5.1",
-    "react": "^19.2.8",
+    "react": "^19.3.1",
     "react-calendar": "^6.0.1",
-    "react-dom": "^19.2.8",
+    "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
     "tailwindcss": "^4.3.3"
   },
