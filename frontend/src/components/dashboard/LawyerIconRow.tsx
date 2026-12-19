@@ -104,7 +104,7 @@ export function LawyerIconRow({
       icon: ICONS.account,
       title: 'الحساب الشخصي',
       subtitle: 'الملف والتفضيلات',
-      tone: 'bg-slate-100 text-slate-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/account',
     },
     {

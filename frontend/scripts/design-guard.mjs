@@ -65,12 +65,13 @@ const SVG_STATIC_COLOR = /\b(?:fill|stroke)\s*=\s*["']([^"']+)["']/g;
 const SVG_ALLOWED_VALUES = new Set(['none', 'currentColor']);
 
 /**
- * الإيموجي التصويرية: الكتل التصويرية + الرموز التي تُعرض ملوّنة افتراضيًا
- * (`✅ ❌ ➕ ➖ ➗`) + محدِّد العرض `U+FE0F`. أما الرموز الطباعية الأحادية
- * (`✓ ✗ ✕`) داخل نطاق Dingbats فلا تطابق هذه القائمة.
+ * الإيموجي التصويرية: الكتل التصويرية + نطاق Dingbats كاملًا (`2700–27BF`)
+ * + محدِّد العرض `U+FE0F`، مع استثناء الرموز الطباعية الأحادية المسموحة صراحةً
+ * (`✓ ✔ ✕ ✖ ✗ ✘`) داخل النص.
  */
-const EMOJI =
-  /[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2B00}-\u{2BFF}\u{2705}\u{274C}\u{2795}-\u{2797}\u{FE0F}]/gu;
+const EMOJI_CANDIDATE =
+  /[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2B00}-\u{2BFF}\u{2700}-\u{27BF}\u{FE0F}]/gu;
+export const ALLOWED_TEXT_SYMBOLS = new Set(['✓', '✔', '✕', '✖', '✗', '✘']);
 
 /**
  * الاستثناءات الرسمية: ملف محدد + قاعدة محددة + تعليل مكتوب (لا مجلدات).
@@ -129,8 +130,9 @@ export function evaluate({ files, baseline = {}, exemptions = EXEMPTIONS }) {
         }
       }
     }
-    EMOJI.lastIndex = 0;
-    while ((match = EMOJI.exec(text)) !== null) {
+    EMOJI_CANDIDATE.lastIndex = 0;
+    while ((match = EMOJI_CANDIDATE.exec(text)) !== null) {
+      if (ALLOWED_TEXT_SYMBOLS.has(match[0])) continue;
       perRule.emoji.push({ at: match.index, text: match[0] });
     }
 
@@ -176,31 +178,68 @@ function collectFiles(srcDir) {
 }
 
 function selfTest() {
+  // تُبنى أسماء أصناف CSS في زمن التشغيل كي لا يلتقطها ماسح Tailwind من نصوص
+  // الاختبار الذاتي فيولّد CSS لعائلات محظورة (اكتشاف المراجعة المستقلة).
+  const k = (...parts) => parts.join('-');
+  const cls = (...tokens) => tokens.join(' ');
+  const div = (className) => `<div className="${className}" />`;
   const cases = [
     {
       name: 'محايد مقبول',
-      input: { files: [{ path: 'src/a.tsx', text: '<div className="bg-gray-100 text-gray-600 border-slate-200" />' }] },
+      input: {
+        files: [
+          {
+            path: 'src/a.tsx',
+            text: div(cls(k('bg', 'gray', '100'), k('text', 'gray', '600'), k('border', 'slate', '200'))),
+          },
+        ],
+      },
       expected: [],
     },
     {
       name: 'توكنات الدلالة مقبولة',
-      input: { files: [{ path: 'src/a.tsx', text: '<div className="text-brand-700 bg-danger-50 ring-warning-200" />' }] },
+      input: {
+        files: [
+          {
+            path: 'src/a.tsx',
+            text: div(
+              cls(k('text', 'brand', '700'), k('bg', 'danger', '50'), k('ring', 'warning', '200')),
+            ),
+          },
+        ],
+      },
       expected: [],
     },
     {
       name: 'عائلة خامة مرفوضة',
-      input: { files: [{ path: 'src/a.tsx', text: '<div className="bg-emerald-600 text-red-700" />' }] },
-      expected: ['src/a.tsx:1 — color-hue: 2 > خط الأساس 0 (bg-emerald-600)'],
+      input: {
+        files: [
+          {
+            path: 'src/a.tsx',
+            text: div(cls(k('bg', 'emerald', '600'), k('text', 'red', '700'))),
+          },
+        ],
+      },
+      expected: [`src/a.tsx:1 — color-hue: 2 > خط الأساس 0 (${k('bg', 'emerald', '600')})`],
     },
     {
       name: 'لون اتجاهي (border-r) مرفوض',
-      input: { files: [{ path: 'src/a.tsx', text: '<div className="border-r-4 border-r-emerald-600" />' }] },
-      expected: ['src/a.tsx:1 — color-hue: 1 > خط الأساس 0 (border-r-emerald-600)'],
+      input: {
+        files: [
+          {
+            path: 'src/a.tsx',
+            text: div(cls(k('border-r', '4'), k('border-r', 'emerald', '600'))),
+          },
+        ],
+      },
+      expected: [`src/a.tsx:1 — color-hue: 1 > خط الأساس 0 (${k('border-r', 'emerald', '600')})`],
     },
     {
       name: 'لون اعتباطي مرفوض',
-      input: { files: [{ path: 'src/a.tsx', text: '<div className="bg-[#fff]" />' }] },
-      expected: ['src/a.tsx:1 — color-arbitrary: 1 > خط الأساس 0 (bg-[#fff])'],
+      input: {
+        files: [{ path: 'src/a.tsx', text: div(k('bg', '[#fff]')) }],
+      },
+      expected: [`src/a.tsx:1 — color-arbitrary: 1 > خط الأساس 0 (${k('bg', '[#fff]')})`],
     },
     {
       name: 'svg ترث currentColor مقبول',
@@ -218,8 +257,13 @@ function selfTest() {
       expected: ['src/a.tsx:1 — emoji: 1 > خط الأساس 0 (🏡)'],
     },
     {
-      name: 'رمز طباعي أحادي مقبول',
-      input: { files: [{ path: 'src/a.tsx', text: '<span>✓ تم</span>' }] },
+      name: 'رمز Dingbat زخرفي مرفوض',
+      input: { files: [{ path: 'src/a.tsx', text: '<span>أحب هذا ❤</span>' }] },
+      expected: ['src/a.tsx:1 — emoji: 1 > خط الأساس 0 (❤)'],
+    },
+    {
+      name: 'رموز طباعية أحادية مقبولة',
+      input: { files: [{ path: 'src/a.tsx', text: '<span>✓ تم ✖ حذف ✕</span>' }] },
       expected: [],
     },
     {
@@ -230,7 +274,12 @@ function selfTest() {
     {
       name: 'خط الأساس يسمح بالمخالفة القائمة ويمنع الزيادة',
       input: {
-        files: [{ path: 'src/a.tsx', text: '<div className="bg-red-100 text-red-700" />' }],
+        files: [
+          {
+            path: 'src/a.tsx',
+            text: div(cls(k('bg', 'red', '100'), k('text', 'red', '700'))),
+          },
+        ],
         baseline: { 'src/a.tsx|color-hue': 2 },
       },
       expected: [],
@@ -238,18 +287,30 @@ function selfTest() {
     {
       name: 'خط الأساس يمنع المخالفة الإضافية',
       input: {
-        files: [{ path: 'src/a.tsx', text: '<div className="bg-red-100 text-red-700 border-red-200" />' }],
+        files: [
+          {
+            path: 'src/a.tsx',
+            text: div(
+              cls(k('bg', 'red', '100'), k('text', 'red', '700'), k('border', 'red', '200')),
+            ),
+          },
+        ],
         baseline: { 'src/a.tsx|color-hue': 2 },
       },
-      expected: ['src/a.tsx:1 — color-hue: 3 > خط الأساس 2 (bg-red-100)'],
+      expected: [`src/a.tsx:1 — color-hue: 3 > خط الأساس 2 (${k('bg', 'red', '100')})`],
     },
     {
       name: 'الاستثناء يشمل الملف والقاعدة المحددين فقط',
       input: {
-        files: [{ path: 'src/chart.tsx', text: '<svg><path fill="#000" /></svg><div className="bg-sky-100" />' }],
+        files: [
+          {
+            path: 'src/chart.tsx',
+            text: `<svg><path fill="#000" /></svg>${div(k('bg', 'sky', '100'))}`,
+          },
+        ],
         exemptions: [{ file: 'src/chart.tsx', rule: 'svg-color', reason: 'مخطط' }],
       },
-      expected: ['src/chart.tsx:1 — color-hue: 1 > خط الأساس 0 (bg-sky-100)'],
+      expected: [`src/chart.tsx:1 — color-hue: 1 > خط الأساس 0 (${k('bg', 'sky', '100')})`],
     },
   ];
 

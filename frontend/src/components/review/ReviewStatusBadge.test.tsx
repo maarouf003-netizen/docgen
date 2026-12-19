@@ -17,4 +17,20 @@ describe('ReviewStatusBadge — احترام تقليل الحركة', () => {
     const { container } = render(<ReviewStatusBadge isAnswered />);
     expect(container.querySelector('[class*="animate-"]')).toBeNull();
   });
+
+  it('يمنح «تم الرد» شارة محايدة بلا لون نجاح', () => {
+    const { container } = render(<ReviewStatusBadge isAnswered />);
+    const badge = container.querySelector('span');
+    expect(badge?.className).toContain('bg-gray-50');
+    expect(badge?.className).toContain('text-gray-700');
+    expect(badge?.className).not.toContain('bg-brand-');
+  });
+
+  it('يمنح «بانتظار رد» خلفية محايدة ونص danger', () => {
+    const { container } = render(<ReviewStatusBadge isAnswered={false} />);
+    const badge = container.querySelector('span');
+    expect(badge?.className).toContain('bg-gray-50');
+    expect(badge?.className).toContain('text-danger-700');
+    expect(badge?.className).not.toContain('bg-danger-50');
+  });
 });

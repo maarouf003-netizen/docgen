@@ -78,6 +78,11 @@ describe('DocumentCorrespondenceCard', () => {
     expect(screen.getByText('DAM-2026-9999')).toBeInTheDocument();
     // شارة الاطلاع تعكس حالة المستلم لكل قارئ، لا «هل شاهدتها أنا».
     expect(screen.getAllByText('تمت المشاهدة')).toHaveLength(1);
+    const seenBadge = screen.getByText('تمت المشاهدة');
+    // حالة الاطلاع الناجحة محايدة بلا لون brand/أخضر.
+    expect(seenBadge.className).toContain('bg-gray-50');
+    expect(seenBadge.className).toContain('text-gray-700');
+    expect(seenBadge.className).not.toContain('bg-brand-');
     expect(screen.getByText('بانتظار المشاهدة')).toBeInTheDocument();
     // العاجل لم يعد يحمل شارة اطلاع خاصة به (كان ازدواجًا مع شارة الأهمية).
     expect(screen.queryByText('عاجل بلا مشاهدة')).not.toBeInTheDocument();

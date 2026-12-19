@@ -52,7 +52,7 @@ describe('getDocumentStatus', () => {
     );
   });
 
-  it('يرجّع «مسترد» كحالة عرض مستقلة للمناب المسترد (ويعطيه شارة فوشيا)', () => {
+  it('يرجّع «مسترد» كحالة عرض مستقلة للمناب المسترد (بشارة محايدة)', () => {
     expect(getDocumentStatus(doc({ execStatus: EXEC_STATUS_RECOVERED }))).toBe(EXEC_STATUS_RECOVERED);
     expect(getDocumentStatus(doc({ execStatus: EXEC_STATUS_RECOVERED, isDraft: true }))).toBe(
       EXEC_STATUS_RECOVERED,
@@ -63,7 +63,7 @@ describe('getDocumentStatus', () => {
     });
   });
 
-  it('يرجّع «محال الى البداية» كحالة عرض مستقلة بشارة بنفسجية (بلا طيّ في «منفذ» حتى مع جزئيته)', () => {
+  it('يرجّع «محال الى البداية» كحالة عرض مستقلة بشارة محايدة (بلا طيّ في «منفذ» حتى مع جزئيته)', () => {
     expect(getDocumentStatus(doc({ execStatus: EXEC_STATUS_REFERRED_TO_START }))).toBe(
       EXEC_STATUS_REFERRED_TO_START,
     );
@@ -114,6 +114,11 @@ describe('getDocumentStatus', () => {
     expect(getDocumentBadge(doc({ isDraft: false }))).toEqual({
       text: STATE_CIRCULATING,
       cls: 'bg-gray-100 text-gray-700',
+    });
+    // «تريث» حالة سالبة دلاليًا: خلفية danger-100 ونص danger-700 (ليست محايدة).
+    expect(getDocumentBadge(doc({ execStatus: EXEC_STATUS_DEFERRED }))).toEqual({
+      text: EXEC_STATUS_DEFERRED,
+      cls: 'bg-danger-100 text-danger-700',
     });
   });
 });

@@ -371,7 +371,7 @@ export function ApplicantAssetsSection({
               type="button"
               onClick={() => onEstateAdd(b.kind)}
               disabled={atMax}
-              className="bg-brand-700 hover:bg-brand-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+              className="bg-brand-700 hover:bg-brand-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
             >
               {atMax ? (
                 'الحد الأقصى'

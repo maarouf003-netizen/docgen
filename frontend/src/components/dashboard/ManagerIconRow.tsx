@@ -98,7 +98,7 @@ export function ManagerIconRow({
       icon: ICONS.borrowers,
       title: 'إدارة المستخدمين',
       subtitle: 'الحسابات والصلاحيات',
-      tone: 'bg-slate-100 text-slate-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/users/manage',
     },
     {
@@ -122,7 +122,7 @@ export function ManagerIconRow({
       icon: ICONS.account,
       title: 'الحساب الشخصي',
       subtitle: 'الملف والتفضيلات',
-      tone: 'bg-slate-100 text-slate-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/account',
     },
   ];

@@ -53,6 +53,18 @@ describe('ManagerIconRow', () => {
     expect(within(nav).queryByRole('link', { name: 'محامو الفرع' })).not.toBeInTheDocument();
   });
 
+  it('يعرض حاويات أيقونات محايدة بلا أي عائلة لونية', () => {
+    render(<ManagerIconRow isAdmin />);
+    const nav = screen.getByRole('navigation', { name: 'أقسام لوحة مشرف النظام' });
+    const chips = nav.querySelectorAll('.shrink-0.rounded-xl');
+    expect(chips.length).toBeGreaterThan(0);
+    chips.forEach((chip) => {
+      expect(chip.className).toContain('bg-gray-100');
+      expect(chip.className).toContain('text-gray-600');
+      expect(chip.className).not.toMatch(/(brand|danger|warning|emerald|red|amber|sky|violet|teal|orange|indigo|cyan|rose)-/);
+    });
+  });
+
   it('يعرض شارة حمراء على بطاقة «اقتراحات التطوير» بعدد غير المقروء', () => {
     render(<ManagerIconRow suggestionsUnread={3} />);
 
