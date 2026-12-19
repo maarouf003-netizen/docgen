@@ -13,7 +13,7 @@ export function CurrencyAmountList({ amounts }: { amounts: CurrencyAmountDto[] }
         </span>
       ))}
       {hasOther ? (
-        <span role="note" className="w-full text-[11px] font-normal text-amber-700">
+        <span role="note" className="w-full text-[11px] font-normal text-warning-700">
           تتضمن عملات غير معروفة — يلزم المراجعة
         </span>
       ) : null}

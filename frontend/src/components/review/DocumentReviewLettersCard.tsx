@@ -63,12 +63,12 @@ export default function DocumentReviewLettersCard({
   return (
     <section className="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4">
       <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
-        <h3 className="font-bold text-emerald-800">كتب المطالعة</h3>
+        <h3 className="font-bold text-brand-800">كتب المطالعة</h3>
         {canCreate && (
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="bg-[#800000] hover:bg-[#9e0e0e] text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#800000]"
+            className="bg-official hover:bg-official-hover text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-official"
           >
             تسطير كتاب مطالعة
           </button>
@@ -76,7 +76,7 @@ export default function DocumentReviewLettersCard({
       </div>
 
       {error && (
-        <p className="text-red-600 text-sm" role="alert">
+        <p className="text-danger-600 text-sm" role="alert">
           {error}
         </p>
       )}
@@ -93,11 +93,11 @@ export default function DocumentReviewLettersCard({
             <li key={item.id}>
               <Link
                 to={`/reviews/${item.id}`}
-                className="flex items-center justify-between gap-3 flex-wrap py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
+                className="flex items-center justify-between gap-3 flex-wrap py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap text-xs text-gray-500">
-                    <span className="font-mono font-semibold text-emerald-800 tabular-nums" dir="ltr">
+                    <span className="font-mono font-semibold text-brand-800 tabular-nums" dir="ltr">
                       {item.letterNumber}
                     </span>
                     <span aria-hidden="true">•</span>

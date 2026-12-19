@@ -49,7 +49,7 @@ describe('ExecutionCircuitsPage', () => {
     expect(await screen.findByRole('heading', { name: 'إدارة دوائر التنفيذ' })).toBeInTheDocument();
     expect(await screen.findByText('دائرة أ')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: '➕ إدخال دائرة' }));
+    await user.click(screen.getByRole('button', { name: '+ إدخال دائرة' }));
     await user.type(screen.getByLabelText('اسم الدائرة'), 'دائرة جديدة');
     (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: {} });
     await user.click(screen.getByRole('button', { name: 'إدخال' }));
@@ -108,7 +108,7 @@ describe('ExecutionCircuitsPage', () => {
     const user = userEvent.setup();
     renderWithQueryClient(<ExecutionCircuitsPage />);
     await screen.findByText('دائرة أ');
-    await user.click(screen.getByRole('button', { name: '➕ إدخال دائرة' }));
+    await user.click(screen.getByRole('button', { name: '+ إدخال دائرة' }));
     expect(screen.getByText(/أدخل دوائر القسم فقط/)).toBeInTheDocument();
   });
 
@@ -117,7 +117,7 @@ describe('ExecutionCircuitsPage', () => {
     const user = userEvent.setup();
     renderWithQueryClient(<ExecutionCircuitsPage />);
     await screen.findByText('دائرة أ');
-    await user.click(screen.getByRole('button', { name: '➕ إدخال دائرة' }));
+    await user.click(screen.getByRole('button', { name: '+ إدخال دائرة' }));
     expect(screen.getByText(/أدخل دوائر شعبتك فقط/)).toBeInTheDocument();
   });
 

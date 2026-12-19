@@ -35,7 +35,7 @@ export function Sparkline({ points, description }: { points: SparkPoint[]; descr
     <figure className="mt-2" aria-describedby={id}>
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="w-full max-w-36 h-10 text-emerald-600"
+        className="w-full max-w-36 h-10 text-brand-600"
         aria-hidden="true"
         focusable="false"
       >

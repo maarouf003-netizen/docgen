@@ -58,7 +58,7 @@ renderWithQueryClient(<DocumentForm />);
 
     expect(screen.getByDisplayValue('أحمد')).toBeInTheDocument();
     // المحرر اليدوي للوقوعات أُلغي — النموذج نفسه يبقى سليمًا.
-    expect(screen.queryByText('📂 وقوعات الملف')).not.toBeInTheDocument();
+    expect(screen.queryByText('وقوعات الملف')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'حفظ التعديلات' })).toBeInTheDocument();
   });
 
@@ -221,16 +221,16 @@ renderWithQueryClient(<DocumentForm />);
     expect(screen.queryByText('المبلغ المطالب به')).not.toBeInTheDocument();
     expect(screen.queryByText(/المبلغ كتابة/)).not.toBeInTheDocument();
 
-    expect(screen.getByText('👤 بيانات المنفذ عليه')).toBeInTheDocument();
-    expect(screen.getByText('👥 المنفذ عليهم الآخرون')).toBeInTheDocument();
+    expect(screen.getByText('بيانات المنفذ عليه')).toBeInTheDocument();
+    expect(screen.getByText('المنفذ عليهم الآخرون')).toBeInTheDocument();
     expect(screen.getByText('منفذ عليه 2')).toBeInTheDocument();
-    expect(screen.getByText('➕ إضافة منفذ عليه (شخص طبيعي)')).toBeInTheDocument();
+    expect(screen.getByText('+ إضافة منفذ عليه (شخص طبيعي)')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('نوع السند'), 'مصرفي');
 
     expect(screen.getByText('المبلغ المطالب به')).toBeInTheDocument();
     expect(screen.queryByText('المتضمن')).not.toBeInTheDocument();
-    expect(screen.getByText('👤 بيانات المقترض')).toBeInTheDocument();
+    expect(screen.getByText('بيانات المقترض')).toBeInTheDocument();
     expect(screen.getByText('كفيل 1')).toBeInTheDocument();
   });
 
@@ -272,12 +272,12 @@ renderWithQueryClient(<DocumentForm />);
     // jsdom يستغرق ثوانيَ طويلة (قياس 21.5s) بلا قيمة إضافية هنا؛ النص يفيد
     // الغرض نفسه (الزر نفسه) ويبقى الفحص `disabled` قائمًا.
     const buttons = screen
-      .getAllByText(/🛑 الحد الأقصى/)
+      .getAllByText(/الحد الأقصى/)
       .map((el) => el.closest('button'))
       .filter((el): el is HTMLButtonElement => el !== null);
     expect(buttons.length).toBeGreaterThan(0);
     buttons.forEach((b) => expect(b).toBeDisabled());
-    expect(screen.queryByText(/➕ إضافة كفيل/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/إضافة كفيل/)).not.toBeInTheDocument();
   });
 
 
@@ -287,7 +287,7 @@ renderWithQueryClient(<DocumentForm />);
     // بطاقة واحدة: لا زر طي الكل.
     expect(screen.queryByRole('button', { name: 'طي الكل' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByText('➕ إضافة كفيل (شخص طبيعي)'));
+    await user.click(screen.getByText('+ إضافة كفيل (شخص طبيعي)'));
     expect(screen.getByRole('button', { name: 'طي الكل' })).toBeInTheDocument();
 
     // طي الكل يخفي أجسام الكفلاء ويبقي جسم المقترض.
@@ -640,9 +640,9 @@ renderWithQueryClient(<DocumentForm />);
     renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('المبلغ المطالب به'), '1000');
-    await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
+    await user.click(screen.getByRole('button', { name: '+ مبلغ آخر' }));
     await user.type(screen.getByLabelText('المبلغ الثاني'), '2000');
-    await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
+    await user.click(screen.getByRole('button', { name: '+ مبلغ آخر' }));
     await user.type(screen.getByLabelText('المبلغ الثالث'), '3000');
 
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
@@ -664,8 +664,8 @@ renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('المبلغ المطالب به'), '1000');
     await user.selectOptions(screen.getByLabelText('العملة'), 'يورو');
-    await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
-    await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
+    await user.click(screen.getByRole('button', { name: '+ مبلغ آخر' }));
+    await user.click(screen.getByRole('button', { name: '+ مبلغ آخر' }));
 
     const third = screen.getAllByLabelText('العملة')[2] as HTMLSelectElement;
     expect([...third.options].map((o) => o.textContent)).toEqual(['ليرة سورية']);
@@ -698,11 +698,11 @@ renderWithQueryClient(<DocumentForm />);
     renderWithQueryClient(<DocumentForm />);
 
     await user.selectOptions(screen.getByLabelText('نوع السند'), 'عادي');
-    await user.click(screen.getByRole('button', { name: '➕ إضافة مبلغ' }));
+    await user.click(screen.getByRole('button', { name: '+ إضافة مبلغ' }));
     await user.type(screen.getByLabelText('المبلغ'), '500');
-    await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
+    await user.click(screen.getByRole('button', { name: '+ مبلغ آخر' }));
     await user.type(screen.getByLabelText('المبلغ 2'), '600');
-    await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
+    await user.click(screen.getByRole('button', { name: '+ مبلغ آخر' }));
     await user.type(screen.getByLabelText('المبلغ 3'), '700');
 
     await user.click(screen.getByRole('button', { name: /حفظ/ }));

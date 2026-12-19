@@ -168,12 +168,12 @@ export function DayRemindersModal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="relative bg-white w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl shadow-xl p-4 sm:p-5 focus-visible:ring-2 focus-visible:ring-emerald-600 focus:outline-none"
+        className="relative bg-white w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl shadow-xl p-4 sm:p-5 focus-visible:ring-2 focus-visible:ring-brand-600 focus:outline-none"
       >
         <div className="flex items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2 min-w-0">
             <h3 className="font-bold text-gray-900 text-balance">{dayLabelOf(dayKey)}</h3>
-            <span className="text-xs bg-emerald-100 text-emerald-800 rounded-full px-2 py-0.5 font-medium tabular-nums">
+            <span className="text-xs bg-gray-100 text-gray-800 rounded-full px-2 py-0.5 font-medium tabular-nums">
               {occurrences.length}
             </span>
           </div>
@@ -181,7 +181,7 @@ export function DayRemindersModal({
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="shrink-0 min-h-11 min-w-11 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="shrink-0 min-h-11 min-w-11 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             ✕
           </button>
@@ -196,19 +196,19 @@ export function DayRemindersModal({
             placeholder="بحث بالنص أو اسم الملف…"
             name="day-search"
             autoComplete="off"
-            className="w-full min-h-11 rounded-xl border border-gray-200 px-3 text-sm focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="w-full min-h-11 rounded-xl border border-gray-200 px-3 text-sm focus-visible:ring-2 focus-visible:ring-brand-600"
           />
         </label>
 
         {actionError ? (
-          <p role="alert" className="text-red-700 text-sm bg-red-50 border border-red-100 rounded-xl px-3 py-2 mb-3">
+          <p role="alert" className="text-danger-700 text-sm bg-danger-50 border border-danger-100 rounded-xl px-3 py-2 mb-3">
             {actionError}
           </p>
         ) : null}
 
         {deleting ? (
-          <div className="border border-red-200 bg-red-50 rounded-2xl p-4 mb-3" role="alert">
-            <p className="text-sm text-red-900 font-medium break-words">
+          <div className="border border-danger-200 bg-danger-50 rounded-2xl p-4 mb-3" role="alert">
+            <p className="text-sm text-danger-900 font-medium break-words">
               حذف «{deleting.title}»{deleting.kind === 'personal' ? ' مع كل تكراراته' : ''}؟ لا يمكن التراجع.
             </p>
             <div className="flex gap-2 mt-3">
@@ -216,14 +216,14 @@ export function DayRemindersModal({
                 type="button"
                 onClick={confirmDelete}
                 disabled={actingKey !== null}
-                className="min-h-11 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-red-600"
+                className="min-h-11 px-4 rounded-lg bg-danger-600 hover:bg-danger-700 text-white text-sm font-medium disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-danger-600"
               >
                 {actingKey !== null ? 'جارٍ الحذف…' : 'تأكيد الحذف'}
               </button>
               <button
                 type="button"
                 onClick={() => setDeleting(null)}
-                className="min-h-11 px-4 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="min-h-11 px-4 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-600"
               >
                 تراجع
               </button>
@@ -237,7 +237,7 @@ export function DayRemindersModal({
             <button
               type="button"
               onClick={() => setFormMode('create')}
-              className="min-h-11 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="min-h-11 px-4 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-sm font-medium focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               + تذكير شخصي لهذا اليوم
             </button>
@@ -272,7 +272,7 @@ export function DayRemindersModal({
           <button
             type="button"
             onClick={() => setFormMode('create')}
-            className="mt-3 w-full min-h-11 rounded-xl border-2 border-dashed border-emerald-300 text-emerald-800 text-sm font-medium hover:bg-emerald-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="mt-3 w-full min-h-11 rounded-xl border-2 border-dashed border-brand-300 text-brand-800 text-sm font-medium hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             + تذكير شخصي لهذا اليوم
           </button>

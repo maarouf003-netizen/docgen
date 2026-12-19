@@ -109,7 +109,7 @@ function DialogContent({
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={handleKeyDown}
-        className={`w-full bg-white rounded-xl shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${panelClassName ?? 'max-w-lg'}`}
+        className={`w-full bg-white rounded-xl shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${panelClassName ?? 'max-w-lg'}`}
       >
         <div
           className={`flex items-center justify-between px-5 py-4 border-b border-gray-200 ${headerClassName ?? ''}`}
@@ -122,7 +122,7 @@ function DialogContent({
               type="button"
               onClick={onClose}
               disabled={closeDisabled}
-              className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 min-h-11 disabled:opacity-40 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 min-h-11 disabled:opacity-40 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               aria-label="إغلاق"
             >
               ×

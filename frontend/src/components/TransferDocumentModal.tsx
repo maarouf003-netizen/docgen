@@ -82,7 +82,7 @@ export default function TransferDocumentModal({
                   setTargetId(e.target.value === '' ? '' : Number(e.target.value));
                   setError('');
                 }}
-                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
                 <option value="">اختر المحامي...</option>
                 {eligible.map((l) => (
@@ -94,25 +94,25 @@ export default function TransferDocumentModal({
 
           {(error || fetchError) && (
         <div className="mt-3 space-y-2">
-          <p className="text-red-600 text-sm" role="alert">{error || fetchError}</p>
+          <p className="text-danger-600 text-sm" role="alert">{error || fetchError}</p>
           {fetchError ? (
             <button
               type="button"
               onClick={lawyersQuery.refetch}
-              className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               إعادة المحاولة
             </button>
           ) : null}
         </div>
       )}
-          {success && <p className="text-emerald-700 text-sm mt-3">{success}</p>}
+          {success && <p className="text-brand-700 text-sm mt-3">{success}</p>}
 
           <div className="mt-5 flex flex-wrap gap-2">
             <button
               onClick={submit}
               disabled={saving || loading || eligible.length === 0}
-              className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+              className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
             >
               {saving ? 'جارِ النقل...' : 'نقل الملف'}
             </button>

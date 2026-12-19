@@ -13,7 +13,7 @@ export function TabButton({
   onSelect: (t: TabId) => void;
 }) {
   const base =
-    'rounded-lg px-4 py-2 text-sm font-medium min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500';
+    'rounded-lg px-4 py-2 text-sm font-medium min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500';
   return (
     <button
       type="button"
@@ -25,7 +25,7 @@ export function TabButton({
       aria-controls={active ? `review-tabpanel-${id}` : undefined}
       onClick={() => onSelect(id)}
       className={`${base} ${
-        active ? 'bg-emerald-700 text-white' : 'bg-white text-gray-700 hover:bg-emerald-50 border'
+        active ? 'bg-brand-700 text-white' : 'bg-white text-gray-700 hover:bg-brand-50 border'
       }`}
     >
       {label}

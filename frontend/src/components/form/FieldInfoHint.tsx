@@ -71,7 +71,7 @@ export function FieldInfoHint({
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((value) => !value)}
-        className="absolute inset-y-0 end-1 z-10 my-auto flex h-11 w-11 items-center justify-center rounded-lg border border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+        className="absolute inset-y-0 end-1 z-10 my-auto flex h-11 w-11 items-center justify-center rounded-lg border border-brand-200 bg-white text-brand-800 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       >
         <span aria-hidden="true" className="text-sm font-bold leading-none">i</span>
       </button>
@@ -82,7 +82,7 @@ export function FieldInfoHint({
           id={panelId}
           role="note"
           tabIndex={-1}
-          className="absolute end-0 top-full z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-emerald-200 bg-white p-3 text-xs leading-relaxed text-gray-700 shadow-lg"
+          className="absolute end-0 top-full z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-brand-200 bg-white p-3 text-xs leading-relaxed text-gray-700 shadow-lg"
         >
           <div className="flex items-start justify-between gap-2">
             <p className="min-w-0 flex-1">{message}</p>
@@ -91,7 +91,7 @@ export function FieldInfoHint({
               type="button"
               onClick={close}
               aria-label="إغلاق"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               <span aria-hidden="true">✕</span>
             </button>
@@ -130,7 +130,7 @@ export function FieldInfoHint({
                 type="button"
                 onClick={close}
                 aria-label="إغلاق"
-                className="flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 <span aria-hidden="true">✕</span>
               </button>

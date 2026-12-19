@@ -22,8 +22,8 @@ describe('renderMentionText', () => {
 
   it('يبرز ذِكر القارئ نفسه بلون مختلف وتسمية مميزة', () => {
     const { container } = show('أهلا @[7:أنا] و@[9:غيري]', 7);
-    expect(screen.getByLabelText('ذُكرت: أنا').className).toContain('bg-emerald-700');
-    expect(screen.getByLabelText('ذِكر: غيري').className).toContain('bg-sky-100');
+    expect(screen.getByLabelText('ذُكرت: أنا').className).toContain('bg-brand-700');
+    expect(screen.getByLabelText('ذِكر: غيري').className).toContain('bg-gray-100');
     expect(container.textContent).toContain('أهلا');
   });
 

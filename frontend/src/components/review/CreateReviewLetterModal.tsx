@@ -90,7 +90,7 @@ export default function CreateReviewLetterModal({
               <span className="font-medium">{documentTitle}</span>
             </div>
           ) : (
-            <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 mb-4 text-sm text-emerald-800">
+            <div className="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 mb-4 text-sm text-gray-800">
               كتاب مطالعة عام غير مرتبط بملف
             </div>
           )}
@@ -108,7 +108,7 @@ export default function CreateReviewLetterModal({
                   name="review-recipient"
                   value={recipientSectionId}
                   onChange={(e) => setRecipientSectionId(e.target.value ? Number(e.target.value) : '')}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   <option value="">رئيس القسم</option>
                   {sections.map((s) => (
@@ -125,7 +125,7 @@ export default function CreateReviewLetterModal({
           <RichTextEditor value={bodyHtml} onChange={setBodyHtml} placeholder="اكتب موضوع المطالعة…" />
 
           {error && (
-            <p className="text-red-600 text-sm mt-3" role="alert">
+            <p className="text-danger-600 text-sm mt-3" role="alert">
               {error}
             </p>
           )}
@@ -134,13 +134,13 @@ export default function CreateReviewLetterModal({
             <button
               onClick={submit}
               disabled={saving}
-              className="bg-[#800000] hover:bg-[#9e0e0e] disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#800000]"
+              className="bg-official hover:bg-official-hover disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-official"
             >
               {saving ? 'جارِ الحفظ والإرسال…' : 'حفظ وإرسال'}
             </button>
             <button
               onClick={onClose}
-              className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               إلغاء
             </button>

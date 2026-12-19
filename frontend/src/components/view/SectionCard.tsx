@@ -20,7 +20,7 @@ export function SectionCard({
     <div
       className={`bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4 flex flex-col ${className ?? ''}`}
     >
-      <h3 className="font-bold text-emerald-800 mb-3 flex items-center gap-2 flex-wrap">
+      <h3 className="font-bold text-brand-800 mb-3 flex items-center gap-2 flex-wrap">
         {title}
         {actions}
       </h3>

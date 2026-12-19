@@ -31,13 +31,13 @@ export function AppealsCard({ appealsStats, prevAppeals = null, drillTo }: Appea
       key: 'inFavor',
       label: 'محسوم للصالح',
       value: Number(appealsStats.decidedInFavor ?? 0),
-      tone: 'text-emerald-700',
+      tone: 'text-gray-700',
     },
     {
       key: 'against',
       label: 'محسوم للضد',
       value: Number(appealsStats.decidedAgainst ?? 0),
-      tone: 'text-red-700',
+      tone: 'text-danger-700',
     },
     { key: 'struckOff', label: 'مشطوب', value: Number(appealsStats.struckOffCount ?? 0), tone: 'text-gray-700' },
   ];
@@ -57,7 +57,7 @@ export function AppealsCard({ appealsStats, prevAppeals = null, drillTo }: Appea
           {drillTo ? (
             <Link
               to={drillTo}
-              className="min-h-11 inline-flex items-center px-3 rounded-lg text-sm text-sky-700 hover:bg-sky-50 focus-visible:ring-2 focus-visible:ring-sky-600 font-medium"
+              className="min-h-11 inline-flex items-center px-3 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-600 font-medium"
             >
               عرض الملفات ←
             </Link>

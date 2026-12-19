@@ -75,7 +75,7 @@ export function PersonalForm({
   };
 
   return (
-    <form onSubmit={submit} className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
+    <form onSubmit={submit} className="mt-3 rounded-2xl border border-brand-200 bg-brand-50/50 p-4">
       <h4 className="font-bold text-gray-900 text-sm mb-3">
         {initial ? 'تعديل التذكير الشخصي' : 'تذكير شخصي جديد لهذا اليوم'}
       </h4>
@@ -92,11 +92,11 @@ export function PersonalForm({
           name="personal-title"
           autoComplete="off"
           maxLength={200}
-          className="w-full min-h-11 rounded-xl border border-gray-200 bg-white px-3 text-sm focus-visible:ring-2 focus-visible:ring-emerald-600"
+          className="w-full min-h-11 rounded-xl border border-gray-200 bg-white px-3 text-sm focus-visible:ring-2 focus-visible:ring-brand-600"
         />
       </label>
       {titleError ? (
-        <p role="alert" className="text-red-700 text-xs mb-2">
+        <p role="alert" className="text-danger-700 text-xs mb-2">
           {titleError}
         </p>
       ) : null}
@@ -112,7 +112,7 @@ export function PersonalForm({
           autoComplete="off"
           rows={2}
           maxLength={2000}
-          className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-emerald-600"
+          className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-brand-600"
         />
       </label>
 
@@ -124,7 +124,7 @@ export function PersonalForm({
             value={color}
             onChange={(e) => setColor(e.target.value)}
             name="personal-color"
-            className="w-full min-h-11 rounded-xl border border-gray-200 bg-white px-2 text-sm focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="w-full min-h-11 rounded-xl border border-gray-200 bg-white px-2 text-sm focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             {initial ? <option value="">بلا لون</option> : null}
             {PERSONAL_COLORS.map((c) => (
@@ -141,7 +141,7 @@ export function PersonalForm({
             value={recurrence}
             onChange={(e) => setRecurrence(e.target.value)}
             name="personal-recurrence"
-            className="w-full min-h-11 rounded-xl border border-gray-200 bg-white px-2 text-sm focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="w-full min-h-11 rounded-xl border border-gray-200 bg-white px-2 text-sm focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             {PERSONAL_RECURRENCES.map((r) => (
               <option key={r} value={r}>
@@ -161,7 +161,7 @@ export function PersonalForm({
           value={endDays}
           onChange={(e) => setEndDays(e.target.value)}
           name="personal-end"
-          className="w-full min-h-11 rounded-xl border border-gray-200 bg-white px-2 text-sm focus-visible:ring-2 focus-visible:ring-emerald-600"
+          className="w-full min-h-11 rounded-xl border border-gray-200 bg-white px-2 text-sm focus-visible:ring-2 focus-visible:ring-brand-600"
         >
           {END_OPTIONS.map((o) => (
             <option key={o.label} value={o.value}>
@@ -173,7 +173,7 @@ export function PersonalForm({
       </label>
 
       {submitError ? (
-        <p role="alert" className="text-red-700 text-xs mb-2">
+        <p role="alert" className="text-danger-700 text-xs mb-2">
           {submitError}
         </p>
       ) : null}
@@ -182,14 +182,14 @@ export function PersonalForm({
         <button
           type="submit"
           disabled={saving}
-          className="min-h-11 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+          className="min-h-11 px-4 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-sm font-medium disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand-600"
         >
           {saving ? 'جارٍ الحفظ…' : initial ? 'حفظ التعديل' : 'إضافة التذكير'}
         </button>
         <button
           type="button"
           onClick={onClose}
-          className="min-h-11 px-4 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+          className="min-h-11 px-4 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-600"
         >
           إلغاء
         </button>

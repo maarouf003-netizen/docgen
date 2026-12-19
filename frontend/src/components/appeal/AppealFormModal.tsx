@@ -34,7 +34,7 @@ function FreeDateField({
         placeholder="مثال: 1/8/2026…"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-11"
+        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-11"
       />
     </div>
   );
@@ -70,7 +70,7 @@ function TextField({
         maxLength={maxLength}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-11"
+        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-11"
       />
     </div>
   );
@@ -118,7 +118,7 @@ function AutoGrowField({
         ref={(el) => {
           if (el && value) grow(el);
         }}
-        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-800 resize-y overflow-hidden focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-800 resize-y overflow-hidden focus:outline-none focus:ring-2 focus:ring-brand-500"
       />
     </div>
   );
@@ -270,7 +270,7 @@ export default function AppealFormModal({
     >
       <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white flex justify-between items-center px-5 py-4 border-b border-gray-200 rounded-t-xl z-10">
-          <h3 className="text-lg font-bold text-emerald-800">
+          <h3 className="text-lg font-bold text-brand-800">
             {appellantsVariant ? 'استئناف قرار رئيس التنفيذ — مستأنِفين' : 'استئناف قرار رئيس التنفيذ — مستأنف علينا'}
           </h3>
           <button
@@ -278,7 +278,7 @@ export default function AppealFormModal({
             onClick={onClose}
             aria-label="إغلاق"
             disabled={saving}
-            className="text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg w-11 h-11 inline-flex items-center justify-center text-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg w-11 h-11 inline-flex items-center justify-center text-xl focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             ×
           </button>
@@ -286,7 +286,7 @@ export default function AppealFormModal({
 
         <form onSubmit={submit} noValidate className="px-5 py-4 space-y-4">
           {error && (
-            <div role="alert" className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
+            <div role="alert" className="bg-danger-50 border border-danger-200 rounded-lg px-4 py-3 text-sm text-danger-700">
               {error}
             </div>
           )}
@@ -308,7 +308,7 @@ export default function AppealFormModal({
                         checked={selectedKeys.includes(key)}
                         onChange={() => toggleSelection(key)}
                         aria-invalid={errorField === 'appellants' || undefined}
-                        className="w-4 h-4 accent-emerald-700"
+                        className="w-4 h-4 accent-brand-700"
                       />
                       <span>{o.name}</span>
                     </label>
@@ -460,7 +460,7 @@ export default function AppealFormModal({
             <button
               type="submit"
               disabled={saving}
-              className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-5 py-2 text-sm font-medium min-h-11 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-5 py-2 text-sm font-medium min-h-11 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               {saving ? 'جارٍ الحفظ…' : 'حفظ'}
             </button>
@@ -468,7 +468,7 @@ export default function AppealFormModal({
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11 focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               إلغاء
             </button>

@@ -5,7 +5,7 @@ function statusBadge(b: BranchDto) {
   return (
     <span
       className={`inline-block rounded-full px-2 py-0.5 text-xs ${
-        (b.isActive ?? true) ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'
+        (b.isActive ?? true) ? 'bg-gray-100 text-gray-800' : 'bg-gray-200 text-gray-600'
       }`}
     >
       {(b.isActive ?? true) ? 'مفعّل' : 'موقوف'}
@@ -62,7 +62,7 @@ export function BranchesTable({
                 <td className="px-4 py-3">
                   <button
                     onClick={() => onEdit(b)}
-                    className="text-sky-700 hover:bg-sky-50 rounded-lg px-3 py-1.5 text-xs min-h-11"
+                    className="text-gray-700 hover:bg-gray-50 rounded-lg px-3 py-1.5 text-xs min-h-11"
                   >
                     تعديل
                   </button>
@@ -96,7 +96,7 @@ export function BranchesTable({
               </div>
               <button
                 onClick={() => onEdit(b)}
-                className="mt-3 text-sky-700 hover:bg-sky-50 rounded-lg px-3 py-2 text-xs min-h-11"
+                className="mt-3 text-gray-700 hover:bg-gray-50 rounded-lg px-3 py-2 text-xs min-h-11"
               >
                 تعديل
               </button>

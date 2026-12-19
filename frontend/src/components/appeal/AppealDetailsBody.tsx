@@ -53,7 +53,7 @@ export default function AppealDetailsBody({
         <h4 className="font-semibold text-gray-700">
           المستأنف
           {appeal.partiesDegraded ? (
-            <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 mr-2">
+            <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-warning-50 text-warning-700 border border-warning-200 mr-2">
               بيانات أطراف تالفة
             </span>
           ) : null}

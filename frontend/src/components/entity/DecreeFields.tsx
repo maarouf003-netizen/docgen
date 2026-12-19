@@ -25,7 +25,7 @@ export function FreeDateInput({
       autoComplete="off"
       required={required}
       disabled={disabled}
-      className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-60"
+      className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-60"
     />
   );
 }
@@ -61,7 +61,7 @@ export function DecreeFields({
           value={kind}
           onChange={(e) => onKind(e.target.value)}
           disabled={disabled}
-          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-60"
+          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-60"
         >
           <option value="">اختر النوع…</option>
           {DECREE_KINDS.map((k) => (
@@ -81,7 +81,7 @@ export function DecreeFields({
           onChange={(e) => onNumber(e.target.value)}
           autoComplete="off"
           disabled={disabled}
-          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-60"
+          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-60"
         />
       </div>
       <div>

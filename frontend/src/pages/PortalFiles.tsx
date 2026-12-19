@@ -143,7 +143,7 @@ export default function PortalFiles() {
             placeholder="بحث في الملفات…"
             autoComplete="off"
             name="q"
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           />
         </div>
         <div>
@@ -153,7 +153,7 @@ export default function PortalFiles() {
             name="status"
             value={status}
             onChange={(e) => { setStatus(e.target.value); setPage(1); }}
-            className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             {STATUS_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
@@ -181,7 +181,7 @@ export default function PortalFiles() {
           type="button"
           onClick={exportExcel}
           disabled={exporting || loading}
-          className="border border-sky-200 text-sky-800 hover:bg-sky-50 disabled:opacity-40 rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 inline-flex items-center gap-2"
+          className="border border-gray-200 text-gray-800 hover:bg-gray-50 disabled:opacity-40 rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 inline-flex items-center gap-2"
         >
           {exporting ? (
             <>
@@ -200,9 +200,9 @@ export default function PortalFiles() {
         </p>
       )}
 
-      {exportMsg && <p role="alert" className="text-red-600 text-sm mb-3">{exportMsg}</p>}
-      {error && <div role="alert" className="text-red-600 mb-4">{error}</div>}
-      {scopeError && <div role="alert" className="text-red-600 mb-4">{scopeError}</div>}
+      {exportMsg && <p role="alert" className="text-danger-600 text-sm mb-3">{exportMsg}</p>}
+      {error && <div role="alert" className="text-danger-600 mb-4">{error}</div>}
+      {scopeError && <div role="alert" className="text-danger-600 mb-4">{scopeError}</div>}
 
       <div className="bg-white rounded-xl shadow overflow-hidden">
         {/* قائمة قرائية: كل صف رابط للتفاصيل فقط، لا أزرار تعديل إطلاقًا.
@@ -223,7 +223,7 @@ export default function PortalFiles() {
               type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1 || loading}
-              className="border border-gray-300 rounded-lg px-3 py-2 min-h-11 disabled:opacity-40 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="border border-gray-300 rounded-lg px-3 py-2 min-h-11 disabled:opacity-40 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               السابق
             </button>
@@ -232,7 +232,7 @@ export default function PortalFiles() {
               type="button"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages || loading}
-              className="border border-gray-300 rounded-lg px-3 py-2 min-h-11 disabled:opacity-40 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="border border-gray-300 rounded-lg px-3 py-2 min-h-11 disabled:opacity-40 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               التالي
             </button>

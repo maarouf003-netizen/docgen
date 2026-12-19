@@ -128,7 +128,7 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
       <button
         type="button"
         onClick={() => beginRenew(d)}
-        className="border border-emerald-700 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-1.5 text-sm font-medium min-h-11"
+        className="border border-brand-700 text-brand-800 hover:bg-brand-50 rounded-lg px-3 py-1.5 text-sm font-medium min-h-11"
       >
         {config.restoreButtonLabel}
       </button>
@@ -138,7 +138,7 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
           type="button"
           onClick={() => restoreMutation.mutate(d)}
           disabled={restoreMutation.isPending}
-          className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-3 py-1.5 text-sm font-medium min-h-11"
+          className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-3 py-1.5 text-sm font-medium min-h-11"
         >
           {restoreMutation.isPending && restoreMutation.variables?.id === d.id
             ? config.restoringLabel
@@ -157,7 +157,7 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
       <button
         type="button"
         onClick={() => beginRestore(d)}
-        className="border border-emerald-700 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-1.5 text-sm font-medium min-h-11"
+        className="border border-brand-700 text-brand-800 hover:bg-brand-50 rounded-lg px-3 py-1.5 text-sm font-medium min-h-11"
       >
         {config.restoreButtonLabel}
       </button>
@@ -167,19 +167,19 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
     config.linkToDocument ? (
       <Link
         to={`/documents/${d.id}`}
-        className="text-emerald-800 font-bold text-lg hover:underline min-h-11"
+        className="text-brand-800 font-bold text-lg hover:underline min-h-11"
       >
         {config.displayName(d) || displayFileNumber(d) || `مستند ${d.id}`}
       </Link>
     ) : (
-      <div className="text-emerald-800 font-bold text-lg">{config.displayName(d) || displayFileNumber(d) || `مستند ${d.id}`}</div>
+      <div className="text-brand-800 font-bold text-lg">{config.displayName(d) || displayFileNumber(d) || `مستند ${d.id}`}</div>
     );
 
   const nameOnTable = (d: DocumentListItemDto) =>
     config.linkToDocument ? (
       <Link
         to={`/documents/${d.id}`}
-        className="hover:text-emerald-700 hover:underline inline-flex items-center min-h-11"
+        className="hover:text-brand-700 hover:underline inline-flex items-center min-h-11"
       >
         {config.displayName(d) || displayFileNumber(d) || `مستند ${d.id}`}
       </Link>
@@ -206,7 +206,7 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
           value={query}
           onChange={(e) => { setQuery(e.target.value); setPage(1); }}
           placeholder={config.searchPlaceholder}
-          className="flex-1 min-w-64 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-11"
+          className="flex-1 min-w-64 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-11"
         />
         {config.restorationFilter && (
           <RestorationFilter
@@ -217,8 +217,8 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
         )}
       </div>
 
-      {(listError || actionError) && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm mb-4">{listError || actionError}</div>}
-      {message && <div className="text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2 mb-4">{message}</div>}
+      {(listError || actionError) && <div role="alert" className="bg-danger-50 border border-danger-200 text-danger-700 rounded-lg px-4 py-3 text-sm mb-4">{listError || actionError}</div>}
+      {message && <div className="text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 mb-4">{message}</div>}
 
       {loading && <div className="text-gray-500">جارِ البحث...</div>}
       {listQuery.isFetching && !loading && (

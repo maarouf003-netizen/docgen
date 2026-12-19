@@ -59,7 +59,7 @@ export function LawyerStatsSection({
 
   // فشل التحميل الأول (بلا أرقام) يحجب القسم؛ وفشل إعادة جلب بعد نجاح سابق يُبقي
   // آخر أرقام صحيحة ويُنبَّه عنه بشريط غير حاجب (لا إسقاط بيانات ولا صفر كاذب).
-  if (error && !stats) return <div className="text-red-600" role="alert">{error}</div>;
+  if (error && !stats) return <div className="text-danger-600" role="alert">{error}</div>;
   if (!stats) return <div className="text-gray-500">جارِ التحميل...</div>;
 
   const options = periodOptions(availablePeriods, period);
@@ -73,7 +73,7 @@ export function LawyerStatsSection({
       {error ? (
         <p
           role="status"
-          className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
+          className="mb-4 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-sm text-warning-800"
         >
           {error} — تُعرض آخر أرقام ناجحة.
         </p>
@@ -103,12 +103,12 @@ export function LawyerStatsSection({
             type="button"
             onClick={() => setNoteOpen((v) => !v)}
             aria-expanded={noteOpen}
-            className="min-h-11 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-amber-500 font-medium"
+            className="min-h-11 text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-lg px-3 hover:bg-warning-100 focus-visible:ring-2 focus-visible:ring-warning-500 font-medium"
           >
             {noteOpen ? 'إخفاء ملاحظة مصدر التواريخ' : 'ملاحظة حول مصدر تواريخ الفترة…'}
           </button>
           {noteOpen ? (
-            <div className="mt-2 space-y-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            <div className="mt-2 space-y-2 text-xs text-warning-700 bg-warning-50 border border-warning-200 rounded-lg px-3 py-2">
               {fallbackCount > 0 ? (
                 <p>
                   تشمل هذه الفترة{' '}

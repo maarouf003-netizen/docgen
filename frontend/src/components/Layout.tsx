@@ -10,6 +10,7 @@ import ErrorBoundary from './ErrorBoundary';
 import NetworkStatusBanner from './NetworkStatusBanner';
 import CurrentYearBanner from './CurrentYearBanner';
 import CorrespondenceBell from './correspondence/CorrespondenceBell';
+import { APP_ICONS } from './icons/AppIcons';
 import {
   CORRESPONDENCE_UNSEEN_COUNT_SUFFIX,
   CORRESPONDENCE_UNSEEN_EVENT,
@@ -163,12 +164,12 @@ export default function Layout() {
   }
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    'block rounded-lg px-4 py-2.5 mb-1 transition-colors min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-300 ' +
-    (isActive ? 'bg-emerald-700 text-white' : 'text-emerald-100 hover:bg-emerald-700/40');
+    'block rounded-lg px-4 py-2.5 mb-1 transition-colors min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-300 ' +
+    (isActive ? 'bg-brand-700 text-white' : 'text-brand-100 hover:bg-brand-700/40');
 
   const bottomNavClass = ({ isActive }: { isActive: boolean }) =>
-    'flex-1 flex flex-col items-center justify-center gap-0.5 py-2 min-h-14 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-300 ' +
-    (isActive ? 'bg-emerald-700 text-white' : 'text-emerald-100 hover:bg-emerald-700/40');
+    'flex-1 flex flex-col items-center justify-center gap-0.5 py-2 min-h-14 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-300 ' +
+    (isActive ? 'bg-brand-700 text-white' : 'text-brand-100 hover:bg-brand-700/40');
 
   const renderNavLabel = (item: NavItem) => (
     <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
@@ -180,7 +181,7 @@ export default function Layout() {
       <span className="truncate">{item.label}</span>
       {item.badge != null && (
         <span
-          className="shrink-0 min-w-5 h-5 px-1 rounded-full bg-red-600 border border-red-400/60 text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums"
+          className="shrink-0 min-w-5 h-5 px-1 rounded-full bg-danger-600 border border-danger-400/60 text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums"
           aria-label={`${item.label}: ${item.badge} تحتاج انتباهك`}
         >
           {item.badge > 99 ? '+99' : item.badge}
@@ -224,7 +225,7 @@ export default function Layout() {
 
   const renderSidebarContent = (onNavigate?: () => void) => (
     <>
-      <div className="p-4 border-b border-emerald-700 text-center">
+      <div className="p-4 border-b border-brand-700 text-center">
         <img
           src={appLogo}
           alt="شعار إدارة قضايا الدولة — الجمهورية العربية السورية"
@@ -233,7 +234,7 @@ export default function Layout() {
           className="w-16 h-16 mx-auto mb-1 object-contain drop-shadow-md"
         />
         <h1 className="text-xl font-bold">مسار</h1>
-        <p className="text-xs text-emerald-300 mt-1">
+        <p className="text-xs text-brand-300 mt-1">
           منصة إدارة الملفات التنفيذية المدعومة بمولد مستندات آلي
         </p>
         {canHaveCorrespondenceUnseen && (
@@ -245,22 +246,22 @@ export default function Layout() {
       <nav className="flex-1 min-h-0 p-3 overflow-y-auto" aria-label="القائمة الرئيسية">
         {navItems.map((item) => renderNavItem(item, linkClass, onNavigate))}
       </nav>
-      <div className="p-4 border-t border-emerald-700 text-sm">
+      <div className="p-4 border-t border-brand-700 text-sm">
         {isLawyerUser || isHeadOrSubHead || isManager ? (
           <NavLink
             to="/account"
             onClick={onNavigate}
-            className="flex items-center gap-2.5 rounded-xl p-2 -m-1 hover:bg-emerald-700/40 focus-visible:ring-2 focus-visible:ring-emerald-300 min-h-11"
+            className="flex items-center gap-2.5 rounded-xl p-2 -m-1 hover:bg-brand-700/40 focus-visible:ring-2 focus-visible:ring-brand-300 min-h-11"
           >
             <span
-              className="shrink-0 w-9 h-9 rounded-full bg-emerald-700 text-white inline-flex items-center justify-center font-bold"
+              className="shrink-0 w-9 h-9 rounded-full bg-brand-700 text-white inline-flex items-center justify-center font-bold"
               aria-hidden="true"
             >
               {(user?.fullName ?? '').trim().slice(0, 2) || '؟'}
             </span>
             <span className="min-w-0">
               <span className="block font-medium truncate">{user?.fullName}</span>{' '}
-              <span className="block text-emerald-300 text-xs truncate">
+              <span className="block text-brand-300 text-xs truncate">
                 {formatRoleScope(user)}
               </span>
             </span>
@@ -268,19 +269,19 @@ export default function Layout() {
         ) : (
           <>
             <div className="font-medium">{user?.fullName}</div>
-            <div className="text-emerald-300 text-xs mb-2">
+            <div className="text-brand-300 text-xs mb-2">
               {formatRoleScope(user)}
             </div>
             <button
               type="button"
               onClick={logout}
-              className="block w-full text-right text-emerald-100 hover:text-white hover:underline text-xs mb-1 min-h-11 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-300"
+              className="block w-full text-right text-brand-100 hover:text-white hover:underline text-xs mb-1 min-h-11 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-300"
             >
               تسجيل الخروج
             </button>
             <NavLink
               to="/change-password"
-              className="block text-emerald-100 hover:text-white hover:underline text-xs min-h-11 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-300"
+              className="block text-brand-100 hover:text-white hover:underline text-xs min-h-11 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-300"
             >
               تغيير كلمة المرور
             </NavLink>
@@ -296,10 +297,10 @@ export default function Layout() {
     const bottomItems = navItems.slice(0, BOTTOM_NAV_LIMIT);
     const hasMore = navItems.length > BOTTOM_NAV_LIMIT;
     const moreClass =
-      'flex-1 flex flex-col items-center justify-center gap-0.5 py-2 min-h-14 text-xs transition-colors text-emerald-100 hover:bg-emerald-700/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-300';
+      'flex-1 flex flex-col items-center justify-center gap-0.5 py-2 min-h-14 text-xs transition-colors text-brand-100 hover:bg-brand-700/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-300';
     return (
       <nav
-        className="fixed bottom-0 inset-x-0 z-40 bg-emerald-900 text-white flex border-t border-emerald-700 pb-[env(safe-area-inset-bottom)]"
+        className="fixed bottom-0 inset-x-0 z-40 bg-brand-900 text-white flex border-t border-brand-700 pb-[env(safe-area-inset-bottom)]"
         aria-label="التنقل السفلي"
       >
         {bottomItems.map((item) => renderNavItem(item, bottomNavClass))}
@@ -323,7 +324,7 @@ export default function Layout() {
       <NetworkStatusBanner />
       <div className="flex flex-1 min-h-0">
         {!isMobile && (
-          <aside className="w-64 bg-emerald-900 text-white flex flex-col shrink-0 h-full">
+          <aside className="w-64 bg-brand-900 text-white flex flex-col shrink-0 h-full">
             {renderSidebarContent()}
           </aside>
         )}
@@ -338,9 +339,9 @@ export default function Layout() {
                 aria-label="فتح القائمة"
                 aria-haspopup="dialog"
                 aria-expanded={drawerOpen}
-                className="bg-emerald-800 text-white rounded-lg px-3 py-2 min-h-11 min-w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+                className="bg-brand-800 text-white rounded-lg px-3 py-2 min-h-11 min-w-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
               >
-                ☰
+                <APP_ICONS.menu className="w-5 h-5" />
               </button>
               <img
                 src={appLogo}
@@ -350,7 +351,7 @@ export default function Layout() {
                 height={40}
                 className="w-10 h-10 shrink-0 object-contain drop-shadow-sm"
               />
-              <h1 className="text-lg font-bold text-emerald-900">مسار</h1>
+              <h1 className="text-lg font-bold text-brand-900">مسار</h1>
               {canHaveCorrespondenceUnseen && (
                 <CorrespondenceBell
                   portal={isEntityManager}
@@ -384,9 +385,9 @@ export default function Layout() {
             autoFocus
             onClick={() => setDrawerOpen(false)}
             aria-label="إغلاق القائمة"
-            className="absolute inset-0 bg-black/50 w-full h-full cursor-default min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-300"
+            className="absolute inset-0 bg-black/50 w-full h-full cursor-default min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-300"
           />
-          <aside className="absolute top-0 right-0 h-full w-72 max-w-[85%] bg-emerald-900 text-white flex flex-col shadow-xl">
+          <aside className="absolute top-0 right-0 h-full w-72 max-w-[85%] bg-brand-900 text-white flex flex-col shadow-xl">
             {renderSidebarContent(() => setDrawerOpen(false))}
           </aside>
         </div>

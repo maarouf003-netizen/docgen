@@ -146,7 +146,7 @@ export default function AppealRotationModal({
   };
 
   const fieldCls =
-    'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-11';
+    'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-11';
 
   const title = rotationMode ? 'تدوير رقم الأساس الاستئنافي' : 'سجل أرقام الأساس الاستئنافي';
 
@@ -160,13 +160,13 @@ export default function AppealRotationModal({
     >
       <div className="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white flex justify-between items-center px-5 py-4 border-b border-gray-200">
-          <h3 className="text-lg font-bold text-emerald-800">{title}</h3>
+          <h3 className="text-lg font-bold text-brand-800">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
             disabled={saving}
-            className="text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg w-11 h-11 inline-flex items-center justify-center text-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg w-11 h-11 inline-flex items-center justify-center text-xl focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             ×
           </button>
@@ -174,7 +174,7 @@ export default function AppealRotationModal({
 
         <div className="px-5 py-4 space-y-4">
           {displayError && (
-            <div role="alert" className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
+            <div role="alert" className="bg-danger-50 border border-danger-200 rounded-lg px-4 py-3 text-sm text-danger-700">
               {displayError}
             </div>
           )}
@@ -193,7 +193,7 @@ export default function AppealRotationModal({
                       <span className="text-gray-500 tabular-nums">{h.year}</span>
                       <span className="flex items-center gap-2 min-w-0">
                         {h.isCurrent && (
-                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] text-emerald-800">
+                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-800">
                             الحالي
                           </span>
                         )}
@@ -216,11 +216,11 @@ export default function AppealRotationModal({
                       <form
                         onSubmit={submitCorrection}
                         noValidate
-                        className="mt-2 space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2"
+                        className="mt-2 space-y-2 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2"
                       >
                         <label
                           htmlFor={`correct-base-${h.year}`}
-                          className="block text-xs font-medium text-amber-900"
+                          className="block text-xs font-medium text-warning-900"
                         >
                           تصحيح رقم سنة {h.year}
                         </label>
@@ -234,13 +234,13 @@ export default function AppealRotationModal({
                           className={fieldCls}
                         />
                         {correctionError && (
-                          <p role="alert" className="text-xs text-red-700">{correctionError}</p>
+                          <p role="alert" className="text-xs text-danger-700">{correctionError}</p>
                         )}
                         <div className="flex gap-2 flex-wrap">
                           <button
                             type="submit"
                             disabled={saving}
-                            className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white rounded-lg px-4 py-2 text-sm font-medium min-h-11"
+                            className="bg-brand-800 hover:bg-brand-700 disabled:opacity-60 text-white rounded-lg px-4 py-2 text-sm font-medium min-h-11"
                           >
                             {saving ? 'جارٍ الحفظ…' : 'حفظ التصحيح'}
                           </button>
@@ -264,7 +264,7 @@ export default function AppealRotationModal({
           {rotationMode ? (
             confirming ? (
               <section aria-label="تأكيد التدوير" className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
-                <h4 ref={confirmTitleRef} tabIndex={-1} className="text-sm font-bold text-gray-800 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+                <h4 ref={confirmTitleRef} tabIndex={-1} className="text-sm font-bold text-gray-800 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
                   تأكيد حفظ التدوير
                 </h4>
                 <dl className="space-y-1.5 text-sm">
@@ -286,7 +286,7 @@ export default function AppealRotationModal({
                     type="button"
                     onClick={doSaveRotation}
                     disabled={saving}
-                    className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white rounded-lg px-5 py-2 text-sm font-medium min-h-11 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="bg-brand-800 hover:bg-brand-700 disabled:opacity-60 text-white rounded-lg px-5 py-2 text-sm font-medium min-h-11 focus:outline-none focus:ring-2 focus:ring-brand-500"
                   >
                     {saving ? 'جارٍ الحفظ…' : 'تأكيد الحفظ'}
                   </button>
@@ -316,7 +316,7 @@ export default function AppealRotationModal({
                     placeholder="مثال: 1450…"
                     className={fieldCls}
                   />
-                  <p className="mt-1.5 text-xs text-red-600 font-medium">
+                  <p className="mt-1.5 text-xs text-danger-600 font-medium">
                     لا يوجد رقم أساس مسجّل لهذه السنة — التدوير يحفظ الرقم السابق ويُثبت رقم السنة الحالية.
                   </p>
                 </div>
@@ -325,7 +325,7 @@ export default function AppealRotationModal({
                   <button
                     type="submit"
                     disabled={saving || loading}
-                    className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-60 text-white rounded-lg px-5 py-2 text-sm font-medium min-h-11 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="bg-brand-800 hover:bg-brand-700 disabled:opacity-60 text-white rounded-lg px-5 py-2 text-sm font-medium min-h-11 focus:outline-none focus:ring-2 focus:ring-brand-500"
                   >
                     {saving ? 'جارٍ الحفظ…' : 'حفظ التدوير'}
                   </button>

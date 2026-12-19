@@ -26,16 +26,16 @@ import {
 
 const KIND_STYLES: Record<CorrespondenceMessageKind, { border: string; chip: string }> = {
   letter: {
-    border: 'border-r-4 border-r-[#800000]',
-    chip: 'bg-[#800000]/10 text-[#800000]',
+    border: 'border-r-4 border-r-official',
+    chip: 'bg-official/10 text-official',
   },
   addendum: {
-    border: 'border-r-4 border-r-amber-500',
-    chip: 'bg-amber-50 text-amber-700',
+    border: 'border-r-4 border-r-warning-500',
+    chip: 'bg-warning-50 text-warning-700',
   },
   reply: {
-    border: 'border-r-4 border-r-emerald-600',
-    chip: 'bg-emerald-50 text-emerald-700',
+    border: 'border-r-4 border-r-brand-600',
+    chip: 'bg-gray-50 text-gray-700',
   },
 };
 
@@ -156,8 +156,8 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
   if (displayError && !letter)
     return (
       <div className="space-y-4">
-        <p className="text-red-600 text-sm">{displayError}</p>
-        <Link to={backTo} className="text-emerald-800 hover:underline text-sm min-h-11 inline-flex items-center">
+        <p className="text-danger-600 text-sm">{displayError}</p>
+        <Link to={backTo} className="text-brand-800 hover:underline text-sm min-h-11 inline-flex items-center">
           ↩ {backLabel}
         </Link>
       </div>
@@ -167,7 +167,7 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
   return (
     <div className="max-w-3xl mx-auto">
       <div className="mb-4">
-        <Link to={backTo} className="text-emerald-800 hover:underline text-sm min-h-11 inline-flex items-center gap-1">
+        <Link to={backTo} className="text-brand-800 hover:underline text-sm min-h-11 inline-flex items-center gap-1">
           <span aria-hidden="true">↩</span> {backLabel}
         </Link>
       </div>
@@ -193,7 +193,7 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
         <dl className="flex items-center gap-x-4 gap-y-1 flex-wrap mt-3 text-xs sm:text-sm text-gray-600">
           <div className="flex items-center gap-1.5">
             <dt className="text-gray-400">رقم المراسلة:</dt>
-            <dd className="font-mono font-semibold text-emerald-800 tabular-nums" dir="ltr">
+            <dd className="font-mono font-semibold text-brand-800 tabular-nums" dir="ltr">
               {letter.correspondenceNumber}
             </dd>
           </div>
@@ -235,10 +235,10 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
               {letter.receipts.map((r) => (
                 <li
                   key={r.userId}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs text-emerald-800"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-gray-50 border border-gray-200 px-2.5 py-1 text-xs text-gray-800"
                 >
                   <span className="font-medium">{r.userName}</span>
-                  <time dateTime={r.seenAt} className="tabular-nums text-emerald-600">
+                  <time dateTime={r.seenAt} className="tabular-nums text-brand-600">
                     {formatDateTime(r.seenAt)}
                   </time>
                 </li>
@@ -252,12 +252,12 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
             <button
               onClick={markSeen}
               disabled={markingSeen}
-              className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+              className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
             >
               {markingSeen ? 'جارِ التوثيق…' : 'تمت المشاهدة'}
             </button>
           ) : canMarkSeen ? (
-            <span className="inline-flex items-center rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2 text-sm min-h-11">
+            <span className="inline-flex items-center rounded-lg bg-gray-50 border border-gray-200 text-gray-800 px-4 py-2 text-sm min-h-11">
               أكّدتَ مشاهدتها ✓
             </span>
           ) : null}
@@ -267,7 +267,7 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
                 setComposerKind('addendum');
                 setActionError('');
               }}
-              className="bg-sky-800 hover:bg-sky-700 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
+              className="bg-gray-800 hover:bg-gray-700 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
             >
               إضافة لاحق
             </button>
@@ -278,7 +278,7 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
                 setComposerKind('reply');
                 setActionError('');
               }}
-              className="bg-[#800000] hover:bg-[#9e0e0e] text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#800000]"
+              className="bg-official hover:bg-official-hover text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-official"
             >
               الرد على المراسلة
             </button>
@@ -287,7 +287,7 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
       </header>
 
       {displayError && (
-        <p className="text-red-600 text-sm mb-4" role="alert">
+        <p className="text-danger-600 text-sm mb-4" role="alert">
           {displayError}
         </p>
       )}
@@ -302,7 +302,7 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
       {composerKind && (
         <section
           className={`mt-5 bg-white rounded-xl border shadow-sm p-4 sm:p-5 ${
-            composerKind === 'reply' ? 'border-emerald-300' : 'border-sky-300'
+            composerKind === 'reply' ? 'border-brand-300' : 'border-gray-300'
           }`}
           aria-label={composerKind === 'reply' ? 'صياغة الرد' : 'صياغة لاحق'}
         >
@@ -327,8 +327,8 @@ export default function CorrespondenceDetail({ portal = false }: { portal?: bool
               disabled={sending || tooLong}
               className={
                 composerKind === 'reply'
-                  ? 'bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11'
-                  : 'bg-sky-800 hover:bg-sky-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11'
+                  ? 'bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11'
+                  : 'bg-gray-800 hover:bg-gray-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11'
               }
             >
               {sending ? 'جارِ الإرسال…' : 'حفظ وإرسال'}

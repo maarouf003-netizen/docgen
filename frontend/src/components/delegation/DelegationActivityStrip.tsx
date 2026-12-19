@@ -68,15 +68,15 @@ export function DelegationActivityStrip({ delegationId }: { delegationId: number
 
   if (error) {
     return (
-      <div className="mt-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2">
-        <span className="block text-[11px] font-bold text-red-800 mb-1">حالة الإنابة</span>
-        <p role="alert" className="text-[11px] text-red-700">
+      <div className="mt-3 rounded-lg bg-danger-50 border border-danger-200 px-3 py-2">
+        <span className="block text-[11px] font-bold text-danger-800 mb-1">حالة الإنابة</span>
+        <p role="alert" className="text-[11px] text-danger-700">
           {error}
         </p>
         <button
           type="button"
           onClick={() => { void query.refetch(); }}
-          className="min-h-11 px-1 -mx-1 text-[11px] font-medium text-emerald-800 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          className="min-h-11 px-1 -mx-1 text-[11px] font-medium text-brand-800 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
         >
           إعادة المحاولة
         </button>
@@ -99,21 +99,21 @@ export function DelegationActivityStrip({ delegationId }: { delegationId: number
   };
 
   return (
-    <div className="mt-3 rounded-lg bg-amber-50/70 border border-amber-200 px-3 py-2">
-      <span className="block text-[11px] font-bold text-amber-800 mb-1">حالة الإنابة</span>
+    <div className="mt-3 rounded-lg bg-warning-50/70 border border-warning-200 px-3 py-2">
+      <span className="block text-[11px] font-bold text-warning-800 mb-1">حالة الإنابة</span>
       <ul
         ref={listRef}
         tabIndex={-1}
         aria-label="أحدث تنبيهات الإنابة"
-        className="space-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+        className="space-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-600"
       >
         {shown.map((a) => (
           <li
             key={a.id}
-            className="flex items-start justify-between gap-2 text-xs text-amber-900"
+            className="flex items-start justify-between gap-2 text-xs text-warning-900"
           >
             <span className="min-w-0 break-words">{a.messagePreview}</span>
-            <span className="shrink-0 text-[10px] text-amber-700 tabular-nums whitespace-nowrap">
+            <span className="shrink-0 text-[10px] text-warning-700 tabular-nums whitespace-nowrap">
               {formatDateTime(a.createdAt)}
             </span>
           </li>
@@ -124,14 +124,14 @@ export function DelegationActivityStrip({ delegationId }: { delegationId: number
         <button
           type="button"
           onClick={revealMore}
-          className="mt-2 min-h-11 rounded-lg border border-amber-300 bg-white/70 px-3 text-[11px] font-medium text-amber-900 hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
+          className="mt-2 min-h-11 rounded-lg border border-warning-300 bg-white/70 px-3 text-[11px] font-medium text-warning-900 hover:bg-warning-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-600"
         >
           عرض المزيد
         </button>
       ) : null}
 
       {unfetched > 0 ? (
-        <p className="mt-2 text-[10px] text-amber-700 tabular-nums">
+        <p className="mt-2 text-[10px] text-warning-700 tabular-nums">
           أحدث {items.length} من أصل {totalCount} — الأقدم غير معروض هنا
         </p>
       ) : null}

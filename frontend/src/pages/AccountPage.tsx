@@ -140,7 +140,7 @@ export default function AccountPage() {
       <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-6 text-balance">الحساب الشخصي</h2>
 
       {sentFlash ? (
-        <p role="status" className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 mb-4">
+        <p role="status" className="text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 mb-4">
           تم إرسال اقتراحك إلى المشرف — شكرًا لك.
         </p>
       ) : null}
@@ -149,7 +149,7 @@ export default function AccountPage() {
         <section aria-label="الملف الشخصي" className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-5">
           <div className="flex items-center gap-3 min-w-0">
             <span
-              className="shrink-0 w-14 h-14 rounded-full bg-emerald-700 text-white inline-flex items-center justify-center text-xl font-bold"
+              className="shrink-0 w-14 h-14 rounded-full bg-brand-700 text-white inline-flex items-center justify-center text-xl font-bold"
               aria-hidden="true"
             >
               {initials}
@@ -167,7 +167,7 @@ export default function AccountPage() {
           <button
             type="button"
             onClick={logout}
-            className="mt-4 w-full sm:w-auto min-h-11 px-4 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="mt-4 w-full sm:w-auto min-h-11 px-4 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             تسجيل الخروج
           </button>
@@ -186,8 +186,8 @@ export default function AccountPage() {
               role={summaryHasAnyData ? 'status' : 'alert'}
               className={`text-sm mb-3 ${
                 summaryHasAnyData
-                  ? 'text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2'
-                  : 'text-red-700'
+                  ? 'text-warning-800 bg-warning-50 border border-warning-200 rounded-lg px-3 py-2'
+                  : 'text-danger-700'
               }`}
             >
               {summaryError}
@@ -251,7 +251,7 @@ export default function AccountPage() {
               </div>
               <Link
                 to="/alerts"
-                className="inline-flex items-center justify-center min-h-11 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="inline-flex items-center justify-center min-h-11 px-4 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-sm font-medium focus-visible:ring-2 focus-visible:ring-brand-600"
               >
                 عرض التنبيهات
               </Link>
@@ -268,19 +268,19 @@ export default function AccountPage() {
             <button
               type="button"
               onClick={() => setDialogOpen(true)}
-              className="min-h-11 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="min-h-11 px-4 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-sm font-medium focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               إرسال اقتراح لتطوير التطبيق
             </button>
           </div>
           <h4 className="text-sm font-medium text-gray-700 mb-2">اقتراحاتي</h4>
           {suggestionsError && !suggestionsQuery.data ? (
-            <p role="alert" className="text-red-700 text-sm">
+            <p role="alert" className="text-danger-700 text-sm">
               {suggestionsError}
             </p>
           ) : null}
           {suggestionsError && suggestionsQuery.data ? (
-            <p role="status" className="text-amber-800 text-sm bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-2">
+            <p role="status" className="text-warning-800 text-sm bg-warning-50 border border-warning-200 rounded-lg px-3 py-2 mb-2">
               {suggestionsError} — تُعرض آخر قائمة ناجحة.
             </p>
           ) : null}
@@ -299,7 +299,7 @@ export default function AccountPage() {
                     </span>
                     <span
                       className={`rounded-full px-2 py-0.5 font-medium ${
-                        s.isRead ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'
+                        s.isRead ? 'bg-gray-100 text-gray-700' : 'bg-warning-100 text-warning-800'
                       }`}
                     >
                       {s.isRead ? 'مقروء' : 'بانتظار القراءة'}

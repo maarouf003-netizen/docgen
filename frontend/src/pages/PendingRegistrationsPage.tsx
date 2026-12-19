@@ -138,12 +138,12 @@ export default function PendingRegistrationsPage() {
       <h2 className="text-2xl font-bold text-gray-800 mb-1 text-balance">ملفات محالة حديثًا</h2>
       <p className="text-sm text-gray-500 mb-6">بانتظار تحديث بياناتها في الدوائر المُحال إليها</p>
       {error && (
-        <div className="bg-red-50 text-red-700 border border-red-200 rounded-lg p-3 mb-4" role="alert">
+        <div className="bg-danger-50 text-danger-700 border border-danger-200 rounded-lg p-3 mb-4" role="alert">
           {error}
         </div>
       )}
       {savedMessage && (
-        <div className="bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg p-3 mb-4" role="status">
+        <div className="bg-gray-50 text-gray-800 border border-gray-200 rounded-lg p-3 mb-4" role="status">
           {savedMessage}
         </div>
       )}
@@ -184,10 +184,10 @@ export default function PendingRegistrationsPage() {
                               placeholder="أدخل الجديد…"
                               aria-label={`الرقم الجديد للملف ${p.documentId}`}
                               autoComplete="off"
-                              className="w-28 min-h-11 border border-gray-300 rounded-lg px-2 py-1.5 text-sm tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                              className="w-28 min-h-11 border border-gray-300 rounded-lg px-2 py-1.5 text-sm tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                             />
                             {row.error && (
-                              <p className="text-xs text-red-600 mt-1" role="alert">
+                              <p className="text-xs text-danger-600 mt-1" role="alert">
                                 {row.error}
                               </p>
                             )}
@@ -199,7 +199,7 @@ export default function PendingRegistrationsPage() {
                               onChange={(e) => setRow(p.documentId, { fileType: e.target.value })}
                               aria-label={`نوع الملف ${p.documentId}`}
                               autoComplete="off"
-                              className="w-24 min-h-11 border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                              className="w-24 min-h-11 border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                             />
                           </td>
                           <td className="px-3 py-2">
@@ -210,7 +210,7 @@ export default function PendingRegistrationsPage() {
                               onChange={(e) => setRow(p.documentId, { fileYear: e.target.value })}
                               aria-label={`سنة الملف ${p.documentId}`}
                               autoComplete="off"
-                              className="w-20 min-h-11 border border-gray-300 rounded-lg px-2 py-1.5 text-sm tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                              className="w-20 min-h-11 border border-gray-300 rounded-lg px-2 py-1.5 text-sm tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                             />
                           </td>
                         </tr>
@@ -226,7 +226,7 @@ export default function PendingRegistrationsPage() {
               type="button"
               onClick={() => void save()}
               disabled={saving}
-              className="bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg px-5 py-2 text-sm min-h-11 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-5 py-2 text-sm min-h-11 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               {saving ? 'جارِ الحفظ…' : 'حفظ الكل (ذري)'}
             </button>

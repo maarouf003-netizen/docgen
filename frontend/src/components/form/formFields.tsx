@@ -12,7 +12,7 @@ export function makeFieldHelpers(form: DocumentUpsertRequest, set: FormSet, read
   /** وسم الإلزام المرئي + `aria-required`: النجمة للعرض فقط (لا تُقرأ كنص في قارئ الشاشة). */
   const requiredMark = (required: boolean) =>
     required ? (
-      <span className="text-red-600 ms-0.5" aria-hidden="true">*</span>
+      <span className="text-danger-600 ms-0.5" aria-hidden="true">*</span>
     ) : null;
 
   const input = (
@@ -33,7 +33,7 @@ export function makeFieldHelpers(form: DocumentUpsertRequest, set: FormSet, read
       aria-readonly={readOnly || undefined}
       aria-required={required || undefined}
       {...(placeholder ? { placeholder } : {})}
-      className={cls || 'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500'}
+      className={cls || 'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500'}
     />
   );
 
@@ -76,7 +76,7 @@ export function makeFieldHelpers(form: DocumentUpsertRequest, set: FormSet, read
         disabled={readOnly}
         aria-readonly={readOnly || undefined}
         aria-required={required || undefined}
-        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
+        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
       >
         {options.map((o) => (
           <option key={o}>{o}</option>
@@ -103,7 +103,7 @@ export function makeFieldHelpers(form: DocumentUpsertRequest, set: FormSet, read
         onChange={(e) => onChange(e.target.value)}
         disabled={readOnly}
         aria-readonly={readOnly || undefined}
-        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
+        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>

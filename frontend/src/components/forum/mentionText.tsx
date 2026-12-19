@@ -33,7 +33,7 @@ export function renderMentionText(
         aria-label={mine ? `ذُكرت: ${name}` : `ذِكر: ${name}`}
         title={mine ? `ذُكرت: ${name}` : `ذِكر: ${name}`}
         className={`inline-block shrink-0 rounded-full px-2 py-0.5 text-[13px] font-bold break-words ${
-          mine ? 'bg-emerald-700 text-white' : 'bg-sky-100 text-sky-800'
+          mine ? 'bg-brand-700 text-white' : 'bg-gray-100 text-gray-800'
         }`}
       >
         @{name}

@@ -113,7 +113,7 @@ export default function DocumentsList() {
           {canCreate && (
             <Link
               to="/documents/new"
-              className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm font-medium min-h-11 inline-flex items-center"
+              className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-4 py-2 text-sm font-medium min-h-11 inline-flex items-center"
             >
               + ادخال ملف جديد
             </Link>
@@ -124,7 +124,7 @@ export default function DocumentsList() {
       {exportMsg && (
         <div
           role="alert"
-          className="bg-amber-50 border border-amber-300 text-amber-800 rounded-lg px-4 py-3 mb-6 text-sm"
+          className="bg-warning-50 border border-warning-300 text-warning-800 rounded-lg px-4 py-3 mb-6 text-sm"
         >
           {exportMsg}
         </div>
@@ -148,7 +148,7 @@ export default function DocumentsList() {
             value={query}
             onChange={(e) => { setQuery(e.target.value); resetPaging(); }}
             placeholder="ابحث بالاسم الثنائي أو الثلاثي أو اسم الوريث، رقم الملف…"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 min-h-11"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 min-h-11"
           />
         </div>
         {/* فلتر «مرمم» (صفة الجهة العامة) — ظاهر على المكتبي والجوال؛ قيمة واحدة معتمدة. */}
@@ -237,7 +237,7 @@ export default function DocumentsList() {
           {appliedFilters.map((filter) => (
             <span
               key={filter.key}
-              className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 pl-3 pr-1 text-sm text-emerald-900"
+              className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-gray-200 bg-gray-50 pl-3 pr-1 text-sm text-gray-900"
             >
               <span className="min-w-0 truncate">
                 {filter.label}: {filter.value}
@@ -246,7 +246,7 @@ export default function DocumentsList() {
                 type="button"
                 onClick={() => removeFilter(filter.clear)}
                 aria-label={`إزالة فلتر ${filter.label}`}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg leading-none text-emerald-800 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 touch-manipulation"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg leading-none text-brand-800 hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 touch-manipulation"
               >
                 ×
               </button>
@@ -260,13 +260,13 @@ export default function DocumentsList() {
       {listQuery.error && !data && (
         <div
           role="alert"
-          className="mb-4 bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700 flex items-center justify-between gap-3 flex-wrap"
+          className="mb-4 bg-danger-50 border border-danger-200 rounded-lg px-4 py-3 text-sm text-danger-700 flex items-center justify-between gap-3 flex-wrap"
         >
           <span>{listQuery.error}</span>
           <button
             type="button"
             onClick={listQuery.refetch}
-            className="min-h-11 px-4 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-white font-medium"
+            className="min-h-11 px-4 rounded-lg bg-brand-800 hover:bg-brand-700 text-white font-medium"
           >
             إعادة المحاولة
           </button>
@@ -276,13 +276,13 @@ export default function DocumentsList() {
       {listQuery.error && data && (
         <div
           role="status"
-          className="mb-4 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 text-sm text-amber-800 flex items-center justify-between gap-3 flex-wrap"
+          className="mb-4 bg-warning-50 border border-warning-200 rounded-lg px-4 py-3 text-sm text-warning-800 flex items-center justify-between gap-3 flex-wrap"
         >
           <span>تعذر تحديث القائمة — تُعرض بيانات سابقة.</span>
           <button
             type="button"
             onClick={listQuery.refetch}
-            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium"
+            className="min-h-11 px-4 rounded-lg border border-warning-300 hover:bg-warning-100 text-warning-900 font-medium"
           >
             إعادة المحاولة
           </button>
@@ -290,7 +290,7 @@ export default function DocumentsList() {
       )}
 
       {focusId != null && !focusVisible && focusName && (
-        <div className="mb-4 flex items-center justify-between gap-3 flex-wrap bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2 text-sm text-emerald-800">
+        <div className="mb-4 flex items-center justify-between gap-3 flex-wrap bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 text-sm text-gray-800">
           <span>كنت تعمل على ملف «{focusName}»</span>
           <Link to={`/documents/${focusId}`} className="font-bold underline whitespace-nowrap min-h-11 inline-flex items-center">
             فتح الملف
@@ -306,7 +306,7 @@ export default function DocumentsList() {
                 <article
                   key={d.id}
                   id={`doc-row-${d.id}`}
-                  className={d.id === focusId ? 'bg-emerald-50 ring-2 ring-emerald-500 rounded-xl shadow p-4' : 'bg-white rounded-xl shadow p-4'}
+                  className={d.id === focusId ? 'bg-brand-50 ring-2 ring-brand-500 rounded-xl shadow p-4' : 'bg-white rounded-xl shadow p-4'}
                 >
                   {canSeeAdministrativeBranch && (
                     <div className="text-xs text-gray-500 mb-2">
@@ -321,7 +321,7 @@ export default function DocumentsList() {
                     </div>
                     <span
                       className={`shrink-0 text-sm font-medium tabular-nums ${
-                        d.needsRotation ? 'text-red-600 font-bold' : 'text-gray-800'
+                        d.needsRotation ? 'text-danger-600 font-bold' : 'text-gray-800'
                       }`}
                     >
                       {displayFileNumber(d) || '—'}
@@ -330,11 +330,11 @@ export default function DocumentsList() {
                   <Link
                     to={`/documents/${d.id}`}
                     onClick={() => openDocument(d.id)}
-                    className="text-emerald-800 font-bold text-lg hover:underline flex items-center min-h-11 mb-1 gap-2 min-w-0 break-words focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
+                    className="text-brand-800 font-bold text-lg hover:underline flex items-center min-h-11 mb-1 gap-2 min-w-0 break-words focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded"
                   >
                     {fullName(d) || displayFileNumber(d) || `مستند ${d.id}`}
                     {d.id === focusId && (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 whitespace-nowrap">
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 whitespace-nowrap">
                         آخر ملف تم فتحه
                       </span>
                     )}
@@ -363,7 +363,7 @@ export default function DocumentsList() {
               {/* جدول مرن: `table-auto` + عرض أدنى + السماح بالتفاف رؤوس الأعمدة يمنع تراكبها،
                   وعند ضيق الحاوية يظهر تمرير أفقي داخل الغلاف بدل ضغط الأعمدة. */}
               <table className="w-full min-w-[940px] table-auto text-sm">
-                <thead className="bg-gray-50 text-emerald-900 font-bold">
+                <thead className="bg-gray-50 text-brand-900 font-bold">
                   <tr className="text-right">
                     {canSeeAdministrativeBranch && (
                       <th className="px-3 py-3 align-top text-start w-[9%]">
@@ -448,7 +448,7 @@ export default function DocumentsList() {
                     <tr
                       key={d.id}
                       id={`doc-row-${d.id}`}
-                      className={d.id === focusId ? 'bg-emerald-50' : 'hover:bg-gray-50'}
+                      className={d.id === focusId ? 'bg-brand-50' : 'hover:bg-gray-50'}
                     >
                       {canSeeAdministrativeBranch && (
                         <td className="px-3 py-3 align-top">{d.administrativeBranchName || '—'}</td>
@@ -465,11 +465,11 @@ export default function DocumentsList() {
                         <Link
                           to={`/documents/${d.id}`}
                           onClick={() => openDocument(d.id)}
-                          className="inline-flex items-center gap-2 min-h-11 text-emerald-800 font-bold hover:underline"
+                          className="inline-flex items-center gap-2 min-h-11 text-brand-800 font-bold hover:underline"
                         >
                           {fullName(d) || displayFileNumber(d) || `مستند ${d.id}`}
                           {d.id === focusId && (
-                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 whitespace-nowrap">
+                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 whitespace-nowrap">
                               آخر ملف تم فتحه
                             </span>
                           )}
@@ -504,13 +504,13 @@ export default function DocumentsList() {
               عرض {items.length} من {data.totalCount} نتيجة
             </span>
             <div className="flex flex-col items-end gap-2">
-              {loadMoreError && <span role="alert" className="text-red-600">{loadMoreError}</span>}
+              {loadMoreError && <span role="alert" className="text-danger-600">{loadMoreError}</span>}
               {effectiveNextCursor ? (
                 <button
                   type="button"
                   onClick={() => void loadMore()}
                   disabled={loadingMore || loading}
-                  className="px-4 py-2 border border-emerald-700 text-emerald-800 rounded-lg hover:bg-emerald-50 disabled:opacity-40 min-h-11"
+                  className="px-4 py-2 border border-brand-700 text-brand-800 rounded-lg hover:bg-brand-50 disabled:opacity-40 min-h-11"
                 >
                   {loadingMore ? 'جارِ التحميل…' : 'تحميل المزيد'}
                 </button>

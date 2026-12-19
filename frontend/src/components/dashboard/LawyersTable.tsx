@@ -45,7 +45,7 @@ export function LawyersTable({
     // تنبيهًا غير حاجب (لا إسقاط لآخر جدول ناجح بسبب فشل شبكة).
     if (error && lawyers.length === 0) {
       return (
-        <p role="alert" className="text-sm text-red-700 mb-6">
+        <p role="alert" className="text-sm text-danger-700 mb-6">
           {error}
         </p>
       );
@@ -61,7 +61,7 @@ export function LawyersTable({
                 name="lawyerMetric"
                 value={metric}
                 onChange={(e) => onMetricChange(e.target.value as ManagerLawyerMetric)}
-                className="min-h-11 rounded-xl border border-gray-200 bg-white px-3 text-sm focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="min-h-11 rounded-xl border border-gray-200 bg-white px-3 text-sm focus-visible:ring-2 focus-visible:ring-brand-600"
               >
                 {MANAGER_LAWYER_METRICS.map((m) => (
                   <option key={m.key} value={m.key}>
@@ -73,7 +73,7 @@ export function LawyersTable({
           ) : null}
         </div>
         {error ? (
-          <p role="status" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mb-2">
+          <p role="status" className="text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-lg px-2 py-1 mb-2">
             {error} — تُعرض آخر قائمة ناجحة.
           </p>
         ) : null}
@@ -121,7 +121,7 @@ export function LawyersTable({
           </div>
         )}
         {lawyerFallbackTotal > 0 ? (
-          <p className="text-xs text-amber-700 mt-3">
+          <p className="text-xs text-warning-700 mt-3">
             منها <span className="font-bold tabular-nums" dir="ltr">({formatNumber(lawyerFallbackTotal)})</span> محسوبة
             بتاريخ الإدخال لغياب تاريخ قيدها أو تعذّر تحليله
           </p>

@@ -21,7 +21,7 @@ describe('CorrespondenceLengthCounter', () => {
 
     const counter = container.querySelector('#test-counter');
     expect(counter?.textContent).toBe('10001 / 10000');
-    expect(counter?.className).toContain('text-red-600');
+    expect(counter?.className).toContain('text-danger-600');
     expect(screen.getByRole('alert')).toHaveTextContent(/تجاوز النص الحد الأقصى/);
   });
 });

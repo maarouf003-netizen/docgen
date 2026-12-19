@@ -50,13 +50,13 @@ function PortalRetryBar({ message, onRetry }: { message: string; onRetry: () => 
   return (
     <div
       role="alert"
-      className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800 flex items-center justify-between gap-3 flex-wrap"
+      className="bg-warning-50 border border-warning-200 rounded-xl px-4 py-3 text-sm text-warning-800 flex items-center justify-between gap-3 flex-wrap"
     >
       <span>{message}</span>
       <button
         type="button"
         onClick={onRetry}
-        className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+        className="min-h-11 px-4 rounded-lg border border-warning-300 hover:bg-warning-100 text-warning-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-500"
       >
         إعادة المحاولة
       </button>
@@ -177,18 +177,18 @@ export default function PortalFileDetail() {
   if (docError && !doc) {
     return (
       <div className="max-w-3xl mx-auto" role="alert">
-        <p className="text-red-600 mb-4">{docError}</p>
+        <p className="text-danger-600 mb-4">{docError}</p>
         <div className="flex gap-3 flex-wrap">
           <button
             type="button"
             onClick={() => { void docQuery.refetch(); }}
-            className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-50 text-red-800 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            className="min-h-11 px-4 rounded-lg border border-danger-300 hover:bg-danger-50 text-danger-800 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
           >
             إعادة المحاولة
           </button>
           <Link
             to="/portal/files"
-            className="text-sky-700 hover:bg-sky-50 rounded-lg px-3 py-2 min-h-11 inline-block"
+            className="text-gray-700 hover:bg-gray-50 rounded-lg px-3 py-2 min-h-11 inline-block"
           >
             رجوع إلى الملفات التنفيذية
           </Link>
@@ -339,7 +339,7 @@ export default function PortalFileDetail() {
     <div className="max-w-6xl mx-auto">
       <Link
         to="/portal/files"
-        className="inline-block text-sky-700 hover:bg-sky-50 rounded-lg px-3 py-2 min-h-11 mb-4"
+        className="inline-block text-gray-700 hover:bg-gray-50 rounded-lg px-3 py-2 min-h-11 mb-4"
       >
         ← رجوع إلى الملفات التنفيذية
       </Link>
@@ -347,7 +347,7 @@ export default function PortalFileDetail() {
       {docError && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          className="mb-4 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900"
         >
           {docError} — تُعرض آخر نسخة ناجحة من الملف.
         </div>
@@ -366,7 +366,7 @@ export default function PortalFileDetail() {
             {/* زر «مراسلات»: انتقال لصفحة مراسلات الملف المستقلة (لا تمرير — البطاقة حُذفت). */}
             <Link
               to={`/portal/files/${id}/correspondence`}
-              className="bg-sky-800 hover:bg-sky-700 text-white rounded-lg px-4 py-2 text-sm inline-flex items-center min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
+              className="bg-gray-800 hover:bg-gray-700 text-white rounded-lg px-4 py-2 text-sm inline-flex items-center min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
             >
               مراسلات
             </Link>
@@ -375,8 +375,8 @@ export default function PortalFileDetail() {
 
         {/* شريط الهوية: بطاقات الملف الأساسية (رقم/سنة مدمجان + نوع + دائرة) لقراءة فورية أثناء التمرير. */}
         <dl className="mt-3 flex flex-wrap gap-2 text-sm">
-          <div className="inline-flex items-baseline gap-1.5 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5">
-            <dt className="text-xs text-emerald-800 font-medium">رقم الملف والسنة</dt>
+          <div className="inline-flex items-baseline gap-1.5 rounded-lg bg-brand-50 border border-brand-200 px-3 py-1.5">
+            <dt className="text-xs text-brand-800 font-medium">رقم الملف والسنة</dt>
             <dd dir="ltr" className="text-gray-800 font-semibold tabular-nums isolate">
               {identityFileNumber(doc)}
             </dd>
@@ -413,7 +413,7 @@ export default function PortalFileDetail() {
                 onClick={() => setActiveTab(t.id)}
                 className={`shrink-0 min-h-11 px-4 rounded-lg text-sm font-medium transition-colors ${
                   activeTab === t.id
-                    ? 'bg-emerald-900 text-white'
+                    ? 'bg-brand-900 text-white'
                     : 'bg-white border border-gray-300 text-gray-800 hover:bg-gray-50'
                 }`}
               >

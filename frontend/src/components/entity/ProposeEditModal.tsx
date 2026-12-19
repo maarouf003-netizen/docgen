@@ -70,14 +70,14 @@ export function ProposeEditModal({ entry, onClose, onCommitted }: ProposeEditMod
           <h3 className="text-lg font-bold text-gray-800">اقتراح تعديل جهة</h3>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg"
+            className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
             aria-label="إغلاق"
           >
             ×
           </button>
         </div>
 
-        <div className="bg-amber-50 border border-amber-100 rounded-lg p-3 text-xs text-amber-800 leading-relaxed mb-4">
+        <div className="bg-warning-50 border border-warning-100 rounded-lg p-3 text-xs text-warning-800 leading-relaxed mb-4">
           اقتراحك يبقى بانتظار مراجعة رئيس القسم — لا يزامن النصوص حتى يعتمد. سيُبلّغ رئيس محافظة الجهة.
         </div>
 
@@ -88,7 +88,7 @@ export function ProposeEditModal({ entry, onClose, onCommitted }: ProposeEditMod
               id="pe-name"
               value={canonicalName}
               onChange={(e) => setCanonicalName(e.target.value)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
@@ -97,7 +97,7 @@ export function ProposeEditModal({ entry, onClose, onCommitted }: ProposeEditMod
               id="pe-type"
               value={entityType}
               onChange={(e) => setEntityType(e.target.value as typeof entityType)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               {ENTITY_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
@@ -108,7 +108,7 @@ export function ProposeEditModal({ entry, onClose, onCommitted }: ProposeEditMod
               id="pe-citation"
               value={citationFormula}
               onChange={(e) => setCitationFormula(e.target.value as typeof citationFormula)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               {CITATION_FORMULA_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
@@ -119,7 +119,7 @@ export function ProposeEditModal({ entry, onClose, onCommitted }: ProposeEditMod
               id="pe-gov"
               value={governorate}
               onChange={(e) => setGovernorate(e.target.value)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               {!GOVERNORATES.includes(governorate) && governorate !== '' && (
                 <option value={governorate}>{governorate}</option>
@@ -133,7 +133,7 @@ export function ProposeEditModal({ entry, onClose, onCommitted }: ProposeEditMod
               id="pe-branch"
               value={branchName}
               onChange={(e) => setBranchName(e.target.value)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <label className="inline-flex items-center gap-2 text-sm cursor-pointer min-h-11 sm:col-span-2">
@@ -153,25 +153,25 @@ export function ProposeEditModal({ entry, onClose, onCommitted }: ProposeEditMod
                 value={coverageLabel}
                 onChange={(e) => setCoverageLabel(e.target.value)}
                 maxLength={150}
-                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
             </div>
           )}
         </div>
 
-        {error && <p role="alert" className="text-red-600 text-sm mt-3">{error}</p>}
+        {error && <p role="alert" className="text-danger-600 text-sm mt-3">{error}</p>}
 
         <div className="mt-5 flex flex-wrap gap-2 justify-end">
           <button
             onClick={submit}
             disabled={saving}
-            className="bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="bg-brand-700 hover:bg-brand-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             {saving ? 'جارِ الإرسال…' : 'إرسال الاقتراح'}
           </button>
           <button
             onClick={onClose}
-            className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             إلغاء
           </button>

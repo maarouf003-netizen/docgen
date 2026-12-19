@@ -70,7 +70,7 @@ export function SourceFileInfoCard({
           <button
             type="button"
             onClick={onRegister}
-            className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+            className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
           >
             تسجيل أصولًا
           </button>

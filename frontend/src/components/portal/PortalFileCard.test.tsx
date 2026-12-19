@@ -88,22 +88,22 @@ describe('PortalFileCard', () => {
   it('الشارة من displayStatus لا من الخام', () => {
     renderCard({ execStatus: 'منفذ جبريا', displayStatus: 'منفذ' });
     const badge = screen.getByText('منفذ');
-    expect(badge.className).toContain('bg-sky-100');
-    expect(badge.className).not.toContain('bg-emerald-100');
+    expect(badge.className).toContain('bg-gray-100');
+    expect(badge.className).not.toContain('bg-brand-100');
   });
 
   it('شارة الجزئي مميزة عن المتداول', () => {
     renderCard({ execStatus: 'منفذ جبريا', displayStatus: 'متداول / منفذ جزئيا' });
-    expect(screen.getByText('متداول / منفذ جزئيا').className).toContain('bg-cyan-100');
+    expect(screen.getByText('متداول / منفذ جزئيا').className).toContain('bg-gray-100');
   });
 
   it('شارة المسترد مستقلة رغم احتسابه منفذا', () => {
     renderCard({ execStatus: 'مسترد', displayStatus: 'مسترد' });
-    expect(screen.getByText('مسترد').className).toContain('bg-fuchsia-100');
+    expect(screen.getByText('مسترد').className).toContain('bg-gray-100');
   });
 
   it('احتياط الحمولات القديمة بلا displayStatus', () => {
     renderCard({ execStatus: 'تريث', displayStatus: null });
-    expect(screen.getByText('تريث').className).toContain('bg-amber-100');
+    expect(screen.getByText('تريث').className).toContain('bg-warning-100');
   });
 });

@@ -93,7 +93,7 @@ export default function CompleteDelegationModal({
   };
 
   const inputCls =
-    'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
+    'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
 
   return (
     <div
@@ -126,7 +126,7 @@ export default function CompleteDelegationModal({
             <DelegationDetails d={{ ...delegation, assets }} />
           </div>
 
-          {formError && <p className="text-red-600 text-sm" role="alert">{formError}</p>}
+          {formError && <p className="text-danger-600 text-sm" role="alert">{formError}</p>}
 
           <div>
             <label htmlFor="returnDate" className="block text-xs font-bold text-gray-600 mb-1">
@@ -189,7 +189,7 @@ export default function CompleteDelegationModal({
                     <p className="text-sm text-gray-800 min-w-0 break-words sm:flex-1">
                       {asset.assetLabel}
                       {asset.snapshotAdjusted && (
-                        <span className="block text-xs text-amber-700 mt-0.5">
+                        <span className="block text-xs text-warning-700 mt-0.5">
                           عُدِّلت بياناته بعد التسطير — حُدِّثت اللقطة تلقائيًا
                         </span>
                       )}
@@ -229,7 +229,7 @@ export default function CompleteDelegationModal({
             <button
               type="submit"
               disabled={saving}
-              className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-5 py-2 text-sm min-h-11 disabled:opacity-50"
+              className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-5 py-2 text-sm min-h-11 disabled:opacity-50"
             >
               {saving ? 'جارِ الإتمام...' : 'إتمام الإنابة'}
             </button>

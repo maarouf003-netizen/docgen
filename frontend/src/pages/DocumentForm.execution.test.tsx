@@ -48,7 +48,7 @@ renderWithQueryClient(<DocumentForm />);
     paramsMock.id = '1';
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { ...mockDoc, ...doc } });
     renderWithQueryClient(<DocumentForm />);
-    return screen.findByText('📋 حالة الملف', {}, { timeout: 5000 });
+    return screen.findByText('حالة الملف', {}, { timeout: 5000 });
   }
 
   async function selectExecutedSide(user: ReturnType<typeof userEvent.setup>) {
@@ -261,11 +261,11 @@ renderWithQueryClient(<DocumentForm />);
     const user = userEvent.setup();
     await selectExecutedSide(user);
 
-    expect(screen.getByText('📄 بيانات السند التنفيذي')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '➕ إضافة مبلغ' })).toBeInTheDocument();
-    expect(screen.getByText('👤 طالب التنفيذ')).toBeInTheDocument();
-    expect(screen.getByText('🏛️ المنفذ عليه')).toBeInTheDocument();
-    expect(screen.getByText('📋 حالة الملف')).toBeInTheDocument();
+    expect(screen.getByText('بيانات السند التنفيذي')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '+ إضافة مبلغ' })).toBeInTheDocument();
+    expect(screen.getByText('طالب التنفيذ')).toBeInTheDocument();
+    expect(screen.getByText('المنفذ عليه')).toBeInTheDocument();
+    expect(screen.getByText('حالة الملف')).toBeInTheDocument();
     expect(screen.getByLabelText('رقم ورود الإخطار التنفيذي')).toBeInTheDocument();
     expect(screen.getByLabelText('تاريخ ورود الاخطار')).toBeInTheDocument();
     expect(screen.getByLabelText('المحكمة مصدرة القرار')).toBeInTheDocument();
@@ -282,7 +282,7 @@ renderWithQueryClient(<DocumentForm />);
     await user.click(screen.getByLabelText('عرض وايداع'));
 
     expect(screen.getByRole('button', { name: '＋ إضافة طالب عرض (شخص طبيعي)' })).toBeInTheDocument();
-    expect(screen.getByText('👤 طالب العرض')).toBeInTheDocument();
+    expect(screen.getByText('طالب العرض')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '＋ إضافة طالب التنفيذ (شخص طبيعي)' })).not.toBeInTheDocument();
   });
 
@@ -301,7 +301,7 @@ renderWithQueryClient(<DocumentForm />);
     await user.type(screen.getByLabelText('رقم القرار'), '101');
     fireEvent.change(screen.getByLabelText('تاريخ القرار'), { target: { value: '2026-07-15' } });
     await user.type(screen.getByLabelText('المتضمن'), 'خلاصة القرار');
-    await user.click(screen.getByRole('button', { name: '➕ إضافة مبلغ' }));
+    await user.click(screen.getByRole('button', { name: '+ إضافة مبلغ' }));
     await user.type(screen.getByLabelText('المبلغ المطلوب دفعه من الجهة العامة'), '5000');
     const applicantCard = screen.getByText('طالب التنفيذ 1').closest('.rounded-xl') as HTMLElement;
     await user.type(applicantCard.querySelector('input') as HTMLInputElement, 'سليم');
@@ -341,11 +341,11 @@ renderWithQueryClient(<DocumentForm />);
     await user.type(screen.getByLabelText('رقم الملف'), '55');
     await user.selectOptions(screen.getByLabelText('سنة الملف'), '2026');
 
-    await user.click(screen.getByRole('button', { name: '➕ إضافة مبلغ' }));
+    await user.click(screen.getByRole('button', { name: '+ إضافة مبلغ' }));
     await user.type(screen.getByLabelText('المبلغ المطلوب دفعه من الجهة العامة'), '5000');
     await user.selectOptions(screen.getByLabelText('العملة'), 'دولار أمريكي');
 
-    await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
+    await user.click(screen.getByRole('button', { name: '+ مبلغ آخر' }));
     await user.type(screen.getByLabelText('المبلغ المطلوب 2'), '3000');
     await user.selectOptions(screen.getAllByLabelText('العملة')[1], 'يورو');
 
@@ -365,11 +365,11 @@ renderWithQueryClient(<DocumentForm />);
     const user = userEvent.setup();
     await selectExecutedSide(user);
 
-    await user.click(screen.getByRole('button', { name: '➕ إضافة مبلغ' }));
-    await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
-    await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
+    await user.click(screen.getByRole('button', { name: '+ إضافة مبلغ' }));
+    await user.click(screen.getByRole('button', { name: '+ مبلغ آخر' }));
+    await user.click(screen.getByRole('button', { name: '+ مبلغ آخر' }));
 
-    expect(screen.queryByRole('button', { name: '➕ مبلغ آخر' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+ مبلغ آخر' })).not.toBeInTheDocument();
     expect(screen.getByText('المبلغ المطلوب 3')).toBeInTheDocument();
   });
 
@@ -378,10 +378,10 @@ renderWithQueryClient(<DocumentForm />);
     const user = userEvent.setup();
     await selectExecutedSide(user);
 
-    await user.click(screen.getByRole('button', { name: '➕ إضافة مبلغ' }));
+    await user.click(screen.getByRole('button', { name: '+ إضافة مبلغ' }));
     await user.selectOptions(screen.getByLabelText('العملة'), 'دولار أمريكي');
-    await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
-    await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
+    await user.click(screen.getByRole('button', { name: '+ مبلغ آخر' }));
+    await user.click(screen.getByRole('button', { name: '+ مبلغ آخر' }));
 
     const second = screen.getAllByLabelText('العملة')[1] as HTMLSelectElement;
     const third = screen.getAllByLabelText('العملة')[2] as HTMLSelectElement;
@@ -394,8 +394,8 @@ renderWithQueryClient(<DocumentForm />);
     const user = userEvent.setup();
     await selectExecutedSide(user);
 
-    await user.click(screen.getByRole('button', { name: '➕ إضافة مبلغ' }));
-    await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
+    await user.click(screen.getByRole('button', { name: '+ إضافة مبلغ' }));
+    await user.click(screen.getByRole('button', { name: '+ مبلغ آخر' }));
 
     expect(screen.getAllByLabelText('العملة')[1]).toHaveValue('دولار أمريكي');
 
@@ -417,7 +417,7 @@ renderWithQueryClient(<DocumentForm />);
     await user.selectOptions(screen.getByLabelText('الحالة'), 'منفذ');
     await user.type(screen.getByLabelText('المبلغ الذي دفعته الجهة العامة'), '2000');
     await user.selectOptions(screen.getByLabelText('العملة'), 'دولار أمريكي');
-    await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
+    await user.click(screen.getByRole('button', { name: '+ مبلغ آخر' }));
     await user.type(screen.getByLabelText('المبلغ الذي دفعته الجهة العامة 2'), '3000');
     await user.selectOptions(screen.getAllByLabelText('العملة')[1], 'يورو');
 
@@ -728,7 +728,7 @@ renderWithQueryClient(<DocumentForm />);
     // لا يُعرض «منفذ» — إعادة الشطب تمر بالتجديد أولًا.
     expect(Array.from(select.options).map((o) => o.textContent)).not.toContain('منفذ');
     // لا يعرض محرر الوقوعات (أُلغي).
-    expect(screen.queryByText('📂 وقوعات الملف')).not.toBeInTheDocument();
+    expect(screen.queryByText('وقوعات الملف')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '+ إضافة وقعة' })).not.toBeInTheDocument();
   });
 

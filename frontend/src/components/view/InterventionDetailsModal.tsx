@@ -72,7 +72,7 @@ export function InterventionDetailsModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-2xl leading-none px-2 min-h-11 min-w-11 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="text-gray-400 hover:text-gray-600 text-2xl leading-none px-2 min-h-11 min-w-11 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             aria-label="إغلاق"
           >
             ×
@@ -81,7 +81,7 @@ export function InterventionDetailsModal({
 
         <div className="px-4 sm:px-5 py-4 overflow-y-auto">
           <section aria-label="بيانات المتدخل">
-            <h4 className="text-sm font-bold text-emerald-800 mb-1">بيانات المتدخل</h4>
+            <h4 className="text-sm font-bold text-brand-800 mb-1">بيانات المتدخل</h4>
             {identityRows.map((row) => (
               <Row key={row.label} label={row.label} value={row.value} />
             ))}
@@ -108,7 +108,7 @@ export function InterventionDetailsModal({
           </section>
 
           <section aria-label="بيانات طلب التدخل" className="mt-5">
-            <h4 className="text-sm font-bold text-purple-700 mb-1">بيانات طلب التدخل</h4>
+            <h4 className="text-sm font-bold text-gray-700 mb-1">بيانات طلب التدخل</h4>
             <Row label="رقم ورود طلب التدخل" value={intervention.receiptNumber} />
             <Row
               label="تاريخ ورود طلب التدخل"

@@ -201,7 +201,7 @@ export default function BranchLawyers() {
             id="branch-filter"
             value={effectiveBranchId ?? ''}
             onChange={(e) => setBranchId(e.target.value ? Number(e.target.value) : null)}
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 flex-1 min-h-11"
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 flex-1 min-h-11"
           >
             {branches.map((b) => (
               <option key={b.id} value={b.id}>{b.name}</option>
@@ -216,7 +216,7 @@ export default function BranchLawyers() {
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+          className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
         >
           {showForm ? 'إلغاء' : '+ إضافة محامٍ'}
         </button>
@@ -234,7 +234,7 @@ export default function BranchLawyers() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="مثال: محمد أحمد علي"
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div className="sm:col-span-2">
@@ -244,15 +244,15 @@ export default function BranchLawyers() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
-          {formError && <p className="text-red-600 text-sm sm:col-span-2">{formError}</p>}
+          {formError && <p className="text-danger-600 text-sm sm:col-span-2">{formError}</p>}
           <div className="sm:col-span-2 flex gap-2">
             <button
               type="submit"
               disabled={saving}
-              className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+              className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
             >
               {saving ? 'جارِ الحفظ...' : 'حفظ المحامي'}
             </button>
@@ -261,13 +261,13 @@ export default function BranchLawyers() {
       )}
 
       {error && (
-        <div className="text-red-600 mb-4 flex flex-wrap items-center gap-3" role="alert">
+        <div className="text-danger-600 mb-4 flex flex-wrap items-center gap-3" role="alert">
           <span>{error}</span>
           {branchesError && (
             <button
               type="button"
               onClick={() => void branchesQuery.refetch()}
-              className="border border-red-300 text-red-700 hover:bg-red-50 rounded-lg px-3 py-1.5 text-xs min-h-11"
+              className="border border-danger-300 text-danger-700 hover:bg-danger-50 rounded-lg px-3 py-1.5 text-xs min-h-11"
             >
               إعادة المحاولة
             </button>
@@ -296,7 +296,7 @@ export default function BranchLawyers() {
                   <td className="px-4 py-3">
                     <span
                       className={`inline-block rounded-full px-2 py-0.5 text-xs ${
-                        l.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'
+                        l.isActive ? 'bg-gray-100 text-gray-800' : 'bg-gray-200 text-gray-600'
                       }`}
                     >
                       {l.isActive ? 'مفعّل' : 'موقوف'}
@@ -306,14 +306,14 @@ export default function BranchLawyers() {
                     <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => openEdit(l)}
-                        className="text-sky-700 hover:bg-sky-50 rounded-lg px-3 py-1.5 text-xs min-h-11"
+                        className="text-gray-700 hover:bg-gray-50 rounded-lg px-3 py-1.5 text-xs min-h-11"
                       >
                         تعديل
                       </button>
                       {isHeadOrSubHead && (
                         <button
                           onClick={() => setTransferSource(l)}
-                          className="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg px-3 py-1.5 text-xs min-h-11"
+                          className="bg-gray-50 text-gray-700 hover:bg-gray-100 rounded-lg px-3 py-1.5 text-xs min-h-11"
                         >
                           نقل كامل ملفاته
                         </button>
@@ -323,8 +323,8 @@ export default function BranchLawyers() {
                         disabled={busyId === l.id}
                         className={`rounded-lg px-3 py-1.5 text-xs min-h-11 ${
                           l.isActive
-                            ? 'bg-red-50 text-red-700 hover:bg-red-100'
-                            : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                            ? 'bg-danger-50 text-danger-700 hover:bg-danger-100'
+                            : 'bg-brand-50 text-brand-700 hover:bg-brand-100'
                         }`}
                       >
                         {busyId === l.id ? 'جارٍ...' : l.isActive ? 'إيقاف' : 'تفعيل'}
@@ -353,7 +353,7 @@ export default function BranchLawyers() {
                   <div className="font-bold text-gray-800">{l.fullName}</div>
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs ${
-                      l.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'
+                      l.isActive ? 'bg-gray-100 text-gray-800' : 'bg-gray-200 text-gray-600'
                     }`}
                   >
                     {l.isActive ? 'مفعّل' : 'موقوف'}
@@ -366,14 +366,14 @@ export default function BranchLawyers() {
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     onClick={() => openEdit(l)}
-                    className="rounded-lg px-3 py-2 text-xs min-h-11 text-sky-700 hover:bg-sky-50"
+                    className="rounded-lg px-3 py-2 text-xs min-h-11 text-gray-700 hover:bg-gray-50"
                   >
                     تعديل
                   </button>
                   {isHeadOrSubHead && (
                     <button
                       onClick={() => setTransferSource(l)}
-                      className="rounded-lg px-3 py-2 text-xs min-h-11 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                      className="rounded-lg px-3 py-2 text-xs min-h-11 bg-gray-50 text-gray-700 hover:bg-gray-100"
                     >
                       نقل كامل ملفاته
                     </button>
@@ -383,8 +383,8 @@ export default function BranchLawyers() {
                     disabled={busyId === l.id}
                     className={`rounded-lg px-3 py-2 text-xs min-h-11 ${
                       l.isActive
-                        ? 'bg-red-50 text-red-700 hover:bg-red-100'
-                        : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                        ? 'bg-danger-50 text-danger-700 hover:bg-danger-100'
+                        : 'bg-brand-50 text-brand-700 hover:bg-brand-100'
                     }`}
                   >
                     {busyId === l.id ? 'جارٍ...' : l.isActive ? 'إيقاف الحساب' : 'تفعيل الحساب'}
@@ -424,7 +424,7 @@ export default function BranchLawyers() {
                     value={editFullName}
                     onChange={(e) => setEditFullName(e.target.value)}
                     autoComplete="off"
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                   <p className="text-[11px] text-gray-400 mt-1">تعديل الاسم يحدّث اسم الدخول تلقائياً.</p>
                 </div>
@@ -437,18 +437,18 @@ export default function BranchLawyers() {
                     onChange={(e) => setEditPassword(e.target.value)}
                     placeholder="اتركها فارغة للإبقاء"
                     autoComplete="new-password"
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
               </div>
 
-              {editError && <p className="text-red-600 text-sm mt-3">{editError}</p>}
+              {editError && <p className="text-danger-600 text-sm mt-3">{editError}</p>}
 
               <div className="mt-5 flex flex-wrap gap-2">
                 <button
                   onClick={saveEdit}
                   disabled={editSaving}
-                  className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                  className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
                 >
                   {editSaving ? 'جارِ الحفظ...' : 'حفظ التعديل'}
                 </button>

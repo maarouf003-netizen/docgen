@@ -34,15 +34,15 @@ export function RepresentativeEditor({
   locked?: boolean;
 }) {
   const inputCls =
-    'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
+    'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
   const labelCls = 'block text-xs font-bold text-gray-600 mb-1';
 
   return (
-    <div className="mt-4 rounded-lg bg-white border border-emerald-200 p-4">
+    <div className="mt-4 rounded-lg bg-white border border-brand-200 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <span className="text-sm font-bold text-emerald-800">الممثل الشرعي</span>
+        <span className="text-sm font-bold text-brand-800">الممثل الشرعي</span>
         {!locked && (
-          <button type="button" onClick={onRemove} className="text-red-500 text-xs hover:underline min-h-11">
+          <button type="button" onClick={onRemove} className="text-danger-500 text-xs hover:underline min-h-11">
             ✖ حذف الممثل
           </button>
         )}
@@ -98,7 +98,7 @@ export function RepresentativeEditor({
             onChange={(e) => onSet('representativeCapacity', e.target.value)}
             disabled={locked}
             aria-readonly={locked || undefined}
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
           >
             {REPRESENTATIVE_CAPACITIES.map((o) => (
               <option key={o} value={o}>{o}</option>
@@ -116,7 +116,7 @@ export function RepresentativeEditor({
                 onChange={(e) => onSet('representativeAddressType', e.target.value)}
                 disabled={locked}
                 aria-readonly={locked || undefined}
-                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
+                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
               >
                 {REPRESENTATIVE_ADDRESS_TYPE_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>

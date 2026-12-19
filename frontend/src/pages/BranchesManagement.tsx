@@ -22,7 +22,7 @@ export default function BranchesManagement() {
         </div>
         <button
           onClick={() => m.setShowForm((v) => !v)}
-          className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+          className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
         >
           {m.showForm ? 'إلغاء' : '+ إضافة فرع'}
         </button>
@@ -41,7 +41,7 @@ export default function BranchesManagement() {
               value={m.name}
               onChange={(e) => m.setName(e.target.value)}
               placeholder="مثال: فرع دمشق..."
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
@@ -51,7 +51,7 @@ export default function BranchesManagement() {
               value={m.code}
               onChange={(e) => m.setCode(e.target.value)}
               placeholder="مثال: DAM..."
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
@@ -61,7 +61,7 @@ export default function BranchesManagement() {
               value={m.address}
               onChange={(e) => m.setAddress(e.target.value)}
               placeholder="اختياري..."
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
@@ -71,29 +71,29 @@ export default function BranchesManagement() {
               value={m.phone}
               onChange={(e) => m.setPhone(e.target.value)}
               placeholder="اختياري..."
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
-            <label htmlFor="branch-governorate" className="block text-xs font-medium text-gray-600 mb-1">المحافظة <span aria-hidden="true" className="text-red-500">*</span></label>
+            <label htmlFor="branch-governorate" className="block text-xs font-medium text-gray-600 mb-1">المحافظة <span aria-hidden="true" className="text-danger-500">*</span></label>
             <select
               id="branch-governorate"
               name="governorate"
               required
               value={m.governorate}
               onChange={(e) => m.setGovernorate(e.target.value)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               <option value="">اختر المحافظة…</option>
               {GOVERNORATES.map((g) => <option key={g} value={g}>{g}</option>)}
             </select>
           </div>
-          {m.formError && <p className="text-red-600 text-sm sm:col-span-2">{m.formError}</p>}
+          {m.formError && <p className="text-danger-600 text-sm sm:col-span-2">{m.formError}</p>}
           <div className="sm:col-span-2 flex gap-2">
             <button
               type="submit"
               disabled={m.saving}
-              className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+              className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
             >
               {m.saving ? 'جارِ الحفظ...' : 'إنشاء الفرع'}
             </button>
@@ -101,7 +101,7 @@ export default function BranchesManagement() {
         </form>
       )}
 
-      {m.fetchError && <div className="text-red-600 mb-4">{m.fetchError}</div>}
+      {m.fetchError && <div className="text-danger-600 mb-4">{m.fetchError}</div>}
 
       <BranchesTable
         branches={m.branches}

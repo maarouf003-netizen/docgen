@@ -23,9 +23,9 @@ const STATUS_FILTERS: Array<{ value: '' | ParentEditSuggestionStatus; label: str
 ];
 
 const STATUS_BADGE: Record<ParentEditSuggestionStatus, string> = {
-  pending: 'bg-amber-100 text-amber-800',
-  approved: 'bg-emerald-100 text-emerald-800',
-  rejected: 'bg-red-100 text-red-800',
+  pending: 'bg-warning-100 text-warning-800',
+  approved: 'bg-gray-100 text-gray-800',
+  rejected: 'bg-danger-100 text-danger-800',
   withdrawn: 'bg-gray-100 text-gray-600',
 };
 
@@ -200,14 +200,14 @@ export default function ParentSuggestionsTab() {
       </p>
 
       {success && (
-        <p role="status" className="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg p-3 text-sm">
+        <p role="status" className="mb-4 bg-gray-50 border border-gray-200 text-gray-800 rounded-lg p-3 text-sm">
           {success}
         </p>
       )}
       {error && (
-        <div role="alert" className="mb-4 bg-red-50 border border-red-100 rounded-lg p-3 text-sm text-red-700 flex items-center justify-between gap-3">
+        <div role="alert" className="mb-4 bg-danger-50 border border-danger-100 rounded-lg p-3 text-sm text-danger-700 flex items-center justify-between gap-3">
           <span>{error}</span>
-          <button onClick={() => void load()} className="text-sky-700 hover:bg-sky-50 rounded-lg px-3 py-1.5 min-h-11">
+          <button onClick={() => void load()} className="text-gray-700 hover:bg-gray-50 rounded-lg px-3 py-1.5 min-h-11">
             إعادة المحاولة
           </button>
         </div>
@@ -223,10 +223,10 @@ export default function ParentSuggestionsTab() {
               setPage(1);
             }}
             aria-pressed={status === s.value}
-            className={`rounded-full px-4 py-1.5 text-xs min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+            className={`rounded-full px-4 py-1.5 text-xs min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500 ${
               status === s.value
-                ? 'bg-emerald-700 text-white'
-                : 'bg-white border border-gray-300 text-gray-700 hover:bg-emerald-50'
+                ? 'bg-brand-700 text-white'
+                : 'bg-white border border-gray-300 text-gray-700 hover:bg-brand-50'
             }`}
           >
             {s.label}
@@ -285,7 +285,7 @@ export default function ParentSuggestionsTab() {
               {s.reviewReason && (
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <dt className="text-gray-500 text-xs">سبب الرفض:</dt>
-                  <dd className="text-red-700 break-words">{s.reviewReason}</dd>
+                  <dd className="text-danger-700 break-words">{s.reviewReason}</dd>
                 </div>
               )}
             </dl>
@@ -294,13 +294,13 @@ export default function ParentSuggestionsTab() {
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   onClick={() => openApprove(s)}
-                  className="bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   قبول
                 </button>
                 <button
                   onClick={() => openReject(s)}
-                  className="border border-red-200 text-red-700 hover:bg-red-50 rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-red-500"
+                  className="border border-danger-200 text-danger-700 hover:bg-danger-50 rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-danger-500"
                 >
                   رفض
                 </button>
@@ -348,7 +348,7 @@ export default function ParentSuggestionsTab() {
                   id="ps-decree-kind"
                   value={decreeKind}
                   onChange={(e) => setDecreeKind(e.target.value)}
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
                 >
                   {DECREE_KINDS.map((k) => (
                     <option key={k} value={k}>{k}</option>
@@ -362,7 +362,7 @@ export default function ParentSuggestionsTab() {
                   value={decreeNumber}
                   onChange={(e) => setDecreeNumber(e.target.value)}
                   autoComplete="off"
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
               </div>
               <div>
@@ -374,7 +374,7 @@ export default function ParentSuggestionsTab() {
                   onChange={(e) => setDecreeDate(e.target.value)}
                   placeholder="مثال: 1/8/2026"
                   autoComplete="off"
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
               </div>
             </div>
@@ -385,12 +385,12 @@ export default function ParentSuggestionsTab() {
             </p>
           )}
 
-          {apprError && <p role="alert" className="text-red-600 text-sm mt-3">{apprError}</p>}
+          {apprError && <p role="alert" className="text-danger-600 text-sm mt-3">{apprError}</p>}
           <div className="mt-5 flex flex-wrap gap-2 justify-end">
             <button
               onClick={confirmApprove}
               disabled={apprBusy}
-              className="bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="bg-brand-700 hover:bg-brand-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               {apprBusy ? 'جارِ التنفيذ…' : 'تأكيد القبول'}
             </button>
@@ -408,7 +408,7 @@ export default function ParentSuggestionsTab() {
       {rejecting && (
         <ModalShell title="رفض اقتراح تعديل الجهة الأم" onClose={() => setRejecting(null)}>
           <label htmlFor="ps-reject-reason" className="block text-xs font-medium text-gray-600 mb-1">
-            سبب الرفض <span className="text-red-600">*</span>
+            سبب الرفض <span className="text-danger-600">*</span>
           </label>
           <textarea
             id="ps-reject-reason"
@@ -416,14 +416,14 @@ export default function ParentSuggestionsTab() {
             onChange={(e) => setRejectReason(e.target.value)}
             rows={3}
             placeholder="مثال: التسمية المقترحة تتعارض مع الهوية المعتمدة…"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
-          {rejectError && <p role="alert" className="text-red-600 text-sm mt-2">{rejectError}</p>}
+          {rejectError && <p role="alert" className="text-danger-600 text-sm mt-2">{rejectError}</p>}
           <div className="mt-5 flex flex-wrap gap-2 justify-end">
             <button
               onClick={confirmReject}
               disabled={rejectingBusy}
-              className="bg-red-700 hover:bg-red-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-red-500"
+              className="bg-danger-700 hover:bg-danger-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-danger-500"
             >
               {rejectingBusy ? 'جارِ التنفيذ…' : 'تأكيد الرفض'}
             </button>

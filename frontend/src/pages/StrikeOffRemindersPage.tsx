@@ -84,7 +84,7 @@ export default function StrikeOffRemindersPage() {
           type="button"
           onClick={() => dismissMutation.mutate(d)}
           disabled={dismissingId === d.id}
-          className="bg-red-700 hover:bg-red-600 disabled:opacity-50 text-white rounded-lg px-3 py-1.5 text-sm font-medium min-h-11"
+          className="bg-danger-700 hover:bg-danger-600 disabled:opacity-50 text-white rounded-lg px-3 py-1.5 text-sm font-medium min-h-11"
         >
           {dismissingId === d.id ? 'جارِ الإلغاء...' : 'تأكيد إلغاء التذكير'}
         </button>
@@ -111,7 +111,7 @@ export default function StrikeOffRemindersPage() {
     <button
       type="button"
       onClick={() => setActionsDocId(d.id)}
-      className="border border-emerald-700 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-1.5 text-sm font-medium min-h-11"
+      className="border border-brand-700 text-brand-800 hover:bg-brand-50 rounded-lg px-3 py-1.5 text-sm font-medium min-h-11"
     >
       عرض الإجراءات والملاحظات
     </button>
@@ -154,17 +154,17 @@ export default function StrikeOffRemindersPage() {
       </div>
 
       {listError && (
-        <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm mb-4">
+        <div role="alert" className="bg-danger-50 border border-danger-200 text-danger-700 rounded-lg px-4 py-3 text-sm mb-4">
           {listError}
         </div>
       )}
       {actionError && (
-        <div role="alert" className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm mb-4">
+        <div role="alert" className="bg-danger-50 border border-danger-200 text-danger-700 rounded-lg px-4 py-3 text-sm mb-4">
           {actionError}
         </div>
       )}
       {message && (
-        <div className="text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2 mb-4">
+        <div className="text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 mb-4">
           {message}
         </div>
       )}
@@ -182,12 +182,12 @@ export default function StrikeOffRemindersPage() {
                 <article key={d.id} className="bg-white rounded-xl shadow p-4">
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <span className="inline-flex flex-wrap items-center gap-1.5 min-w-0">
-                      <Link to={`/documents/${d.id}`} className="text-emerald-800 font-bold text-lg hover:underline">
+                      <Link to={`/documents/${d.id}`} className="text-brand-800 font-bold text-lg hover:underline">
                         {d.displayFileNumber ?? d.fileNumber ?? `ملف ${d.id}`}
                       </Link>
                       <RestorationBadge side={d.generalEntitySide} />
                     </span>
-                    <span className="text-xs px-2 py-1 rounded-full shrink-0 bg-amber-100 text-amber-800">
+                    <span className="text-xs px-2 py-1 rounded-full shrink-0 bg-warning-100 text-warning-800">
                       {d.fileType || '—'}
                     </span>
                   </div>
@@ -231,7 +231,7 @@ export default function StrikeOffRemindersPage() {
                     <tr key={d.id} className="hover:bg-gray-50 align-top">
                       <td className="px-4 py-3 font-medium whitespace-nowrap">
                         <span className="inline-flex flex-wrap items-center gap-1.5">
-                          <Link to={`/documents/${d.id}`} className="text-emerald-800 hover:underline">
+                          <Link to={`/documents/${d.id}`} className="text-brand-800 hover:underline">
                             {d.displayFileNumber ?? d.fileNumber ?? `ملف ${d.id}`}
                           </Link>
                           <RestorationBadge side={d.generalEntitySide} />

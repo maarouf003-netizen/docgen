@@ -95,7 +95,7 @@ export function RenameGroupModal({
             type="button"
             onClick={commit}
             disabled={!canPreview || !preview || committing}
-            className="bg-red-700 hover:bg-red-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm font-bold min-h-11 focus-visible:ring-2 focus-visible:ring-red-500"
+            className="bg-danger-700 hover:bg-danger-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm font-bold min-h-11 focus-visible:ring-2 focus-visible:ring-danger-500"
           >
             {committing ? 'جارِ التنفيذ…' : 'تأكيد التنفيذ'}
           </button>
@@ -117,7 +117,7 @@ export function RenameGroupModal({
             }}
             placeholder="مثال: المديرية العامة للمصرف…"
             autoComplete="off"
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
@@ -126,20 +126,20 @@ export function RenameGroupModal({
             type="button"
             onClick={loadPreview}
             disabled={loadingPreview}
-            className="bg-sky-700 hover:bg-sky-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-sky-500"
+            className="bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             {loadingPreview ? 'جارِ المعاينة…' : 'معاينة التأثير'}
           </button>
         )}
 
         {error && (
-          <p role="alert" className="text-red-600 text-sm">
+          <p role="alert" className="text-danger-600 text-sm">
             {error}
           </p>
         )}
 
         {preview && (
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm">
+          <div className="bg-warning-50 border border-warning-200 rounded-lg p-4 text-sm">
             <p className="text-gray-700 mb-1">
               سيتم تعديل اسم «{preview.oldCanonicalName}» إلى «{preview.newCanonicalName}».
             </p>
@@ -171,10 +171,10 @@ export function RenameGroupModal({
               onDate={setDate}
             />
             {(!kind.trim() || !number.trim() || !date.trim()) && (
-              <p className="text-xs text-red-600 mt-1">نوع المرجع ورقمه وتاريخه مطلوبة للتنفيذ</p>
+              <p className="text-xs text-danger-600 mt-1">نوع المرجع ورقمه وتاريخه مطلوبة للتنفيذ</p>
             )}
-            <div className="border-t border-gray-200 bg-amber-50 border-amber-100 rounded-lg p-3 mt-3">
-              <p className="text-sm text-amber-800 mb-2">
+            <div className="border-t border-gray-200 bg-warning-50 border-warning-100 rounded-lg p-3 mt-3">
+              <p className="text-sm text-warning-800 mb-2">
                 للتنفيذ، اكتب التسمية الجديدة حرفيًا: «{newName.trim()}»
               </p>
               <label htmlFor="ren-confirm" className="block text-xs text-gray-600 mb-1 sr-only">
@@ -187,19 +187,19 @@ export function RenameGroupModal({
                 autoComplete="off"
                 aria-describedby={confirmText.length > 0 ? 'ren-confirm-hint' : undefined}
                 aria-invalid={confirmText.length > 0 && confirmText.trim() !== newName.trim()}
-                className={`w-full min-h-11 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                className={`w-full min-h-11 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 ${
                   confirmText.length === 0
                     ? 'border-gray-300'
                     : confirmText.trim() === newName.trim()
-                      ? 'border-emerald-400 bg-emerald-50/30'
-                      : 'border-red-300 bg-red-50/30'
+                      ? 'border-brand-400 bg-brand-50/30'
+                      : 'border-danger-300 bg-danger-50/30'
                 }`}
               />
               {confirmText.length > 0 && (
                 <p
                   id="ren-confirm-hint"
                   aria-live="polite"
-                  className={`text-xs mt-1.5 ${confirmText.trim() === newName.trim() ? 'text-emerald-600' : 'text-red-600'}`}
+                  className={`text-xs mt-1.5 ${confirmText.trim() === newName.trim() ? 'text-brand-600' : 'text-danger-600'}`}
                 >
                   {confirmText.trim() === newName.trim() ? '✓ يطابق التسمية الجديدة' : '✗ لا يطابق — اكتبها حرفيًا'}
                 </p>

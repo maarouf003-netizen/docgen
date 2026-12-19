@@ -36,7 +36,7 @@ export function StatusCard({
               <button
                 type="button"
                 onClick={onCompleteDelegation}
-                className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 إتمام الإنابة
               </button>
@@ -45,7 +45,7 @@ export function StatusCard({
               <button
                 type="button"
                 onClick={onOpenStatus}
-                className="bg-blue-700 hover:bg-blue-600 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                className="bg-gray-700 hover:bg-gray-600 text-white rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 تغيير الحالة
               </button>

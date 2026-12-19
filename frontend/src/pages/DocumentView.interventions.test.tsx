@@ -135,7 +135,7 @@ describe('DocumentView · المتدخلون', () => {
 
     await screen.findByText('أطراف الملف التنفيذي');
     const line = screen.getByRole('button', { name: /عرض تفاصيل طلب التدخل/ });
-    expect(line.className).toContain('text-purple-700');
+    expect(line.className).toContain('text-gray-700');
     expect(line).toHaveTextContent('ورد طلب تدخل من سامر محمود الحسن');
     expect(line).toHaveTextContent('تاريخ قبول طلب التدخل');
 

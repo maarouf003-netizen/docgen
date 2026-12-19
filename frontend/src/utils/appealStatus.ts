@@ -33,16 +33,17 @@ export interface AppealBadge {
 
 /**
  * شارة حالة الاستئناف:
- * منظور حمراء (قيد النظر)، محسوم خضراء، مشطوب رمادية — والمجهولة رمادية محايدة بخامها.
+ * منظور تحذيرية (قيد النظر)، محسوم محايدة (النجاح بلا لون)، مشطوب رمادية —
+ * والمجهولة رمادية محايدة بخامها.
  */
 export function appealStatusBadge(status?: string): AppealBadge {
   switch (status) {
     case APPEAL_STATUS_DECIDED:
-      return { text: 'محسوم', cls: 'bg-green-100 text-green-700' };
+      return { text: 'محسوم', cls: 'bg-gray-100 text-gray-700' };
     case APPEAL_STATUS_STRUCK_OFF:
       return { text: 'مشطوب', cls: 'bg-gray-200 text-gray-700' };
     case APPEAL_STATUS_PENDING:
-      return { text: 'منظور', cls: 'bg-red-100 text-red-800' };
+      return { text: 'منظور', cls: 'bg-warning-100 text-warning-800' };
     default:
       return { text: status || '—', cls: 'bg-gray-100 text-gray-700' };
   }
@@ -72,13 +73,13 @@ export function appealOutcomeLabel(outcome?: string): string {
   }
 }
 
-/** صنف لون نتيجة الاستئناف: للصالح أخضر وللضد أحمر. */
+/** صنف لون نتيجة الاستئناف: للصالح محايد (لا لون للنجاح) وللضد أحمر. */
 export function appealOutcomeCls(outcome?: string): string {
   switch (outcome) {
     case APPEAL_OUTCOME_IN_FAVOR:
-      return 'text-green-700 font-semibold';
+      return 'text-gray-700 font-semibold';
     case APPEAL_OUTCOME_AGAINST:
-      return 'text-red-700 font-semibold';
+      return 'text-danger-700 font-semibold';
     default:
       return '';
   }

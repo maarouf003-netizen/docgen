@@ -44,7 +44,7 @@ export function BranchManagementModal({ groupId, groupName, onClose, onCommitted
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 shrink-0 min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg"
+            className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 shrink-0 min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
             aria-label="إغلاق"
           >
             ×
@@ -53,10 +53,10 @@ export function BranchManagementModal({ groupId, groupName, onClose, onCommitted
 
         <div className="overflow-y-auto p-5 grow overscroll-contain">
           {m.loading && <p className="text-sm text-gray-500">جارِ تحميل الفروع…</p>}
-          {m.error && <p role="alert" className="text-red-600 text-sm mb-3">{m.error}</p>}
-          {m.success && <p role="status" className="text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg p-2 text-sm mb-3">{m.success}</p>}
+          {m.error && <p role="alert" className="text-danger-600 text-sm mb-3">{m.error}</p>}
+          {m.success && <p role="status" className="text-gray-700 bg-gray-50 border border-gray-100 rounded-lg p-2 text-sm mb-3">{m.success}</p>}
           {!m.loading && m.suggestionError && (
-            <p role="alert" className="text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 text-sm mb-3">
+            <p role="alert" className="text-warning-800 bg-warning-50 border border-warning-200 rounded-lg p-2 text-sm mb-3">
               تعذّر تحميل اقتراح تعديل الجهة الأم: {m.suggestionError}
             </p>
           )}
@@ -79,12 +79,12 @@ export function BranchManagementModal({ groupId, groupName, onClose, onCommitted
                         {formatEntityCoverage(e)}
                         {e.coverageLabel && <span className="mr-2">{e.governorate}</span>}
                       </div>
-                      {isEntryPendingReview(e) && <span className="inline-block mt-1 bg-amber-100 text-amber-800 rounded-full px-2 py-0.5 text-xs">بانتظار المراجعة</span>}
+                      {isEntryPendingReview(e) && <span className="inline-block mt-1 bg-warning-100 text-warning-800 rounded-full px-2 py-0.5 text-xs">بانتظار المراجعة</span>}
                     </div>
                     <div className="flex flex-wrap gap-2 shrink-0">
                       <button
                         onClick={() => m.startEdit(e)}
-                        className="border border-sky-200 text-sky-700 hover:bg-sky-50 rounded-lg px-3 py-1.5 text-xs min-h-11 focus-visible:ring-2 focus-visible:ring-sky-500"
+                        className="border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg px-3 py-1.5 text-xs min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
                       >
                         تعديل التسمية
                       </button>
@@ -96,7 +96,7 @@ export function BranchManagementModal({ groupId, groupName, onClose, onCommitted
                           m.setSuccess('');
                           m.clearPreview();
                         }}
-                        className="border border-red-200 text-red-700 hover:bg-red-50 rounded-lg px-3 py-1.5 text-xs min-h-11 focus-visible:ring-2 focus-visible:ring-red-500"
+                        className="border border-danger-200 text-danger-700 hover:bg-danger-50 rounded-lg px-3 py-1.5 text-xs min-h-11 focus-visible:ring-2 focus-visible:ring-danger-500"
                       >
                         إلغاء
                       </button>
@@ -116,7 +116,7 @@ export function BranchManagementModal({ groupId, groupName, onClose, onCommitted
         <div className="px-5 py-4 border-t border-gray-100 flex justify-end">
           <button
             onClick={onClose}
-            className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             إغلاق
           </button>

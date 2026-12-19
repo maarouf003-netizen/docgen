@@ -288,7 +288,7 @@ export default function UsersManagement() {
         </div>
         <button
           onClick={toggleCreateForm}
-          className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+          className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
         >
           {showForm ? 'إلغاء' : '+ إضافة مستخدم'}
         </button>
@@ -306,7 +306,7 @@ export default function UsersManagement() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="مثال: محمد أحمد علي"
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
@@ -315,7 +315,7 @@ export default function UsersManagement() {
               id="user-role"
               value={role}
               onChange={(e) => setRole(e.target.value as Role)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               {selectableRoles.map((r) => (
                 <option key={r} value={r}>{ROLE_LABELS[r]}</option>
@@ -329,7 +329,7 @@ export default function UsersManagement() {
               value={branchId ?? ''}
               onChange={(e) => setBranchId(e.target.value ? Number(e.target.value) : null)}
               disabled={!branchRequired(role)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:bg-gray-50 disabled:text-gray-400"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:bg-gray-50 disabled:text-gray-400"
             >
               <option value="">{branchRequired(role) ? 'اختر الفرع...' : 'غير مطلوب'}</option>
               {branches.map((b) => (
@@ -345,7 +345,7 @@ export default function UsersManagement() {
                 value={sectionId ?? ''}
                 onChange={(e) => setSectionId(e.target.value ? Number(e.target.value) : null)}
                 disabled={branchId === null || sectionsLoading}
-                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:bg-gray-50 disabled:text-gray-400"
+                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:bg-gray-50 disabled:text-gray-400"
               >
                 <option value="">
                   {branchId === null ? 'اختر الفرع أولًا...' : sectionsLoading ? 'جارِ تحميل الشعب...' : 'اختر الشعبة...'}
@@ -365,15 +365,15 @@ export default function UsersManagement() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
-          {formError && <p className="text-red-600 text-sm sm:col-span-2">{formError}</p>}
+          {formError && <p className="text-danger-600 text-sm sm:col-span-2">{formError}</p>}
           <div className="sm:col-span-2 flex gap-2">
             <button
               type="submit"
               disabled={saving}
-              className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+              className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
             >
               {saving ? 'جارِ الحفظ...' : 'إنشاء المستخدم'}
             </button>
@@ -381,7 +381,7 @@ export default function UsersManagement() {
         </form>
       )}
 
-      {error && <div className="text-red-600 mb-4">{error}</div>}
+      {error && <div className="text-danger-600 mb-4">{error}</div>}
 
       <UsersListTable
         users={users}
@@ -418,7 +418,7 @@ export default function UsersManagement() {
                   id="edit-fullname"
                   value={editFullName}
                   onChange={(e) => setEditFullName(e.target.value)}
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 <p className="text-[11px] text-gray-400 mt-1">تعديل الاسم يحدّث اسم الدخول تلقائياً.</p>
               </div>
@@ -428,7 +428,7 @@ export default function UsersManagement() {
                   id="edit-role"
                   value={editRole}
                   onChange={(e) => setEditRole(e.target.value as Role)}
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   {selectableRoles.map((r) => (
                     <option key={r} value={r}>{ROLE_LABELS[r]}</option>
@@ -442,7 +442,7 @@ export default function UsersManagement() {
                   value={editBranchId ?? ''}
                   onChange={(e) => setEditBranchId(e.target.value ? Number(e.target.value) : null)}
                   disabled={!branchRequired(editRole)}
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:bg-gray-50 disabled:text-gray-400"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:bg-gray-50 disabled:text-gray-400"
                 >
                   <option value="">{branchRequired(editRole) ? 'اختر الفرع...' : 'غير مطلوب'}</option>
                   {branches.map((b) => (
@@ -458,7 +458,7 @@ export default function UsersManagement() {
                     value={editSectionId ?? ''}
                     onChange={(e) => setEditSectionId(e.target.value ? Number(e.target.value) : null)}
                     disabled={editBranchId === null || editSectionsLoading}
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:bg-gray-50 disabled:text-gray-400"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:bg-gray-50 disabled:text-gray-400"
                   >
                     <option value="">
                       {editBranchId === null ? 'اختر الفرع أولًا...' : editSectionsLoading ? 'جارِ تحميل الشعب...' : 'اختر الشعبة...'}
@@ -479,7 +479,7 @@ export default function UsersManagement() {
                   value={editPassword}
                   onChange={(e) => setEditPassword(e.target.value)}
                   placeholder="اتركها فارغة للإبقاء"
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
               </div>
             </div>
@@ -504,7 +504,7 @@ export default function UsersManagement() {
                   id="edit-successor"
                   value={editSuccessorId ?? ''}
                   onChange={(e) => setEditSuccessorId(e.target.value ? Number(e.target.value) : null)}
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   <option value="">اختر الخلف...</option>
                   {successorCandidates.map((c) => (
@@ -516,13 +516,13 @@ export default function UsersManagement() {
               </div>
             )}
 
-            {editError && <p className="text-red-600 text-sm mt-3">{editError}</p>}
+            {editError && <p className="text-danger-600 text-sm mt-3">{editError}</p>}
 
             <div className="mt-5 flex flex-wrap gap-2">
               <button
                 onClick={saveEdit}
                 disabled={editSaving}
-                className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 {editSaving ? 'جارِ الحفظ...' : 'حفظ التعديل'}
               </button>

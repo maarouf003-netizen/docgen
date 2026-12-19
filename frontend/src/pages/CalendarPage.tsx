@@ -140,18 +140,18 @@ export default function CalendarPage() {
 
       <section aria-label="تذكيرات الملفات والاستئنافات" className="bg-white rounded-2xl shadow-sm border border-gray-100 flex flex-col overflow-hidden mt-6">
         <div className="flex items-center gap-2 px-4 sm:px-5 py-4 border-b border-gray-100">
-          <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true" />
+          <span className="w-2 h-2 rounded-full bg-warning-500" aria-hidden="true" />
           <h3 className="font-bold text-gray-900">تذكيرات الملفات والاستئنافات</h3>
           <span
             aria-label="عدد تذكيرات الملفات والاستئنافات"
-            className="text-xs bg-emerald-100 text-emerald-800 rounded-full px-2 py-0.5 font-medium tabular-nums"
+            className="text-xs bg-gray-100 text-gray-800 rounded-full px-2 py-0.5 font-medium tabular-nums"
           >
             {filePending || remindersError || appealRemindersError ? '—' : fileCount}
           </span>
         </div>
         {(actionError || remindersError || appealRemindersError) && (
-          <div className="px-4 sm:px-5 py-2.5 bg-red-50 border-b border-red-100 flex items-center justify-between gap-3 flex-wrap">
-            <p role="alert" className="text-red-700 text-sm">
+          <div className="px-4 sm:px-5 py-2.5 bg-danger-50 border-b border-danger-100 flex items-center justify-between gap-3 flex-wrap">
+            <p role="alert" className="text-danger-700 text-sm">
               {actionError || remindersError || appealRemindersError}
             </p>
             <button
@@ -160,7 +160,7 @@ export default function CalendarPage() {
                 void remindersQuery.refetch();
                 void appealRemindersQuery.refetch();
               }}
-              className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-100 text-red-900 text-sm font-medium"
+              className="min-h-11 px-4 rounded-lg border border-danger-300 hover:bg-danger-100 text-danger-900 text-sm font-medium"
             >
               إعادة المحاولة
             </button>
@@ -283,24 +283,24 @@ function PersonalDefinitionsSection({
   return (
     <section aria-label="التذكيرات الشخصية" className="bg-white rounded-2xl shadow-sm border border-gray-100 flex flex-col overflow-hidden mt-6">
       <div className="flex items-center gap-2 px-4 sm:px-5 py-4 border-b border-gray-100">
-        <span className="w-2 h-2 rounded-full bg-violet-500" aria-hidden="true" />
+        <span className="w-2 h-2 rounded-full bg-gray-500" aria-hidden="true" />
         <h3 className="font-bold text-gray-900">التذكيرات الشخصية</h3>
         <span
           aria-label="عدد التذكيرات الشخصية"
-          className="text-xs bg-emerald-100 text-emerald-800 rounded-full px-2 py-0.5 font-medium tabular-nums"
+          className="text-xs bg-gray-100 text-gray-800 rounded-full px-2 py-0.5 font-medium tabular-nums"
         >
           {pending || loadError ? '—' : personal.length}
         </span>
       </div>
 
       {(error || loadError) ? (
-        <div className="px-4 sm:px-5 py-2.5 bg-red-50 border-b border-red-100 flex items-center justify-between gap-3 flex-wrap">
-          <p role="alert" className="text-red-700 text-sm">{error || loadError}</p>
+        <div className="px-4 sm:px-5 py-2.5 bg-danger-50 border-b border-danger-100 flex items-center justify-between gap-3 flex-wrap">
+          <p role="alert" className="text-danger-700 text-sm">{error || loadError}</p>
           {!error && (
             <button
               type="button"
               onClick={onRetry}
-              className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-100 text-red-900 text-sm font-medium"
+              className="min-h-11 px-4 rounded-lg border border-danger-300 hover:bg-danger-100 text-danger-900 text-sm font-medium"
             >
               إعادة المحاولة
             </button>
@@ -309,8 +309,8 @@ function PersonalDefinitionsSection({
       ) : null}
 
       {deleting ? (
-        <div className="mx-4 sm:mx-5 mt-4 border border-red-200 bg-red-50 rounded-2xl p-4" role="alert">
-          <p className="text-sm text-red-900 font-medium break-words">
+        <div className="mx-4 sm:mx-5 mt-4 border border-danger-200 bg-danger-50 rounded-2xl p-4" role="alert">
+          <p className="text-sm text-danger-900 font-medium break-words">
             حذف «{deleting.title}» مع كل تكراراته؟ لا يمكن التراجع.
           </p>
           <div className="flex gap-2 mt-3">
@@ -318,14 +318,14 @@ function PersonalDefinitionsSection({
               type="button"
               onClick={confirmDelete}
               disabled={deleteMutation.isPending}
-              className="min-h-11 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-red-600"
+              className="min-h-11 px-4 rounded-lg bg-danger-600 hover:bg-danger-700 text-white text-sm font-medium disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-danger-600"
             >
               {deletingNow ? 'جارٍ الحذف…' : 'تأكيد الحذف'}
             </button>
             <button
               type="button"
               onClick={() => setDeleting(null)}
-              className="min-h-11 px-4 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="min-h-11 px-4 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               تراجع
             </button>
@@ -385,7 +385,7 @@ function PersonalDefinitionsSection({
                         type="button"
                         onClick={() => toggleNext(p)}
                         disabled={actingKey === doneKey}
-                        className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+                        className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand-600"
                       >
                         تم
                       </button>
@@ -393,14 +393,14 @@ function PersonalDefinitionsSection({
                     <button
                       type="button"
                       onClick={() => setEditingId(p.id)}
-                      className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+                      className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-600"
                     >
                       تعديل
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeleting(p)}
-                      className="min-h-11 px-3 rounded-lg text-xs font-medium text-red-700 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-600"
+                      className="min-h-11 px-3 rounded-lg text-xs font-medium text-danger-700 hover:bg-danger-50 focus-visible:ring-2 focus-visible:ring-danger-600"
                     >
                       حذف
                     </button>

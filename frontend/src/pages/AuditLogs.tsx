@@ -122,7 +122,7 @@ export default function AuditLogs() {
             void logsQuery.refetch();
           }}
           disabled={logsQuery.isFetching}
-          className="min-h-11 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          className="min-h-11 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
         >
           {logsQuery.isFetching ? 'جارِ التحديث…' : 'تحديث'}
         </button>
@@ -136,7 +136,7 @@ export default function AuditLogs() {
             name="userName"
             value={userName}
             onChange={(e) => updateUserName(e.target.value)}
-            className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
         <div className="flex flex-col">
@@ -146,7 +146,7 @@ export default function AuditLogs() {
             name="actionType"
             value={actionType}
             onChange={(e) => updateActionType(e.target.value)}
-            className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="">الكل</option>
             {Object.entries(ACTION_LABELS).map(([k, v]) => (
@@ -156,13 +156,13 @@ export default function AuditLogs() {
         </div>
         <button
           type="submit"
-          className="bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg px-4 py-2 min-h-11"
+          className="bg-brand-800 hover:bg-brand-700 text-white text-sm font-bold rounded-lg px-4 py-2 min-h-11"
         >
           بحث
         </button>
       </form>
 
-      {error && <div className="text-red-600 mb-4">{error}</div>}
+      {error && <div className="text-danger-600 mb-4">{error}</div>}
 
       <div className="bg-white rounded-xl shadow overflow-hidden">
         <table className="w-full text-sm">

@@ -29,14 +29,15 @@ describe('appealStatusLabel', () => {
 });
 
 describe('appealStatusBadge', () => {
-  it('منظور حمراء ومحسوم خضراء ومشطوب رمادية', () => {
+  it('منظور كهرمانية ومحسوم محايدة ومشطوب رمادية', () => {
     const pending = appealStatusBadge(APPEAL_STATUS_PENDING);
     expect(pending.text).toBe('منظور');
-    expect(pending.cls).toContain('bg-red-100');
+    expect(pending.cls).toContain('bg-warning-100');
+    expect(pending.cls).toContain('text-warning-800');
 
     const decided = appealStatusBadge(APPEAL_STATUS_DECIDED);
     expect(decided.text).toBe('محسوم');
-    expect(decided.cls).toContain('bg-green-100');
+    expect(decided.cls).toContain('bg-gray-100');
 
     const struck = appealStatusBadge(APPEAL_STATUS_STRUCK_OFF);
     expect(struck.text).toBe('مشطوب');
@@ -66,8 +67,8 @@ describe('appealOutcomeLabel / appealOutcomeCls', () => {
     expect(appealOutcomeLabel(APPEAL_OUTCOME_AGAINST)).toBe('للضد');
     expect(appealOutcomeLabel(undefined)).toBe('—');
 
-    expect(appealOutcomeCls(APPEAL_OUTCOME_IN_FAVOR)).toContain('text-green-700');
-    expect(appealOutcomeCls(APPEAL_OUTCOME_AGAINST)).toContain('text-red-700');
+    expect(appealOutcomeCls(APPEAL_OUTCOME_IN_FAVOR)).toContain('text-gray-700');
+    expect(appealOutcomeCls(APPEAL_OUTCOME_AGAINST)).toContain('text-danger-700');
     expect(appealOutcomeCls(undefined)).toBe('');
   });
 });

@@ -146,7 +146,7 @@ export default function AppealsList() {
             <button
               type="button"
               onClick={() => setRegistrationTarget(a)}
-              className="bg-sky-800 hover:bg-sky-700 text-white rounded-lg px-3 py-2 min-h-11 inline-flex items-center text-xs"
+              className="bg-gray-800 hover:bg-gray-700 text-white rounded-lg px-3 py-2 min-h-11 inline-flex items-center text-xs"
             >
               تعديل القيد
             </button>
@@ -155,14 +155,14 @@ export default function AppealsList() {
                 <button
                   type="button"
                   onClick={() => setDecideTarget(a)}
-                  className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-3 py-2 min-h-11 inline-flex items-center text-xs"
+                  className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-3 py-2 min-h-11 inline-flex items-center text-xs"
                 >
                   حسم
                 </button>
                 <button
                   type="button"
                   onClick={() => setStrikeTarget(a)}
-                  className="text-red-700 hover:bg-red-50 border border-red-200 rounded-lg px-3 py-2 min-h-11 inline-flex items-center text-xs"
+                  className="text-danger-700 hover:bg-danger-50 border border-danger-200 rounded-lg px-3 py-2 min-h-11 inline-flex items-center text-xs"
                 >
                   مشطوب
                 </button>
@@ -174,7 +174,7 @@ export default function AppealsList() {
           <button
             type="button"
             onClick={() => setRotationTarget(a)}
-            className="text-red-700 border-red-300 hover:bg-red-50 rounded-lg px-3 py-2 min-h-11 inline-flex items-center text-xs border"
+            className="text-danger-700 border-danger-300 hover:bg-danger-50 rounded-lg px-3 py-2 min-h-11 inline-flex items-center text-xs border"
             aria-label={`تدوير رقم الأساس الاستئنافي للاستئناف رقم ${a.id}`}
           >
             تدوير
@@ -185,7 +185,7 @@ export default function AppealsList() {
           <button
             type="button"
             onClick={() => openAssign(a)}
-            className="bg-sky-800 hover:bg-sky-700 text-white rounded-lg px-3 py-2 min-h-11 inline-flex items-center text-xs"
+            className="bg-gray-800 hover:bg-gray-700 text-white rounded-lg px-3 py-2 min-h-11 inline-flex items-center text-xs"
           >
             {a.assignedLawyerId ? 'نقل المحامي' : 'إسناد لمحامٍ'}
           </button>
@@ -199,7 +199,7 @@ export default function AppealsList() {
     const number = appealBaseNumberOf(a);
     if (!number) return <span className={`text-gray-500 ${className}`}>—</span>;
 
-    const tone = a.needsRotation ? 'text-red-600 font-bold' : 'text-gray-800';
+    const tone = a.needsRotation ? 'text-danger-600 font-bold' : 'text-gray-800';
     if (!canOpenBaseHistory(a)) {
       return <span className={`tabular-nums ${tone} ${className}`}>{number}</span>;
     }
@@ -231,7 +231,7 @@ export default function AppealsList() {
   return (
     <div className="max-w-7xl mx-auto">
       <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
-        <h2 className="text-xl md:text-2xl font-bold text-red-800">الاستئنافات</h2>
+        <h2 className="text-xl md:text-2xl font-bold text-danger-800">الاستئنافات</h2>
         {isHeadOrSubHead && (
           <button
             type="button"
@@ -253,14 +253,14 @@ export default function AppealsList() {
           onChange={(e) => { setQuery(e.target.value); setPage(1); }}
           placeholder="بحث باسم المستأنف أو المستأنف عليهم أو رقم الأساس…"
           autoComplete="off"
-          className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-11 bg-white"
+          className="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-11 bg-white"
         />
         <label htmlFor="appeals-status" className="sr-only">فلتر الحالة</label>
         <select
           id="appeals-status"
           value={status}
           onChange={(e) => { setStatus(e.target.value); setPage(1); }}
-          className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-800 min-h-11 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-800 min-h-11 focus:outline-none focus:ring-2 focus:ring-brand-500"
         >
           {STATUS_FILTERS.map((s) => (
             <option key={s.value} value={s.value}>{s.label}</option>
@@ -269,30 +269,30 @@ export default function AppealsList() {
       </div>
 
       {blockingError && (
-        <div role="alert" className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700 mb-4 flex items-center justify-between gap-3 flex-wrap">
+        <div role="alert" className="bg-danger-50 border border-danger-200 rounded-xl px-4 py-3 text-sm text-danger-700 mb-4 flex items-center justify-between gap-3 flex-wrap">
           <span>{listError} — تعذر تحميل الاستئنافات.</span>
           <button
             type="button"
             onClick={() => { void listQuery.refetch(); }}
-            className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-100 text-red-900 font-medium"
+            className="min-h-11 px-4 rounded-lg border border-danger-300 hover:bg-danger-100 text-danger-900 font-medium"
           >
             إعادة المحاولة
           </button>
         </div>
       )}
       {backgroundError && (
-        <div role="alert" className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-900 mb-4 flex items-center justify-between gap-3 flex-wrap">
+        <div role="alert" className="bg-warning-50 border border-warning-200 rounded-xl px-4 py-3 text-sm text-warning-900 mb-4 flex items-center justify-between gap-3 flex-wrap">
           <span>{listError} — تُعرض آخر نتائج ناجحة.</span>
           <button
             type="button"
             onClick={() => { void listQuery.refetch(); }}
-            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium"
+            className="min-h-11 px-4 rounded-lg border border-warning-300 hover:bg-warning-100 text-warning-900 font-medium"
           >
             إعادة المحاولة
           </button>
         </div>
       )}{notice && (
-        <div role="status" className="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 text-sm text-emerald-800 mb-4">
+        <div role="status" className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-800 mb-4">
           {notice}
         </div>
       )}
@@ -325,7 +325,7 @@ export default function AppealsList() {
                     <td className="px-2 py-3 text-gray-800 max-w-[150px] break-words">{a.appellateCourt || '—'}</td>
                     <td className="px-2 py-3 text-gray-800 max-w-[180px] break-words">
                       {a.partiesDegraded ? (
-                        <span className="block w-fit text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 mb-1">
+                        <span className="block w-fit text-[11px] px-2 py-0.5 rounded-full bg-warning-50 text-warning-700 border border-warning-200 mb-1">
                           بيانات أطراف تالفة
                         </span>
                       ) : null}
@@ -385,7 +385,7 @@ export default function AppealsList() {
                 </div>
                 <p className="text-gray-900 font-medium break-words">
                   {a.partiesDegraded ? (
-                    <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 ml-1">
+                    <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-warning-50 text-warning-700 border border-warning-200 ml-1">
                       بيانات أطراف تالفة
                     </span>
                   ) : null}

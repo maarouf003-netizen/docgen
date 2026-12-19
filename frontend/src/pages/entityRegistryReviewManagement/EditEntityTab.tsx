@@ -112,7 +112,7 @@ export function EditEntityTab() {
       </p>
 
       {success && (
-        <p role="status" className="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg p-3 text-sm">
+        <p role="status" className="mb-4 bg-gray-50 border border-gray-200 text-gray-800 rounded-lg p-3 text-sm">
           {success}
         </p>
       )}
@@ -128,7 +128,7 @@ export function EditEntityTab() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="بحث باسم الهوية الأم ثم اضغط للاختيار…"
           autoComplete="off"
-          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
         {searching && <p className="text-xs text-gray-500 mt-1">جارِ البحث…</p>}
       </div>
@@ -142,7 +142,7 @@ export function EditEntityTab() {
                 <button
                   type="button"
                   onClick={() => addPick(g)}
-                  className="w-full text-right px-4 py-2.5 hover:bg-emerald-50 flex items-center justify-between gap-2 min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="w-full text-right px-4 py-2.5 hover:bg-brand-50 flex items-center justify-between gap-2 min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   <span className="truncate">{g.canonicalName}</span>
                   <span className="text-xs text-gray-500 whitespace-nowrap tabular-nums">
@@ -159,7 +159,7 @@ export function EditEntityTab() {
         <button
           type="button"
           onClick={() => setSelected([])}
-          className="text-sm text-red-700 hover:underline mb-2 min-h-11 focus-visible:ring-2 focus-visible:ring-red-500 rounded-lg px-2"
+          className="text-sm text-danger-700 hover:underline mb-2 min-h-11 focus-visible:ring-2 focus-visible:ring-danger-500 rounded-lg px-2"
         >
           مسح الكل
         </button>
@@ -169,7 +169,7 @@ export function EditEntityTab() {
       <div className="mb-4 bg-white border border-gray-200 rounded-xl p-3 shadow-sm">
         <h3 className="text-sm font-bold text-gray-700 mb-2 flex items-center gap-2">
           الجهات المختارة
-          <span className="bg-emerald-700 text-white rounded-full px-2 py-0.5 text-xs tabular-nums min-w-6 text-center">
+          <span className="bg-brand-700 text-white rounded-full px-2 py-0.5 text-xs tabular-nums min-w-6 text-center">
             {f.format(selected.length)}
           </span>
         </h3>
@@ -180,16 +180,16 @@ export function EditEntityTab() {
             {selected.map((s) => (
               <li
                 key={s.groupId}
-                className="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2.5"
+                className="flex items-center justify-between gap-2 bg-brand-50 border border-brand-200 rounded-lg px-3 py-2.5"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-emerald-900">{s.canonicalName}</span>
+                  <span className="block truncate font-medium text-brand-900">{s.canonicalName}</span>
                   {s.governorates.length > 0 && (
                     <span className="flex flex-wrap gap-1 mt-1">
                       {s.governorates.slice(0, 3).map((gov) => (
                         <span
                           key={gov}
-                          className="bg-white border border-emerald-200 rounded-full px-2 py-0.5 text-[11px] text-emerald-800"
+                          className="bg-white border border-brand-200 rounded-full px-2 py-0.5 text-[11px] text-brand-800"
                         >
                           {gov}
                         </span>
@@ -211,7 +211,7 @@ export function EditEntityTab() {
                     type="button"
                     onClick={() => removePick(s.groupId)}
                     aria-label={`إزالة ${s.canonicalName} من المختارة`}
-                    className="text-red-600 hover:text-red-800 text-lg leading-none px-2 min-h-11 focus-visible:ring-2 focus-visible:ring-red-500 rounded-lg"
+                    className="text-danger-600 hover:text-danger-800 text-lg leading-none px-2 min-h-11 focus-visible:ring-2 focus-visible:ring-danger-500 rounded-lg"
                   >
                     ×
                   </button>
@@ -223,7 +223,7 @@ export function EditEntityTab() {
       </div>
 
       {displayError && (
-        <p role="alert" className="text-red-600 text-sm mb-4">
+        <p role="alert" className="text-danger-600 text-sm mb-4">
           {displayError}
         </p>
       )}
@@ -236,7 +236,7 @@ export function EditEntityTab() {
         disabled={selected.length === 0}
         aria-haspopup="menu"
         aria-expanded={editMenu.open}
-        className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-5 py-2 text-sm font-bold min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500 shadow-sm"
+        className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-5 py-2 text-sm font-bold min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500 shadow-sm"
       >
         تعديل ▾
       </button>
@@ -307,7 +307,7 @@ function MenuItem({
       role="menuitem"
       onClick={onClick}
       disabled={disabled}
-      className="block w-full text-right px-4 py-2 text-sm text-gray-800 hover:bg-red-50 hover:text-red-800 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-800 min-h-11 focus-visible:ring-2 focus-visible:ring-red-500"
+      className="block w-full text-right px-4 py-2 text-sm text-gray-800 hover:bg-danger-50 hover:text-danger-800 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-800 min-h-11 focus-visible:ring-2 focus-visible:ring-danger-500"
     >
       {label}
     </button>

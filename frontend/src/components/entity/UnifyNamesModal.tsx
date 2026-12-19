@@ -160,7 +160,7 @@ export function UnifyNamesModal({ onClose, onCommitted, initialGroupId, initialA
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg"
+            className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
             aria-label="إغلاق"
           >
             ×
@@ -180,13 +180,13 @@ export function UnifyNamesModal({ onClose, onCommitted, initialGroupId, initialA
               }}
               placeholder="بحث باسم الهوية…"
               autoComplete="off"
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
           {loadingGroups && <p className="text-sm text-gray-500">جارِ تحميل الهويات…</p>}
           {!loadingGroups && groupsError && !preview && (
-            <p role="alert" className="text-red-600 text-sm mb-3">{groupsError}</p>
+            <p role="alert" className="text-danger-600 text-sm mb-3">{groupsError}</p>
           )}
 
           {!loadingGroups && groups.length > 0 && (
@@ -213,7 +213,7 @@ export function UnifyNamesModal({ onClose, onCommitted, initialGroupId, initialA
                     setPreview(null);
                     setError('');
                   }}
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
                 >
                   <option value="">اختر الهوية الهدف…</option>
                   {filteredForTarget.map((g) => (
@@ -234,7 +234,7 @@ export function UnifyNamesModal({ onClose, onCommitted, initialGroupId, initialA
                         type="checkbox"
                         checked={absorbedIds.has(g.groupId)}
                         onChange={() => toggleAbsorbed(g.groupId)}
-                        className="h-4 w-4 text-emerald-600 focus:ring-emerald-500"
+                        className="h-4 w-4 text-brand-600 focus:ring-brand-500"
                       />
                       <span className="truncate">
                         {g.canonicalName}
@@ -254,18 +254,18 @@ export function UnifyNamesModal({ onClose, onCommitted, initialGroupId, initialA
             <button
               onClick={loadPreview}
               disabled={loadingPreview}
-              className="mb-4 bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="mb-4 bg-brand-700 hover:bg-brand-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               {loadingPreview ? 'جارِ المعاينة…' : 'معاينة التوحيد'}
             </button>
           )}
 
           {error && preview === null && (
-            <p role="alert" className="text-red-600 text-sm mb-3">{error}</p>
+            <p role="alert" className="text-danger-600 text-sm mb-3">{error}</p>
           )}
 
           {preview && (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 text-sm">
+            <div className="bg-brand-50 border border-brand-200 rounded-lg p-4 text-sm">
               <h4 className="font-bold text-gray-800 mb-2">معاينة توحيد التسمية</h4>
               <p className="text-gray-600 mb-2">
                 سيتم توحيد <strong>{preview.absorbedGroups.length}</strong> هويات في{' '}
@@ -275,18 +275,18 @@ export function UnifyNamesModal({ onClose, onCommitted, initialGroupId, initialA
                   <> و<strong>{preview.totalEntriesFolded}</strong> قيدًا مطابقًا سابق الوجود سيُطوى على قيد الجهة الناجي</>
                 )}.
               </p>
-              <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg p-2 mb-3">
+              <p className="text-xs text-gray-800 bg-gray-50 border border-gray-200 rounded-lg p-2 mb-3">
                 ستُحفظ الأسماء القديمة للهويات الممتصة أسماءً بديلة «للبحث فقط» كي يبقى البحث بها يجد الجهة بعد التوحيد، وسيُزامَن النص الموحّد في كل الملفات.
               </p>
               {preview.warnings.length > 0 && (
-                <ul className="list-disc pr-5 text-amber-700 text-xs mb-2">
+                <ul className="list-disc pr-5 text-warning-700 text-xs mb-2">
                   {preview.warnings.map((w, i) => <li key={i}>{w}</li>)}
                 </ul>
               )}
               {preview.foldsToApply.length > 0 && (
                 <div className="mb-2">
-                  <h5 className="text-xs font-bold text-emerald-900 mb-1">قيود ستُطوى (مطابقة سابقة الوجود)</h5>
-                  <ul className="divide-y divide-emerald-100 border border-emerald-200 rounded-lg bg-white/60">
+                  <h5 className="text-xs font-bold text-brand-900 mb-1">قيود ستُطوى (مطابقة سابقة الوجود)</h5>
+                  <ul className="divide-y divide-brand-100 border border-brand-200 rounded-lg bg-white/60">
                     {preview.foldsToApply.map((f: EntryFoldPreviewDto, i) => (
                       <li key={i} className="py-2 px-3 flex items-center justify-between gap-2">
                         <span className="text-gray-700 truncate">
@@ -301,14 +301,14 @@ export function UnifyNamesModal({ onClose, onCommitted, initialGroupId, initialA
                   </ul>
                 </div>
               )}
-              <ul className="divide-y divide-emerald-100">
+              <ul className="divide-y divide-brand-100">
                 {preview.absorbedGroups.map((ag: AbsorbedGroupUnifyPreviewDto) => (
                   <li key={ag.groupId} className="py-2 flex items-center justify-between gap-2">
                     <span className="font-medium text-gray-800 truncate">{ag.name}</span>
                     <span className="text-xs text-gray-500 whitespace-nowrap tabular-nums">
                       {ag.entryCount} قيد{ag.governorates.length > 0 ? ` · ${ag.governorates.join('، ')}` : ''}
                       {foldCountByGroup.get(ag.groupId) != null && (
-                        <span className="text-amber-700"> (منها {foldCountByGroup.get(ag.groupId)} مطابق سيُطوى)</span>
+                        <span className="text-warning-700"> (منها {foldCountByGroup.get(ag.groupId)} مطابق سيُطوى)</span>
                       )}
                     </span>
                   </li>
@@ -319,18 +319,18 @@ export function UnifyNamesModal({ onClose, onCommitted, initialGroupId, initialA
         </div>
 
         <div className="px-5 py-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
-          {error && preview !== null && <p role="alert" className="text-sm text-red-600">{error}</p>}
+          {error && preview !== null && <p role="alert" className="text-sm text-danger-600">{error}</p>}
           <div className="flex gap-2 ms-auto">
             <button
               onClick={commit}
               disabled={!preview || committing}
-              className="bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="bg-brand-700 hover:bg-brand-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               {committing ? 'جارِ التوحيد…' : 'تأكيد التوحيد'}
             </button>
             <button
               onClick={onClose}
-              className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               إغلاق
             </button>

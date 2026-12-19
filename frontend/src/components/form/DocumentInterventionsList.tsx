@@ -89,7 +89,7 @@ export function DocumentInterventionsList({
                   <button
                     type="button"
                     onClick={() => onEdit(intervention)}
-                    className="min-h-11 px-3 rounded-lg border border-emerald-200 text-emerald-800 text-xs hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="min-h-11 px-3 rounded-lg border border-brand-200 text-brand-800 text-xs hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                     aria-label={`تعديل المتدخل ${intervention.displayName}`}
                   >
                     تعديل
@@ -97,7 +97,7 @@ export function DocumentInterventionsList({
                   <button
                     type="button"
                     onClick={() => openDelete(intervention)}
-                    className="min-h-11 px-3 rounded-lg border border-red-200 text-red-700 text-xs hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                    className="min-h-11 px-3 rounded-lg border border-danger-200 text-danger-700 text-xs hover:bg-danger-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
                     aria-label={`حذف المتدخل ${intervention.displayName}`}
                   >
                     حذف
@@ -126,7 +126,7 @@ export function DocumentInterventionsList({
             {error && (
               <div
                 role="alert"
-                className="mb-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm px-3 py-2"
+                className="mb-3 rounded-lg bg-danger-50 border border-danger-200 text-danger-800 text-sm px-3 py-2"
               >
                 {error}
               </div>
@@ -144,7 +144,7 @@ export function DocumentInterventionsList({
                 type="button"
                 onClick={confirmDelete}
                 disabled={busy}
-                className="min-h-11 px-4 rounded-lg bg-red-700 hover:bg-red-600 text-white text-sm font-bold disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                className="min-h-11 px-4 rounded-lg bg-danger-700 hover:bg-danger-600 text-white text-sm font-bold disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
               >
                 {busy ? 'جارِ الحذف…' : 'حذف'}
               </button>

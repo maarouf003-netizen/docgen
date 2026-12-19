@@ -179,7 +179,7 @@ export default function DelegationFormModal({
   };
 
   const inputCls =
-    'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
+    'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
 
   return (
     <Dialog
@@ -195,7 +195,7 @@ export default function DelegationFormModal({
             <p className="font-medium text-gray-800">{documentTitle || `ملف رقم ${documentId}`}</p>
           </div>
 
-          {formError && <p className="text-red-600 text-sm" role="alert">{formError}</p>}
+          {formError && <p className="text-danger-600 text-sm" role="alert">{formError}</p>}
 
           <div>
             <label htmlFor="delegatedCourt" className="block text-xs font-bold text-gray-600 mb-1">
@@ -227,12 +227,12 @@ export default function DelegationFormModal({
                   ref={circuitButtonRef}
                   type="button"
                   onClick={() => setCircuitPickerOpen(true)}
-                  className="mt-1 border border-emerald-200 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="mt-1 border border-brand-200 text-brand-800 hover:bg-brand-50 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   {delegatedCircuitId != null ? 'تغيير من القائمة…' : 'اختيار من القائمة…'}
                 </button>
                 {delegatedCircuitId != null && (
-                  <span className="ms-2 inline-block rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 px-2 py-0.5 text-[11px] whitespace-nowrap">
+                  <span className="ms-2 inline-block rounded-full bg-gray-50 border border-gray-100 text-gray-700 px-2 py-0.5 text-[11px] whitespace-nowrap">
                     مرتبطة بالسجل ✓
                   </span>
                 )}
@@ -251,7 +251,7 @@ export default function DelegationFormModal({
                 if (external) setDelegatedCircuitId(null);
                 else setDelegatedCourt('');
               }}
-              className="h-5 w-5 rounded border-gray-300 text-emerald-700"
+              className="h-5 w-5 rounded border-gray-300 text-brand-700"
             />
             <span className="text-sm text-gray-800">إنابة إلى فرع في محافظة أخرى</span>
           </label>
@@ -372,12 +372,12 @@ export default function DelegationFormModal({
                               checked={selectedAssetIds.has(id)}
                               onChange={() => toggleAsset(id)}
                               disabled={!eligible}
-                              className="h-5 w-5 rounded border-gray-300 text-emerald-700 disabled:cursor-not-allowed"
+                              className="h-5 w-5 rounded border-gray-300 text-brand-700 disabled:cursor-not-allowed"
                             />
                             <span className="text-sm text-gray-800 min-w-0 break-words">
                               {label}
                               {!eligible && (
-                                <span className="block text-xs text-amber-700">
+                                <span className="block text-xs text-warning-700">
                                   يجب إدخال رقم العقار والمنطقة العقارية أولًا
                                 </span>
                               )}
@@ -389,8 +389,8 @@ export default function DelegationFormModal({
                   </ul>
                 )}
                 {unmatchedAssets.length > 0 && (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
-                    <p className="text-xs text-amber-700 mb-1">
+                  <div className="rounded-lg border border-warning-200 bg-warning-50 px-3 py-2">
+                    <p className="text-xs text-warning-700 mb-1">
                       أموال كانت محددة سابقًا ولم تعد متاحة (عدِّلت أو حُذفت من الملف):
                     </p>
                     <ul className="space-y-1">
@@ -417,7 +417,7 @@ export default function DelegationFormModal({
             <button
               type="submit"
               disabled={saving}
-              className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-5 py-2 text-sm min-h-11 disabled:opacity-50"
+              className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-5 py-2 text-sm min-h-11 disabled:opacity-50"
             >
               {saving ? 'جارِ الحفظ…' : isEdit ? 'حفظ التعديلات' : 'تسطير الإنابة'}
             </button>

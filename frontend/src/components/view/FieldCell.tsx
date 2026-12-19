@@ -26,7 +26,7 @@ export function FieldCell({
       <span className="block text-xs text-gray-500 mb-0.5">{label}</span>
       <span
         className={`block text-sm text-gray-800 break-words ${
-          emphasized ? 'font-bold text-emerald-900' : ''
+          emphasized ? 'font-bold text-brand-900' : ''
         }`}
       >
         {empty ? '—' : value}

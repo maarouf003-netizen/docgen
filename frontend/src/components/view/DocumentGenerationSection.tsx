@@ -34,7 +34,7 @@ export function DocumentGenerationSection({ doc, id }: { doc: DocumentResponse; 
     return (
       <div
         role="status"
-        className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900"
+        className="rounded-xl border border-warning-200 bg-warning-50 p-4 text-warning-900"
       >
         <p className="font-bold">توليد المستندات معطّل</p>
         <p className="mt-1 text-sm leading-relaxed">{DOCUMENT_GENERATION_DISABLED_MESSAGE}</p>
@@ -108,7 +108,7 @@ export function DocumentGenerationSection({ doc, id }: { doc: DocumentResponse; 
     await runGeneration(
       code,
       () => downloadOne(code, 0, []),
-      `✅ تم إنشاء ${label} بنجاح`,
+      `تم إنشاء ${label} بنجاح`,
       `فشل توليد ${label} — تحقق من اكتمال البيانات`,
     );
   };
@@ -125,7 +125,7 @@ export function DocumentGenerationSection({ doc, id }: { doc: DocumentResponse; 
           await downloadOne('PS', 0, [estateId]);
         }
       },
-      `✅ تم إنشاء ${estateSel.length} مستند حجز عقاري`,
+      `تم إنشاء ${estateSel.length} مستند حجز عقاري`,
       'فشل توليد حجز عقاري — تحقق من اكتمال البيانات',
     );
   };
@@ -153,8 +153,8 @@ export function DocumentGenerationSection({ doc, id }: { doc: DocumentResponse; 
         }
       },
       code === '007'
-        ? `✅ تم إنشاء ${noticeSel.length} إخطار تنفيذي بالصحف بنجاح`
-        : `✅ تم إنشاء ${noticeSel.length} إخطار بنجاح`,
+        ? `تم إنشاء ${noticeSel.length} إخطار تنفيذي بالصحف بنجاح`
+        : `تم إنشاء ${noticeSel.length} إخطار بنجاح`,
       `فشل توليد ${label} — تحقق من اكتمال البيانات`,
     );
   };
@@ -185,10 +185,10 @@ export function DocumentGenerationSection({ doc, id }: { doc: DocumentResponse; 
           : downloadOne(code, 0, estateSel),
       perHeir
         ? code === '005'
-          ? `✅ تم إنشاء ${hasIdHeirs.length} إخطار بيع أموال غير منقولة بنجاح`
-          : `✅ تم إنشاء ${hasIdHeirs.length} إخطار بيع أموال غير منقولة بالصحف بنجاح`
+          ? `تم إنشاء ${hasIdHeirs.length} إخطار بيع أموال غير منقولة بنجاح`
+          : `تم إنشاء ${hasIdHeirs.length} إخطار بيع أموال غير منقولة بالصحف بنجاح`
         : code === '005'
-          ? '✅ تم إنشاء إخطار بيع أموال غير منقولة بنجاح'
+          ? 'تم إنشاء إخطار بيع أموال غير منقولة بنجاح'
           : 'تم إنشاء إخطار بيع أموال غير منقولة بالصحف بنجاح',
       `فشل توليد ${label} — تحقق من اكتمال البيانات`,
     );
@@ -304,20 +304,20 @@ export function DocumentGenerationSection({ doc, id }: { doc: DocumentResponse; 
         </div>
 
         <div className="border border-gray-200 rounded-lg overflow-hidden">
-          <div className="bg-red-800 text-white px-4 py-2 font-bold">إخطار تنفيذي</div>
+          <div className="bg-danger-800 text-white px-4 py-2 font-bold">إخطار تنفيذي</div>
           <div className="flex flex-col md:flex-row gap-4 p-4">
             <div className="flex flex-col gap-2 md:w-56">
               <button
                 onClick={() => generateNotice('003')}
                 disabled={generating !== ''}
-                className="bg-red-800 hover:bg-red-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                className="bg-danger-800 hover:bg-danger-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 {generating === '003' ? noticeProgress || 'جارِ التوليد...' : 'توليد إخطار تنفيذي'}
               </button>
               <button
                 onClick={() => generateNotice('007')}
                 disabled={generating !== ''}
-                className="bg-red-800 hover:bg-red-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                className="bg-danger-800 hover:bg-danger-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 {generating === '007' ? noticeProgress || 'جارِ التوليد...' : 'توليد إخطار بالصحف'}
               </button>
@@ -329,7 +329,7 @@ export function DocumentGenerationSection({ doc, id }: { doc: DocumentResponse; 
                   <button
                     type="button"
                     onClick={() => setNoticeSel(noticeSel.length === noticePersons.length ? [] : noticePersons.map((p) => p.number))}
-                    className="shrink-0 text-emerald-800 text-xs font-bold hover:underline min-h-11 px-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="shrink-0 text-brand-800 text-xs font-bold hover:underline min-h-11 px-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                   >
                     {noticeSel.length === noticePersons.length ? 'إلغاء التحديد' : `تحديد الكل (${noticePersons.length})`}
                   </button>
@@ -356,20 +356,20 @@ export function DocumentGenerationSection({ doc, id }: { doc: DocumentResponse; 
         </div>
 
         <div className="border border-gray-200 rounded-lg overflow-hidden">
-          <div className="bg-orange-700 text-white px-4 py-2 font-bold">إخطار بيع أموال غير منقولة</div>
+          <div className="bg-gray-700 text-white px-4 py-2 font-bold">إخطار بيع أموال غير منقولة</div>
           <div className="flex flex-col md:flex-row gap-4 p-4">
             <div className="flex flex-col gap-2 md:w-56">
               <button
                 onClick={() => generateEstateNotice('005')}
                 disabled={generating !== ''}
-                className="bg-orange-700 hover:bg-orange-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                className="bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 {generating === '005' ? 'جارِ التوليد...' : 'توليد إخطار بيع غير منقولة'}
               </button>
               <button
                 onClick={() => generateEstateNotice('006')}
                 disabled={generating !== ''}
-                className="bg-orange-700 hover:bg-orange-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                className="bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 {generating === '006' ? 'جارِ التوليد...' : 'توليد إخطار بيع بالصحف'}
               </button>
@@ -377,12 +377,12 @@ export function DocumentGenerationSection({ doc, id }: { doc: DocumentResponse; 
             <div className="flex-1">
               <p className="text-gray-600 text-sm">
                 اختر العقارات التي تريد تسطير إخطار بيع أموال غير منقولة بالنسبة لها{' '}
-                <span className="text-red-600 font-bold">(يجب أن تكون لنفس المالك)</span>
+                <span className="text-danger-600 font-bold">(يجب أن تكون لنفس المالك)</span>
               </p>
               <div className="mt-2 border border-gray-200 rounded-lg p-3 space-y-2">
             <EstateSelection estates={realEstateAssets} selected={estateSel} onToggle={toggleEstate} />
                 {multiOwner && (
-                  <p className="text-red-600 text-xs">⚠️  العقارات لمالكين مختلفين — اختر عقارات مالك واحد فقط</p>
+                  <p className="text-danger-600 text-xs">العقارات لمالكين مختلفين — اختر عقارات مالك واحد فقط</p>
                 )}
               </div>
             </div>

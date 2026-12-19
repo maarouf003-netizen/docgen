@@ -68,13 +68,13 @@ export function ApplicantGuarantorsSection({
 
   return (
     <>
-      <FormSectionTitle title={isOrdinary ? '👥 المنفذ عليهم الآخرون' : '👥 الكفلاء'} />
+      <FormSectionTitle title={isOrdinary ? 'المنفذ عليهم الآخرون' : 'الكفلاء'} />
       {guarantors.length > 1 && (
         <div className="flex justify-end mb-2">
           <button
             type="button"
             onClick={() => setCollapsedCards(allCollapsed ? new Set() : new Set(guarantors.map((g, i) => cardKeyOf(g, i))))}
-            className="text-emerald-800 text-xs font-bold hover:underline min-h-11 px-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="text-brand-800 text-xs font-bold hover:underline min-h-11 px-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             {allCollapsed ? 'فتح الكل' : 'طي الكل'}
           </button>
@@ -98,7 +98,7 @@ export function ApplicantGuarantorsSection({
                 onClick={() => toggleCard(cardKey)}
                 aria-expanded={!isCollapsed}
                 aria-controls={`guarantor-body-${cardKey}`}
-                className="flex min-w-0 flex-1 items-center gap-2 text-right font-medium text-gray-700 text-sm min-h-11 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="flex min-w-0 flex-1 items-center gap-2 text-right font-medium text-gray-700 text-sm min-h-11 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 <span aria-hidden="true" className="shrink-0 text-gray-400">{isCollapsed ? '◀' : '▼'}</span>
                 <span className="shrink-0">
@@ -109,7 +109,7 @@ export function ApplicantGuarantorsSection({
                 ) : null}
               </button>
               {!lock && guarantors.length > 1 && (
-                <button type="button" onClick={() => onGuarantorRemove(i)} aria-label={`حذف ${guarantorLabel} ${isOrdinary ? i + 2 : g.guarantorNumber ?? i + 1}`} className="shrink-0 text-red-500 text-xs hover:underline min-h-11 px-1 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+                <button type="button" onClick={() => onGuarantorRemove(i)} aria-label={`حذف ${guarantorLabel} ${isOrdinary ? i + 2 : g.guarantorNumber ?? i + 1}`} className="shrink-0 text-danger-500 text-xs hover:underline min-h-11 px-1 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500">
                   ✖ حذف
                 </button>
               )}
@@ -122,7 +122,7 @@ export function ApplicantGuarantorsSection({
                 value={g.nature ?? 'natural'}
                 onChange={(e) => onGuarantorSet(i, 'nature', e.target.value)}
                 disabled={lock}
-                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
+                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
               >
                 {PARTY_NATURE_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
@@ -133,19 +133,19 @@ export function ApplicantGuarantorsSection({
               <div className="grid md:grid-cols-3 gap-3">
                 <div>
                   <label htmlFor={`guarantor-${i}-legalName`} className="block text-xs font-bold text-gray-600 mb-1">الشخص الاعتباري</label>
-                  <input id={`guarantor-${i}-legalName`} value={g.name ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'name', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed" />
+                  <input id={`guarantor-${i}-legalName`} value={g.name ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'name', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed" />
                 </div>
                 <div>
                   <label htmlFor={`guarantor-${i}-registrationNumber`} className="block text-xs font-bold text-gray-600 mb-1">رقم تسجيله</label>
-                  <input id={`guarantor-${i}-registrationNumber`} value={g.registrationNumber ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'registrationNumber', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <input id={`guarantor-${i}-registrationNumber`} value={g.registrationNumber ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'registrationNumber', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
                 <div>
                   <label htmlFor={`guarantor-${i}-representedBy`} className="block text-xs font-bold text-gray-600 mb-1">يمثلها</label>
-                  <input id={`guarantor-${i}-representedBy`} value={g.representedBy ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'representedBy', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <input id={`guarantor-${i}-representedBy`} value={g.representedBy ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'representedBy', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
                 <div>
                   <label htmlFor={`guarantor-${i}-addressType-legal`} className="block text-xs font-bold text-gray-600 mb-1">نوع العنوان</label>
-                  <select id={`guarantor-${i}-addressType-legal`} value={g.addressType ?? 'موطن مختار'} onChange={(e) => onGuarantorSet(i, 'addressType', e.target.value)} disabled={lock} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
+                  <select id={`guarantor-${i}-addressType-legal`} value={g.addressType ?? 'موطن مختار'} onChange={(e) => onGuarantorSet(i, 'addressType', e.target.value)} disabled={lock} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
                     {ADDRESS_TYPE_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
@@ -153,7 +153,7 @@ export function ApplicantGuarantorsSection({
                 </div>
                 <div className="md:col-span-2">
                   <label htmlFor={`guarantor-${i}-address-legal`} className="block text-xs font-bold text-gray-600 mb-1">{addressLabelOf(g.addressType)}</label>
-                  <input id={`guarantor-${i}-address-legal`} value={g.address ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'address', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <input id={`guarantor-${i}-address-legal`} value={g.address ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'address', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
               </div>
             ) : (
@@ -170,14 +170,14 @@ export function ApplicantGuarantorsSection({
                   ] as const).map(([k, label]) => (
                     <div key={k}>
                       <label htmlFor={`guarantor-${i}-${k}`} className="block text-xs font-bold text-gray-600 mb-1">{label}</label>
-                      <input id={`guarantor-${i}-${k}`} value={g[k] ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                      <input id={`guarantor-${i}-${k}`} value={g[k] ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                     </div>
                   ))}
                   {!gHasHeirs && !gRepStored && (
                     <>
                       <div>
                         <label htmlFor={`guarantor-${i}-addressType`} className="block text-xs font-bold text-gray-600 mb-1">نوع العنوان</label>
-                        <select id={`guarantor-${i}-addressType`} value={g.addressType ?? 'موطن مختار'} onChange={(e) => onGuarantorSet(i, 'addressType', e.target.value)} disabled={lock} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
+                        <select id={`guarantor-${i}-addressType`} value={g.addressType ?? 'موطن مختار'} onChange={(e) => onGuarantorSet(i, 'addressType', e.target.value)} disabled={lock} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
                           {ADDRESS_TYPE_OPTIONS.map((o) => (
                             <option key={o.value} value={o.value}>{o.label}</option>
                           ))}
@@ -185,7 +185,7 @@ export function ApplicantGuarantorsSection({
                       </div>
                       <div className="md:col-span-2">
                         <label htmlFor={`guarantor-${i}-address`} className="block text-xs font-bold text-gray-600 mb-1">{addressLabelOf(g.addressType)}</label>
-                        <input id={`guarantor-${i}-address`} value={g.address ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'address', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                        <input id={`guarantor-${i}-address`} value={g.address ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, 'address', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                       </div>
                     </>
                   )}
@@ -204,14 +204,14 @@ export function ApplicantGuarantorsSection({
                     <button
                       type="button"
                       onClick={() => onGuarantorRepActivate(i)}
-                      className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+                      className="bg-brand-700 hover:bg-brand-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
                     >
                       ＋ إضافة ممثل شرعي
                     </button>
                   </div>
                 )}
                 {!gHasRep && gHasHeirRows && (
-                  <p className="mt-3 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2" role="note">
+                  <p className="mt-3 text-xs font-medium text-warning-800 bg-warning-50 border border-warning-200 rounded-lg px-3 py-2" role="note">
                     لا يجتمع الممثل الشرعي مع الورثة — احذف الورثة لإضافة ممثل شرعي.
                   </p>
                 )}
@@ -238,17 +238,17 @@ export function ApplicantGuarantorsSection({
             type="button"
             onClick={() => onGuarantorAdd('natural')}
             disabled={!guarantorAdd.canAdd}
-            className="bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+            className="bg-brand-700 hover:bg-brand-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
           >
-            {!guarantorAdd.canAdd ? '🛑 الحد الأقصى' : `➕ إضافة ${guarantorLabel} (شخص طبيعي)`}
+            {!guarantorAdd.canAdd ? 'الحد الأقصى' : `+ إضافة ${guarantorLabel} (شخص طبيعي)`}
           </button>
           <button
             type="button"
             onClick={() => onGuarantorAdd('legal')}
             disabled={!guarantorAdd.canAdd}
-            className="bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+            className="bg-brand-700 hover:bg-brand-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
           >
-            {!guarantorAdd.canAdd ? '🛑 الحد الأقصى' : `➕ إضافة ${guarantorLabel} (شخص اعتباري)`}
+            {!guarantorAdd.canAdd ? 'الحد الأقصى' : `+ إضافة ${guarantorLabel} (شخص اعتباري)`}
           </button>
           <span className="text-xs text-gray-500">
             {guarantorAdd.canAdd

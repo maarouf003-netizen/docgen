@@ -46,7 +46,7 @@ const ROLE_LABEL: Record<IntervenerPartyRole, string> = {
 type PickTarget = { kind: 'entity' } | { kind: 'party'; index: number };
 
 const selectCls =
-  'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
+  'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
 
 /**
  * أقسام صفة «الجهة العامة متدخلة»: المعلومات الخاصة (تاريخ التدخل/كتاب الجهة)،
@@ -161,7 +161,7 @@ export function IntervenerSideSections({
               <button
                 type="button"
                 onClick={() => setPickTarget({ kind: 'party', index })}
-                className="border border-emerald-200 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-2 text-xs min-h-11"
+                className="border border-brand-200 text-brand-800 hover:bg-brand-50 rounded-lg px-3 py-2 text-xs min-h-11"
               >
                 {party.registryId != null ? 'تغيير من السجل…' : 'اختيار من السجل…'}
               </button>
@@ -240,7 +240,7 @@ export function IntervenerSideSections({
           <button
             type="button"
             onClick={() => removeParty(index)}
-            className="text-red-600 text-xs hover:underline min-h-11 px-2 self-center"
+            className="text-danger-600 text-xs hover:underline min-h-11 px-2 self-center"
           >
             ✖ حذف
           </button>
@@ -254,7 +254,7 @@ export function IntervenerSideSections({
                 onClick={() =>
                   updateParty(index, { representativeCapacity: 'ولي', representativeAddressType: 'عنوان' })
                 }
-                className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+                className="bg-brand-700 hover:bg-brand-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
               >
                 ＋ إضافة ممثل شرعي
               </button>
@@ -286,9 +286,9 @@ export function IntervenerSideSections({
           <button
             type="button"
             onClick={() => addParty(role)}
-            className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+            className="bg-brand-700 hover:bg-brand-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
           >
-            ➕ إضافة {ROLE_LABEL[role]}
+            + إضافة {ROLE_LABEL[role]}
           </button>
         </div>
         {rows.length === 0 ? (
@@ -302,7 +302,7 @@ export function IntervenerSideSections({
 
   return (
     <>
-      <FormSectionTitle title="🏛️ الجهة العامة المتدخلة وبيانات التدخل" />
+      <FormSectionTitle title="الجهة العامة المتدخلة وبيانات التدخل" />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
         <FieldInput
           id="interventionDate"
@@ -332,7 +332,7 @@ export function IntervenerSideSections({
           <button
             type="button"
             onClick={() => setPickTarget({ kind: 'entity' })}
-            className="border border-emerald-200 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-2 text-xs min-h-11"
+            className="border border-brand-200 text-brand-800 hover:bg-brand-50 rounded-lg px-3 py-2 text-xs min-h-11"
           >
             اختيار من السجل المرجعي…
           </button>
@@ -359,14 +359,14 @@ export function IntervenerSideSections({
             <button
               type="button"
               onClick={() => setPickTarget({ kind: 'entity' })}
-              className="border border-emerald-200 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-2 text-xs min-h-11"
+              className="border border-brand-200 text-brand-800 hover:bg-brand-50 rounded-lg px-3 py-2 text-xs min-h-11"
             >
               تغيير من السجل…
             </button>
             <button
               type="button"
               onClick={() => setEntities([])}
-              className="text-red-600 text-xs hover:underline min-h-11 px-2"
+              className="text-danger-600 text-xs hover:underline min-h-11 px-2"
             >
               ✖ حذف
             </button>
@@ -374,11 +374,11 @@ export function IntervenerSideSections({
         )}
       </div>
 
-      <FormSectionTitle title="👥 أطراف الملف التنفيذي (الأصليون)" />
+      <FormSectionTitle title="أطراف الملف التنفيذي (الأصليون)" />
       {roleSection('applicant')}
       {roleSection('executed')}
 
-      <FormSectionTitle title="💬 موضوع التدخل والمبالغ" />
+      <FormSectionTitle title="موضوع التدخل والمبالغ" />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
         <SelectInput
           id="intervener-contract-type"
@@ -421,7 +421,7 @@ export function IntervenerSideSections({
           onChange={(e) => set('interventionSubject', e.target.value)}
           rows={4}
           placeholder="وصف المطالبة…"
-          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
       </div>
 

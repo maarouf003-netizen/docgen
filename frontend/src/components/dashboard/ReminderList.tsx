@@ -6,9 +6,9 @@ import { appealReminderTitle, borrowerFullName, dueLabel } from './dashboardForm
 import { ReminderViewModal, type ReminderViewItem } from './ReminderViewModal';
 
 const REMINDER_COLOR_STYLES: Record<string, string> = {
-  'أحمر': 'bg-red-100 text-red-700 border-red-200',
-  'بنفسجي': 'bg-purple-100 text-purple-700 border-purple-200',
-  'أصفر': 'bg-amber-100 text-amber-700 border-amber-200',
+  'أحمر': 'bg-danger-100 text-danger-700 border-danger-200',
+  'بنفسجي': 'bg-gray-100 text-gray-700 border-gray-200',
+  'أصفر': 'bg-warning-100 text-warning-700 border-warning-200',
 };
 
 const REMINDER_COLOR_DOTS: Record<string, string> = {
@@ -39,7 +39,7 @@ function ReminderRowActions({
           type="button"
           onClick={onCancel}
           disabled={isCancelling}
-          className="min-h-11 px-2 py-1 rounded-lg text-[11px] font-medium border border-gray-200 text-gray-600 hover:text-red-700 hover:border-red-200 hover:bg-red-50 disabled:opacity-50 transition-colors whitespace-nowrap"
+          className="min-h-11 px-2 py-1 rounded-lg text-[11px] font-medium border border-gray-200 text-gray-600 hover:text-danger-700 hover:border-danger-200 hover:bg-danger-50 disabled:opacity-50 transition-colors whitespace-nowrap"
         >
           {isCancelling ? 'جارِ الإلغاء...' : 'إلغاء التذكير'}
         </button>
@@ -47,7 +47,7 @@ function ReminderRowActions({
       <button
         type="button"
         onClick={onView}
-        className="min-h-11 px-2 py-1 rounded-lg text-[11px] font-medium border border-emerald-200 text-emerald-800 hover:bg-emerald-50 transition-colors whitespace-nowrap"
+        className="min-h-11 px-2 py-1 rounded-lg text-[11px] font-medium border border-brand-200 text-brand-800 hover:bg-brand-50 transition-colors whitespace-nowrap"
       >
         عرض التذكير
       </button>
@@ -124,8 +124,8 @@ export function ReminderList({
                   aria-hidden="true"
                 />
                 <Link to={`/appeals/${r.appealId}`} className="min-w-0 flex-1 group min-h-11">
-                  <span className="block font-medium text-gray-800 group-hover:text-emerald-700 truncate">
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 ml-1">
+                  <span className="block font-medium text-gray-800 group-hover:text-brand-700 truncate">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-danger-50 text-danger-700 border border-danger-200 ml-1">
                       استئناف
                     </span>
                     {appealReminderTitle(r)}
@@ -134,7 +134,7 @@ export function ReminderList({
                 </Link>
                 <span className="shrink-0 flex flex-col items-end gap-1.5">
                   {r.dueDateSuspect ? (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full border bg-warning-50 text-warning-700 border-warning-200">
                       تاريخ مشتبه — تحقق
                     </span>
                   ) : null}
@@ -175,14 +175,14 @@ export function ReminderList({
                 to={`/documents/${r.documentId}`}
                 className="min-w-0 flex-1 group min-h-11"
               >
-                <span className="block font-medium text-gray-800 group-hover:text-emerald-700 truncate">
+                <span className="block font-medium text-gray-800 group-hover:text-brand-700 truncate">
                   {borrowerFullName(r)}
                 </span>
                 <span className="block text-sm text-gray-500 truncate mt-0.5">{richToPlainText(r.actionText)}</span>
               </Link>
               <span className="shrink-0 flex flex-col items-end gap-1.5">
                 {r.dueDateSuspect ? (
-                  <span className="text-[11px] px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">
+                  <span className="text-[11px] px-2 py-0.5 rounded-full border bg-warning-50 text-warning-700 border-warning-200">
                     تاريخ مشتبه — تحقق
                   </span>
                 ) : null}

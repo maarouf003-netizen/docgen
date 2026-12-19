@@ -57,7 +57,7 @@ export function ApplicantContractSection({
 
   return (
     <>
-      <FormSectionTitle title="📄 بيانات السند التنفيذي" />
+      <FormSectionTitle title="بيانات السند التنفيذي" />
       <div className="grid md:grid-cols-4 gap-4">
         {selectField('نوع السند', 'contractTypeSelector', [CONTRACT_TYPE_BANKING, CONTRACT_TYPE_ORDINARY], form.contractTypeSelector ?? CONTRACT_TYPE_BANKING, (v) => set('contractTypeSelector', v))}
         {field(isOrdinary ? 'المحكمة مصدرة القرار' : 'نوع العقد', 'contractType')}
@@ -72,7 +72,7 @@ export function ApplicantContractSection({
               onClick={addAnnex}
               disabled={annexes.length >= MAX_ANNEXES}
               title={annexes.length >= MAX_ANNEXES ? `الحد الأقصى ${MAX_ANNEXES} ملاحق` : undefined}
-              className="shrink-0 bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+              className="shrink-0 bg-brand-700 hover:bg-brand-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
             >
               إضافة ملحق
             </button>
@@ -91,7 +91,7 @@ export function ApplicantContractSection({
                   <button
                     type="button"
                     onClick={() => removeAnnex(i)}
-                    className="text-red-500 text-xs hover:underline min-h-11"
+                    className="text-danger-500 text-xs hover:underline min-h-11"
                   >
                     ✖ حذف
                   </button>
@@ -108,7 +108,7 @@ export function ApplicantContractSection({
                     readOnly={lock}
                     aria-readonly={lock || undefined}
                     onChange={(e) => setAnnex(i, 'annexType', e.target.value)}
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                   />
                 </div>
                 <div>
@@ -121,7 +121,7 @@ export function ApplicantContractSection({
                     readOnly={lock}
                     aria-readonly={lock || undefined}
                     onChange={(e) => setAnnex(i, 'annexNumber', e.target.value)}
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                   />
                 </div>
                 <div>
@@ -134,7 +134,7 @@ export function ApplicantContractSection({
                     readOnly={lock}
                     aria-readonly={lock || undefined}
                     onChange={(e) => setAnnex(i, 'annexDate', e.target.value)}
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                   />
                 </div>
               </div>
@@ -157,15 +157,15 @@ export function ApplicantContractSection({
                 placeholder="أدخل خلاصة القرار باختصار..."
                 minRows={1}
                 maxHeight={200}
-                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
             </div>
             <button
               type="button"
               onClick={() => setShowInclusionAmount((v) => !v)}
-              className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-md px-3 py-2 shrink-0 min-h-11"
+              className="bg-brand-700 hover:bg-brand-600 text-white text-xs font-bold rounded-md px-3 py-2 shrink-0 min-h-11"
             >
-              {showInclusionAmount ? '− إخفاء المبلغ' : '➕ إضافة مبلغ'}
+              {showInclusionAmount ? '− إخفاء المبلغ' : '+ إضافة مبلغ'}
             </button>
           </div>
           <div className="mt-3">
@@ -179,7 +179,7 @@ export function ApplicantContractSection({
               placeholder="اكتب القرارات الأخرى هنا..."
               minRows={1}
               maxHeight={200}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           {showInclusionAmount && (

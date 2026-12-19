@@ -104,7 +104,7 @@ describe('ErrorBoundary', () => {
     expect(errorId).toContain(writeText.mock.calls[0][0] as string);
     expect(await screen.findByText('تم نسخ معرّف الخطأ.')).toHaveAttribute(
       'class',
-      expect.stringContaining('text-emerald-700'),
+      expect.stringContaining('text-gray-700'),
     );
   });
 

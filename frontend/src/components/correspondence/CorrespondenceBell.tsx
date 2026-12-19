@@ -69,9 +69,9 @@ export default function CorrespondenceBell({ portal = false, className = '', cou
       aria-label={hasUnseen ? `مراسلات غير مقروءة: ${count}` : 'لا توجد مراسلات غير مقروءة'}
       className={`relative inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg transition-colors ${className}`}
     >
-      <MessageBellIcon className={hasUnseen ? 'w-6 h-6 text-red-500' : 'w-6 h-6 text-emerald-300'} />
+      <MessageBellIcon className={hasUnseen ? 'w-6 h-6 text-danger-500' : 'w-6 h-6 text-brand-300'} />
       {hasUnseen && (
-        <span className="absolute -top-0.5 -left-0.5 min-w-5 h-5 px-1 rounded-full bg-red-600 border-2 border-emerald-900 text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
+        <span className="absolute -top-0.5 -left-0.5 min-w-5 h-5 px-1 rounded-full bg-danger-600 border-2 border-brand-900 text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
           {count > 99 ? '+99' : count}
         </span>
       )}

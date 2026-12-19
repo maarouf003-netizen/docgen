@@ -24,8 +24,8 @@ export function AssetsSection({ doc, delegations = [] }: { doc: DocumentResponse
         <p
           className={`mb-2 rounded-lg border px-3 py-2 text-sm font-medium ${
             systemSeized
-              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-              : 'bg-red-50 text-red-800 border-red-200'
+              ? 'bg-gray-50 text-gray-800 border-gray-200'
+              : 'bg-danger-50 text-danger-800 border-danger-200'
           }`}
         >
           {systemSeized ? 'تم القاء حجز المنظومة' : 'لم يتم القاء حجز المنظومة'}
@@ -45,16 +45,16 @@ function AssetRow({ asset: r, delegated }: { asset: AssetDto; delegated: boolean
   return (
     <div className="rounded-lg border border-gray-100 bg-gray-50/60 px-3 py-2.5 mb-2 last:mb-0 text-sm">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-        <span className="font-bold text-emerald-900">{assetDisplayName(r)}</span>
+        <span className="font-bold text-brand-900">{assetDisplayName(r)}</span>
         <span
           className={`rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${
-            seized ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
+            seized ? 'bg-gray-100 text-gray-800' : 'bg-danger-100 text-danger-800'
           }`}
         >
           {seized ? 'تم القاء الحجز' : 'لم يتم القاء الحجز'}
         </span>
         {delegated && (
-          <span className="rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap bg-sky-100 text-sky-800">
+          <span className="rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap bg-gray-100 text-gray-800">
             مناب
           </span>
         )}

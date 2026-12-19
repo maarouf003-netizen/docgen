@@ -97,7 +97,7 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
         {canCreate && (
           <button
             onClick={() => setCreateOpen(true)}
-            className="bg-[#800000] hover:bg-[#9e0e0e] text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#800000]"
+            className="bg-official hover:bg-official-hover text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-official"
           >
             + مراسلة جديدة
           </button>
@@ -109,7 +109,7 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
           <p className="text-sm text-gray-500" role="status">جارِ تحميل المحافظات…</p>
         )}
         {canSeeGovernorate && governoratesQuery.isError && (
-          <p className="text-sm text-red-700" role="alert">
+          <p className="text-sm text-danger-700" role="alert">
             {getApiErrorMessage(governoratesQuery.error)} — لن تُعرض قائمة فارغة.
           </p>
         )}
@@ -127,7 +127,7 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
                 setGovernorate(e.target.value);
                 setPage(1);
               }}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               <option value="">اختر المحافظة…</option>
               {governorates.map((g) => (
@@ -154,7 +154,7 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
                 setPage(1);
               }}
               placeholder="بحث برقم المراسلة، اسم المنفذ عليه، أو الاسم أو النص…"
-              className="w-full min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
@@ -170,7 +170,7 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
                 setImportance(e.target.value);
                 setPage(1);
               }}
-              className="border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               <option value="">أهمية المراسلة</option>
               {(Object.keys(CORRESPONDENCE_IMPORTANCE_LABELS) as CorrespondenceImportance[]).map((key) => (
@@ -183,7 +183,7 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
         </div>
       </div>
 
-      {error && <p className="text-red-600 text-sm mb-4">{error}</p>}
+      {error && <p className="text-danger-600 text-sm mb-4">{error}</p>}
 
       {canSeeGovernorate && !governorate.trim() ? (
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 text-center">
@@ -203,11 +203,11 @@ export default function CorrespondencesList({ portal = false }: { portal?: boole
             <li key={item.id}>
               <Link
                 to={`${detailBase}/${item.id}`}
-                className="block bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="block bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 <div className="flex items-start justify-between gap-3 flex-wrap mb-1.5">
                   <div className="flex items-center gap-2 flex-wrap min-w-0">
-                    <span className="font-mono text-sm font-semibold text-emerald-800 tabular-nums" dir="ltr">
+                    <span className="font-mono text-sm font-semibold text-brand-800 tabular-nums" dir="ltr">
                       {item.correspondenceNumber}
                     </span>
                     <span className="text-xs text-gray-400" aria-hidden="true">•</span>

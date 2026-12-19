@@ -162,7 +162,7 @@ export function InterventionModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-2xl leading-none px-2 min-h-11 min-w-11 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="text-gray-400 hover:text-gray-600 text-2xl leading-none px-2 min-h-11 min-w-11 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             aria-label="إغلاق"
           >
             ×
@@ -190,7 +190,7 @@ export function InterventionModal({
           </div>
 
           <fieldset className="rounded-lg border border-gray-200 p-3 sm:p-4">
-            <legend className="px-1 text-sm font-bold text-emerald-800">بيانات طلب التدخل</legend>
+            <legend className="px-1 text-sm font-bold text-brand-800">بيانات طلب التدخل</legend>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label htmlFor="intervention-receipt-number" className={labelCls}>
@@ -209,7 +209,7 @@ export function InterventionModal({
               </div>
               <div>
                 <label htmlFor="intervention-receipt-date" className={labelCls}>
-                  تاريخ ورود طلب التدخل <span className="text-red-600">*</span>
+                  تاريخ ورود طلب التدخل <span className="text-danger-600">*</span>
                 </label>
                 <input
                   id="intervention-receipt-date"
@@ -288,7 +288,7 @@ export function InterventionModal({
         {error && (
           <div
             role="alert"
-            className="mx-4 sm:mx-5 my-2 shrink-0 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm px-3 py-2"
+            className="mx-4 sm:mx-5 my-2 shrink-0 rounded-lg bg-danger-50 border border-danger-200 text-danger-800 text-sm px-3 py-2"
           >
             {error}
           </div>
@@ -315,7 +315,7 @@ export function InterventionModal({
             type="button"
             onClick={submit}
             disabled={busy}
-            className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-5 py-2 text-sm font-bold min-h-11 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-5 py-2 text-sm font-bold min-h-11 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             {busy ? 'جارِ الحفظ…' : 'حفظ'}
           </button>

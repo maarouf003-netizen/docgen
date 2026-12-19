@@ -128,7 +128,7 @@ export function ImportModal({ onClose, onCommitted }: ImportModalProps) {
         <div className="overflow-y-auto p-5 grow overscroll-contain">
           {loading && <p className="text-sm text-gray-500">جارِ جمع النصوص…</p>}
           {!loading && message && preview === null && (
-            <p role="alert" className="text-red-600 text-sm">{message}</p>
+            <p role="alert" className="text-danger-600 text-sm">{message}</p>
           )}
           {preview !== null && preview.length === 0 && !loading && (
             <p className="text-sm text-gray-400 py-8 text-center">
@@ -169,7 +169,7 @@ export function ImportModal({ onClose, onCommitted }: ImportModalProps) {
                           value={canonicals[item.normalizedName] ?? item.suggestedCanonicalName}
                           onChange={(e) =>
                             setCanonicals((prev) => ({ ...prev, [item.normalizedName]: e.target.value }))}
-                          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                         />
                       </div>
                       <div>
@@ -179,7 +179,7 @@ export function ImportModal({ onClose, onCommitted }: ImportModalProps) {
                           value={governorates[item.normalizedName] ?? item.governorates[0] ?? 'دمشق'}
                           onChange={(e) =>
                             setGovernorates((prev) => ({ ...prev, [item.normalizedName]: e.target.value }))}
-                          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
                         >
                           {(item.governorates.length > 0 ? item.governorates : ['دمشق']).map((g) => (
                             <option key={g} value={g}>{g}</option>
@@ -198,12 +198,12 @@ export function ImportModal({ onClose, onCommitted }: ImportModalProps) {
         </div>
 
         <div className="px-5 py-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
-          {message && preview !== null && <p role="status" className="text-sm text-emerald-700">{message}</p>}
+          {message && preview !== null && <p role="status" className="text-sm text-brand-700">{message}</p>}
           <div className="flex gap-2 ms-auto">
             <button
               onClick={commit}
               disabled={committing || loading || !preview || preview.length === 0}
-              className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+              className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
             >
               {committing ? 'جارِ الاعتماد…' : `اعتماد المحدد (${selected.size})`}
             </button>

@@ -49,7 +49,7 @@ export function LawyerIconRow({
       icon: ICONS.chart,
       title: 'الإحصائيات',
       subtitle: 'صفحة المؤشرات',
-      tone: 'bg-emerald-100 text-emerald-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/stats',
     },
     {
@@ -57,7 +57,7 @@ export function LawyerIconRow({
       icon: ICONS.reviews,
       title: 'المطالعات',
       subtitle: counts.unseenReplies > 0 ? `${counts.unseenReplies} ردود غير مقروءة` : 'لا ردود جديدة',
-      tone: 'bg-sky-100 text-sky-700',
+      tone: 'bg-gray-100 text-gray-600',
       badge:
         counts.unseenReplies > 0
           ? {
@@ -73,7 +73,7 @@ export function LawyerIconRow({
       title: 'المراسلات',
       subtitle:
         counts.unseenCorrespondence > 0 ? `${counts.unseenCorrespondence} بانتظار تأكيد المشاهدة` : 'لا جديد',
-      tone: 'bg-amber-100 text-amber-700',
+      tone: 'bg-gray-100 text-gray-600',
       badge:
         counts.unseenCorrespondence > 0
           ? {
@@ -89,7 +89,7 @@ export function LawyerIconRow({
       title: 'التقويم',
       subtitle:
         counts.calendarAlerts > 0 ? `${counts.calendarAlerts} اليوم أو متأخرة` : 'لا تذكيرات عاجلة',
-      tone: 'bg-violet-100 text-violet-700',
+      tone: 'bg-gray-100 text-gray-600',
       badge:
         counts.calendarAlerts > 0
           ? {
@@ -113,7 +113,7 @@ export function LawyerIconRow({
       title: 'التنبيهات',
       subtitle:
         counts.alertUnread > 0 ? `${counts.alertUnread} جديد` : 'لا جديد',
-      tone: 'bg-red-100 text-red-700',
+      tone: 'bg-gray-100 text-gray-600',
       badge:
         counts.alertUnread > 0
           ? {
@@ -129,7 +129,7 @@ export function LawyerIconRow({
       title: 'تذكيرات الشطب',
       subtitle:
         counts.strikeOffReminders > 0 ? `${counts.strikeOffReminders} ملف قارب الشطب` : 'لا تذكيرات',
-      tone: 'bg-orange-100 text-orange-700',
+      tone: 'bg-gray-100 text-gray-600',
       badge:
         counts.strikeOffReminders > 0
           ? {
@@ -148,7 +148,7 @@ export function LawyerIconRow({
       icon: ICONS.documents,
       title: 'ملفات معلقة',
       subtitle: referredSubtitle,
-      tone: 'bg-violet-100 text-violet-700',
+      tone: 'bg-gray-100 text-gray-600',
       badge:
         counts.pendingRegistrations > 0
           ? {

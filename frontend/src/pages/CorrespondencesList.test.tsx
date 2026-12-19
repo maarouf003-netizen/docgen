@@ -210,8 +210,9 @@ describe('CorrespondencesList', () => {
     const { container } = renderList();
 
     expect(await screen.findByText('بانتظار المشاهدة')).toBeInTheDocument();
-    expect(screen.getByText('بانتظار المشاهدة').className).toContain('bg-amber-100');
-    expect(container.querySelector('.bg-amber-100')).not.toBeNull();
+    expect(screen.getByText('بانتظار المشاهدة').className).toContain('bg-gray-50');
+    expect(screen.getByText('بانتظار المشاهدة').className).toContain('text-warning-800');
+    expect(container.querySelector('.text-warning-800')).not.toBeNull();
   });
 
   it('ينبّه المستلم نابضًا قبل توثيقه', async () => {
@@ -223,7 +224,7 @@ describe('CorrespondencesList', () => {
 
     expect(await screen.findByText('بانتظار المشاهدة')).toBeInTheDocument();
     const badge = screen.getByText('بانتظار المشاهدة');
-    expect(badge.className).toContain('bg-red-600');
+    expect(badge.className).toContain('bg-danger-600');
     expect(badge.querySelector('.motion-safe\\:animate-pulse')).not.toBeNull();
     expect(container.querySelector('.motion-safe\\:animate-pulse')).not.toBeNull();
   });

@@ -75,7 +75,7 @@ export function RecipientsModal({
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="min-h-11 min-w-11 shrink-0 rounded-lg text-xl leading-none text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="min-h-11 min-w-11 shrink-0 rounded-lg text-xl leading-none text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             ×
           </button>
@@ -84,13 +84,13 @@ export function RecipientsModal({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {recipientsError ? (
             <div className="space-y-3 px-4 py-4 sm:px-5">
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-sm text-danger-700">
                 {recipientsError}
               </p>
               <button
                 type="button"
                 onClick={() => { void recipientsQuery.refetch(); }}
-                className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
               >
                 إعادة المحاولة
               </button>
@@ -113,11 +113,11 @@ export function RecipientsModal({
                   </div>
                   <div className="shrink-0 text-end">
                     {recipient.isRead ? (
-                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-800">
+                      <span className="rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-[11px] text-gray-800">
                         مقروء
                       </span>
                     ) : (
-                      <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] text-red-700">
+                      <span className="rounded-full border border-danger-200 bg-danger-50 px-2 py-0.5 text-[11px] text-danger-700">
                         غير مقروء
                       </span>
                     )}

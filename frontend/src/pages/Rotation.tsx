@@ -134,7 +134,7 @@ export default function Rotation() {
     <div className="max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-2 flex-wrap gap-3">
         <h2 className="text-2xl font-bold text-gray-800">تدوير أرقام الأساس</h2>
-        <span className="text-sm font-medium text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5">
+        <span className="text-sm font-medium text-gray-900 bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5">
           سنة التدوير: {year}
         </span>
       </div>
@@ -155,14 +155,14 @@ export default function Rotation() {
       {(saveError || loadError) && (
         <div
           role="alert"
-          className="text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-2 mb-4 flex items-center justify-between gap-3 flex-wrap"
+          className="text-danger-700 bg-danger-50 border border-danger-200 rounded-lg px-4 py-2 mb-4 flex items-center justify-between gap-3 flex-wrap"
         >
           <span>{saveError || loadError}</span>
           {loadError && !saveError && (
             <button
               type="button"
               onClick={() => { void rotationQuery.refetch(); }}
-              className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-100 text-red-900 text-sm font-medium"
+              className="min-h-11 px-4 rounded-lg border border-danger-300 hover:bg-danger-100 text-danger-900 text-sm font-medium"
             >
               إعادة المحاولة
             </button>
@@ -170,7 +170,7 @@ export default function Rotation() {
         </div>
       )}
       {message && (
-        <div className="text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-2 mb-4">
+        <div className="text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 mb-4">
           {message}
         </div>
       )}
@@ -189,7 +189,7 @@ export default function Rotation() {
             <div className="flex flex-col gap-4">
               {rows.map((row) => (
                 <article key={row.documentId} className="bg-white rounded-xl shadow p-4">
-                  <div className="flex flex-wrap items-center gap-1.5 text-emerald-800 font-bold text-lg mb-1">
+                  <div className="flex flex-wrap items-center gap-1.5 text-brand-800 font-bold text-lg mb-1">
                     {fullName(row) || displayFileNumber(row) || row.court || `مستند ${row.documentId}`}
                     <RestorationBadge side={row.generalEntitySide} />
                   </div>
@@ -212,7 +212,7 @@ export default function Rotation() {
                       maxLength={50}
                       aria-label={`رقم أساس ${fullName(row) || row.documentId}`}
                       placeholder="رقم الأساس الجديد"
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-11"
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-11"
                     />
                   </label>
                 </article>
@@ -221,7 +221,7 @@ export default function Rotation() {
           ) : (
             <div className="bg-white rounded-xl shadow overflow-hidden">
               <table className="w-full text-sm">
-                <thead className="bg-gray-50 text-emerald-900 font-bold">
+                <thead className="bg-gray-50 text-brand-900 font-bold">
                   <tr className="text-right">
                     <th className="px-4 py-3 w-[14%]">الدائرة</th>
                     <th className="px-4 py-3 w-[26%]">الاسم الثلاثي</th>
@@ -251,7 +251,7 @@ export default function Rotation() {
                           maxLength={50}
                           aria-label={`رقم أساس ${fullName(row) || row.documentId}`}
                           placeholder="رقم الأساس الجديد"
-                          className="w-full max-w-56 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-11"
+                          className="w-full max-w-56 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-11"
                         />
                       </td>
                     </tr>
@@ -296,7 +296,7 @@ export default function Rotation() {
               type="button"
               onClick={() => void handleSave()}
               disabled={saving || changedEntries.length === 0}
-              className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-6 py-2.5 text-sm font-medium min-h-11 disabled:opacity-50"
+              className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-6 py-2.5 text-sm font-medium min-h-11 disabled:opacity-50"
             >
               {saving ? 'جارِ الحفظ...' : 'حفظ أرقام الأساس'}
             </button>

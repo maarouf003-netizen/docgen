@@ -15,7 +15,7 @@ export function AppealBadge({ d }: { d: DocumentListItemDto }) {
     <Link
       to={`/appeals/${d.matchedAppealId}`}
       aria-label={`فتح تفاصيل استئناف الملف رقم ${displayFileNumber(d)}`}
-      className="text-[11px] px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 font-medium"
+      className="text-[11px] px-2 py-0.5 rounded-full bg-danger-50 text-danger-700 border border-danger-200 hover:bg-danger-100 font-medium"
     >
       استئناف
     </Link>
@@ -31,7 +31,7 @@ export function FileNumber({ d, fallback }: { d: DocumentListItemDto; fallback?:
   }
   return (
     <div className="flex flex-col items-start gap-1">
-      <span className={`tabular-nums ${d.needsRotation ? 'text-red-600 font-bold' : 'text-gray-800'}`}>{text}</span>
+      <span className={`tabular-nums ${d.needsRotation ? 'text-danger-600 font-bold' : 'text-gray-800'}`}>{text}</span>
       {/* شارة «استئناف»: للملفات التي عليها استئناف منظور — المحسوم والمشطوب لا يُظهران الشارة. */}
       <AppealBadge d={d} />
     </div>
@@ -61,7 +61,7 @@ export function FilterSelect({ value, onChange, ariaLabel, allLabel, options, cl
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={ariaLabel}
-      className={`border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 min-h-11 ${className ?? ''}`}
+      className={`border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 min-h-11 ${className ?? ''}`}
     >
       <option value="">{allLabel}</option>
       {optionsWithValue.map((o) => (
@@ -105,7 +105,7 @@ export function ColumnFilter({ label, ariaLabel, value, onChange, allLabel, opti
         aria-expanded={filterMenu.open}
         aria-haspopup="menu"
         aria-label={ariaLabel}
-        className="inline-flex w-full min-w-0 min-h-11 items-start text-start text-sm font-bold leading-snug text-emerald-900 hover:text-emerald-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg"
+        className="inline-flex w-full min-w-0 min-h-11 items-start text-start text-sm font-bold leading-snug text-brand-900 hover:text-brand-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
       >
         <span className="min-w-0 whitespace-normal break-words">
           {label}
@@ -115,7 +115,7 @@ export function ColumnFilter({ label, ariaLabel, value, onChange, allLabel, opti
             viewBox="0 0 20 20"
             fill="currentColor"
             aria-hidden="true"
-            className={`inline-block w-4 h-4 align-[-0.125em] ${isActive ? 'text-red-600' : 'text-gray-400'}`}
+            className={`inline-block w-4 h-4 align-[-0.125em] ${isActive ? 'text-danger-600' : 'text-gray-400'}`}
           >
             <path
               fillRule="evenodd"
@@ -141,7 +141,7 @@ export function ColumnFilter({ label, ariaLabel, value, onChange, allLabel, opti
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="بحث…"
                 aria-label={`بحث في ${label}`}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-11"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-11"
               />
             </div>
             <div className="max-h-72 overflow-y-auto py-1">
@@ -149,7 +149,7 @@ export function ColumnFilter({ label, ariaLabel, value, onChange, allLabel, opti
                 type="button"
                 role="menuitem"
                 onClick={() => select('')}
-                className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset"
+                className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
               >
                 {allLabel}
               </button>
@@ -159,7 +159,7 @@ export function ColumnFilter({ label, ariaLabel, value, onChange, allLabel, opti
                   type="button"
                   role="menuitem"
                   onClick={() => select(o)}
-                  className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset"
+                  className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
                 >
                   {o}
                 </button>
@@ -198,7 +198,7 @@ export function MoreMenu({
         {...moreMenu.getReferenceProps()}
         aria-expanded={moreMenu.open}
         aria-haspopup="menu"
-        className="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded-lg px-4 py-2 text-sm font-medium min-h-11 inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+        className="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded-lg px-4 py-2 text-sm font-medium min-h-11 inline-flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       >
         المزيد
         <svg
@@ -229,7 +229,7 @@ export function MoreMenu({
                 to="/documents/deleted"
                 role="menuitem"
                 onClick={close}
-                className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset"
+                className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
               >
                 الملفات المحذوفة
               </Link>
@@ -239,7 +239,7 @@ export function MoreMenu({
               to="/appeals"
               role="menuitem"
               onClick={close}
-              className="block w-full text-right px-4 py-2 min-h-11 text-sm font-medium text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-inset"
+              className="block w-full text-right px-4 py-2 min-h-11 text-sm font-medium text-danger-700 hover:bg-danger-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500 focus-visible:ring-inset"
             >
               الاستئنافات
             </Link>
@@ -248,7 +248,7 @@ export function MoreMenu({
                 to="/documents/struck-off"
                 role="menuitem"
                 onClick={close}
-                className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset"
+                className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
               >
                 الملفات المشطوبة
               </Link>
@@ -257,7 +257,7 @@ export function MoreMenu({
               to="/documents/executed"
               role="menuitem"
               onClick={close}
-              className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset"
+              className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
             >
               الملفات المنفذة
             </Link>
@@ -265,7 +265,7 @@ export function MoreMenu({
               to="/documents/referred-to-start"
               role="menuitem"
               onClick={close}
-              className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset"
+              className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
             >
               الملفات المحالة الى البداية
             </Link>
@@ -274,7 +274,7 @@ export function MoreMenu({
                 to="/documents/rotate"
                 role="menuitem"
                 onClick={close}
-                className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset"
+                className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
               >
                 تدوير أرقام الأساس
               </Link>
@@ -287,7 +287,7 @@ export function MoreMenu({
                 onExport();
               }}
               disabled={exporting}
-              className="w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-emerald-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset inline-flex items-center gap-2"
+              className="w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-brand-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset inline-flex items-center gap-2"
             >
               {exporting ? (
                 <>
@@ -320,7 +320,7 @@ export function ActionsCell({
     <button
       type="button"
       onClick={onClick}
-      className="text-right w-full min-h-11 hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+      className="text-right w-full min-h-11 hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       title="عرض الإجراءات والملاحظات"
     >
       {latest ? (
@@ -330,7 +330,7 @@ export function ActionsCell({
           <div className={`${compact ? 'text-xs' : ''} text-gray-800 line-clamp-1 break-words`}>
             {richToPlainText(latest.text)}
           </div>
-          <div className="text-emerald-700 text-xs mt-0.5">{latest.actionDate || '—'}</div>
+          <div className="text-brand-700 text-xs mt-0.5">{latest.actionDate || '—'}</div>
         </>
       ) : (
         <span className="text-gray-600">لا توجد إجراءات أو ملاحظات</span>

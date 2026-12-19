@@ -59,7 +59,7 @@ describe('getDocumentStatus', () => {
     );
     expect(getDocumentBadge(doc({ execStatus: EXEC_STATUS_RECOVERED }))).toEqual({
       text: EXEC_STATUS_RECOVERED,
-      cls: 'bg-fuchsia-100 text-fuchsia-800',
+      cls: 'bg-gray-100 text-gray-800',
     });
   });
 
@@ -74,7 +74,7 @@ describe('getDocumentStatus', () => {
     ).toBe(EXEC_STATUS_REFERRED_TO_START);
     expect(getDocumentBadge(doc({ execStatus: EXEC_STATUS_REFERRED_TO_START }))).toEqual({
       text: EXEC_STATUS_REFERRED_TO_START,
-      cls: 'bg-purple-100 text-purple-700',
+      cls: 'bg-gray-100 text-gray-700',
     });
   });
 
@@ -92,28 +92,28 @@ describe('getDocumentStatus', () => {
     ).toBe(EXECUTED_STATUS_EXECUTED);
     expect(getDocumentBadge(doc({ execStatus: EXEC_STATUS_DELEGATION_EXECUTED }))).toEqual({
       text: EXECUTED_STATUS_EXECUTED,
-      cls: 'bg-green-100 text-green-700',
+      cls: 'bg-gray-100 text-gray-700',
     });
   });
 
   it('يعطي كل حالة شارة العرض الصحيحة', () => {
     expect(getDocumentBadge(doc({ execStatus: EXEC_STATUS_SETTLED }))).toEqual({
       text: EXECUTED_STATUS_EXECUTED,
-      cls: 'bg-green-100 text-green-700',
+      cls: 'bg-gray-100 text-gray-700',
     });
     expect(
       getDocumentBadge(doc({ execStatus: EXEC_STATUS_FORCIBLY, execSubStatus: SUB_STATUS_PARTIAL })),
     ).toEqual({
       text: 'متداول / منفذ جزئيا',
-      cls: 'bg-cyan-100 text-cyan-700',
+      cls: 'bg-gray-100 text-gray-700',
     });
     expect(getDocumentBadge(doc({ isDraft: true }))).toEqual({
       text: STATE_DRAFT,
-      cls: 'bg-amber-100 text-amber-700',
+      cls: 'bg-warning-100 text-warning-700',
     });
     expect(getDocumentBadge(doc({ isDraft: false }))).toEqual({
       text: STATE_CIRCULATING,
-      cls: 'bg-blue-100 text-blue-700',
+      cls: 'bg-gray-100 text-gray-700',
     });
   });
 });

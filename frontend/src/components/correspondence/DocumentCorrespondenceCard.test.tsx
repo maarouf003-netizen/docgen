@@ -97,8 +97,9 @@ describe('DocumentCorrespondenceCard', () => {
 
     expect(await screen.findByText('DAM-2026-9999')).toBeInTheDocument();
     const badge = screen.getByText('بانتظار المشاهدة');
-    expect(badge.className).toContain('bg-amber-100');
-    expect(badge.className).not.toContain('bg-red-600');
+    expect(badge.className).toContain('bg-gray-50');
+    expect(badge.className).toContain('text-warning-800');
+    expect(badge.className).not.toContain('bg-danger-600');
   });
 
   it('يطلب مسار البوابة للمندوب ويوجّه التفاصيل إليه', async () => {

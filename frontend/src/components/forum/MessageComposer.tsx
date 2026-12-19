@@ -163,9 +163,9 @@ export default function MessageComposer({
   return (
     <div className="rounded-2xl border border-gray-200 bg-white px-3 py-2 shadow-sm sm:px-4">
       {quote && (
-        <div className="mb-2 flex items-start gap-2 rounded-lg border-s-4 border-emerald-500 bg-gray-50 px-2 py-1.5">
+        <div className="mb-2 flex items-start gap-2 rounded-lg border-s-4 border-brand-500 bg-gray-50 px-2 py-1.5">
           <div className="min-w-0 flex-1">
-            <span className="block min-w-0 text-xs font-bold text-emerald-700 truncate">
+            <span className="block min-w-0 text-xs font-bold text-brand-700 truncate">
               اقتباس: {quote.authorName}
             </span>
             <span className="block min-w-0 text-xs text-gray-600 break-words line-clamp-2">
@@ -176,19 +176,19 @@ export default function MessageComposer({
             type="button"
             onClick={onClearQuote}
             aria-label="إلغاء الاقتباس"
-            className="shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center rounded-full text-gray-500 hover:bg-gray-200 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center rounded-full text-gray-500 hover:bg-gray-200 focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             <span aria-hidden="true">×</span>
           </button>
         </div>
       )}
       {editing && (
-        <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2">
-          <span className="text-xs font-bold text-amber-800">تعديل رسالتك…</span>
+        <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-warning-50 border border-warning-200 px-3 py-2">
+          <span className="text-xs font-bold text-warning-800">تعديل رسالتك…</span>
           <button
             type="button"
             onClick={onCancelEdit}
-            className="text-xs font-bold text-gray-600 min-h-11 px-2 rounded focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="text-xs font-bold text-gray-600 min-h-11 px-2 rounded focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             إلغاء التعديل
           </button>
@@ -214,7 +214,7 @@ export default function MessageComposer({
             ariaControls={mentionActive ? 'forum-mention-list' : undefined}
             placeholder={editing ? 'عدّل رسالتك…' : 'اكتب رسالة… (@ للذِكر)'}
             minRows={1}
-            className="w-full rounded-2xl border border-gray-300 bg-gray-50 px-4 py-2.5 text-[15px] leading-7 focus:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="w-full rounded-2xl border border-gray-300 bg-gray-50 px-4 py-2.5 text-[15px] leading-7 focus:border-brand-600 focus-visible:ring-2 focus-visible:ring-brand-600"
           />
           {mentionActive && (
             <div className="absolute z-30 bottom-full mb-1 start-0 end-0 sm:end-auto sm:min-w-72 sm:max-w-sm rounded-xl border border-gray-200 bg-white py-1 shadow-xl">
@@ -236,8 +236,8 @@ export default function MessageComposer({
                         onClick={() => chooseCandidate(c)}
                         onMouseEnter={() => setActiveIdx(i)}
                         aria-label={`ذِكر ${c.name}`}
-                        className={`flex w-full items-center gap-2 px-3 py-2 min-h-11 text-start focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 ${
-                          i === activeIdx ? 'bg-emerald-50' : ''
+                        className={`flex w-full items-center gap-2 px-3 py-2 min-h-11 text-start focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 ${
+                          i === activeIdx ? 'bg-brand-50' : ''
                         }`}
                       >
                         <span className="min-w-0 flex-1 truncate text-sm font-bold text-gray-900">{c.name}</span>
@@ -257,14 +257,14 @@ export default function MessageComposer({
           onClick={onSend}
           disabled={!canSend}
           aria-label={editing ? 'حفظ التعديل' : 'إرسال الرسالة'}
-          className="shrink-0 min-h-11 min-w-11 rounded-full bg-emerald-700 px-4 text-sm font-bold text-white transition-colors hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+          className="shrink-0 min-h-11 min-w-11 rounded-full bg-brand-700 px-4 text-sm font-bold text-white transition-colors hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
         >
           {sending ? '…' : editing ? 'حفظ' : 'إرسال'}
         </button>
       </div>
       <div
         aria-live="polite"
-        className={`mt-1 text-[11px] tabular-nums ${overLimit ? 'text-red-600 font-bold' : 'text-gray-500'}`}
+        className={`mt-1 text-[11px] tabular-nums ${overLimit ? 'text-danger-600 font-bold' : 'text-gray-500'}`}
       >
         {draft.length} / {FORUM_BODY_MAX}
         {overLimit && ' — تجاوزت الحد الأقصى'}

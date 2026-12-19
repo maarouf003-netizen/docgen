@@ -70,7 +70,7 @@ export function AddEntityTab() {
           onChange={(e) => setName(e.target.value)}
           placeholder="مثال: المدير العام للمصرف التجاري السوري…"
           autoComplete="off"
-          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
       </div>
       <div>
@@ -81,7 +81,7 @@ export function AddEntityTab() {
           id="add-type"
           value={type}
           onChange={(e) => setType(e.target.value as PublicEntityType)}
-          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
         >
           {ENTITY_TYPE_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
@@ -98,7 +98,7 @@ export function AddEntityTab() {
           id="add-citation"
           value={citation}
           onChange={(e) => setCitation(e.target.value as typeof citation)}
-          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
         >
           {CITATION_FORMULA_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
@@ -115,7 +115,7 @@ export function AddEntityTab() {
           id="add-gov"
           value={governorate}
           onChange={(e) => setGovernorate(e.target.value)}
-          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
         >
           <option value="">اختر المحافظة…</option>
           {GOVERNORATES.map((g) => (
@@ -135,7 +135,7 @@ export function AddEntityTab() {
           onChange={(e) => setBranch(e.target.value)}
           placeholder="مثال: فرع حمص…"
           autoComplete="off"
-          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
       </div>
       <div className="sm:col-span-2">
@@ -147,7 +147,7 @@ export function AddEntityTab() {
           value={aliases}
           onChange={(e) => setAliases(e.target.value)}
           rows={2}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
       </div>
       <label className="inline-flex items-center gap-2 text-sm cursor-pointer min-h-11 sm:col-span-2">
@@ -174,17 +174,17 @@ export function AddEntityTab() {
             placeholder="مثال: دمشق وريف دمشق والقنيطرة"
             maxLength={150}
             autoComplete="off"
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
       )}
       {error && (
-        <p role="alert" className="text-red-600 text-sm sm:col-span-2">
+        <p role="alert" className="text-danger-600 text-sm sm:col-span-2">
           {error}
         </p>
       )}
       {success && (
-        <p role="status" className="text-emerald-700 text-sm sm:col-span-2">
+        <p role="status" className="text-brand-700 text-sm sm:col-span-2">
           {success}
         </p>
       )}
@@ -192,7 +192,7 @@ export function AddEntityTab() {
         <button
           type="submit"
           disabled={saving}
-          className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500"
+          className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
         >
           {saving ? 'جارِ الحفظ…' : 'إنشاء القيد'}
         </button>

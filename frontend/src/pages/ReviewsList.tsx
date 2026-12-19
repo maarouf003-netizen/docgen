@@ -89,7 +89,7 @@ export default function ReviewsList() {
         {isLawyer && (
           <button
             onClick={() => setCreateOpen(true)}
-            className="bg-[#800000] hover:bg-[#9e0e0e] text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#800000]"
+            className="bg-official hover:bg-official-hover text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-official"
           >
             + تسطير مطالعة
           </button>
@@ -114,7 +114,7 @@ export default function ReviewsList() {
                 setAdministrativeBranch(e.target.value);
                 setPage(1);
               }}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               <option value="">اختر فرع الإدارة…</option>
               {administrativeBranches.map((b) => (
@@ -139,12 +139,12 @@ export default function ReviewsList() {
             setPage(1);
           }}
           placeholder="بحث برقم الكتاب، اسم المنفذ عليه، أو نص المطالعة…"
-          className="w-full min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
       </div>
 
       {error && (
-        <p className="text-red-600 text-sm mb-4" role="alert">
+        <p className="text-danger-600 text-sm mb-4" role="alert">
           {hasRows ? `تعذّر تحديث القائمة: ${error}` : error}
         </p>
       )}
@@ -176,11 +176,11 @@ export default function ReviewsList() {
             <li key={item.id}>
               <Link
                 to={`/reviews/${item.id}`}
-                className="block bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="block bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 <div className="flex items-start justify-between gap-3 flex-wrap mb-1.5">
                   <div className="flex items-center gap-2 flex-wrap min-w-0">
-                    <span className="font-mono text-sm font-semibold text-emerald-800 tabular-nums" dir="ltr">
+                    <span className="font-mono text-sm font-semibold text-brand-800 tabular-nums" dir="ltr">
                       {item.letterNumber}
                     </span>
                     <span className="text-xs text-gray-400" aria-hidden="true">•</span>
@@ -190,7 +190,7 @@ export default function ReviewsList() {
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
                     {isLawyer && item.hasUnseenReply && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-red-600 text-white px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-danger-600 text-white px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap">
                         <span className="w-1.5 h-1.5 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
                         رد جديد
                       </span>

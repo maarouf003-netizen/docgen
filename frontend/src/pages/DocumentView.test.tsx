@@ -198,7 +198,7 @@ describe('DocumentView', () => {
       'بيانات السند التنفيذي',
     ]) {
       const heading = await screen.findByText(title);
-      expect(heading.className).toContain('text-emerald-800');
+      expect(heading.className).toContain('text-brand-800');
     }
   });
 
@@ -959,7 +959,7 @@ describe('DocumentView', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'توليد المستندات التنفيذية' });
     const title = within(dialog).getByText('توليد المستندات التنفيذية');
-    expect(title.className).toContain('text-emerald-800');
+    expect(title.className).toContain('text-brand-800');
     expect(within(dialog).getByText('المستندات الأساسية')).toBeInTheDocument();
     expect(within(dialog).getByText('إخطار تنفيذي')).toBeInTheDocument();
     expect(within(dialog).getByText('إخطار بيع أموال غير منقولة')).toBeInTheDocument();
@@ -1104,7 +1104,7 @@ describe('DocumentView', () => {
     await user.click(screen.getByRole('button', { name: 'توليد إخطار تنفيذي' }));
 
     await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText('✅ تم إنشاء 2 إخطار بنجاح')).toBeInTheDocument();
+    expect(await screen.findByText('تم إنشاء 2 إخطار بنجاح')).toBeInTheDocument();
     expect(apiGet).toHaveBeenNthCalledWith(5, '/documents/1/generate',
       expect.objectContaining({ params: { template: '003', recipient: 0 } }));
     expect(apiGet).toHaveBeenNthCalledWith(6, '/documents/1/generate',
@@ -1139,7 +1139,7 @@ describe('DocumentView', () => {
     await user.click(screen.getByRole('button', { name: 'توليد إخطار بالصحف' }));
 
     await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText('✅ تم إنشاء 1 إخطار تنفيذي بالصحف بنجاح')).toBeInTheDocument();
+    expect(await screen.findByText('تم إنشاء 1 إخطار تنفيذي بالصحف بنجاح')).toBeInTheDocument();
     expect(apiGet).toHaveBeenNthCalledWith(5, '/documents/1/generate',
       expect.objectContaining({ params: { template: '007', recipient: 2 } }));
 
@@ -1182,7 +1182,7 @@ describe('DocumentView', () => {
     await user.click(screen.getByRole('button', { name: 'توليد إخطار بيع غير منقولة' }));
 
     await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
-    expect(await screen.findByText('✅ تم إنشاء إخطار بيع أموال غير منقولة بنجاح')).toBeInTheDocument();
+    expect(await screen.findByText('تم إنشاء إخطار بيع أموال غير منقولة بنجاح')).toBeInTheDocument();
     expect(apiGet).toHaveBeenNthCalledWith(5, '/documents/1/generate',
       expect.objectContaining({ params: { template: '005', recipient: 0, estateIds: [1] } }));
 
@@ -1261,7 +1261,7 @@ describe('DocumentView', () => {
     await user.click(within(row).getByRole('button', { name: 'توليد' }));
 
     await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
-    expect(await screen.findByText('✅ تم إنشاء 1 مستند حجز عقاري')).toBeInTheDocument();
+    expect(await screen.findByText('تم إنشاء 1 مستند حجز عقاري')).toBeInTheDocument();
     expect(apiGet).toHaveBeenNthCalledWith(5, '/documents/1/generate',
       expect.objectContaining({ params: { template: 'PS', recipient: 0, estateIds: [1] } }));
 
@@ -1500,7 +1500,7 @@ describe('DocumentView', () => {
     await user.click(screen.getByRole('button', { name: 'توليد إخطار تنفيذي' }));
 
     await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText('✅ تم إنشاء 2 إخطار بنجاح')).toBeInTheDocument();
+    expect(await screen.findByText('تم إنشاء 2 إخطار بنجاح')).toBeInTheDocument();
     expect(apiGet).toHaveBeenNthCalledWith(5, '/documents/1/generate',
       expect.objectContaining({ params: expect.objectContaining({ template: '003', heirId: 10 }) }));
     expect(apiGet).toHaveBeenNthCalledWith(6, '/documents/1/generate',
@@ -1540,7 +1540,7 @@ describe('DocumentView', () => {
     await user.click(screen.getByRole('button', { name: 'توليد إخطار بيع غير منقولة' }));
 
     await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText('✅ تم إنشاء 1 إخطار بيع أموال غير منقولة بنجاح')).toBeInTheDocument();
+    expect(await screen.findByText('تم إنشاء 1 إخطار بيع أموال غير منقولة بنجاح')).toBeInTheDocument();
     expect(apiGet).toHaveBeenNthCalledWith(5, '/documents/1/generate',
       expect.objectContaining({ params: expect.objectContaining({ template: '005', heirId: 10 }) }));
 

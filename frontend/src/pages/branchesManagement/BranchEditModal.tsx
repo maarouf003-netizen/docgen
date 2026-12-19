@@ -32,7 +32,7 @@ export function BranchEditModal({ m }: { m: BranchesManagementModel }) {
               id="edit-branch-name"
               value={m.editName}
               onChange={(e) => m.setEditName(e.target.value)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
@@ -41,7 +41,7 @@ export function BranchEditModal({ m }: { m: BranchesManagementModel }) {
               id="edit-branch-code"
               value={m.editCode}
               onChange={(e) => m.setEditCode(e.target.value)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
@@ -50,7 +50,7 @@ export function BranchEditModal({ m }: { m: BranchesManagementModel }) {
               id="edit-branch-address"
               value={m.editAddress}
               onChange={(e) => m.setEditAddress(e.target.value)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
@@ -59,18 +59,18 @@ export function BranchEditModal({ m }: { m: BranchesManagementModel }) {
               id="edit-branch-phone"
               value={m.editPhone}
               onChange={(e) => m.setEditPhone(e.target.value)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div className="sm:col-span-2">
-            <label htmlFor="edit-branch-governorate" className="block text-xs font-medium text-gray-600 mb-1">المحافظة <span aria-hidden="true" className="text-red-500">*</span></label>
+            <label htmlFor="edit-branch-governorate" className="block text-xs font-medium text-gray-600 mb-1">المحافظة <span aria-hidden="true" className="text-danger-500">*</span></label>
             <select
               id="edit-branch-governorate"
               name="governorate"
               required
               value={m.editGovernorate}
               onChange={(e) => m.setEditGovernorate(e.target.value)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               <option value="">اختر المحافظة…</option>
               {GOVERNORATES.map((g) => <option key={g} value={g}>{g}</option>)}
@@ -88,16 +88,16 @@ export function BranchEditModal({ m }: { m: BranchesManagementModel }) {
           الفرع مفعّل
         </label>
 
-        {m.editError && <p className="text-red-600 text-sm mt-3">{m.editError}</p>}
+        {m.editError && <p className="text-danger-600 text-sm mt-3">{m.editError}</p>}
 
         {m.confirmingDelete ? (
-          <div className="mt-5 border border-red-200 bg-red-50 rounded-lg p-4">
-            <p className="text-sm text-red-700 mb-3">هل أنت متأكد من حذف هذا الفرع نهائياً؟</p>
+          <div className="mt-5 border border-danger-200 bg-danger-50 rounded-lg p-4">
+            <p className="text-sm text-danger-700 mb-3">هل أنت متأكد من حذف هذا الفرع نهائياً؟</p>
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={m.deleteBranch}
                 disabled={m.deleting}
-                className="bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                className="bg-danger-600 hover:bg-danger-500 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 {m.deleting ? 'جارِ الحذف...' : 'تأكيد الحذف'}
               </button>
@@ -114,14 +114,14 @@ export function BranchEditModal({ m }: { m: BranchesManagementModel }) {
             <button
               onClick={m.saveEdit}
               disabled={m.editSaving}
-              className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+              className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
             >
               {m.editSaving ? 'جارِ الحفظ...' : 'حفظ التعديل'}
             </button>
             <div className="flex gap-2">
               <button
                 onClick={() => m.setConfirmingDelete(true)}
-                className="border border-red-200 text-red-600 hover:bg-red-50 rounded-lg px-4 py-2 text-sm min-h-11"
+                className="border border-danger-200 text-danger-600 hover:bg-danger-50 rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 حذف الفرع
               </button>

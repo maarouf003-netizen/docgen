@@ -163,7 +163,7 @@ export default function CircuitEmptyingWizard({
       <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto overscroll-contain p-5 space-y-4">
         <h3 className="text-lg font-bold text-gray-800">إفراغ دائرة «{source.name}»</h3>
         {error && (
-          <p className="text-sm text-red-600" role="alert">
+          <p className="text-sm text-danger-600" role="alert">
             {error}
           </p>
         )}
@@ -175,13 +175,13 @@ export default function CircuitEmptyingWizard({
                   الدائرة الهدف (ثابتة لكل العملية — نفس الفرع)
                 </label>
                 {targets.length === 0 ? (
-                  <p className="text-sm text-amber-700">أنشئ دائرة بديلة أولًا</p>
+                  <p className="text-sm text-warning-700">أنشئ دائرة بديلة أولًا</p>
                 ) : (
                   <select
                     id="empty-target"
                     value={targetId}
                     onChange={(e) => setTargetId(e.target.value === '' ? '' : Number(e.target.value))}
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                   >
                     <option value="">اختر الدائرة الهدف…</option>
                     {targets.map((c) => (
@@ -200,7 +200,7 @@ export default function CircuitEmptyingWizard({
                   id="empty-lawyer"
                   value={targetLawyerId}
                   onChange={(e) => setTargetLawyerId(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   <option value="">اختر المحامي…</option>
                   {/* المحامي المعطل مرفوض خادميًا — يُرشَّح هنا فلا يظهر أصلًا. */}
@@ -218,7 +218,7 @@ export default function CircuitEmptyingWizard({
             <div className="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 text-sm text-gray-700 tabular-nums">
               المتبقي في الدائرة الملغاة: {totalCount ?? '…'} ملفًا
               {files.length > 0 && (
-                <button type="button" onClick={toggleAll} className="ms-3 text-emerald-800 hover:underline min-h-11">
+                <button type="button" onClick={toggleAll} className="ms-3 text-brand-800 hover:underline min-h-11">
                   {selected.size === files.length ? 'إلغاء تحديد الكل' : 'تحديد الكل'}
                 </button>
               )}
@@ -232,7 +232,7 @@ export default function CircuitEmptyingWizard({
                       type="checkbox"
                       checked={selected.has(f.id)}
                       onChange={() => toggle(f.id)}
-                      className="h-5 w-5 rounded border-gray-300 text-emerald-700"
+                      className="h-5 w-5 rounded border-gray-300 text-brand-700"
                       aria-label={`إحالة ملف ${f.id} — ${f.borrowerName ?? '—'} — ${[f.fileNumber, f.fileType, f.fileYear].filter(Boolean).join(' ') || 'بلا رقم'}`}
                     />
                     <span className="text-sm text-gray-800 tabular-nums">
@@ -256,7 +256,7 @@ export default function CircuitEmptyingWizard({
                 type="button"
                 onClick={submit}
                 disabled={busy || selected.size === 0}
-                className="bg-amber-600 hover:bg-amber-500 text-white rounded-lg px-4 py-2 text-sm min-h-11 disabled:opacity-50"
+                className="bg-warning-600 hover:bg-warning-500 text-white rounded-lg px-4 py-2 text-sm min-h-11 disabled:opacity-50"
               >
                 {busy ? 'جارِ الإحالة…' : `إحالة (${selected.size})`}
               </button>
@@ -265,13 +265,13 @@ export default function CircuitEmptyingWizard({
         )}
 
         {step === 2 || result?.remainingCount === 0 ? (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 space-y-2">
-            <p className="text-sm text-emerald-900 font-bold">لا تنسى نقل ملفات هذه الدائرة لمحامي أو محامين اخرين ان كان لذلك مقتضى</p>
+          <div className="rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 space-y-2">
+            <p className="text-sm text-brand-900 font-bold">لا تنسى نقل ملفات هذه الدائرة لمحامي أو محامين اخرين ان كان لذلك مقتضى</p>
             <p className="text-sm text-gray-700">
               أُحيل {result?.referredCount ?? 0} ملفًا{result?.skippedCount ? ` (تُخطي ${result.skippedCount})` : ''} — الدائرة فارغة الآن.
             </p>
             {confirmingDelete && (
-              <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 space-y-1" role="alert">
+              <div className="text-sm text-danger-700 bg-danger-50 border border-danger-200 rounded-lg px-3 py-2 space-y-1" role="alert">
                 <p>حذف الدائرة نهائي ولا يمكن التراجع عنه — سيُحرَّر اسمها داخل الفرع. هل أنت متأكد؟</p>
                 {source.deletedFileCount > 0 && (
                   <p>سيُحذف نهائيًا أيضًا {source.deletedFileCount} ملفًا محذوفًا في هذه الدائرة.</p>
@@ -293,7 +293,7 @@ export default function CircuitEmptyingWizard({
                     type="button"
                     onClick={remove}
                     disabled={deleting}
-                    className="bg-red-700 hover:bg-red-600 text-white rounded-lg px-4 py-2 text-sm min-h-11 disabled:opacity-50"
+                    className="bg-danger-700 hover:bg-danger-600 text-white rounded-lg px-4 py-2 text-sm min-h-11 disabled:opacity-50"
                   >
                     {deleting ? 'جارِ الحذف…' : 'تأكيد الحذف نهائيًا'}
                   </button>
@@ -310,7 +310,7 @@ export default function CircuitEmptyingWizard({
                   <button
                     type="button"
                     onClick={() => setConfirmingDelete(true)}
-                    className="bg-red-700 hover:bg-red-600 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                    className="bg-danger-700 hover:bg-danger-600 text-white rounded-lg px-4 py-2 text-sm min-h-11"
                   >
                     حذف الدائرة
                   </button>

@@ -10,9 +10,10 @@ import {
 } from '../documentFormConstants';
 import { FormSectionTitle } from '../FormSectionTitle';
 import { assetKindLabel } from '../../../utils/assetDisplay';
+import { APP_ICONS, type AppIconKey } from '../../icons/AppIcons';
 
 const ASSET_CONTROL_CLS =
-  'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
+  'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
 const ASSET_FIELD_CLS = 'min-w-[150px] flex-1';
 
 /** حقل أصل داخل شبكة مرنة تملأ الصف بلا فراغات (عقار/مركبة). */
@@ -84,7 +85,7 @@ function AssetRightShareSeizureFields({
           className={ASSET_CONTROL_CLS}
         />
         {seizureLocked && (
-          <p className="text-xs text-amber-700 mt-1" role="note">
+          <p className="text-xs text-warning-700 mt-1" role="note">
             عليه إنابة سارية — التاريخ يُعدَّل ولا يُحذف
           </p>
         )}
@@ -94,12 +95,12 @@ function AssetRightShareSeizureFields({
 }
 
 /** أزرار إضافة الأموال (بالترتيب المعتمد) مع تسمية بطاقة العرض لكل نوع. */
-const ASSET_ADD_BUTTONS: { kind: string; label: string; icon: string }[] = [
-  { kind: ASSET_KINDS.realEstate, label: 'إضافة عقار', icon: '🏡' },
-  { kind: ASSET_KINDS.vehicle, label: 'إضافة مركبة', icon: '🚗' },
-  { kind: ASSET_KINDS.shop, label: 'إضافة متجر', icon: '🏪' },
-  { kind: ASSET_KINDS.salaryGuarantee, label: 'إضافة كفالة رواتب', icon: '💼' },
-  { kind: ASSET_KINDS.unregisteredShop, label: 'إضافة متجر غير مسجل', icon: '🛒' },
+const ASSET_ADD_BUTTONS: { kind: string; label: string; icon: AppIconKey }[] = [
+  { kind: ASSET_KINDS.realEstate, label: 'إضافة عقار', icon: 'realEstate' },
+  { kind: ASSET_KINDS.vehicle, label: 'إضافة مركبة', icon: 'vehicle' },
+  { kind: ASSET_KINDS.shop, label: 'إضافة متجر', icon: 'shop' },
+  { kind: ASSET_KINDS.salaryGuarantee, label: 'إضافة كفالة رواتب', icon: 'salaryGuarantee' },
+  { kind: ASSET_KINDS.unregisteredShop, label: 'إضافة متجر غير مسجل', icon: 'cart' },
 ];
 
 export interface ApplicantAssetsSectionProps {
@@ -153,7 +154,7 @@ export function ApplicantAssetsSection({
           <div key={i} className="border border-gray-200 rounded-xl p-4 mb-4">
             <div className="flex justify-between items-center mb-3">
               <span className="font-medium text-gray-700 text-sm">{kindLabel} {i + 1}</span>
-              <button type="button" onClick={() => onEstateRemove(i)} className="text-red-500 text-xs hover:underline min-h-11">
+              <button type="button" onClick={() => onEstateRemove(i)} className="text-danger-500 text-xs hover:underline min-h-11">
                 ✖ حذف
               </button>
             </div>
@@ -234,7 +235,7 @@ export function ApplicantAssetsSection({
                       onChange={(ev) => onEstateSet(i, k, ev.target.value)}
                       type="text"
                       placeholder={placeholder}
-                      className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                     />
                   </div>
                 ))}
@@ -248,7 +249,7 @@ export function ApplicantAssetsSection({
                   <select
                     value={(a.owners ?? [])[0] ?? ''}
                     onChange={(ev) => onSingleOwnerSet(i, ev.target.value)}
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                   >
                     <option value="">— اختر —</option>
                     {options.map((o) => (
@@ -268,12 +269,12 @@ export function ApplicantAssetsSection({
                     value={a.publicEntity ?? ''}
                     onChange={(ev) => onEstateSet(i, 'publicEntity', ev.target.value)}
                     placeholder="مثال: المصرف التجاري السوري"
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
                 <div className="md:col-span-2">
                   <label className="block text-xs font-bold text-gray-600 mb-1">ملاحظات</label>
-                  <textarea value={a.notes ?? ''} onChange={(ev) => onEstateSet(i, 'notes', ev.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <textarea value={a.notes ?? ''} onChange={(ev) => onEstateSet(i, 'notes', ev.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
               </div>
             )}
@@ -292,7 +293,7 @@ export function ApplicantAssetsSection({
                       onChange={(ev) => onEstateSet(i, k, ev.target.value)}
                       type="text"
                       placeholder={placeholder}
-                      className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                     />
                   </div>
                 ))}
@@ -312,7 +313,7 @@ export function ApplicantAssetsSection({
                   className={ASSET_CONTROL_CLS}
                 />
                 {a.id != null && (seizureLockedIds?.has(a.id) ?? false) && (
-                  <p className="text-xs text-amber-700 mt-1" role="note">
+                  <p className="text-xs text-warning-700 mt-1" role="note">
                     عليه إنابة سارية — التاريخ يُعدَّل ولا يُحذف
                   </p>
                 )}
@@ -325,7 +326,7 @@ export function ApplicantAssetsSection({
                 <select
                   value={a.shareType ?? shareTypesFor(kind)[0]}
                   onChange={(ev) => onEstateSet(i, 'shareType', ev.target.value)}
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   {shareTypesFor(kind).map((o) => (
                     <option key={o}>{o}</option>
@@ -345,7 +346,7 @@ export function ApplicantAssetsSection({
                           type="checkbox"
                           checked={(a.owners ?? []).includes(o)}
                           onChange={() => onOwnerToggle(i, o)}
-                          className="h-4 w-4 text-emerald-600"
+                          className="h-4 w-4 text-brand-600"
                         />
                         {o}
                       </label>
@@ -363,15 +364,23 @@ export function ApplicantAssetsSection({
         {ASSET_ADD_BUTTONS.map((b) => {
           const count = assets.filter((a) => a.assetKind === b.kind).length;
           const atMax = count >= MAX_ASSETS_PER_KIND;
+          const Icon = APP_ICONS[b.icon];
           return (
             <button
               key={b.kind}
               type="button"
               onClick={() => onEstateAdd(b.kind)}
               disabled={atMax}
-              className="bg-red-700 hover:bg-red-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+              className="bg-brand-700 hover:bg-brand-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
             >
-              {atMax ? '🛑 الحد الأقصى' : `${b.icon} ${b.label}`}
+              {atMax ? (
+                'الحد الأقصى'
+              ) : (
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon className="w-4 h-4" />
+                  {b.label}
+                </span>
+              )}
             </button>
           );
         })}

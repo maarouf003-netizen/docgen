@@ -48,7 +48,7 @@ renderWithQueryClient(<DocumentForm />);
     paramsMock.id = '1';
     (api.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: { ...mockDoc, ...doc } });
     renderWithQueryClient(<DocumentForm />);
-    return screen.findByText('📋 حالة الملف', {}, { timeout: 5000 });
+    return screen.findByText('حالة الملف', {}, { timeout: 5000 });
   }
 
   it('يربط صف جهة الطالب بقيد السجل عبر نافذة الاختيار ويملأ نصوصه (المرحلة 2)', async () => {
@@ -175,7 +175,7 @@ renderWithQueryClient(<DocumentForm />);
     const user = userEvent.setup();
     renderWithQueryClient(<DocumentForm />);
 
-    await user.click(screen.getByRole('button', { name: '➕ إضافة كفيل (شخص اعتباري)' }));
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص اعتباري)' }));
 
     const card = screen.getByText('كفيل 2').closest('.rounded-xl') as HTMLElement;
     expect(within(card).getByText('الشخص الاعتباري')).toBeInTheDocument();

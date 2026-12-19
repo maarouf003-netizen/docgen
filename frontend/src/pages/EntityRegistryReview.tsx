@@ -203,14 +203,14 @@ export default function EntityRegistryReview() {
           <button
             onClick={() => { setBranchManagerOpen((v) => !v); setLogOpen(false); }}
             aria-expanded={branchManagerOpen}
-            className="bg-sky-800 hover:bg-sky-700 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-sky-500"
+            className="bg-gray-800 hover:bg-gray-700 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             إدارة فروع جهة في محافظتي
           </button>
           <button
             onClick={() => { setLogOpen((v) => !v); setBranchManagerOpen(false); }}
             aria-expanded={logOpen}
-            className="border border-sky-300 text-sky-800 hover:bg-sky-50 rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-sky-500"
+            className="border border-gray-300 text-gray-800 hover:bg-gray-50 rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             سجل تغييرات محافظتي
           </button>
@@ -218,7 +218,7 @@ export default function EntityRegistryReview() {
       )}
 
       {manualSuccess && (
-        <p role="status" className="mb-4 bg-emerald-50 border border-emerald-100 text-emerald-800 rounded-lg p-3 text-sm">
+        <p role="status" className="mb-4 bg-gray-50 border border-gray-100 text-gray-800 rounded-lg p-3 text-sm">
           {manualSuccess}
         </p>
       )}
@@ -239,11 +239,11 @@ export default function EntityRegistryReview() {
             onChange={(e) => setGroupQuery(e.target.value)}
             placeholder="بحث باسم الجهة أو الهوية الأم…"
             autoComplete="off"
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
           {groupSearching && <p className="text-xs text-gray-500 mt-1">جارِ البحث…</p>}
           {!groupSearching && groupError && (
-            <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-100 rounded-lg p-2 mt-2">
+            <p role="alert" className="text-xs text-danger-700 bg-danger-50 border border-danger-100 rounded-lg p-2 mt-2">
               تعذّر البحث في سجل الجهات: {groupError}
             </p>
           )}
@@ -259,7 +259,7 @@ export default function EntityRegistryReview() {
                       setBranchGroup(g);
                       setBranchManagerOpen(false);
                     }}
-                    className="w-full text-right px-4 py-2.5 hover:bg-sky-50 flex items-center justify-between gap-2 min-h-11 focus-visible:ring-2 focus-visible:ring-sky-500"
+                    className="w-full text-right px-4 py-2.5 hover:bg-gray-50 flex items-center justify-between gap-2 min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
                   >
                     <span className="truncate">{g.canonicalName}</span>
                     <span className="text-xs text-gray-500 whitespace-nowrap">#{g.groupId}</span>
@@ -293,14 +293,14 @@ export default function EntityRegistryReview() {
       )}
 
       {successMsg && (
-        <p role="status" className="mb-4 bg-emerald-50 border border-emerald-100 text-emerald-800 rounded-lg p-3 text-sm">
+        <p role="status" className="mb-4 bg-gray-50 border border-gray-100 text-gray-800 rounded-lg p-3 text-sm">
           {successMsg}
         </p>
       )}
       {displayListError && (
-        <div role="alert" className="mb-4 bg-red-50 border border-red-100 rounded-lg p-3 text-sm text-red-700 flex items-center justify-between gap-3">
+        <div role="alert" className="mb-4 bg-danger-50 border border-danger-100 rounded-lg p-3 text-sm text-danger-700 flex items-center justify-between gap-3">
           <span>{displayListError}</span>
-          <button onClick={() => void load()} className="text-sky-700 hover:bg-sky-50 rounded-lg px-3 py-1.5 min-h-11">
+          <button onClick={() => void load()} className="text-gray-700 hover:bg-gray-50 rounded-lg px-3 py-1.5 min-h-11">
             إعادة المحاولة
           </button>
         </div>
@@ -311,7 +311,7 @@ export default function EntityRegistryReview() {
         <button
           onClick={() => setShowCreate(true)}
           aria-expanded={showCreate}
-          className="mb-4 bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+          className="mb-4 bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
         >
           + إدخال جهة عامة مسبقًا
         </button>
@@ -322,7 +322,7 @@ export default function EntityRegistryReview() {
           className="bg-white rounded-xl shadow p-4 mb-4 grid sm:grid-cols-2 gap-4"
         >
           {isHeadOrSubHead && (
-            <p role="note" className="text-xs font-medium text-red-700 bg-red-50 border border-red-100 rounded-lg p-3 leading-relaxed sm:col-span-2">
+            <p role="note" className="text-xs font-medium text-danger-700 bg-danger-50 border border-danger-100 rounded-lg p-3 leading-relaxed sm:col-span-2">
               {HEAD_ACCURACY_NOTE}
             </p>
           )}
@@ -334,27 +334,27 @@ export default function EntityRegistryReview() {
               onChange={(e) => setNewName(e.target.value)}
               placeholder="مثال: المدير العام للمصرف التجاري السوري…"
               autoComplete="off"
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
             <label htmlFor="rev-type" className="block text-xs font-bold text-gray-600 mb-1">نوع الجهة</label>
             <select id="rev-type" value={newType} onChange={(e) => setNewType(e.target.value as PublicEntityEntryDto['entityType'])}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
               {ENTITY_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </div>
           <div>
             <label htmlFor="rev-citation" className="block text-xs font-bold text-gray-600 mb-1">صيغة ممثلها القانوني</label>
             <select id="rev-citation" value={newCitation} onChange={(e) => setNewCitation(e.target.value as typeof newCitation)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
               {CITATION_FORMULA_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </div>
           <div>
             <label htmlFor="rev-gov" className="block text-xs font-bold text-gray-600 mb-1">المحافظة</label>
             <select id="rev-gov" value={newGov} onChange={(e) => setNewGov(e.target.value)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
               <option value="">اختر المحافظة…</option>
               {GOVERNORATES.map((g) => <option key={g} value={g}>{g}</option>)}
             </select>
@@ -362,12 +362,12 @@ export default function EntityRegistryReview() {
           <div>
             <label htmlFor="rev-branch" className="block text-xs font-bold text-gray-600 mb-1">الفرع</label>
             <input id="rev-branch" value={newBranch} onChange={(e) => setNewBranch(e.target.value)} autoComplete="off"
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
           </div>
-          {createError && <p role="alert" className="text-red-600 text-sm sm:col-span-2">{createError}</p>}
+          {createError && <p role="alert" className="text-danger-600 text-sm sm:col-span-2">{createError}</p>}
           <div className="sm:col-span-2 flex gap-2">
             <button type="submit" disabled={creating}
-              className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11">
+              className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11">
               {creating ? 'جارِ الحفظ…' : 'إضافة إلى السجل'}
             </button>
             <button type="button" onClick={() => setShowCreate(false)}
@@ -380,7 +380,7 @@ export default function EntityRegistryReview() {
 
       {/* قائمة المراجعة */}
       {isHeadOrSubHead && (
-        <p role="note" className="mb-3 text-xs font-medium text-red-700 bg-red-50 border border-red-100 rounded-lg p-3 leading-relaxed">
+        <p role="note" className="mb-3 text-xs font-medium text-danger-700 bg-danger-50 border border-danger-100 rounded-lg p-3 leading-relaxed">
           {HEAD_ACCURACY_NOTE}
         </p>
       )}
@@ -403,7 +403,7 @@ export default function EntityRegistryReview() {
                   أدخلها: {entry.createdByName || 'محامٍ'}
                 </p>
               </div>
-              <span className="inline-block rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-xs whitespace-nowrap">
+              <span className="inline-block rounded-full bg-warning-100 text-warning-800 px-2 py-0.5 text-xs whitespace-nowrap">
                 بانتظار المراجعة
               </span>
             </div>
@@ -412,14 +412,14 @@ export default function EntityRegistryReview() {
               <button
                 onClick={() => openEdit(entry)}
                 disabled={busyId === entry.id}
-                className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 تعديل التسمية/البيانات…
               </button>
               <button
                 onClick={() => void approve(entry)}
                 disabled={busyId === entry.id}
-                className="border border-emerald-200 text-emerald-800 hover:bg-emerald-50 disabled:opacity-50 rounded-lg px-4 py-2 text-sm min-h-11"
+                className="border border-brand-200 text-brand-800 hover:bg-brand-50 disabled:opacity-50 rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 اعتماد كما هي
               </button>
@@ -442,13 +442,13 @@ export default function EntityRegistryReview() {
               <button onClick={() => setEditing(null)} className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 min-h-11" aria-label="إغلاق">×</button>
             </div>
 
-            <p className="text-xs font-medium text-red-700 bg-red-50 border border-red-100 rounded-lg p-3 leading-relaxed mb-2">
+            <p className="text-xs font-medium text-danger-700 bg-danger-50 border border-danger-100 rounded-lg p-3 leading-relaxed mb-2">
               تعديل الاسم يعيد تسمية الجهة في كل الملفات المرتبطة فورًا، ويُرسل تنبيهًا للمحامي
               المُدخِل بالاسم القديم والجديد.
             </p>
 
             {isHeadOrSubHead && (
-              <p role="note" className="text-xs font-medium text-red-700 bg-red-50 border border-red-100 rounded-lg p-3 leading-relaxed mb-4">
+              <p role="note" className="text-xs font-medium text-danger-700 bg-danger-50 border border-danger-100 rounded-lg p-3 leading-relaxed mb-4">
                 {HEAD_ACCURACY_NOTE}
               </p>
             )}
@@ -457,20 +457,20 @@ export default function EntityRegistryReview() {
               <div>
                 <label htmlFor="rv-ed-name" className="block text-xs font-bold text-gray-600 mb-1">اسم الجهة المعتمد</label>
                 <input id="rv-ed-name" value={editName} onChange={(e) => setEditName(e.target.value)}
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="rv-ed-type" className="block text-xs font-bold text-gray-600 mb-1">نوع الجهة</label>
                   <select id="rv-ed-type" value={editType} onChange={(e) => setEditType(e.target.value as PublicEntityEntryDto['entityType'])}
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
                     {ENTITY_TYPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                   </select>
                 </div>
                 <div>
                   <label htmlFor="rv-ed-gov" className="block text-xs font-bold text-gray-600 mb-1">المحافظة</label>
                   <select id="rv-ed-gov" value={editGovernorate} onChange={(e) => setEditGovernorate(e.target.value)}
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
                     <option value="">اختر…</option>
                     {!GOVERNORATES.includes(editGovernorate) && editGovernorate !== '' && (
                       <option value={editGovernorate}>{editGovernorate}</option>
@@ -482,15 +482,15 @@ export default function EntityRegistryReview() {
               <div>
                 <label htmlFor="rv-ed-branch" className="block text-xs font-bold text-gray-600 mb-1">الفرع</label>
                 <input id="rv-ed-branch" value={editBranch} onChange={(e) => setEditBranch(e.target.value)}
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
             </div>
 
-            {editError && <p role="alert" className="text-red-600 text-sm mt-3">{editError}</p>}
+            {editError && <p role="alert" className="text-danger-600 text-sm mt-3">{editError}</p>}
 
             <div className="mt-5 flex flex-wrap gap-2 justify-end">
               <button onClick={saveEdit} disabled={savingEdit}
-                className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11">
+                className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11">
                 {savingEdit ? 'جارِ الحفظ…' : 'حفظ التعديل وإقفال المراجعة'}
               </button>
               <button onClick={() => setEditing(null)}
