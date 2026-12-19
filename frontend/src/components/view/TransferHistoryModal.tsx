@@ -37,11 +37,11 @@ export function TransferHistoryModal({
           <ol className="relative border-r border-gray-200 mr-2">
             {assignments.map((a) => (
               <li key={a.id} className="mb-5 last:mb-0">
-                <span className="absolute -right-[7px] top-1 h-3 w-3 rounded-full bg-emerald-700" aria-hidden="true" />
+                <span className="absolute -right-[7px] top-1 h-3 w-3 rounded-full bg-brand-700" aria-hidden="true" />
                 <div className="flex items-center gap-2 mb-1">
                   <span
                     className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
-                      a.kind === 'create' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'
+                      a.kind === 'create' ? 'bg-gray-100 text-gray-800' : 'bg-gray-100 text-gray-800'
                     }`}
                   >
                     {a.kind === 'create' ? 'منشئ الملف' : 'إحالة'}

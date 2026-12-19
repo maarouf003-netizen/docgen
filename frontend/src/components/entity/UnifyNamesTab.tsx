@@ -99,7 +99,7 @@ function AllEntitiesPanel({ refreshKey, onCommitted }: { refreshKey: number; onC
   return (
     <div>
       {success && (
-        <p role="status" className="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg p-3 text-sm">
+        <p role="status" className="mb-4 bg-gray-50 border border-gray-200 text-gray-800 rounded-lg p-3 text-sm">
           {success}
         </p>
       )}
@@ -115,7 +115,7 @@ function AllEntitiesPanel({ refreshKey, onCommitted }: { refreshKey: number; onC
             </div>
             <button
               onClick={load}
-              className="text-sm text-emerald-700 hover:underline min-h-11 px-2 focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg"
+              className="text-sm text-brand-700 hover:underline min-h-11 px-2 focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
             >
               تحديث
             </button>
@@ -128,14 +128,14 @@ function AllEntitiesPanel({ refreshKey, onCommitted }: { refreshKey: number; onC
               onChange={(e) => setQuery(e.target.value)}
               placeholder="بحث باسم الجهة…"
               autoComplete="off"
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
         </div>
 
         <div className="max-h-[70vh] overflow-y-auto overscroll-contain divide-y divide-gray-100">
           {loading && <p className="px-5 py-6 text-sm text-gray-500">جارِ تحميل الجهات…</p>}
-          {!loading && error && <p role="alert" className="px-5 py-6 text-red-600 text-sm">{error}</p>}
+          {!loading && error && <p role="alert" className="px-5 py-6 text-danger-600 text-sm">{error}</p>}
           {!loading && !error && groups.length === 0 && (
             <p className="px-5 py-6 text-sm text-gray-500 text-center">لا توجد جهات مطابقة.</p>
           )}
@@ -149,8 +149,8 @@ function AllEntitiesPanel({ refreshKey, onCommitted }: { refreshKey: number; onC
               key={g.groupId}
               onClick={() => selectGroup(g)}
               aria-current={selected?.groupId === g.groupId ? 'true' : undefined}
-              className={`w-full text-start px-5 py-3 min-h-11 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                selected?.groupId === g.groupId ? 'bg-emerald-50' : ''
+              className={`w-full text-start px-5 py-3 min-h-11 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                selected?.groupId === g.groupId ? 'bg-brand-50' : ''
               }`}
             >
               <span className="block font-medium text-gray-800 truncate">{g.canonicalName}</span>
@@ -183,7 +183,7 @@ function AllEntitiesPanel({ refreshKey, onCommitted }: { refreshKey: number; onC
             <p className="text-sm text-gray-500">جارِ تحليل التشابه…</p>
           )}
           {selected && !loadingSuggestions && suggestionError && (
-            <p role="alert" className="text-red-600 text-sm">{suggestionError}</p>
+            <p role="alert" className="text-danger-600 text-sm">{suggestionError}</p>
           )}
           {selected && !loadingSuggestions && !suggestionError && suggestions.length === 0 && (
             <p className="text-sm text-gray-500 text-center py-6">لا توجد جهات مشابهة كافية.</p>
@@ -206,7 +206,7 @@ function AllEntitiesPanel({ refreshKey, onCommitted }: { refreshKey: number; onC
                 </ul>
                 <button
                   onClick={() => setUnifyTarget({ targetId: selected.groupId, absorbedIds: suggestions.map((s) => s.groupId) })}
-                  className="mt-3 w-full bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg px-4 py-2.5 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="mt-3 w-full bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2.5 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   توحيد تسمية المتشابهات مع الجهة المحددة ذات التسمية الصحيحة
                 </button>

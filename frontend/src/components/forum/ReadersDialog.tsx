@@ -50,7 +50,7 @@ export default function ReadersDialog({
         aria-label="شوهدت بواسطة"
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full bg-white shadow-xl outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+        className={`w-full bg-white shadow-xl outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
           isMobile
             ? 'max-h-[75vh] rounded-t-2xl'
             : 'max-w-md rounded-2xl max-h-[70vh]'
@@ -62,7 +62,7 @@ export default function ReadersDialog({
             type="button"
             onClick={onClose}
             aria-label="إغلاق نافذة شوهدت بواسطة"
-            className="shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             <span aria-hidden="true" className="text-xl leading-none">×</span>
           </button>

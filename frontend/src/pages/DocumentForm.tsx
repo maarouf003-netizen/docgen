@@ -177,7 +177,7 @@ export default function DocumentForm() {
             ? `تعديل ملف «${debtorFullName || `#${id}`}»`
             : 'إدخال ملف جديد'}
         </h2>
-        <Link to="/documents" className="inline-flex items-center min-h-11 text-emerald-800 text-sm hover:underline">
+        <Link to="/documents" className="inline-flex items-center min-h-11 text-brand-800 text-sm hover:underline">
           ← عودة للقائمة
         </Link>
       </div>
@@ -185,7 +185,7 @@ export default function DocumentForm() {
       {state.error && <FloatingFormAlert message={state.error} onDismiss={() => state.setError('')} />}
 
       <form onSubmit={submit} noValidate className="bg-white rounded-xl shadow p-6">
-        <FormSectionTitle title="⚖️ صفة الجهة العامة" />
+        <FormSectionTitle title="صفة الجهة العامة" />
         <div className="rounded-lg bg-gray-50 border border-gray-200 p-4 mb-2">
           {isEdit ? (
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -200,7 +200,7 @@ export default function DocumentForm() {
                 <button
                   type="button"
                   onClick={state.openAddIntervention}
-                  className="ms-auto shrink-0 bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg px-4 py-2 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="ms-auto shrink-0 bg-brand-800 hover:bg-brand-700 text-white text-xs font-bold rounded-lg px-4 py-2 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   ＋ إضافة متدخل
                 </button>
@@ -214,7 +214,7 @@ export default function DocumentForm() {
                   name="generalEntitySide"
                   checked={form.generalEntitySide === 'applicant'}
                   onChange={() => state.setSide('applicant')}
-                  className="h-4 w-4 text-emerald-600"
+                  className="h-4 w-4 text-brand-600"
                 />
                 الجهة العامة طالبة التنفيذ
               </label>
@@ -224,7 +224,7 @@ export default function DocumentForm() {
                   name="generalEntitySide"
                   checked={form.generalEntitySide === 'executed'}
                   onChange={() => state.setSide('executed')}
-                  className="h-4 w-4 text-emerald-600"
+                  className="h-4 w-4 text-brand-600"
                 />
                 الجهة العامة منفذ عليها
               </label>
@@ -234,7 +234,7 @@ export default function DocumentForm() {
                   name="generalEntitySide"
                   checked={form.generalEntitySide === 'deposit'}
                   onChange={() => state.setSide('deposit')}
-                  className="h-4 w-4 text-emerald-600"
+                  className="h-4 w-4 text-brand-600"
                 />
                 عرض وايداع
               </label>
@@ -244,7 +244,7 @@ export default function DocumentForm() {
                   name="generalEntitySide"
                   checked={form.generalEntitySide === 'intervener'}
                   onChange={() => state.setSide('intervener')}
-                  className="h-4 w-4 text-emerald-600"
+                  className="h-4 w-4 text-brand-600"
                 />
                 الجهة العامة متدخلة
               </label>
@@ -254,7 +254,7 @@ export default function DocumentForm() {
                   name="generalEntitySide"
                   checked={form.generalEntitySide === 'restoration'}
                   onChange={() => state.setSide('restoration')}
-                  className="h-4 w-4 text-emerald-600"
+                  className="h-4 w-4 text-brand-600"
                 />
                 الجهة العامة طالبة ترميم
               </label>
@@ -372,24 +372,24 @@ export default function DocumentForm() {
 
         {!isEdit && (
           <>
-            <FormSectionTitle title="📝 الملاحظات" />
+            <FormSectionTitle title="الملاحظات" />
             <textarea
               value={form.notes ?? ''}
               onChange={(e) => set('notes', e.target.value)}
               rows={3}
               aria-label="الملاحظات"
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </>
         )}
 
         <div className="mt-8 flex gap-3">
-          <button type="submit" disabled={state.busy || state.loading} className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-lg px-6 py-2.5 transition-colors min-h-11">
-            {state.busy ? 'جارِ الحفظ...' : isEdit ? 'حفظ التعديلات' : '💾 حفظ'}
+          <button type="submit" disabled={state.busy || state.loading} className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white font-bold rounded-lg px-6 py-2.5 transition-colors min-h-11">
+            {state.busy ? 'جارِ الحفظ...' : isEdit ? 'حفظ التعديلات' : 'حفظ'}
           </button>
           {!isEdit && (
-            <button type="button" onClick={state.resetForm} className="bg-red-700 hover:bg-red-600 text-white font-bold rounded-lg px-6 py-2.5 transition-colors min-h-11">
-              🗑️ إعادة تعيين
+            <button type="button" onClick={state.resetForm} className="bg-danger-700 hover:bg-danger-600 text-white font-bold rounded-lg px-6 py-2.5 transition-colors min-h-11">
+              إعادة تعيين
             </button>
           )}
           <Link to="/documents" className="border border-gray-300 rounded-lg px-6 py-2.5 text-gray-700 hover:bg-gray-50 min-h-11 inline-flex items-center">
@@ -404,9 +404,9 @@ export default function DocumentForm() {
               onClick={deleteDoc}
               disabled={state.deleteBusy || references.hasLinkedMatter}
               aria-describedby={references.hasLinkedMatter ? 'delete-blocked-note' : undefined}
-              className="bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+              className="bg-danger-600 hover:bg-danger-500 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
             >
-              {state.deleteBusy ? 'جارِ الحذف...' : '🗑️ حذف الملف'}
+              {state.deleteBusy ? 'جارِ الحذف...' : 'حذف الملف'}
             </button>
             {references.hasLinkedMatter && (
               <p id="delete-blocked-note" role="note" className="mt-2 text-sm text-gray-600">

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   arabicCount,
   deltaPercent,
+  dueLabel,
   firstName,
   formatDelta,
   isDueTodayOrOverdue,
@@ -9,6 +10,38 @@ import {
   trendDirectionText,
   zeroFilledMonthlyCounts,
 } from './dashboardFormat';
+
+describe('dueLabel', () => {
+  const isoFromToday = (offsetDays: number) => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() + offsetDays);
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${month}-${day}`;
+  };
+
+  it('يمنح المتأخر واليوم خلفية محايدة ونص danger', () => {
+    for (const offset of [-2, 0]) {
+      const due = dueLabel(isoFromToday(offset));
+      expect(due.tone).toContain('bg-gray-50');
+      expect(due.tone).toContain('text-danger-700');
+    }
+  });
+
+  it('يمنح الغد خلفية محايدة ونص warning', () => {
+    const due = dueLabel(isoFromToday(1));
+    expect(due.tone).toContain('bg-gray-50');
+    expect(due.tone).toContain('text-warning-800');
+  });
+
+  it('يمنح المستقبل حالة محايدة بلا brand (النجاح بلا لون)', () => {
+    const due = dueLabel(isoFromToday(5));
+    expect(due.tone).toContain('bg-gray-50');
+    expect(due.tone).toContain('text-gray-700');
+    expect(due.tone).not.toContain('brand');
+  });
+});
 
 describe('firstName', () => {
   it('يستخرج أول كلمة مع تطبيع الفراغات', () => {

@@ -108,7 +108,7 @@ export default function CreateCorrespondenceModal({
           <h3 className="text-lg font-bold text-gray-800">تسطير مراسلة</h3>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
+            className="text-gray-400 hover:text-gray-600 text-xl leading-none px-2 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded"
             aria-label="إغلاق"
           >
             ×
@@ -121,7 +121,7 @@ export default function CreateCorrespondenceModal({
               ستُربط هذه المراسلة بالملف: <span className="font-medium">{documentTitle}</span>
             </div>
           ) : (
-            <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 mb-4 text-sm text-emerald-800">
+            <div className="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 mb-4 text-sm text-gray-800">
               مراسلة عامة غير مرتبطة بملف
             </div>
           )}
@@ -140,7 +140,7 @@ export default function CreateCorrespondenceModal({
               setQuery(e.target.value);
             }}
             placeholder="ابحث باسم المحامي أو رئيس القسم أو المندوب…"
-            className="w-full min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="w-full min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           />
           {targetsLoading && <p className="text-xs text-gray-500 mt-1">جارِ البحث…</p>}
           {!selectedTarget && !targetsLoading && query.trim() && targets.length === 0 && (
@@ -165,7 +165,7 @@ export default function CreateCorrespondenceModal({
                     onClick={() => {
                       setSelectedTarget(t);
                     }}
-                    className="w-full text-right px-3 py-2.5 text-sm hover:bg-emerald-50 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
+                    className="w-full text-right px-3 py-2.5 text-sm hover:bg-brand-50 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
                   >
                     <span className="font-medium text-gray-800">{t.fullName}</span>
                     <span className="text-xs text-gray-500">
@@ -180,7 +180,7 @@ export default function CreateCorrespondenceModal({
             </ul>
           )}
           {selectedTarget && (
-            <p className="text-xs text-emerald-700 mt-1">
+            <p className="text-xs text-brand-700 mt-1">
               المستلم: <span className="font-medium">{selectedTarget.fullName}</span>
               {' — '}
               {correspondenceRoleLabel(selectedTarget.role)}
@@ -205,7 +205,7 @@ export default function CreateCorrespondenceModal({
             name="correspondence-importance"
             value={importance}
             onChange={(e) => setImportance(e.target.value as CorrespondenceImportance)}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             {(Object.keys(CORRESPONDENCE_IMPORTANCE_LABELS) as CorrespondenceImportance[]).map((key) => (
               <option key={key} value={key}>
@@ -214,7 +214,7 @@ export default function CreateCorrespondenceModal({
             ))}
           </select>
           {importance === 'urgent' && (
-            <p className="text-xs text-red-600 mt-1">
+            <p className="text-xs text-danger-600 mt-1">
               العاجلة تبقى مميّزة في القائمة، وكل مراسلة غير مؤكَّدة المشاهدة تُظهر شارة حمراء للطرف المستلم.
             </p>
           )}
@@ -231,7 +231,7 @@ export default function CreateCorrespondenceModal({
           <CorrespondenceLengthCounter counterId={counterId} plainLen={plainLen} tooLong={tooLong} />
 
           {error && (
-            <p className="text-red-600 text-sm mt-3" role="alert">
+            <p className="text-danger-600 text-sm mt-3" role="alert">
               {error}
             </p>
           )}
@@ -240,13 +240,13 @@ export default function CreateCorrespondenceModal({
             <button
               onClick={submit}
               disabled={saving || tooLong}
-              className="bg-[#800000] hover:bg-[#9e0e0e] disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#800000]"
+              className="bg-official hover:bg-official-hover disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-official"
             >
               {saving ? 'جارِ الحفظ والإرسال…' : 'حفظ وإرسال'}
             </button>
             <button
               onClick={onClose}
-              className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               إلغاء
             </button>

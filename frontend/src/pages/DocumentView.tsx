@@ -130,12 +130,12 @@ export default function DocumentView() {
   if (fetchError && !doc) {
     return (
       <div className="max-w-3xl mx-auto" role="alert">
-        <p className="text-red-600 mb-4">{fetchError}</p>
+        <p className="text-danger-600 mb-4">{fetchError}</p>
         <button
           type="button"
           aria-label="إعادة محاولة تحميل الملف"
           onClick={load}
-          className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-50 text-red-800 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+          className="min-h-11 px-4 rounded-lg border border-danger-300 hover:bg-danger-50 text-danger-800 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
         >
           إعادة المحاولة
         </button>
@@ -273,14 +273,14 @@ export default function DocumentView() {
       ) : delegationsError && delegations.length === 0 ? (
         <div
           role="alert"
-          className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800 flex items-center justify-between gap-3 flex-wrap"
+          className="bg-warning-50 border border-warning-200 rounded-xl px-4 py-3 text-sm text-warning-800 flex items-center justify-between gap-3 flex-wrap"
         >
           <span>تعذر تحميل الإنابات — تفقّد الاتصال وأعد المحاولة.</span>
           <button
             type="button"
             aria-label="إعادة محاولة تحميل الإنابات"
             onClick={loadDelegations}
-            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            className="min-h-11 px-4 rounded-lg border border-warning-300 hover:bg-warning-100 text-warning-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-500"
           >
             إعادة المحاولة
           </button>
@@ -300,14 +300,14 @@ export default function DocumentView() {
         )
       )}
       {delegationsError && delegations.length > 0 ? (
-        <p role="status" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+        <p role="status" className="text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-lg px-2 py-1">
           {delegationsError} — تُعرض آخر قائمة إنابات ناجحة.
         </p>
       ) : null}
       {appealsError ? (
         <div
           role="alert"
-          className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800 flex items-center justify-between gap-3 flex-wrap"
+          className="bg-warning-50 border border-warning-200 rounded-xl px-4 py-3 text-sm text-warning-800 flex items-center justify-between gap-3 flex-wrap"
         >
           <span>
             {appealsError} — {appeals.length > 0 ? 'تُعرض آخر استئنافات ناجحة.' : 'تعذر تحميل استئنافات الملف.'}
@@ -316,7 +316,7 @@ export default function DocumentView() {
             type="button"
             aria-label="إعادة محاولة تحميل الاستئنافات"
             onClick={loadAppeals}
-            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            className="min-h-11 px-4 rounded-lg border border-warning-300 hover:bg-warning-100 text-warning-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-500"
           >
             إعادة المحاولة
           </button>
@@ -371,14 +371,14 @@ export default function DocumentView() {
       {fetchError ? (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex items-center justify-between gap-3 flex-wrap"
+          className="mb-4 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900 flex items-center justify-between gap-3 flex-wrap"
         >
           <span>{fetchError} — تُعرض آخر نسخة ناجحة من الملف.</span>
           <button
             type="button"
             aria-label="إعادة محاولة تحميل الملف"
             onClick={load}
-            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            className="min-h-11 px-4 rounded-lg border border-warning-300 hover:bg-warning-100 text-warning-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-500"
           >
             إعادة المحاولة
           </button>
@@ -428,7 +428,7 @@ export default function DocumentView() {
                 onClick={() => setActiveTab(t.id)}
                 className={`shrink-0 min-h-11 px-4 rounded-lg text-sm font-medium transition-colors ${
                   activeTab === t.id
-                    ? 'bg-emerald-900 text-white'
+                    ? 'bg-brand-900 text-white'
                     : 'bg-white border border-gray-300 text-gray-800 hover:bg-gray-50'
                 }`}
               >

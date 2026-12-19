@@ -89,18 +89,18 @@ export default function FileAlertModal({
               setError('');
             }}
             rows={3}
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-danger-500"
             placeholder="اكتب نص التنبيه..."
           />
 
-          {error && <p className="text-red-600 text-sm mt-3">{error}</p>}
-          {success && <p className="text-emerald-700 text-sm mt-3">{success}</p>}
+          {error && <p className="text-danger-600 text-sm mt-3">{error}</p>}
+          {success && <p className="text-brand-700 text-sm mt-3">{success}</p>}
 
           <div className="mt-5 flex flex-wrap gap-2">
             <button
               onClick={submit}
               disabled={saving}
-              className="bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+              className="bg-danger-600 hover:bg-danger-500 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
             >
               {saving ? 'جارِ الإرسال...' : 'إرسال التنبيه'}
             </button>

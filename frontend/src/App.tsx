@@ -83,7 +83,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 function AuthStartupError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4">
-      <div role="alert" className="w-full max-w-md min-w-0 rounded-2xl border border-red-200 bg-white p-6 shadow-lg">
+      <div role="alert" className="w-full max-w-md min-w-0 rounded-2xl border border-danger-200 bg-white p-6 shadow-lg">
         <h1 className="text-lg font-bold text-gray-900 text-balance">تعذّر التحقق من الجلسة</h1>
         <p className="mt-2 text-sm leading-6 text-gray-700 break-words">{message}</p>
         <p className="mt-2 text-xs text-gray-500">
@@ -92,7 +92,7 @@ function AuthStartupError({ message, onRetry }: { message: string; onRetry: () =
         <button
           type="button"
           onClick={onRetry}
-          className="mt-5 w-full min-h-11 rounded-lg bg-emerald-800 px-4 text-sm font-medium text-white hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 touch-manipulation"
+          className="mt-5 w-full min-h-11 rounded-lg bg-brand-800 px-4 text-sm font-medium text-white hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 touch-manipulation"
         >
           إعادة المحاولة
         </button>

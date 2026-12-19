@@ -98,14 +98,14 @@ export default function Login() {
   const credentialsError = Boolean(error) && !branchError;
 
   return (
-    <div dir="rtl" className="min-h-screen bg-emerald-950 lg:grid lg:grid-cols-2">
+    <div dir="rtl" className="min-h-screen bg-brand-950 lg:grid lg:grid-cols-2">
       {/* لوحة الهوية الرسمية — الأولى في DOM فتظهر يميناً في RTL على الكمبيوتر فقط */}
       <section
         aria-label="الجمهورية العربية السورية — وزارة العدل — إدارة قضايا الدولة"
         className="relative hidden overflow-hidden lg:flex lg:min-h-screen lg:flex-col"
       >
         {/* طبقة الصورة: public/login-hero.avif فوق تدرج رسمي يبقى كاحتياط إن تعذّر تحميلها */}
-        <div aria-hidden="true" className="absolute inset-0 bg-emerald-950" />
+        <div aria-hidden="true" className="absolute inset-0 bg-brand-950" />
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-cover bg-center"
@@ -113,7 +113,7 @@ export default function Login() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-emerald-950 via-emerald-950/75 to-emerald-950/25"
+          className="absolute inset-0 bg-gradient-to-t from-brand-950 via-brand-950/75 to-brand-950/25"
         />
         <div className="relative flex flex-1 flex-col items-center justify-end px-10 pt-24 pb-12 text-center text-white">
           <img
@@ -123,22 +123,22 @@ export default function Login() {
             height={104}
             className="h-[104px] w-[104px] object-contain drop-shadow-xl"
           />
-          <p className="mt-5 text-sm font-medium tracking-wide text-amber-200">
+          <p className="mt-5 text-sm font-medium tracking-wide text-warning-200">
             الجمهورية العربية السورية
           </p>
           <p className="mt-1 text-3xl font-bold text-white text-balance">وزارة العدل</p>
           <div aria-hidden="true" className="my-4 flex w-full max-w-xs items-center gap-3">
-            <span className="h-px flex-1 bg-amber-200/60" />
-            <span className="h-1.5 w-1.5 rotate-45 bg-amber-200" />
-            <span className="h-px flex-1 bg-amber-200/60" />
+            <span className="h-px flex-1 bg-warning-200/60" />
+            <span className="h-1.5 w-1.5 rotate-45 bg-warning-200" />
+            <span className="h-px flex-1 bg-warning-200/60" />
           </div>
-          <p className="text-xl font-semibold text-emerald-50">إدارة قضايا الدولة</p>
-          <p className="mt-3 max-w-sm text-sm leading-7 text-emerald-100/90">
+          <p className="text-xl font-semibold text-brand-50">إدارة قضايا الدولة</p>
+          <p className="mt-3 max-w-sm text-sm leading-7 text-brand-100/90">
             منصة إدارة الملفات التنفيذية المدعومة بمولد مستندات آلي
           </p>
         </div>
         <div aria-hidden="true" className="relative flex h-1.5">
-          <span className="flex-1 bg-[#007A3D]" />
+          <span className="flex-1 bg-flag-green" />
           <span className="flex-1 bg-white" />
           <span className="flex-1 bg-neutral-900" />
         </div>
@@ -156,8 +156,8 @@ export default function Login() {
               height={88}
               className="mx-auto h-[88px] w-[88px] object-contain drop-shadow-md"
             />
-            <p className="mt-2 text-xs font-medium text-emerald-800">الجمهورية العربية السورية</p>
-            <p className="text-sm font-bold text-emerald-950">وزارة العدل — إدارة قضايا الدولة</p>
+            <p className="mt-2 text-xs font-medium text-brand-800">الجمهورية العربية السورية</p>
+            <p className="text-sm font-bold text-brand-950">وزارة العدل — إدارة قضايا الدولة</p>
           </div>
 
           <form onSubmit={submit} className="overflow-hidden rounded-2xl bg-white shadow-xl">
@@ -179,7 +179,7 @@ export default function Login() {
                   className="w-16 h-16 object-contain drop-shadow-sm"
                 />
               </div>
-              <h1 className="text-2xl font-bold text-emerald-900 text-center mb-1 text-balance">
+              <h1 className="text-2xl font-bold text-brand-900 text-center mb-1 text-balance">
                 مسار
               </h1>
               <p className="text-center text-gray-500 text-sm mb-6">
@@ -190,7 +190,7 @@ export default function Login() {
                 <div
                   id="login-error"
                   role="alert"
-                  className="bg-red-50 text-red-700 border border-red-200 rounded-lg p-3 mb-4 text-sm"
+                  className="bg-danger-50 text-danger-700 border border-danger-200 rounded-lg p-3 mb-4 text-sm"
                 >
                   {error}
                 </div>
@@ -198,7 +198,7 @@ export default function Login() {
 
               {pendingBranches && (
                 <div className="mb-4">
-                  <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-3">
+                  <p className="text-sm text-warning-800 bg-warning-50 border border-warning-200 rounded-lg p-3 mb-3">
                     يوجد أكثر من حساب بهذا الاسم في فروع مختلفة. اختر الفرع ثم تابع الدخول.
                   </p>
                   <label htmlFor="login-branch" className="block text-sm font-medium text-gray-700 mb-1">الفرع</label>
@@ -214,7 +214,7 @@ export default function Login() {
                     }}
                     aria-invalid={branchError ? true : undefined}
                     aria-describedby={branchError ? 'login-error' : undefined}
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 mb-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 bg-white"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 mb-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 bg-white"
                   >
                     <option value="" disabled>
                       اختر الفرع
@@ -228,7 +228,7 @@ export default function Login() {
                   <button
                     type="button"
                     onClick={resetBranchSelection}
-                    className="text-sm text-emerald-800 underline min-h-11 touch-manipulation"
+                    className="text-sm text-brand-800 underline min-h-11 touch-manipulation"
                   >
                     تسجيل الدخول باسم آخر
                   </button>
@@ -252,7 +252,7 @@ export default function Login() {
                 required
                 aria-invalid={credentialsError ? true : undefined}
                 aria-describedby={credentialsError ? 'login-error' : undefined}
-                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 mb-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 mb-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               />
 
               <label htmlFor="login-password" className="block text-sm font-medium text-gray-700 mb-1">كلمة المرور</label>
@@ -269,13 +269,13 @@ export default function Login() {
                 required
                 aria-invalid={credentialsError ? true : undefined}
                 aria-describedby={credentialsError ? 'login-error' : undefined}
-                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 mb-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 mb-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               />
 
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-lg py-2.5 transition-colors min-h-11 touch-manipulation focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+                className="w-full bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white font-bold rounded-lg py-2.5 transition-colors min-h-11 touch-manipulation focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
               >
                 {busy ? 'جارٍ الدخول…' : pendingBranches ? 'متابعة الدخول' : 'دخول'}
               </button>

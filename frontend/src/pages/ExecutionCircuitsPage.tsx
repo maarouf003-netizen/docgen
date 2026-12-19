@@ -121,14 +121,14 @@ export default function ExecutionCircuitsPage() {
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-bold rounded-lg px-4 py-2 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          className="bg-brand-700 hover:bg-brand-600 text-white text-sm font-bold rounded-lg px-4 py-2 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
         >
-          ➕ إدخال دائرة
+          + إدخال دائرة
         </button>
       </div>
 
       {displayError && (
-        <div className="bg-red-50 text-red-700 border border-red-200 rounded-lg p-3 mb-4" role="alert">
+        <div className="bg-danger-50 text-danger-700 border border-danger-200 rounded-lg p-3 mb-4" role="alert">
           {displayError}
         </div>
       )}
@@ -163,7 +163,7 @@ export default function ExecutionCircuitsPage() {
                     setEditName(c.name);
                   }}
                   aria-label={`تعديل ${c.name}`}
-                  className="border border-gray-300 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="border border-gray-300 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   تعديل
                 </button>
@@ -171,7 +171,7 @@ export default function ExecutionCircuitsPage() {
                   type="button"
                   onClick={() => toggleActive(c)}
                   aria-label={`${c.isActive ? 'تعطيل' : 'تفعيل'} ${c.name}`}
-                  className="border border-gray-300 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="border border-gray-300 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 >
                   {c.isActive ? 'تعطيل' : 'تفعيل'}
                 </button>
@@ -180,7 +180,7 @@ export default function ExecutionCircuitsPage() {
                     type="button"
                     onClick={() => setEmptying(c)}
                     aria-label={`إفراغ ${c.name}`}
-                    className="bg-amber-600 hover:bg-amber-500 text-white rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                    className="bg-warning-600 hover:bg-warning-500 text-white rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-500"
                   >
                     إفراغ ونقل
                   </button>
@@ -189,7 +189,7 @@ export default function ExecutionCircuitsPage() {
                     type="button"
                     onClick={() => remove(c)}
                     aria-label={`حذف ${c.name}`}
-                    className="border border-red-200 text-red-700 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                    className="border border-danger-200 text-danger-700 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
                   >
                     حذف
                   </button>
@@ -218,11 +218,11 @@ export default function ExecutionCircuitsPage() {
                   <td className="px-4 py-3 tabular-nums">
                     {c.fileCount}
                     {c.deletedFileCount > 0 && <span className="text-gray-500"> ({c.deletedFileCount} محذوف)</span>}
-                    {c.pendingCount > 0 && <span className="text-amber-700"> ({c.pendingCount} معلق)</span>}
+                    {c.pendingCount > 0 && <span className="text-warning-700"> ({c.pendingCount} معلق)</span>}
                   </td>
                   <td className="px-4 py-3">
                     {c.isActive ? (
-                      <span className="text-emerald-700">نشطة</span>
+                      <span className="text-brand-700">نشطة</span>
                     ) : (
                       <span className="rounded-full bg-gray-100 text-gray-600 px-2 py-0.5 text-[11px]">معطلة</span>
                     )}
@@ -236,7 +236,7 @@ export default function ExecutionCircuitsPage() {
                           setEditName(c.name);
                         }}
                         aria-label={`تعديل ${c.name}`}
-                        className="border border-gray-300 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                        className="border border-gray-300 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                       >
                         تعديل
                       </button>
@@ -244,7 +244,7 @@ export default function ExecutionCircuitsPage() {
                         type="button"
                         onClick={() => toggleActive(c)}
                         aria-label={`${c.isActive ? 'تعطيل' : 'تفعيل'} ${c.name}`}
-                        className="border border-gray-300 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                        className="border border-gray-300 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                       >
                         {c.isActive ? 'تعطيل' : 'تفعيل'}
                       </button>
@@ -253,7 +253,7 @@ export default function ExecutionCircuitsPage() {
                           type="button"
                           onClick={() => setEmptying(c)}
                           aria-label={`إفراغ ${c.name}`}
-                          className="bg-amber-600 hover:bg-amber-500 text-white rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                          className="bg-warning-600 hover:bg-warning-500 text-white rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-500"
                         >
                           إفراغ ونقل
                         </button>
@@ -262,7 +262,7 @@ export default function ExecutionCircuitsPage() {
                           type="button"
                           onClick={() => remove(c)}
                           aria-label={`حذف ${c.name}`}
-                          className="border border-red-200 text-red-700 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                          className="border border-danger-200 text-danger-700 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
                         >
                           حذف
                         </button>
@@ -296,7 +296,7 @@ export default function ExecutionCircuitsPage() {
               placeholder="مثال: دائرة التنفيذ الأولى…"
               autoComplete="off"
               aria-describedby="new-circuit-name-hint"
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             />
             <div className="flex justify-end gap-2">
               <button
@@ -310,7 +310,7 @@ export default function ExecutionCircuitsPage() {
                 type="button"
                 onClick={create}
                 disabled={createBusy}
-                className="bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg px-4 py-2 text-sm min-h-11 disabled:opacity-50"
+                className="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm min-h-11 disabled:opacity-50"
               >
                 {createBusy ? 'جارِ الحفظ…' : 'إدخال'}
               </button>
@@ -337,7 +337,7 @@ export default function ExecutionCircuitsPage() {
               onChange={(e) => setEditName(e.target.value)}
               autoComplete="off"
               aria-describedby="edit-circuit-name-hint"
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             />
             <div className="flex justify-end gap-2">
               <button
@@ -351,7 +351,7 @@ export default function ExecutionCircuitsPage() {
                 type="button"
                 onClick={saveRename}
                 disabled={editBusy}
-                className="bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg px-4 py-2 text-sm min-h-11 disabled:opacity-50"
+                className="bg-brand-700 hover:bg-brand-600 text-white rounded-lg px-4 py-2 text-sm min-h-11 disabled:opacity-50"
               >
                 {editBusy ? 'جارِ الحفظ…' : 'حفظ التسمية'}
               </button>

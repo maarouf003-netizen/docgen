@@ -74,7 +74,7 @@ export function ManagerStatsSection({
 
   // فشل التحميل الأول يحجب القسم؛ وفشل إعادة جلب بعد نجاح سابق يُبقي آخر أرقام
   // صحيحة مع تنبيه غير حاجب (قاعدة «لا إسقاط لآخر بيانات ناجحة»).
-  if (error && !stats) return <div className="text-red-600" role="alert">{error}</div>;
+  if (error && !stats) return <div className="text-danger-600" role="alert">{error}</div>;
   if (!stats) return <div className="text-gray-500">جارِ التحميل...</div>;
 
   const options = periodOptions(availablePeriods, period);
@@ -85,7 +85,7 @@ export function ManagerStatsSection({
       {error ? (
         <p
           role="status"
-          className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
+          className="mb-4 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-sm text-warning-800"
         >
           {error} — تُعرض آخر أرقام ناجحة.
         </p>
@@ -114,7 +114,7 @@ export function ManagerStatsSection({
                   name="branchId"
                   value={branchId ?? ''}
                   onChange={(e) => onBranchChange(e.target.value ? Number(e.target.value) : null)}
-                  className="min-h-11 max-w-[14rem] rounded-xl border border-gray-200 bg-white px-3 text-sm focus-visible:ring-2 focus-visible:ring-emerald-600"
+                  className="min-h-11 max-w-[14rem] rounded-xl border border-gray-200 bg-white px-3 text-sm focus-visible:ring-2 focus-visible:ring-brand-600"
                 >
                   <option value="">كل الفروع</option>
                   {branches.map((b) => (
@@ -134,7 +134,7 @@ export function ManagerStatsSection({
       </p>
 
       {(stats.periodDateFallbackCount ?? 0) > 0 ? (
-        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4">
+        <p className="text-xs text-warning-700 bg-warning-50 border border-warning-200 rounded-lg px-3 py-2 mb-4">
           تشمل هذه الفترة{' '}
           <span className="font-bold tabular-nums" dir="ltr">
             ({stats.periodDateFallbackCount})
@@ -144,7 +144,7 @@ export function ManagerStatsSection({
       ) : null}
 
       {(stats.periodDateFromReceiptCount ?? 0) > 0 ? (
-        <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4">
+        <p className="text-xs text-warning-700 bg-warning-50 border border-warning-200 rounded-lg px-3 py-2 mb-4">
           وتشمل أيضًا{' '}
           <span className="font-bold tabular-nums" dir="ltr">
             ({stats.periodDateFromReceiptCount})

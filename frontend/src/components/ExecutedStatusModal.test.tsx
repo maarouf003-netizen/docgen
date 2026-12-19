@@ -91,7 +91,7 @@ describe('ExecutedStatusModal', () => {
 
     await user.type(screen.getByLabelText('المبلغ الذي دفعته الجهة العامة'), '2000');
     await user.selectOptions(screen.getByLabelText('العملة'), 'دولار أمريكي');
-    await user.click(screen.getByRole('button', { name: '➕ مبلغ آخر' }));
+    await user.click(screen.getByRole('button', { name: '+ مبلغ آخر' }));
     await user.type(screen.getByLabelText('المبلغ الذي دفعته الجهة العامة 2'), '3000');
     await user.selectOptions(screen.getAllByLabelText('العملة')[1], 'يورو');
     await user.click(screen.getByRole('button', { name: 'حفظ الحالة' }));

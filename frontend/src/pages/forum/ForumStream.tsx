@@ -84,12 +84,12 @@ export function ForumStream({
           ))}
         </div>
       ) : error ? (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center">
-          <p className="text-sm font-bold text-red-700">{error}</p>
+        <div role="alert" className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-6 text-center">
+          <p className="text-sm font-bold text-danger-700">{error}</p>
           <button
             type="button"
             onClick={onRetry}
-            className="mt-3 rounded-lg bg-red-600 px-4 py-2 min-h-11 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
+            className="mt-3 rounded-lg bg-danger-600 px-4 py-2 min-h-11 text-sm font-bold text-white focus-visible:ring-2 focus-visible:ring-danger-600 focus-visible:ring-offset-2"
           >
             إعادة المحاولة
           </button>
@@ -106,7 +106,7 @@ export function ForumStream({
                 type="button"
                 onClick={onLoadOlder}
                 disabled={loadingMore}
-                className="rounded-full border border-gray-300 bg-white px-4 py-2 min-h-11 text-sm font-bold text-emerald-800 shadow-sm disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="rounded-full border border-gray-300 bg-white px-4 py-2 min-h-11 text-sm font-bold text-brand-800 shadow-sm disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand-600"
               >
                 {loadingMore ? 'جارِ التحميل…' : 'تحميل المزيد ↑'}
               </button>
@@ -145,7 +145,7 @@ export function ForumStream({
           <button
             type="button"
             onClick={onJumpToNew}
-            className="rounded-full bg-emerald-700 px-4 py-2.5 min-h-11 text-sm font-bold text-white shadow-lg tabular-nums focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+            className="rounded-full bg-brand-700 px-4 py-2.5 min-h-11 text-sm font-bold text-white shadow-lg tabular-nums focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
           >
             {newCount} رسائل جديدة ↓
           </button>

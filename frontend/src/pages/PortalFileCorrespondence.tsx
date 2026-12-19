@@ -41,18 +41,18 @@ export default function PortalFileCorrespondence() {
   if (docError && !doc) {
     return (
       <div className="max-w-3xl mx-auto" role="alert">
-        <p className="text-red-600 mb-4">{docError}</p>
+        <p className="text-danger-600 mb-4">{docError}</p>
         <div className="flex gap-3 flex-wrap">
           <button
             type="button"
             onClick={() => { void docQuery.refetch(); }}
-            className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-50 text-red-800 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            className="min-h-11 px-4 rounded-lg border border-danger-300 hover:bg-danger-50 text-danger-800 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
           >
             إعادة المحاولة
           </button>
           <Link
             to={`/portal/files/${id}`}
-            className="min-h-11 inline-flex items-center px-4 rounded-lg border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="min-h-11 inline-flex items-center px-4 rounded-lg border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             عودة إلى الملف
           </Link>
@@ -78,7 +78,7 @@ export default function PortalFileCorrespondence() {
         {!accessDenied && (
           <Link
             to={`/portal/files/${id}`}
-            className="min-h-11 inline-flex items-center px-4 rounded-lg border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="min-h-11 inline-flex items-center px-4 rounded-lg border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             عودة إلى الملف
           </Link>
@@ -87,7 +87,7 @@ export default function PortalFileCorrespondence() {
       {docError && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          className="mb-4 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900"
         >
           {docError} — تُعرض آخر نسخة ناجحة من الملف.
         </div>
@@ -104,7 +104,7 @@ export default function PortalFileCorrespondence() {
           <p className="text-sm text-gray-700">لا صلاحية لعرض مراسلات هذا الملف.</p>
           <Link
             to={`/portal/files/${id}`}
-            className="min-h-11 inline-flex items-center px-4 rounded-lg border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="min-h-11 inline-flex items-center px-4 rounded-lg border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             عودة إلى الملف
           </Link>

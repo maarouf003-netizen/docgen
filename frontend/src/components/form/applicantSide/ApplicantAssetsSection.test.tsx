@@ -32,4 +32,20 @@ describe('ApplicantAssetsSection', () => {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
   });
+
+  it('أزرار الإضافة بهوية brand وحالة hover مجتازة للتباين بلا إيموجي ولا لون ساكن', () => {
+    const { container } = render(<ApplicantAssetsSection {...props()} />);
+    const buttons = Array.from(container.querySelectorAll('button'));
+    expect(buttons.length).toBe(5);
+    for (const button of buttons) {
+      expect(button.className).toContain('bg-brand-700');
+      expect(button.className).toContain('hover:bg-brand-800');
+      expect(button.className).not.toContain('hover:bg-brand-600');
+      expect(button.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+      const svg = button.querySelector('svg');
+      expect(svg).not.toBeNull();
+      expect(svg?.getAttribute('aria-hidden')).toBe('true');
+      expect(svg?.getAttribute('stroke')).toBe('currentColor');
+    }
+  });
 });

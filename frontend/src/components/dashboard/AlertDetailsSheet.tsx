@@ -119,7 +119,7 @@ function AlertDetailsDialog({
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="min-h-11 min-w-11 shrink-0 rounded-lg text-xl leading-none text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="min-h-11 min-w-11 shrink-0 rounded-lg text-xl leading-none text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             ×
           </button>
@@ -128,13 +128,13 @@ function AlertDetailsDialog({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
           {detailsError ? (
             <div className="space-y-3">
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-sm text-danger-700">
                 {detailsError}
               </p>
               <button
                 type="button"
                 onClick={() => { void detailsQuery.refetch(); }}
-                className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
               >
                 إعادة المحاولة
               </button>

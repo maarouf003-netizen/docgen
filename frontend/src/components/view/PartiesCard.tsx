@@ -410,7 +410,7 @@ export function PartiesCard({
   if (isIntervener(doc.generalEntitySide)) {
     return (
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4">
-        <h3 className="font-bold text-emerald-800 mb-3">أطراف الملف التنفيذي</h3>
+        <h3 className="font-bold text-brand-800 mb-3">أطراف الملف التنفيذي</h3>
         <PartiesGroup title="الجهة العامة المتدخلة">
           <IntervenerEntityRows entities={doc.intervenerPublicEntities ?? []} />
         </PartiesGroup>
@@ -431,7 +431,7 @@ export function PartiesCard({
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-4">
-      <h3 className="font-bold text-emerald-800 mb-3">أطراف الملف التنفيذي</h3>
+      <h3 className="font-bold text-brand-800 mb-3">أطراف الملف التنفيذي</h3>
       <PartiesGroup title={doc.generalEntitySide === 'deposit' ? 'طالب العرض' : 'طالب التنفيذ'}>
         {isExecuted ? (
           <ExecutedApplicants applicants={doc.executionApplicants} onOpen={onOpen} />

@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { reportClientError } from '../utils/errorReporting';
 import { redactSensitiveText } from '../utils/redactSensitiveText';
+import { APP_ICONS } from './icons/AppIcons';
 
 /**
  * حدود خطأ مشتركة (P6-01a).
@@ -118,14 +119,14 @@ function ErrorFallback({ errorId, variant, scopeLabel, onRetry }: ErrorFallbackP
           : 'w-full py-8 px-2 sm:px-4'
       }
     >
-      <section className="w-full max-w-xl mx-auto rounded-xl border border-amber-300 bg-white p-5 sm:p-8 text-center shadow-sm">
-        <div className="text-4xl" aria-hidden="true">
-          ⚠️
+      <section className="w-full max-w-xl mx-auto rounded-xl border border-warning-300 bg-white p-5 sm:p-8 text-center shadow-sm">
+        <div className="mx-auto flex justify-center text-warning-700" aria-hidden="true">
+          <APP_ICONS.alertTriangle className="w-10 h-10" />
         </div>
         <Heading
           ref={headingRef}
           tabIndex={-1}
-          className="mt-3 text-lg sm:text-xl font-bold text-gray-900 text-balance rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+          className="mt-3 text-lg sm:text-xl font-bold text-gray-900 text-balance rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
         >
           {variant === 'screen' ? 'حدث خطأ غير متوقع في التطبيق' : `تعذّر عرض ${scope}`}
         </Heading>
@@ -143,28 +144,28 @@ function ErrorFallback({ errorId, variant, scopeLabel, onRetry }: ErrorFallbackP
           <button
             type="button"
             onClick={onRetry}
-            className="min-h-11 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+            className="min-h-11 rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
           >
             إعادة المحاولة
           </button>
           <a
             href="/"
-            className="min-h-11 inline-flex items-center justify-center rounded-lg border border-emerald-700 px-4 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+            className="min-h-11 inline-flex items-center justify-center rounded-lg border border-brand-700 px-4 py-2 text-sm font-medium text-brand-800 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
           >
             العودة إلى الرئيسية
           </a>
           <button
             type="button"
             onClick={handleCopy}
-            className="min-h-11 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+            className="min-h-11 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2"
           >
             نسخ معرّف الخطأ
           </button>
         </div>
         <p role="status" aria-live="polite" className="mt-3 min-h-5 text-xs">
-          {copyState === 'copied' && <span className="text-emerald-700">تم نسخ معرّف الخطأ.</span>}
+          {copyState === 'copied' && <span className="text-gray-700">تم نسخ معرّف الخطأ.</span>}
           {copyState === 'failed' && (
-            <span className="text-red-700">تعذّر النسخ — انسخ المعرّف يدويًا.</span>
+            <span className="text-danger-700">تعذّر النسخ — انسخ المعرّف يدويًا.</span>
           )}
         </p>
       </section>

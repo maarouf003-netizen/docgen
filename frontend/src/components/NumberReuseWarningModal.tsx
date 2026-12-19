@@ -29,7 +29,7 @@ export default function NumberReuseWarningModal({
       initialFocusRef={confirmRef}
       overlayClassName="z-[60]"
       panelClassName="max-w-md"
-      headerClassName="border-amber-200 bg-amber-50"
+      headerClassName="border-warning-200 bg-warning-50"
       bodyClassName="space-y-4 px-5 py-4"
     >
       <p className="text-sm leading-7 text-gray-700">{message}</p>
@@ -38,7 +38,7 @@ export default function NumberReuseWarningModal({
           type="button"
           onClick={onCancel}
           disabled={busy}
-          className="min-h-11 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50"
+          className="min-h-11 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-50"
         >
           إلغاء
         </button>
@@ -47,7 +47,7 @@ export default function NumberReuseWarningModal({
           type="button"
           onClick={onConfirm}
           disabled={busy}
-          className="min-h-11 rounded-lg bg-amber-700 px-5 py-2 text-sm font-medium text-white hover:bg-amber-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:opacity-50"
+          className="min-h-11 rounded-lg bg-warning-700 px-5 py-2 text-sm font-medium text-white hover:bg-warning-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-500 disabled:opacity-50"
         >
           {busy ? 'جارِ الإدخال…' : 'إدخال على أي حال'}
         </button>

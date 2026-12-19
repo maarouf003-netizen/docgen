@@ -25,7 +25,7 @@ export function RestorationFilter({ side, onChange, id, className }: Restoration
       value={side === 'restoration' ? RESTORATION_OPTION : ''}
       onChange={(e) => onChange(e.target.value === RESTORATION_OPTION ? 'restoration' : '')}
       aria-label="فلترة مرمم"
-      className={`min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${className ?? ''}`}
+      className={`min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${className ?? ''}`}
     >
       <option value="">كل الملفات</option>
       <option value={RESTORATION_OPTION}>{RESTORATION_OPTION}</option>

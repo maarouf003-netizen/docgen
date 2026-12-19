@@ -200,12 +200,12 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
   const renderEntryRow = (entry: PublicEntityEntryDto, pinned = false) => (
     <li
       key={entry.id}
-      className={`flex items-center gap-2 py-1 ${pinned ? 'mt-2 rounded-lg border border-emerald-200 bg-emerald-50/40 px-1' : ''}`}
+      className={`flex items-center gap-2 py-1 ${pinned ? 'mt-2 rounded-lg border border-brand-200 bg-brand-50/40 px-1' : ''}`}
     >
       <button
         type="button"
         onClick={() => onPick(entry)}
-        className="grow text-right py-3 flex flex-wrap items-start justify-between gap-2 hover:bg-emerald-50/60 rounded-lg px-2 min-h-11"
+        className="grow text-right py-3 flex flex-wrap items-start justify-between gap-2 hover:bg-brand-50/60 rounded-lg px-2 min-h-11"
       >
         <span className="min-w-0">
           <span className="block font-medium text-gray-800 break-words">
@@ -214,16 +214,16 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
           <span className="block text-xs text-gray-500 mt-0.5">
             {entityTypeLabel(entry.entityType)} · {formatEntityCoverage(entry)}
             {entry.isParentEntity
-              ? <span className="font-medium text-emerald-700"> · الجهة الأم</span>
+              ? <span className="font-medium text-brand-700"> · الجهة الأم</span>
               : ` / ${entry.branchName}`}
           </span>
         </span>
         {isEntryPendingReview(entry) ? (
-          <span className="shrink-0 rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-xs whitespace-nowrap">
+          <span className="shrink-0 rounded-full bg-warning-100 text-warning-800 px-2 py-0.5 text-xs whitespace-nowrap">
             بانتظار المراجعة
           </span>
         ) : (
-          <span className="shrink-0 rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-xs whitespace-nowrap">
+          <span className="shrink-0 rounded-full bg-gray-100 text-gray-800 px-2 py-0.5 text-xs whitespace-nowrap">
             {publicEntityStatusLabel(entry.status)}
           </span>
         )}
@@ -232,7 +232,7 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
         <button
           type="button"
           onClick={() => setProposeEditEntry(entry)}
-          className="shrink-0 border border-amber-200 text-amber-800 hover:bg-amber-50 rounded-lg px-3 py-1.5 text-xs min-h-11 focus-visible:ring-2 focus-visible:ring-amber-500"
+          className="shrink-0 border border-warning-200 text-warning-800 hover:bg-warning-50 rounded-lg px-3 py-1.5 text-xs min-h-11 focus-visible:ring-2 focus-visible:ring-warning-500"
           aria-label={`اقتراح تعديل ${entry.canonicalName}`}
         >
           اقتراح تعديل
@@ -270,7 +270,7 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ابحث باسم الجهة أو جزء منها…"
             autoComplete="off"
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
 
           {/* قائمة المحافظات المنسدلة — الافتراضي محافظة فرع المحامي (د7). */}
@@ -281,7 +281,7 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
             id="pep-governorate"
             value={governorateFilter}
             onChange={(e) => setGovernorateFilter(e.target.value)}
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="">كل المحافظات</option>
             {GOVERNORATES.map((gov) => (
@@ -302,7 +302,7 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
                   onClick={() => setBranchFilter('')}
                   className={`px-3 py-1.5 text-sm rounded-full border min-h-11 ${
                     branchFilter === ''
-                      ? 'border-emerald-700 bg-emerald-50 text-emerald-800'
+                      ? 'border-brand-700 bg-gray-50 text-gray-800'
                       : 'border-gray-300 text-gray-700 hover:bg-gray-50'
                   }`}
                 >
@@ -315,7 +315,7 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
                     onClick={() => setBranchFilter(branchFilter === br ? '' : br)}
                     className={`px-3 py-1.5 text-sm rounded-full border min-h-11 ${
                       branchFilter === br
-                        ? 'border-emerald-700 bg-emerald-50 text-emerald-800'
+                        ? 'border-brand-700 bg-gray-50 text-gray-800'
                         : 'border-gray-300 text-gray-700 hover:bg-gray-50'
                     }`}
                   >
@@ -330,7 +330,7 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
             {newlyAddedEntry && renderEntryRow(newlyAddedEntry, true)}
             {loading && <li className="py-6 text-center text-sm text-gray-400">جارِ البحث…</li>}
             {!loading && error && (
-              <li role="alert" className="py-4 text-sm text-red-600">{error}</li>
+              <li role="alert" className="py-4 text-sm text-danger-600">{error}</li>
             )}
             {!loading && !error && visibleItems.length === 0 && (
               query.trim() ? (
@@ -359,7 +359,7 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
                   }}
                   className="space-y-4"
                 >
-                  <p className="text-sm font-medium text-red-800 bg-red-50 border border-red-200 rounded-lg p-3 leading-relaxed">
+                  <p className="text-sm font-medium text-danger-800 bg-danger-50 border border-danger-200 rounded-lg p-3 leading-relaxed">
                     {PROPOSAL_WARNING_TEXT}
                   </p>
 
@@ -373,7 +373,7 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
                       onChange={(e) => setProposeName(e.target.value)}
                       placeholder={PROPOSAL_NAME_PLACEHOLDER}
                       autoComplete="off"
-                      className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                     />
                   </div>
 
@@ -385,7 +385,7 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
                       id="pep-propose-citation"
                       value={proposeCitation}
                       onChange={(e) => setProposeCitation(e.target.value as CitationFormula)}
-                      className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
                     >
                       {CITATION_FORMULA_OPTIONS.map((o) => (
                         <option key={o.value} value={o.value}>{o.label}</option>
@@ -400,7 +400,7 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
                         id="pep-propose-type"
                         value={proposeType}
                         onChange={(e) => setProposeType(e.target.value as PublicEntityType)}
-                        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
                       >
                         {ENTITY_TYPE_OPTIONS.map((o) => (
                           <option key={o.value} value={o.value}>{o.label}</option>
@@ -413,7 +413,7 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
                         id="pep-propose-gov"
                         value={proposeGovernorate}
                         onChange={(e) => setProposeGovernorate(e.target.value)}
-                        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
                       >
                         <option value="">اختر المحافظة…</option>
                         {GOVERNORATES.map((g) => (
@@ -431,18 +431,18 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
                         value={proposeBranch}
                         onChange={(e) => setProposeBranch(e.target.value)}
                         autoComplete="off"
-                        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                       />
                     </div>
                   </div>
 
-                  {proposeError && <p role="alert" className="text-red-600 text-sm">{proposeError}</p>}
+                  {proposeError && <p role="alert" className="text-danger-600 text-sm">{proposeError}</p>}
 
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="submit"
                       disabled={proposeSaving}
-                      className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                      className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
                     >
                       {proposeSaving ? 'جارِ الإرسال…' : 'إرسال الاقتراح'}
                     </button>
@@ -463,7 +463,7 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
                     if (governorateFilter) setProposeGovernorate(governorateFilter);
                     if (branchSuggestions.length === 1) setProposeBranch(branchSuggestions[0]);
                   }}
-                  className="text-sky-700 hover:bg-sky-50 rounded-lg px-3 py-2 text-sm min-h-11"
+                  className="text-gray-700 hover:bg-gray-50 rounded-lg px-3 py-2 text-sm min-h-11"
                 >
                   جهة غير موجودة؟ اقترح إضافة…
                 </button>
@@ -472,12 +472,12 @@ export function PublicEntityPickerModal({ onClose, onPick }: PublicEntityPickerM
           )}
 
           {successMsg && (
-            <p role="status" className="mt-5 bg-emerald-50 border border-emerald-100 text-emerald-800 rounded-lg p-3 text-sm">
+            <p role="status" className="mt-5 bg-gray-50 border border-gray-100 text-gray-800 rounded-lg p-3 text-sm">
               {successMsg}
             </p>
           )}
           {proposeSuccess && (
-            <p role="status" className="mt-3 bg-amber-50 border border-amber-100 text-amber-800 rounded-lg p-3 text-sm">
+            <p role="status" className="mt-3 bg-warning-50 border border-warning-100 text-warning-800 rounded-lg p-3 text-sm">
               {proposeSuccess}
             </p>
           )}

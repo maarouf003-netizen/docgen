@@ -6,6 +6,7 @@ import { normalizeArabicDigits } from '../../utils/arabicDigits';
 import RichTextEditor from '../RichTextEditor';
 import { isReminderDirty, isReminderIncomplete, type LoadedReminder } from '../../utils/actionReminderInput';
 import type { AppealActionDto } from '../../types';
+import { APP_ICONS } from '../icons/AppIcons';
 
 function isNote(a: AppealActionDto) {
   return a.type === 'note';
@@ -15,9 +16,9 @@ const REMINDER_DURATIONS = ['3 أيام', 'أسبوع', 'أسبوعين', 'شه�
 const REMINDER_COLORS = ['أحمر', 'بنفسجي', 'أصفر'] as const;
 
 const REMINDER_COLOR_STYLES: Record<string, string> = {
-  'أحمر': 'bg-red-100 text-red-700 border-red-200',
-  'بنفسجي': 'bg-purple-100 text-purple-700 border-purple-200',
-  'أصفر': 'bg-amber-100 text-amber-700 border-amber-200',
+  'أحمر': 'bg-danger-100 text-danger-700 border-danger-200',
+  'بنفسجي': 'bg-gray-100 text-gray-700 border-gray-200',
+  'أصفر': 'bg-warning-100 text-warning-700 border-warning-200',
 };
 
 /**
@@ -224,7 +225,7 @@ export default function AppealActionsModal({
           {canWrite && !showForm && (
             <button
               onClick={() => { setShowForm(true); setSaveError(''); }}
-              className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+              className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
             >
               + إضافة إجراء أو ملاحظة
             </button>
@@ -254,7 +255,7 @@ export default function AppealActionsModal({
                   placeholder="مثال: 1/8/2026"
                   autoComplete="off"
                   inputMode="numeric"
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
               </div>
               <div className="flex flex-col gap-2">
@@ -264,11 +265,11 @@ export default function AppealActionsModal({
                   aria-pressed={remind}
                   className={`min-h-11 inline-flex items-center justify-center gap-2 rounded-lg border px-4 text-sm transition-colors ${
                     remind
-                      ? 'bg-amber-50 border-amber-400 text-amber-800'
+                      ? 'bg-warning-50 border-warning-400 text-warning-800'
                       : 'border-gray-300 text-gray-700 hover:bg-gray-50'
                   }`}
                 >
-                  <span aria-hidden="true">🔔</span>
+                  <APP_ICONS.bell className="w-4 h-4" />
                   {remind ? 'إلغاء التذكير' : 'ذكرني'}
                 </button>
                 {remind && (
@@ -279,7 +280,7 @@ export default function AppealActionsModal({
                         id="appeal-reminder-duration"
                         value={reminderDuration}
                         onChange={(e) => setReminderDuration(e.target.value)}
-                        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
                       >
                         <option value="">اختر المدة...</option>
                         {REMINDER_DURATIONS.map((d) => (
@@ -313,14 +314,14 @@ export default function AppealActionsModal({
               {editingId !== null && (
                 <p className="text-xs text-gray-500">تعديل التذكير لا يغيّر تاريخ الإجراء.</p>
               )}
-              {saveError && <p role="alert" className="text-red-600 text-sm">{saveError}</p>}
+              {saveError && <p role="alert" className="text-danger-600 text-sm">{saveError}</p>}
               <div className="flex flex-wrap gap-2">
                 {editingId !== null ? (
                   <button
                     type="button"
                     disabled={saving}
                     onClick={() => submit(type)}
-                    className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                    className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
                   >
                     {saving ? 'جارِ الحفظ...' : 'حفظ التعديل'}
                   </button>
@@ -330,7 +331,7 @@ export default function AppealActionsModal({
                       type="button"
                       disabled={saving}
                       onClick={() => submit('note')}
-                      className="bg-sky-800 hover:bg-sky-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                      className="bg-gray-800 hover:bg-gray-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
                     >
                       {saving ? 'جارِ الحفظ...' : 'حفظ كملاحظة'}
                     </button>
@@ -338,7 +339,7 @@ export default function AppealActionsModal({
                       type="button"
                       disabled={saving}
                       onClick={() => submit('action')}
-                      className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                      className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
                     >
                       {saving ? 'جارِ الحفظ...' : 'حفظ كإجراء'}
                     </button>
@@ -356,7 +357,7 @@ export default function AppealActionsModal({
           )}
 
           <div className="px-5 py-4">
-            {displayError && <p role="alert" className="text-red-600 text-sm">{displayError}</p>}
+            {displayError && <p role="alert" className="text-danger-600 text-sm">{displayError}</p>}
             {loading && <p className="text-gray-500">جارِ التحميل...</p>}
             {!loading && !displayError && actions.length === 0 && (
               <p className="text-gray-400 text-sm text-center py-8">لا توجد إجراءات أو ملاحظات بعد</p>
@@ -368,8 +369,8 @@ export default function AppealActionsModal({
                     <span
                       className={`text-[11px] px-2 py-0.5 rounded-full ${
                         isNote(a)
-                          ? 'bg-sky-100 text-sky-800'
-                          : 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-gray-100 text-gray-800'
+                          : 'bg-gray-100 text-gray-800'
                       }`}
                     >
                       {isNote(a) ? 'ملاحظة' : 'إجراء'}
@@ -380,7 +381,7 @@ export default function AppealActionsModal({
                           REMINDER_COLOR_STYLES[a.reminderColor ?? ''] ?? 'bg-gray-100 text-gray-700 border-gray-200'
                         }`}
                       >
-                        🔔 تذكير: {a.reminderDuration || '—'}
+                        تذكير: {a.reminderDuration || '—'}
                       </span>
                     ) : null}
                     <div
@@ -388,7 +389,7 @@ export default function AppealActionsModal({
                       dangerouslySetInnerHTML={{ __html: sanitizeRichText(a.text) }}
                     />
                   </div>
-                  <div className="text-emerald-600 text-sm mt-1">
+                  <div className="text-brand-600 text-sm mt-1">
                     {a.actionDate || '—'}
                     {a.createdByName ? <span className="text-gray-400"> · {a.createdByName}</span> : null}
                   </div>
@@ -399,7 +400,7 @@ export default function AppealActionsModal({
                       <button
                         onClick={() => clearReminder(a)}
                         disabled={busyId === a.id}
-                        className="text-amber-700 hover:bg-amber-50 rounded-lg px-2 py-1 text-xs min-h-11"
+                        className="text-warning-700 hover:bg-warning-50 rounded-lg px-2 py-1 text-xs min-h-11"
                       >
                         إلغاء التذكير
                       </button>
@@ -407,7 +408,7 @@ export default function AppealActionsModal({
                     <button
                       onClick={() => startEdit(a)}
                       disabled={busyId === a.id}
-                      className="text-sky-700 hover:bg-sky-50 rounded-lg px-2 py-1 text-xs min-h-11"
+                      className="text-gray-700 hover:bg-gray-50 rounded-lg px-2 py-1 text-xs min-h-11"
                       aria-label={`تعديل ${isNote(a) ? 'الملاحظة' : 'الإجراء'}`}
                     >
                       تعديل
@@ -415,7 +416,7 @@ export default function AppealActionsModal({
                     <button
                       onClick={() => remove(a)}
                       disabled={busyId === a.id}
-                      className="text-red-600 hover:bg-red-50 rounded-lg px-2 py-1 text-xs min-h-11"
+                      className="text-danger-600 hover:bg-danger-50 rounded-lg px-2 py-1 text-xs min-h-11"
                       aria-label={`حذف ${isNote(a) ? 'الملاحظة' : 'الإجراء'}`}
                     >
                       حذف

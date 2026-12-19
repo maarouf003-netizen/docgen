@@ -82,7 +82,7 @@ export function ApplicantBorrowerSection({
 
   return (
     <>
-      <FormSectionTitle title={isOrdinary ? '👤 بيانات المنفذ عليه' : '👤 بيانات المقترض'} />
+      <FormSectionTitle title={isOrdinary ? 'بيانات المنفذ عليه' : 'بيانات المقترض'} />
       <div className="grid md:grid-cols-3 gap-4">
         <select
           id="borrowerNature"
@@ -90,7 +90,7 @@ export function ApplicantBorrowerSection({
           value={form.borrowerNature ?? 'natural'}
           onChange={(e) => set('borrowerNature', e.target.value)}
           disabled={lock}
-          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
+          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
         >
           {PARTY_NATURE_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
@@ -136,14 +136,14 @@ export function ApplicantBorrowerSection({
               <button
                 type="button"
                 onClick={onBorrowerRepActivate}
-                className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+                className="bg-brand-700 hover:bg-brand-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
               >
                 ＋ إضافة ممثل شرعي
               </button>
             </div>
           )}
           {!borrowerHasRep && borrowerHasHeirRows && (
-            <p className="mt-3 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2" role="note">
+            <p className="mt-3 text-xs font-medium text-warning-800 bg-warning-50 border border-warning-200 rounded-lg px-3 py-2" role="note">
               لا يجتمع الممثل الشرعي مع الورثة — احذف الورثة لإضافة ممثل شرعي.
             </p>
           )}

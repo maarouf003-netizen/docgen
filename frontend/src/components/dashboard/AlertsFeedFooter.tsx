@@ -24,7 +24,7 @@ export function AlertsFeedFooter({ feed }: { feed: AlertsFeed }) {
         <button
           type="button"
           onClick={feed.reload}
-          className="min-h-11 px-3 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          className="min-h-11 px-3 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
         >
           إعادة المحاولة
         </button>
@@ -52,7 +52,7 @@ export function AlertsFeedFooter({ feed }: { feed: AlertsFeed }) {
           <button
             type="button"
             onClick={feed.reload}
-            className="min-h-11 px-3 rounded-lg border border-gray-200 text-xs font-medium text-emerald-800 hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="min-h-11 px-3 rounded-lg border border-gray-200 text-xs font-medium text-brand-800 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             تحديث القائمة
           </button>
@@ -75,7 +75,7 @@ export function AlertsFeedFooter({ feed }: { feed: AlertsFeed }) {
           type="button"
           onClick={feed.loadMore}
           disabled={feed.isLoadingMore}
-          className="min-h-11 px-3 rounded-lg border border-gray-200 text-xs font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          className="min-h-11 px-3 rounded-lg border border-gray-200 text-xs font-medium text-brand-800 hover:bg-brand-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
         >
           {feed.isLoadingMore ? 'جارٍ التحميل…' : feed.error ? 'إعادة المحاولة' : 'تحميل المزيد'}
         </button>

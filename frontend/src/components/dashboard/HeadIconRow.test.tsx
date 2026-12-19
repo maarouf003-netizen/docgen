@@ -102,4 +102,16 @@ describe('HeadIconRow', () => {
     expect(screen.getByText('مؤشرات الشعبة')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'الإحصائيات' })).toHaveAttribute('href', '/stats');
   });
+
+  it('يعرض حاويات أيقونات محايدة بلا أي عائلة لونية', () => {
+    render(<HeadIconRow counts={zero} />);
+    const nav = screen.getByRole('navigation', { name: 'أقسام لوحة رئيس القسم' });
+    const chips = nav.querySelectorAll('.shrink-0.rounded-xl');
+    expect(chips.length).toBeGreaterThan(0);
+    chips.forEach((chip) => {
+      expect(chip.className).toContain('bg-gray-100');
+      expect(chip.className).toContain('text-gray-600');
+      expect(chip.className).not.toMatch(/(brand|danger|warning|emerald|red|amber|sky|violet|teal|orange|indigo|cyan|rose)-/);
+    });
+  });
 });

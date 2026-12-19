@@ -82,7 +82,7 @@ export default function MultiAmountEditor({
               value={(raw(amountKeys[i]) as number | undefined) ?? ''}
               onChange={(e) => onSet(amountKeys[i], e.target.value === '' ? undefined : Number(e.target.value))}
               onWheel={(e) => e.currentTarget.blur()}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
@@ -93,7 +93,7 @@ export default function MultiAmountEditor({
               id={`${idPrefix}-currency-${i}`}
               value={slotDefaultCurrency(values, currencyKeys, i)}
               onChange={(e) => setCurrency(i, e.target.value)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               {slotCurrencyOptions(values, currencyKeys, i).map((o) => (
                 <option key={o}>{o}</option>
@@ -107,13 +107,13 @@ export default function MultiAmountEditor({
                 onClick={addSlot}
                 className="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-md px-3 py-2 min-h-11"
               >
-                ➕ مبلغ آخر
+                + مبلغ آخر
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => removeSlot(i)}
-                className="text-red-500 text-xs hover:underline min-h-11"
+                className="text-danger-500 text-xs hover:underline min-h-11"
               >
                 ✖ حذف
               </button>

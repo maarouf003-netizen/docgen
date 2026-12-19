@@ -43,14 +43,14 @@ export function isStatusOption(value: string): boolean {
 }
 
 export const STATUS_BADGES: Record<DocumentStatus, { text: string; cls: string }> = {
-  منفذ: { text: EXECUTED_STATUS_EXECUTED, cls: 'bg-green-100 text-green-700' },
-  تريث: { text: EXEC_STATUS_DEFERRED, cls: 'bg-red-100 text-red-700' },
-  'تحت رفع': { text: STATE_DRAFT, cls: 'bg-amber-100 text-amber-700' },
-  متداول: { text: STATE_CIRCULATING, cls: 'bg-blue-100 text-blue-700' },
-  'متداول / منفذ جزئيا': { text: 'متداول / منفذ جزئيا', cls: 'bg-cyan-100 text-cyan-700' },
-  مسترد: { text: EXEC_STATUS_RECOVERED, cls: 'bg-fuchsia-100 text-fuchsia-800' },
+  منفذ: { text: EXECUTED_STATUS_EXECUTED, cls: 'bg-gray-100 text-gray-700' },
+  تريث: { text: EXEC_STATUS_DEFERRED, cls: 'bg-danger-100 text-danger-700' },
+  'تحت رفع': { text: STATE_DRAFT, cls: 'bg-warning-100 text-warning-700' },
+  متداول: { text: STATE_CIRCULATING, cls: 'bg-gray-100 text-gray-700' },
+  'متداول / منفذ جزئيا': { text: 'متداول / منفذ جزئيا', cls: 'bg-gray-100 text-gray-700' },
+  مسترد: { text: EXEC_STATUS_RECOVERED, cls: 'bg-gray-100 text-gray-800' },
   مشطوب: { text: EXEC_STATUS_STRUCK_OFF, cls: 'bg-gray-200 text-gray-700' },
-  'محال الى البداية': { text: EXEC_STATUS_REFERRED_TO_START, cls: 'bg-purple-100 text-purple-700' },
+  'محال الى البداية': { text: EXEC_STATUS_REFERRED_TO_START, cls: 'bg-gray-100 text-gray-700' },
 };
 
 export type StatusSource = Pick<

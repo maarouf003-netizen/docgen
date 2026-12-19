@@ -16,7 +16,7 @@ interface FloatingFormAlertProps {
  */
 export default function FloatingFormAlert({ message, onDismiss }: FloatingFormAlertProps) {
   return (
-    <div className="fixed inset-x-3 top-3 z-[60] mx-auto max-w-lg rounded-xl border border-red-300 bg-red-50 px-3 py-2.5 text-red-800 shadow-lg sm:max-w-xl sm:px-4">
+    <div className="fixed inset-x-3 top-3 z-[60] mx-auto max-w-lg rounded-xl border border-danger-300 bg-danger-50 px-3 py-2.5 text-danger-800 shadow-lg sm:max-w-xl sm:px-4">
       <div className="flex items-start gap-2">
         <p
           role="alert"
@@ -29,7 +29,7 @@ export default function FloatingFormAlert({ message, onDismiss }: FloatingFormAl
           type="button"
           onClick={onDismiss}
           aria-label="إغلاق رسالة الخطأ"
-          className="shrink-0 -me-1 -my-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-red-700 hover:bg-red-100 focus-visible:ring-2 focus-visible:ring-red-600"
+          className="shrink-0 -me-1 -my-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-danger-700 hover:bg-danger-100 focus-visible:ring-2 focus-visible:ring-danger-600"
         >
           <span aria-hidden="true" className="text-lg leading-none">×</span>
         </button>

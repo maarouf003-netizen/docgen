@@ -21,20 +21,20 @@ export function DelegationCompletionSummary({ delegation }: { delegation: Delega
   return (
     <section
       aria-label="بيانات إتمام الإنابة"
-      className="rounded-lg bg-emerald-50/70 border border-emerald-200 px-3 py-2.5 space-y-2"
+      className="rounded-lg bg-brand-50/70 border border-brand-200 px-3 py-2.5 space-y-2"
     >
-      <p className="text-xs font-bold text-emerald-900">بيانات إتمام الإنابة</p>
+      <p className="text-xs font-bold text-brand-900">بيانات إتمام الإنابة</p>
 
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
         {delegation.returnDate && (
           <div className="min-w-0">
-            <dt className="text-emerald-800 font-medium">تاريخ إعادة الملف للدائرة المنيبة</dt>
+            <dt className="text-brand-800 font-medium">تاريخ إعادة الملف للدائرة المنيبة</dt>
             <dd className="text-gray-800 font-semibold mt-0.5">{formatDate(delegation.returnDate)}</dd>
           </div>
         )}
         {delegation.forcedExecutionDate && (
           <div className="min-w-0">
-            <dt className="text-emerald-800 font-medium">تاريخ قرار الإحالة القطعية</dt>
+            <dt className="text-brand-800 font-medium">تاريخ قرار الإحالة القطعية</dt>
             <dd className="text-gray-800 font-semibold mt-0.5 break-words">
               {delegation.forcedExecutionDate}
             </dd>
@@ -42,12 +42,12 @@ export function DelegationCompletionSummary({ delegation }: { delegation: Delega
         )}
         {delegation.saleCoversFullDebt != null && (
           <div className="sm:col-span-2">
-            <dt className="text-emerald-800 font-medium">تغطية بدل المبيع للمديونية</dt>
+            <dt className="text-brand-800 font-medium">تغطية بدل المبيع للمديونية</dt>
             <dd
               className={`inline-flex mt-1 rounded-full px-2.5 py-0.5 font-semibold ${
                 delegation.saleCoversFullDebt
-                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                  : 'bg-amber-100 text-amber-800 border border-amber-200'
+                  ? 'bg-gray-100 text-gray-800 border border-gray-200'
+                  : 'bg-warning-100 text-warning-800 border border-warning-200'
               }`}
             >
               {delegation.saleCoversFullDebt ? 'غطى كامل المديونية' : 'لم يغطِ كامل المديونية'}
@@ -58,7 +58,7 @@ export function DelegationCompletionSummary({ delegation }: { delegation: Delega
 
       {soldAssets.length > 0 && (
         <div>
-          <p className="text-xs font-bold text-emerald-900 mb-1">بدل المبيع</p>
+          <p className="text-xs font-bold text-brand-900 mb-1">بدل المبيع</p>
           <ul className="space-y-1">
             {soldAssets.map((asset) => (
               <li

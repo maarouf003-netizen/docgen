@@ -1048,5 +1048,7 @@ function main() {
   );
 }
 
-if (process.argv.includes('--self-test')) selfTest();
-else if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--self-test')) selfTest();
+  else main();
+}

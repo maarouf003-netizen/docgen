@@ -178,7 +178,7 @@ renderWithQueryClient(<DocumentForm />);
       'الحلبي',
     );
 
-    await user.click(screen.getByRole('button', { name: /🏡 إضافة عقار/ }));
+    await user.click(screen.getByRole('button', { name: /إضافة عقار/ }));
 
     const heirBox = screen.getByRole('checkbox', { name: 'محمود الحلبي' });
     const borrowerBox = screen.getByRole('checkbox', { name: 'أحمد الخطيب' });
@@ -235,7 +235,7 @@ renderWithQueryClient(<DocumentForm />);
     ) as HTMLInputElement;
     await user.type(gFamily, 'علي');
 
-    await user.click(screen.getByRole('button', { name: /🏡 إضافة عقار/ }));
+    await user.click(screen.getByRole('button', { name: /إضافة عقار/ }));
 
     const shareSelect = () => {
       const div = screen.getByText('مقدار الحصة').closest('div');
@@ -269,7 +269,7 @@ renderWithQueryClient(<DocumentForm />);
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
     await user.type(screen.getByLabelText('النسبة', { selector: '#borrowerFamily' }), 'الخطيب');
 
-    await user.click(screen.getByRole('button', { name: /🏪 إضافة متجر/ }));
+    await user.click(screen.getByRole('button', { name: 'إضافة متجر' }));
     const shopCard = screen.getByText('متجر 1').closest('.rounded-xl') as HTMLElement;
     const regDate = Array.from(shopCard.querySelectorAll('input')).find(
       (el) => el.previousElementSibling?.textContent === 'تاريخ التسجيل',
@@ -282,7 +282,7 @@ renderWithQueryClient(<DocumentForm />);
     ) as HTMLInputElement;
     await user.type(regNumber, '888');
 
-    await user.click(screen.getByRole('button', { name: /🛒 إضافة متجر غير مسجل/ }));
+    await user.click(screen.getByRole('button', { name: /إضافة متجر غير مسجل/ }));
     const unregCard = screen.getByText('متجر غير مسجل 2').closest('.rounded-xl') as HTMLElement;
     const licDate = Array.from(unregCard.querySelectorAll('input')).find(
       (el) => el.previousElementSibling?.textContent === 'تاريخ الترخيص',
@@ -311,7 +311,7 @@ renderWithQueryClient(<DocumentForm />);
     const user = userEvent.setup();
     renderWithQueryClient(<DocumentForm />);
 
-    await user.click(screen.getByRole('button', { name: /🏡 إضافة عقار/ }));
+    await user.click(screen.getByRole('button', { name: /إضافة عقار/ }));
     const estateCard = screen.getByText('عقار 1').closest('.rounded-xl') as HTMLElement;
     const estateControls = Array.from(estateCard.querySelectorAll('input, select'))
       .slice(0, 7)
@@ -326,7 +326,7 @@ renderWithQueryClient(<DocumentForm />);
       'تاريخ القاء الحجز',
     ]);
 
-    await user.click(screen.getByRole('button', { name: /🚗 إضافة مركبة/ }));
+    await user.click(screen.getByRole('button', { name: /إضافة مركبة/ }));
     const vehicleCard = screen.getByText('مركبة 2').closest('.rounded-xl') as HTMLElement;
     const vehicleControls = Array.from(vehicleCard.querySelectorAll('input, select'))
       .slice(0, 7)
@@ -349,7 +349,7 @@ renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
 
-    await user.click(screen.getByRole('button', { name: /🏡 إضافة عقار/ }));
+    await user.click(screen.getByRole('button', { name: /إضافة عقار/ }));
     const estateCard = screen.getByText('عقار 1').closest('.rounded-xl') as HTMLElement;
     const estateRightType = within(estateCard).getByLabelText('نوع الحق') as HTMLSelectElement;
     expect(estateRightType).toHaveValue('تمام الملكية');
@@ -357,7 +357,7 @@ renderWithQueryClient(<DocumentForm />);
     await user.type(within(estateCard).getByLabelText('رقم العقار'), '12');
     await user.type(within(estateCard).getByLabelText('رقم المحضر'), '45/2026');
 
-    await user.click(screen.getByRole('button', { name: /🚗 إضافة مركبة/ }));
+    await user.click(screen.getByRole('button', { name: /إضافة مركبة/ }));
     const vehicleCard = screen.getByText('مركبة 2').closest('.rounded-xl') as HTMLElement;
     expect(within(vehicleCard).getByLabelText('نوع الحق')).toHaveValue('تمام الملكية');
     await user.type(within(vehicleCard).getByLabelText('رقم اللوحة'), '12345');
@@ -532,7 +532,7 @@ renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
     await user.type(screen.getByLabelText('النسبة', { selector: '#borrowerFamily' }), 'الخطيب');
-    await user.click(screen.getByRole('button', { name: /💼 إضافة كفالة رواتب/ }));
+    await user.click(screen.getByRole('button', { name: /إضافة كفالة رواتب/ }));
 
     const salaryCard = screen.getByText(/كفالة رواتب 1/).closest('.rounded-xl') as HTMLElement;
     const ownerSelect = Array.from(salaryCard.querySelectorAll('select')).find(

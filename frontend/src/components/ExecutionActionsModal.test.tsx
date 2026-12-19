@@ -397,7 +397,7 @@ describe('ExecutionActionsModal', () => {
 
     renderWithQueryClient(<ExecutionActionsModal documentId={7} onClose={() => {}} />);
 
-    expect(await screen.findByText('🔔 تذكير: أسبوعين')).toBeInTheDocument();
+    expect(await screen.findByText('تذكير: أسبوعين')).toBeInTheDocument();
   });
 
   it('يعبّئ مدة ولون التذكير عند فتح نموذج تعديل عنصر له تذكير', async () => {

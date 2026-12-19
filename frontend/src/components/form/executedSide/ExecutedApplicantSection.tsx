@@ -40,7 +40,7 @@ export function ExecutedApplicantSection({
 
   return (
     <>
-      <FormSectionTitle title={`👤 ${applicantLabel}`} />
+      <FormSectionTitle title={`${applicantLabel}`} />
       {executionApplicants.map((a, i) => {
         const aHasRep = hasRepresentative(a);
         // الحقول التي تُصفَّر في الحمولة (الوكيل القانوني) تتبع «المخزَّن» لا «المفعَّل»:
@@ -53,7 +53,7 @@ export function ExecutedApplicantSection({
             <div className="flex justify-between items-center mb-3">
               <span className="font-medium text-gray-700 text-sm">{applicantLabel} {i + 1}</span>
               {!isMirror && executionApplicants.length > 1 && (
-                <button type="button" onClick={() => onApplicantRemove(i)} className="text-red-500 text-xs hover:underline min-h-11">
+                <button type="button" onClick={() => onApplicantRemove(i)} className="text-danger-500 text-xs hover:underline min-h-11">
                   ✖ حذف
                 </button>
               )}
@@ -64,7 +64,7 @@ export function ExecutedApplicantSection({
                 disabled={isMirror}
                 value={a.nature ?? 'natural'}
                 onChange={(e) => onApplicantSet(i, 'nature', e.target.value)}
-                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
+                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
               >
                 {PARTY_NATURE_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
@@ -82,20 +82,20 @@ export function ExecutedApplicantSection({
                     aria-readonly={isMirror || undefined}
                     placeholder="اسم الشخص الاعتباري (شركة خاصة)…"
                     onChange={(e) => onApplicantSet(i, 'name', e.target.value)}
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">رقم تسجيله</label>
-                  <input aria-label="رقم تسجيله" value={a.registrationNumber ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, 'registrationNumber', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <input aria-label="رقم تسجيله" value={a.registrationNumber ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, 'registrationNumber', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">يمثلها</label>
-                  <input aria-label="يمثلها" value={a.representedBy ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, 'representedBy', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <input aria-label="يمثلها" value={a.representedBy ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, 'representedBy', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">نوع العنوان</label>
-                  <select value={a.addressType ?? 'موطن مختار'} disabled={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, 'addressType', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
+                  <select value={a.addressType ?? 'موطن مختار'} disabled={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, 'addressType', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
                     {ADDRESS_TYPE_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
@@ -103,7 +103,7 @@ export function ExecutedApplicantSection({
                 </div>
                 <div className="md:col-span-2">
                   <label className="block text-xs font-bold text-gray-600 mb-1">{addressLabelOf(a.addressType)}</label>
-                  <input aria-label="العنوان" value={a.address ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, 'address', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <input aria-label="العنوان" value={a.address ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, 'address', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
               </div>
             ) : (
@@ -112,7 +112,7 @@ export function ExecutedApplicantSection({
                   {([['name', 'الاسم'], ['father', 'اسم الأب'], ['family', 'النسبة']] as const).map(([k, label]) => (
                     <div key={k}>
                       <label className="block text-xs font-bold text-gray-600 mb-1">{label}</label>
-                      <input value={a[k] ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                      <input value={a[k] ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                     </div>
                   ))}
                 </div>
@@ -120,13 +120,13 @@ export function ExecutedApplicantSection({
                   {!aRepStored && (
                     <div className="md:col-span-2">
                       <label className="block text-xs font-bold text-gray-600 mb-1">الوكيل القانوني</label>
-                      <input value={a.legalRepresentative ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, 'legalRepresentative', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                      <input value={a.legalRepresentative ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, 'legalRepresentative', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                     </div>
                   )}
                   <div className={aRepStored ? 'md:col-span-3' : undefined}>
                     <label className="block text-xs font-bold text-gray-600 mb-1">نوع التمثيل</label>
                     <div className="flex items-center gap-2">
-                      <select value={a.representationType ?? 'أصالة'} disabled={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, 'representationType', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
+                      <select value={a.representationType ?? 'أصالة'} disabled={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, 'representationType', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
                         {REPRESENTATION_TYPES.map((o) => (
                           <option key={o}>{o}</option>
                         ))}
@@ -135,7 +135,7 @@ export function ExecutedApplicantSection({
                         <button
                           type="button"
                           onClick={() => onApplicantRepActivate(i)}
-                          className="shrink-0 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+                          className="shrink-0 bg-brand-700 hover:bg-brand-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
                         >
                           ＋ إضافة ممثل شرعي
                         </button>
@@ -148,7 +148,7 @@ export function ExecutedApplicantSection({
                     {([['deceasedName', 'اسم المورث المتوفى'], ['deceasedFather', 'اسم أب المورث'], ['deceasedFamily', 'نسبة المورث']] as const).map(([k, label]) => (
                       <div key={k}>
                         <label htmlFor={`applicant-${k}-${i}`} className="block text-xs font-bold text-gray-600 mb-1">{label}</label>
-<input id={`applicant-${k}-${i}`} value={a[k] ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+<input id={`applicant-${k}-${i}`} value={a[k] ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onApplicantSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                       </div>
                     ))}
                   </div>
@@ -173,14 +173,14 @@ export function ExecutedApplicantSection({
           <button
             type="button"
             onClick={() => onApplicantAdd('natural')}
-            className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+            className="bg-brand-700 hover:bg-brand-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
           >
             ＋ إضافة {applicantButtonLabel} (شخص طبيعي)
           </button>
           <button
             type="button"
             onClick={() => onApplicantAdd('legal')}
-            className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+            className="bg-brand-700 hover:bg-brand-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
           >
             ＋ إضافة {applicantButtonLabel} (شخص اعتباري)
           </button>

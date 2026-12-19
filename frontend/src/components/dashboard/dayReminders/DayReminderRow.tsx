@@ -81,21 +81,21 @@ export function DayReminderRow({
             type="button"
             onClick={() => onToggleDone(p, !done)}
             disabled={actingKey === doneKey}
-            className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             {done ? 'إعادة التكرار' : 'تم'}
           </button>
           <button
             type="button"
             onClick={() => onEdit(p)}
-            className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             تعديل
           </button>
           <button
             type="button"
             onClick={() => onDelete({ kind: 'personal', id: p.id, title: p.title })}
-            className="min-h-11 px-3 rounded-lg text-xs font-medium text-red-700 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-600"
+            className="min-h-11 px-3 rounded-lg text-xs font-medium text-danger-700 hover:bg-danger-50 focus-visible:ring-2 focus-visible:ring-danger-600"
           >
             حذف
           </button>
@@ -123,7 +123,7 @@ export function DayReminderRow({
     <li className="py-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <Link to={linkTo} className="font-medium text-sky-700 hover:underline break-words">
+          <Link to={linkTo} className="font-medium text-gray-700 hover:underline break-words">
             {title}
           </Link>
           {plainActionText ? (
@@ -146,13 +146,13 @@ export function DayReminderRow({
             name={`reschedule-${rescheduleKey}`}
             autoComplete="off"
             aria-describedby={`reschedule-help-${rescheduleKey}`}
-            className="w-full min-h-11 rounded-xl border border-gray-200 px-3 text-sm tabular-nums focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="w-full min-h-11 rounded-xl border border-gray-200 px-3 text-sm tabular-nums focus-visible:ring-2 focus-visible:ring-brand-600"
           />
           <p id={`reschedule-help-${rescheduleKey}`} className="text-[11px] text-gray-500 mt-1">
             يوم الاستحقاق نفسه — المدة تبقى، ولا يتغيّر تاريخ الإجراء.
           </p>
           {rescheduleError ? (
-            <p role="alert" className="text-red-700 text-xs mt-1.5">
+            <p role="alert" className="text-danger-700 text-xs mt-1.5">
               {rescheduleError}
             </p>
           ) : null}
@@ -161,14 +161,14 @@ export function DayReminderRow({
               type="button"
               onClick={onSaveReschedule}
               disabled={rescheduleSaving}
-              className="min-h-11 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="min-h-11 px-4 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-xs font-medium disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               {rescheduleSaving ? 'جارٍ الحفظ…' : 'حفظ اليوم'}
             </button>
             <button
               type="button"
               onClick={onCancelReschedule}
-              className="min-h-11 px-4 rounded-lg border border-gray-200 text-xs hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="min-h-11 px-4 rounded-lg border border-gray-200 text-xs hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               إلغاء
             </button>
@@ -179,7 +179,7 @@ export function DayReminderRow({
           <button
             type="button"
             onClick={() => onStartReschedule(rescheduleKey, dayKeyOf(r.dueDate) ?? o.dayKey)}
-            className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             تغيير اليوم
           </button>
@@ -192,7 +192,7 @@ export function DayReminderRow({
                   : { kind: 'document', actionId: r.actionId, documentId: parentId, title },
               )
             }
-            className="min-h-11 px-3 rounded-lg text-xs font-medium text-red-700 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-600"
+            className="min-h-11 px-3 rounded-lg text-xs font-medium text-danger-700 hover:bg-danger-50 focus-visible:ring-2 focus-visible:ring-danger-600"
           >
             إلغاء التذكير
           </button>

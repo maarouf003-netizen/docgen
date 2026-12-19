@@ -69,7 +69,7 @@ function SessionExpiredDialog() {
           <h2 id="session-expired-title" className="text-lg font-bold text-gray-900 text-balance">انتهت صلاحية الجلسة</h2>
           <p id="session-expired-desc-no-user" className="mt-2 text-sm text-gray-600 break-words">سجّل الدخول مجددًا للمتابعة.</p>
           <div className="mt-5 flex justify-end">
-            <button type="button" onClick={logout} className="min-h-11 rounded-lg bg-emerald-800 px-4 text-sm font-medium text-white hover:bg-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-600">
+            <button type="button" onClick={logout} className="min-h-11 rounded-lg bg-brand-800 px-4 text-sm font-medium text-white hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-600">
               الانتقال إلى الدخول
             </button>
           </div>
@@ -145,7 +145,7 @@ function SessionExpiredDialog() {
                 onChange={(e) => setBranchId(e.target.value)}
                 aria-invalid={branchError}
                 aria-describedby={branchError ? 'session-expired-error' : undefined}
-                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 <option value="">اختر الفرع…</option>
                 {branches.map((branch) => (
@@ -172,12 +172,12 @@ function SessionExpiredDialog() {
               onChange={(e) => setPassword(e.target.value)}
               aria-invalid={credentialsError}
               aria-describedby={credentialsError ? 'session-expired-error' : undefined}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-brand-500"
             />
           </div>
 
           {error && (
-            <p id="session-expired-error" role="alert" className="mt-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <p id="session-expired-error" role="alert" className="mt-3 text-sm text-danger-700 bg-danger-50 border border-danger-200 rounded-lg px-3 py-2">
               {error}
             </p>
           )}
@@ -187,14 +187,14 @@ function SessionExpiredDialog() {
               type="button"
               onClick={logout}
               disabled={busy}
-              className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               تسجيل الخروج
             </button>
             <button
               type="submit"
               disabled={busy || password.length === 0}
-              className="min-h-11 rounded-lg bg-emerald-800 px-4 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="min-h-11 rounded-lg bg-brand-800 px-4 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               {busy ? 'جارِ التحقق…' : 'متابعة'}
             </button>

@@ -125,7 +125,7 @@ export default function BaseNumbersModal({
   };
 
   const fieldCls =
-    'w-full min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500';
+    'w-full min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500';
 
   return (
     <div
@@ -140,7 +140,7 @@ export default function BaseNumbersModal({
           <h3 className="text-lg font-bold text-gray-800">سجل أرقام الأساس</h3>
           <button
             onClick={onClose}
-            className="min-h-11 px-2 text-xl leading-none text-gray-400 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="min-h-11 px-2 text-xl leading-none text-gray-400 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             aria-label="إغلاق"
             type="button"
           >
@@ -156,7 +156,7 @@ export default function BaseNumbersModal({
             </p>
           </div>
 
-          {displayError && <p className="mb-3 text-sm text-red-600">{displayError}</p>}
+          {displayError && <p className="mb-3 text-sm text-danger-600">{displayError}</p>}
           {entries === null && !displayError && <p className="text-gray-500">جارِ التحميل…</p>}
           {entries !== null && entries.length === 0 && !displayError && (
             <p className="text-sm text-gray-400">لا توجد أرقام أساس مسجلة لهذا الملف</p>
@@ -169,7 +169,7 @@ export default function BaseNumbersModal({
                 {entries.map((entry) => (
                   <article
                     key={entry.id ?? `${entry.year}-${entry.baseNumber}`}
-                    className={`rounded-xl border p-3 ${entry.isVoided ? 'border-gray-200 bg-gray-50' : 'border-emerald-100 bg-white'}`}
+                    className={`rounded-xl border p-3 ${entry.isVoided ? 'border-gray-200 bg-gray-50' : 'border-brand-100 bg-white'}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -182,7 +182,7 @@ export default function BaseNumbersModal({
                         </p>
                       </div>
                       <span
-                        className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${entry.isVoided ? 'bg-gray-200 text-gray-600' : entry.isEffective ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}
+                        className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${entry.isVoided ? 'bg-gray-200 text-gray-600' : entry.isEffective ? 'bg-gray-100 text-gray-800' : 'bg-warning-100 text-warning-800'}`}
                       >
                         {statusLabel(entry)}
                       </span>
@@ -192,7 +192,7 @@ export default function BaseNumbersModal({
                         <button
                           type="button"
                           onClick={() => startCorrection(entry)}
-                          className="min-h-11 rounded-lg border border-emerald-300 px-3 py-1 text-sm text-emerald-800 hover:bg-emerald-50"
+                          className="min-h-11 rounded-lg border border-brand-300 px-3 py-1 text-sm text-brand-800 hover:bg-brand-50"
                         >
                           تصحيح
                         </button>
@@ -200,7 +200,7 @@ export default function BaseNumbersModal({
                           <button
                             type="button"
                             onClick={() => setUndoTarget(entry)}
-                            className="min-h-11 rounded-lg border border-amber-300 px-3 py-1 text-sm text-amber-800 hover:bg-amber-50"
+                            className="min-h-11 rounded-lg border border-warning-300 px-3 py-1 text-sm text-warning-800 hover:bg-warning-50"
                           >
                             تراجع
                           </button>
@@ -243,7 +243,7 @@ export default function BaseNumbersModal({
                                 <button
                                   type="button"
                                   onClick={() => startCorrection(entry)}
-                                  className="rounded-md border border-emerald-300 px-2 py-1 text-xs text-emerald-800 hover:bg-emerald-50"
+                                  className="rounded-md border border-brand-300 px-2 py-1 text-xs text-brand-800 hover:bg-brand-50"
                                 >
                                   تصحيح
                                 </button>
@@ -252,7 +252,7 @@ export default function BaseNumbersModal({
                                 <button
                                   type="button"
                                   onClick={() => setUndoTarget(entry)}
-                                  className="rounded-md border border-amber-300 px-2 py-1 text-xs text-amber-800 hover:bg-amber-50"
+                                  className="rounded-md border border-warning-300 px-2 py-1 text-xs text-warning-800 hover:bg-warning-50"
                                 >
                                   تراجع
                                 </button>
@@ -273,13 +273,13 @@ export default function BaseNumbersModal({
 
           {correcting && (
             <form
-              className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3"
+              className="mt-4 rounded-xl border border-brand-200 bg-brand-50/50 p-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 void saveCorrection();
               }}
             >
-              <h4 className="mb-2 font-bold text-emerald-900">
+              <h4 className="mb-2 font-bold text-brand-900">
                 تصحيح رقم سنة {correcting.year}
               </h4>
               <p className="mb-2 text-xs text-gray-600">
@@ -299,7 +299,7 @@ export default function BaseNumbersModal({
                 placeholder="مثال: 1234…"
               />
               {correctError && (
-                <p className="mt-2 text-sm text-red-600" role="alert">
+                <p className="mt-2 text-sm text-danger-600" role="alert">
                   {correctError}
                 </p>
               )}
@@ -314,7 +314,7 @@ export default function BaseNumbersModal({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="min-h-11 rounded-lg bg-emerald-800 px-5 py-2 text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
+                  className="min-h-11 rounded-lg bg-brand-800 px-5 py-2 text-sm text-white hover:bg-brand-700 disabled:opacity-50"
                 >
                   {busy ? 'جارِ الحفظ…' : 'حفظ التصحيح'}
                 </button>
@@ -359,7 +359,7 @@ export default function BaseNumbersModal({
                 type="button"
                 disabled={busy}
                 onClick={() => void undoRotation()}
-                className="min-h-11 rounded-lg bg-amber-700 px-5 py-2 text-sm text-white hover:bg-amber-800 disabled:opacity-50"
+                className="min-h-11 rounded-lg bg-warning-700 px-5 py-2 text-sm text-white hover:bg-warning-800 disabled:opacity-50"
               >
                 {busy ? 'جارِ التراجع…' : 'تأكيد التراجع'}
               </button>

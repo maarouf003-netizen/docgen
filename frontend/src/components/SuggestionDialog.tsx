@@ -102,11 +102,11 @@ export function SuggestionDialog({ onClose, onSent }: { onClose: () => void; onS
             autoComplete="off"
             rows={4}
             maxLength={2000}
-            className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-brand-600"
           />
         </label>
         {error ? (
-          <p role="alert" className="text-red-700 text-xs mb-2">
+          <p role="alert" className="text-danger-700 text-xs mb-2">
             {error}
           </p>
         ) : null}
@@ -114,14 +114,14 @@ export function SuggestionDialog({ onClose, onSent }: { onClose: () => void; onS
           <button
             type="submit"
             disabled={sending}
-            className="min-h-11 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="min-h-11 px-4 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-sm font-medium disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             {sending ? 'جارٍ الإرسال…' : 'إرسال الاقتراح'}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 px-4 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="min-h-11 px-4 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             إلغاء
           </button>

@@ -48,7 +48,7 @@ export default function AssignDelegationModal({
   };
 
   const inputCls =
-    'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
+    'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
 
   return (
     <div
@@ -80,13 +80,13 @@ export default function AssignDelegationModal({
             </p>
             <DelegationDetails d={delegation} />
             {delegation.isExternal && (
-              <p className="text-xs text-sky-700">
+              <p className="text-xs text-gray-700">
                 إنابة خارجية — سيُنشأ الملف المناب في {delegation.externalBranchName ?? 'الفرع المناب'}.
               </p>
             )}
           </div>
 
-          {formError && <p className="text-red-600 text-sm" role="alert">{formError}</p>}
+          {formError && <p className="text-danger-600 text-sm" role="alert">{formError}</p>}
 
           <div>
             <label htmlFor="assignedLawyerId" className="block text-xs font-bold text-gray-600 mb-1">
@@ -123,7 +123,7 @@ export default function AssignDelegationModal({
             <button
               type="submit"
               disabled={saving}
-              className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-5 py-2 text-sm min-h-11 disabled:opacity-50"
+              className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-5 py-2 text-sm min-h-11 disabled:opacity-50"
             >
               {saving ? 'جارِ الاعتماد...' : 'اعتماد وتكليف المحامي'}
             </button>

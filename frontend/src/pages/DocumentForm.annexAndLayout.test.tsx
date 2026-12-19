@@ -116,10 +116,10 @@ renderWithQueryClient(<DocumentForm />);
     expect(screen.getByText('نوع العقد')).toBeInTheDocument();
     expect(screen.getByText('رقم العقد')).toBeInTheDocument();
     expect(screen.getByText('تاريخ العقد')).toBeInTheDocument();
-    expect(screen.getByText('👤 بيانات المقترض')).toBeInTheDocument();
-    expect(screen.getByText('👥 الكفلاء')).toBeInTheDocument();
+    expect(screen.getByText('بيانات المقترض')).toBeInTheDocument();
+    expect(screen.getByText('الكفلاء')).toBeInTheDocument();
     expect(screen.getByText('كفيل 1')).toBeInTheDocument();
-    expect(screen.getByText('➕ إضافة كفيل (شخص طبيعي)')).toBeInTheDocument();
+    expect(screen.getByText('+ إضافة كفيل (شخص طبيعي)')).toBeInTheDocument();
 
     expect(screen.queryByText('المتضمن')).not.toBeInTheDocument();
     expect(screen.queryByText(/المبلغ كتابة/)).not.toBeInTheDocument();

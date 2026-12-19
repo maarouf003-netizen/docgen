@@ -76,7 +76,7 @@ export function DelegationsCard({
             onClick={onCreate}
             disabled={delegationsLoading}
             aria-disabled={delegationsLoading}
-            className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+            className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
           >
             {delegationsLoading ? 'جارٍ التحميل…' : 'تسطير إنابة'}
           </button>
@@ -98,7 +98,7 @@ export function DelegationsCard({
                 {(() => {
                   const explanation = registrationExplanation(d);
                   return explanation == null ? null : (
-                    <p className="mt-2 text-xs font-medium text-violet-900 bg-violet-50 border border-violet-200 rounded-lg px-3 py-2 break-words">
+                    <p className="mt-2 text-xs font-medium text-gray-900 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 break-words">
                       {explanation}
                     </p>
                   );
@@ -119,14 +119,14 @@ export function DelegationsCard({
                     <button
                       type="button"
                       onClick={() => onEdit(d)}
-                      className="text-sky-700 hover:bg-sky-50 rounded-lg px-3 py-2 text-xs min-h-11"
+                      className="text-gray-700 hover:bg-gray-50 rounded-lg px-3 py-2 text-xs min-h-11"
                     >
                       تعديل
                     </button>
                     <button
                       type="button"
                       onClick={() => onDelete(d)}
-                      className="text-red-700 hover:bg-red-50 rounded-lg px-3 py-2 text-xs min-h-11"
+                      className="text-danger-700 hover:bg-danger-50 rounded-lg px-3 py-2 text-xs min-h-11"
                     >
                       حذف
                     </button>

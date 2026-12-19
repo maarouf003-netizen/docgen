@@ -31,7 +31,7 @@ export function ExecutedContractSection({
 }: ExecutedContractSectionProps) {
   return (
     <>
-      <FormSectionTitle title="📄 بيانات السند التنفيذي" />
+      <FormSectionTitle title="بيانات السند التنفيذي" />
       <div className="grid md:grid-cols-3 gap-4 items-end">
         {field('المحكمة مصدرة القرار', 'contractType')}
         {field('رقم القرار', 'contractNumber')}
@@ -49,7 +49,7 @@ export function ExecutedContractSection({
             placeholder="أدخل خلاصة القرار باختصار..."
             minRows={1}
             maxHeight={200}
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
         <div className="mt-3">
@@ -63,16 +63,16 @@ export function ExecutedContractSection({
             placeholder="اكتب القرارات الأخرى هنا..."
             minRows={1}
             maxHeight={200}
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
         <div className="mt-4 rounded-lg bg-white border border-gray-200 p-4">
           <button
             type="button"
             onClick={() => setShowRequiredAmount((v) => !v)}
-            className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-md px-3 py-2 shrink-0 min-h-11"
+            className="bg-brand-700 hover:bg-brand-600 text-white text-xs font-bold rounded-md px-3 py-2 shrink-0 min-h-11"
           >
-            {showRequiredAmount ? '− إخفاء المبلغ' : '➕ إضافة مبلغ'}
+            {showRequiredAmount ? '− إخفاء المبلغ' : '+ إضافة مبلغ'}
           </button>
           {showRequiredAmount && (
             <div className="mt-4">

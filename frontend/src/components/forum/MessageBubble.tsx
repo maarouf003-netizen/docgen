@@ -6,12 +6,12 @@ import type { ForumMessageDto } from '../../types';
 
 /** ألوان الأفاتار الدوّارة حسب الكاتب — ثابتة لنفس المعرف. */
 const AVATAR_COLORS = [
-  'bg-emerald-700',
-  'bg-sky-700',
-  'bg-amber-700',
-  'bg-rose-700',
-  'bg-violet-700',
-  'bg-teal-700',
+  'bg-brand-700',
+  'bg-gray-700',
+  'bg-warning-700',
+  'bg-gray-700',
+  'bg-gray-700',
+  'bg-gray-700',
 ];
 
 /**
@@ -194,10 +194,10 @@ export default function MessageBubble({
       >
         <div
           className={`min-w-0 rounded-2xl px-3 py-2 shadow-sm ${
-            mine ? 'bg-emerald-50 border border-emerald-200' : 'bg-white border border-gray-200'
-          } ${message.isPinned ? 'ring-2 ring-amber-300' : ''}`}
+            mine ? 'bg-brand-50 border border-brand-200' : 'bg-white border border-gray-200'
+          } ${message.isPinned ? 'ring-2 ring-warning-300' : ''}`}
         >
-          <div className="min-w-0 text-xs font-bold text-emerald-800 truncate" title={identity}>
+          <div className="min-w-0 text-xs font-bold text-brand-800 truncate" title={identity}>
             {identity}
           </div>
           {message.quotedMessageId != null && (
@@ -205,9 +205,9 @@ export default function MessageBubble({
               type="button"
               onClick={() => onJumpToQuote(message.quotedMessageId as number)}
               aria-label={`الانتقال إلى الرسالة المقتبسة من ${message.quotedAuthorName ?? ''}`}
-              className="mt-1.5 w-full text-start rounded-lg border-s-4 border-emerald-500 bg-gray-50 px-2 py-1.5 min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="mt-1.5 w-full text-start rounded-lg border-s-4 border-brand-500 bg-gray-50 px-2 py-1.5 min-h-11 focus-visible:ring-2 focus-visible:ring-brand-600"
             >
-              <span className="block min-w-0 text-xs font-bold text-emerald-700 truncate">
+              <span className="block min-w-0 text-xs font-bold text-brand-700 truncate">
                 {message.quotedAuthorName ?? ''}
               </span>
               <span className="block min-w-0 text-xs text-gray-600 break-words line-clamp-2">
@@ -228,7 +228,7 @@ export default function MessageBubble({
               type="button"
               onClick={() => setExpanded(true)}
               aria-expanded={false}
-              className="mt-0.5 text-xs font-bold text-emerald-700 min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-600 rounded"
+              className="mt-0.5 text-xs font-bold text-brand-700 min-h-11 focus-visible:ring-2 focus-visible:ring-brand-600 rounded"
             >
               عرض المزيد
             </button>
@@ -238,7 +238,7 @@ export default function MessageBubble({
               type="button"
               onClick={() => setExpanded(false)}
               aria-expanded={true}
-              className="mt-0.5 text-xs font-bold text-emerald-700 min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-600 rounded"
+              className="mt-0.5 text-xs font-bold text-brand-700 min-h-11 focus-visible:ring-2 focus-visible:ring-brand-600 rounded"
             >
               عرض أقل
             </button>
@@ -252,7 +252,7 @@ export default function MessageBubble({
               <span
                 aria-label={`شوهدت من ${message.readCount}`}
                 title={`شوهدت من ${message.readCount}`}
-                className="font-bold text-sky-700"
+                className="font-bold text-gray-700"
               >
                 ✓✓
               </span>
@@ -267,7 +267,7 @@ export default function MessageBubble({
             aria-expanded={menuOpen}
             aria-label={`إجراءات الرسالة من ${message.authorName}`}
             onClick={toggleMenu}
-            className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-brand-600"
           >
             <span aria-hidden="true" className="text-lg leading-none">⋮</span>
           </button>
@@ -288,7 +288,7 @@ export default function MessageBubble({
                     setMenuOpen(false);
                     item.action();
                   }}
-                  className="block w-full text-start px-4 py-2.5 min-h-11 text-sm text-gray-800 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600"
+                  className="block w-full text-start px-4 py-2.5 min-h-11 text-sm text-gray-800 hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600"
                 >
                   {item.label}
                 </button>

@@ -10,13 +10,13 @@ import RestorationBadge from '../RestorationBadge';
  * القيمة الغريبة (خارج الثماني) رمادية ظاهرة لا خضراء مضلّلة.
  */
 const STATUS_STYLES: Record<string, string> = {
-  'متداول': 'bg-emerald-100 text-emerald-800',
-  'تريث': 'bg-amber-100 text-amber-800',
-  'منفذ': 'bg-sky-100 text-sky-800',
-  'محال الى البداية': 'bg-purple-100 text-purple-800',
+  'متداول': 'bg-gray-100 text-gray-800',
+  'تريث': 'bg-warning-100 text-warning-800',
+  'منفذ': 'bg-gray-100 text-gray-800',
+  'محال الى البداية': 'bg-gray-100 text-gray-800',
   'تحت رفع': 'bg-gray-200 text-gray-700',
-  'متداول / منفذ جزئيا': 'bg-cyan-100 text-cyan-800',
-  'مسترد': 'bg-fuchsia-100 text-fuchsia-800',
+  'متداول / منفذ جزئيا': 'bg-gray-100 text-gray-800',
+  'مسترد': 'bg-gray-100 text-gray-800',
   'مشطوب': 'bg-gray-200 text-gray-700',
 };
 
@@ -80,7 +80,7 @@ export default function PortalFileCard({
     <li>
       <Link
         to={`/portal/files/${file.id}`}
-        className="block px-4 py-3 hover:bg-emerald-50/60 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
+        className="block px-4 py-3 hover:bg-brand-50/60 min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <span className="min-w-0 grow">

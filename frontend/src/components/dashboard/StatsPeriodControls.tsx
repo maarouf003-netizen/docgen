@@ -26,8 +26,8 @@ export function PeriodScopeGroup({
           type="button"
           onClick={() => onPeriodChange(key)}
           aria-pressed={period === key}
-          className={`min-h-11 px-4 rounded-lg text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-emerald-600 touch-manipulation ${
-            period === key ? 'bg-emerald-600 text-white' : 'text-gray-600 hover:bg-gray-50'
+          className={`min-h-11 px-4 rounded-lg text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand-600 touch-manipulation ${
+            period === key ? 'bg-brand-600 text-white' : 'text-gray-600 hover:bg-gray-50'
           }`}
         >
           {label}
@@ -58,7 +58,7 @@ export function PeriodSelect({
             onSelectionChange({ year: opt.year, month: opt.month, quarter: opt.quarter });
           }
         }}
-        className="min-h-11 rounded-xl border border-gray-200 bg-white px-3 text-sm focus-visible:ring-2 focus-visible:ring-emerald-600"
+        className="min-h-11 rounded-xl border border-gray-200 bg-white px-3 text-sm focus-visible:ring-2 focus-visible:ring-brand-600"
       >
         {options.length === 0 ? (
           <option value="">لا توجد فترات مسجلة</option>

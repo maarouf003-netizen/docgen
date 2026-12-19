@@ -725,9 +725,9 @@ describe('DocumentsList', () => {
     let [url] = vi.mocked(api.get).mock.calls.at(-1) as [string];
     expect(url).toContain('status=' + encodeURIComponent('متداول'));
     const activeButton = within(table).getByRole('button', { name: 'فلترة الحالة' });
-    expect(activeButton.className).toContain('text-emerald-900');
+    expect(activeButton.className).toContain('text-brand-900');
     expect(activeButton.className).toContain('font-bold');
-    expect(activeButton.querySelector('svg')?.getAttribute('class')).toContain('text-red-600');
+    expect(activeButton.querySelector('svg')?.getAttribute('class')).toContain('text-danger-600');
 
     await user.click(within(table).getByRole('button', { name: 'فلترة الحالة' }));
     menu = screen.getByRole('menu', { name: 'فلترة الحالة' });
@@ -736,7 +736,7 @@ describe('DocumentsList', () => {
     expect(url).not.toContain('status=');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     const clearedButton = within(table).getByRole('button', { name: 'فلترة الحالة' });
-    expect(clearedButton.className).toContain('text-emerald-900');
+    expect(clearedButton.className).toContain('text-brand-900');
     expect(clearedButton.className).toContain('font-bold');
     expect(clearedButton.querySelector('svg')?.getAttribute('class')).toContain('text-gray-400');
   });
@@ -1554,7 +1554,7 @@ describe('DocumentsList', () => {
 
     const table = await screen.findByRole('table');
     const fileNumber = within(table).getByText('99 حقوق');
-    expect(fileNumber.className).toContain('text-red-600');
+    expect(fileNumber.className).toContain('text-danger-600');
     expect(fileNumber.className).toContain('font-bold');
   });
 
@@ -1573,7 +1573,7 @@ describe('DocumentsList', () => {
     renderList();
 
     const fileNumber = await screen.findByText('99 حقوق');
-    expect(fileNumber.className).toContain('text-red-600');
+    expect(fileNumber.className).toContain('text-danger-600');
     expect(fileNumber.className).toContain('font-bold');
   });
 
@@ -1592,7 +1592,7 @@ describe('DocumentsList', () => {
 
     const table = await screen.findByRole('table');
     const fileNumber = within(table).getByText('99 حقوق');
-    expect(fileNumber.className).not.toContain('text-red-600');
+    expect(fileNumber.className).not.toContain('text-danger-600');
   });
 
   it('يستعيد موضع القائمة المحفوظ (بحث وسلسلة مؤشرات) عند العودة من صفحة ملف', async () => {
@@ -2035,7 +2035,7 @@ describe('DocumentsList', () => {
     const table = await screen.findByRole('table');
     const row = table.querySelector('tr[id="doc-row-5"]');
     expect(row).not.toBeNull();
-    expect(row!.className).toContain('bg-emerald-50');
+    expect(row!.className).toContain('bg-brand-50');
     expect(within(table).getByText('آخر ملف تم فتحه')).toBeInTheDocument();
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
@@ -2050,7 +2050,7 @@ describe('DocumentsList', () => {
     const card = await screen.findByText('محمود علي حسن');
     const article = card.closest('article');
     expect(article).not.toBeNull();
-    expect(article!.className).toContain('bg-emerald-50');
+    expect(article!.className).toContain('bg-brand-50');
     expect(screen.getByText('آخر ملف تم فتحه')).toBeInTheDocument();
   });
 

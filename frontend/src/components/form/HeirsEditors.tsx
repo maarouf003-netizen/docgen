@@ -20,7 +20,7 @@ const REPRESENTATIVE_KEYS = [
 ] as const;
 
 const inputCls =
-  'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
+  'w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500';
 const labelCls = 'block text-xs font-bold text-gray-600 mb-1';
 
 /**
@@ -96,7 +96,7 @@ function HeirRepresentativeSection({
           type="button"
           onClick={onActivate}
           aria-label="إضافة ممثل شرعي لهذا الوريث"
-          className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+          className="bg-brand-700 hover:bg-brand-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
         >
           ＋ إضافة ممثل شرعي لهذا الوريث
         </button>
@@ -152,7 +152,7 @@ export function HeirsEditor({
         )}
       </div>
       {!allowAdd && (
-        <p className="mb-3 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2" role="note">
+        <p className="mb-3 text-xs font-medium text-warning-800 bg-warning-50 border border-warning-200 rounded-lg px-3 py-2" role="note">
           الممثل الشرعي للطرف قائم — لا يمكن إضافة ورثة (لا يجتمعان). احذف الممثل الشرعي أولًا.
         </p>
       )}
@@ -245,7 +245,7 @@ export function HeirsEditor({
               )}
               <div className="flex items-end justify-end sm:col-span-2 lg:col-span-3">
                 {!locked && (
-                  <button type="button" onClick={() => onRemove(i)} className="text-red-500 text-xs hover:underline min-h-11">
+                  <button type="button" onClick={() => onRemove(i)} className="text-danger-500 text-xs hover:underline min-h-11">
                     ✖ حذف
                   </button>
                 )}

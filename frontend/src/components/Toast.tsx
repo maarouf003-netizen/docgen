@@ -27,7 +27,7 @@ export function Toast({
     >
       <div
         className={`flex items-center gap-3 w-full max-w-md rounded-lg px-4 py-3 text-sm font-bold text-white shadow-lg ${
-          type === 'error' ? 'bg-red-600' : 'bg-emerald-700'
+          type === 'error' ? 'bg-danger-600' : 'bg-gray-800'
         }`}
       >
         <span className="flex-1">{message}</span>

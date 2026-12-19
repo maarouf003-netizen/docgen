@@ -200,7 +200,7 @@ export function StatusChangeTargetFields({
             return auctionable.length === 0 ? null : (
               <div
                 role="note"
-                className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800"
+                className="rounded-lg bg-warning-50 border border-warning-200 px-3 py-2 text-sm text-warning-800"
               >
                 وجد في الملف أموال قابلة للبيع بالمزاد العلني — تأكد من عدم وجود أموال
                 للتنفيذ عليها قبل الإحالة إلى البداية.
@@ -215,7 +215,7 @@ export function StatusChangeTargetFields({
         <div className="grid gap-4">
           <div
             role="note"
-            className="rounded-lg bg-purple-50 border border-purple-200 px-3 py-2 text-sm text-purple-800"
+            className="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 text-sm text-gray-800"
           >
             {target === STATUS_ACTION_RETURN_CIRCULATING
               ? 'أعيد السير بالملف إلى المتداول بعد موافاة قسم التنفيذ بأموال للتنفيذ عليها.'

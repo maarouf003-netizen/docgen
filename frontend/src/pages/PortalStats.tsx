@@ -78,12 +78,12 @@ export default function PortalStats() {
       {scopeQuery.isPending && (
         <p className="text-gray-500 text-sm motion-safe:animate-pulse">جارِ تحميل النطاق…</p>
       )}
-      {scopeError && <div role="alert" className="text-red-600 mb-4">{scopeError}</div>}
+      {scopeError && <div role="alert" className="text-danger-600 mb-4">{scopeError}</div>}
 
       {statsQuery.isPending && !stats && (
         <p className="text-gray-500 text-sm motion-safe:animate-pulse">جارِ تحميل الإحصائيات…</p>
       )}
-      {statsError && <div role="alert" className="text-red-600 mb-4">{statsError}</div>}
+      {statsError && <div role="alert" className="text-danger-600 mb-4">{statsError}</div>}
 
       {stats && (
         <PortalStatsView

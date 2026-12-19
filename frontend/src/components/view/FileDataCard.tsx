@@ -55,7 +55,7 @@ function InterventionSubjectDialog({ text, onClose }: { text: string; onClose: (
             ref={closeRef}
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-2xl leading-none px-2 min-h-11 min-w-11 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="text-gray-400 hover:text-gray-600 text-2xl leading-none px-2 min-h-11 min-w-11 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             aria-label="إغلاق"
           >
             ×
@@ -105,7 +105,7 @@ function InterventionSubjectField({ value }: { value?: string | null }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="mt-1.5 inline-flex items-center min-h-11 text-xs font-medium text-emerald-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
+          className="mt-1.5 inline-flex items-center min-h-11 text-xs font-medium text-brand-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded"
         >
           عرض كامل
         </button>
@@ -145,7 +145,7 @@ export function FileDataCard({
     .sort((a, b) => b.id - a.id)[0];
 
   const interactiveTile =
-    'w-full flex items-center justify-between gap-3 text-right rounded-lg border border-gray-200 bg-gray-50 hover:bg-emerald-50 hover:border-emerald-200 px-3 py-2 min-h-11';
+    'w-full flex items-center justify-between gap-3 text-right rounded-lg border border-gray-200 bg-gray-50 hover:bg-brand-50 hover:border-brand-200 px-3 py-2 min-h-11';
 
   return (
     <SectionCard title="بيانات الملف">
@@ -153,7 +153,7 @@ export function FileDataCard({
         <FieldCell label="دائرة التنفيذ المختصة" value={doc.court} />
         {showBranch && <FieldCell label="فرع الملف" value={doc.branchName} />}
         {doc.needsRegistration && (
-          <span className="self-center rounded-full bg-amber-50 border border-amber-200 text-amber-800 px-2 py-1 text-xs whitespace-nowrap">
+          <span className="self-center rounded-full bg-warning-50 border border-warning-200 text-warning-800 px-2 py-1 text-xs whitespace-nowrap">
             بانتظار إعادة القيد
           </span>
         )}
@@ -178,7 +178,7 @@ export function FileDataCard({
           >
             <span className="min-w-0">
               <span className="block text-xs text-gray-500">المحامي المختص</span>
-              <span className="block font-medium text-emerald-800 text-sm truncate">
+              <span className="block font-medium text-brand-800 text-sm truncate">
                 {doc.lawyer || '—'}
               </span>
             </span>
@@ -189,9 +189,9 @@ export function FileDataCard({
         isLawyer &&
         doc.referredFromLawyer &&
         doc.referredAt && (
-          <div className="mt-2.5 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-            <span className="text-amber-800 text-xs block font-medium">إحالة الملف</span>
-            <span className="text-amber-900 text-sm">
+          <div className="mt-2.5 bg-warning-50 border border-warning-200 rounded-lg px-3 py-2">
+            <span className="text-warning-800 text-xs block font-medium">إحالة الملف</span>
+            <span className="text-warning-900 text-sm">
               أُحيل لك هذا الملف من {doc.referredFromLawyer} بتاريخ {formatDate(doc.referredAt)}
             </span>
           </div>
@@ -211,7 +211,7 @@ export function FileDataCard({
             </span>
             <span
               className={`block text-sm truncate ${
-                doc.needsRotation ? 'text-red-600 font-medium' : 'text-gray-800'
+                doc.needsRotation ? 'text-danger-600 font-medium' : 'text-gray-800'
               }`}
             >
               {fileNumber || '—'}
@@ -231,7 +231,7 @@ export function FileDataCard({
           >
             <span className="min-w-0">
               <span className="block text-xs text-gray-500">سجل التعديلات</span>
-              <span className="block text-sm truncate text-emerald-800 font-medium">
+              <span className="block text-sm truncate text-brand-800 font-medium">
                 تتبع تغيّرات الحقول (قبل/بعد)
               </span>
             </span>

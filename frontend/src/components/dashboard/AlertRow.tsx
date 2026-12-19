@@ -55,13 +55,13 @@ export function AlertRow({
             مستلمًا). رسمها حمراء كان يقرأ «غير مقروء» كاذبًا لصف إشرافي. */}
         {sentView || alert.isRead == null ? null : (
           <span
-            className={`shrink-0 w-2 h-2 mt-2 rounded-full ${alert.isRead ? 'bg-gray-300' : 'bg-red-500'}`}
+            className={`shrink-0 w-2 h-2 mt-2 rounded-full ${alert.isRead ? 'bg-gray-300' : 'bg-danger-500'}`}
             aria-hidden="true"
           />
         )}
         <div className="min-w-0 flex-1">
           {href ? (
-            <Link to={href} className="block font-medium text-gray-800 hover:text-emerald-700 break-words">
+            <Link to={href} className="block font-medium text-gray-800 hover:text-brand-700 break-words">
               {alert.messagePreview}
             </Link>
           ) : (
@@ -97,7 +97,7 @@ export function AlertRow({
             <button
               type="button"
               onClick={() => onOpen(alert)}
-              className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 text-gray-600 hover:text-emerald-700 hover:border-emerald-200 hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 text-gray-600 hover:text-brand-700 hover:border-brand-200 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               عرض التنبيه
             </button>
@@ -106,7 +106,7 @@ export function AlertRow({
             <button
               type="button"
               onClick={() => onOpenRecipients(alert)}
-              className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 text-gray-600 hover:text-emerald-700 hover:border-emerald-200 hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 text-gray-600 hover:text-brand-700 hover:border-brand-200 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               المستلمون
             </button>
@@ -116,7 +116,7 @@ export function AlertRow({
               type="button"
               onClick={() => onMarkRead(alert)}
               disabled={isMarking}
-              className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 text-gray-600 hover:text-emerald-700 hover:border-emerald-200 hover:bg-emerald-50 disabled:opacity-50 transition-colors"
+              className="min-h-11 px-3 rounded-lg text-xs font-medium border border-gray-200 text-gray-600 hover:text-brand-700 hover:border-brand-200 hover:bg-brand-50 disabled:opacity-50 transition-colors"
             >
               {isMarking ? 'جارٍ التحديث…' : 'تمت القراءة'}
             </button>
@@ -131,7 +131,7 @@ export function AlertRow({
             </span>
           ) : null}
           {sentView && alert.recipientCount != null && (alert.unreadCount ?? 0) === 0 ? (
-            <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+            <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-800 border border-gray-200">
               مقروء من الجميع
             </span>
           ) : null}

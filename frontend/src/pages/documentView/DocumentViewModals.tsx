@@ -205,7 +205,7 @@ export function DocumentViewModals({
         >
           <div className="bg-white rounded-xl shadow-xl w-full max-w-sm p-5">
             <h3 className="text-lg font-bold text-gray-800 mb-2">حذف الإنابة</h3>
-            <p className="text-sm text-red-700 mb-4">
+            <p className="text-sm text-danger-700 mb-4">
               هل أنت متأكد من حذف الإنابة إلى دائرة {modals.deleteTarget.delegatedCourt || 'غير محددة'}؟
             </p>
             <div className="flex justify-end gap-2">
@@ -218,7 +218,7 @@ export function DocumentViewModals({
               <button
                 onClick={onConfirmDelete}
                 disabled={modals.deleting}
-                className="bg-red-700 hover:bg-red-800 text-white rounded-lg px-4 py-2 text-sm min-h-11 disabled:opacity-50"
+                className="bg-danger-700 hover:bg-danger-800 text-white rounded-lg px-4 py-2 text-sm min-h-11 disabled:opacity-50"
               >
                 {modals.deleting ? 'جارِ الحذف...' : 'تأكيد الحذف'}
               </button>

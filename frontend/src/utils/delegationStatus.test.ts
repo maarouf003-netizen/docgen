@@ -5,19 +5,19 @@ describe('delegationStatusBadge', () => {
   it('يعطي شارة الحالة العربية المعتمدة لكل حالة', () => {
     expect(delegationStatusBadge('بانتظار رئيس القسم')).toEqual({
       text: 'بانتظار رئيس القسم',
-      cls: 'bg-amber-100 text-amber-700',
+      cls: 'bg-warning-100 text-warning-700',
     });
     expect(delegationStatusBadge('محالة')).toEqual({
       text: 'محالة',
-      cls: 'bg-blue-100 text-blue-700',
+      cls: 'bg-gray-100 text-gray-700',
     });
     expect(delegationStatusBadge('مسجلة أصولًا')).toEqual({
       text: 'مسجلة أصولًا',
-      cls: 'bg-violet-100 text-violet-700',
+      cls: 'bg-gray-100 text-gray-700',
     });
     expect(delegationStatusBadge('منفذ إنابة')).toEqual({
       text: 'منفذ إنابة',
-      cls: 'bg-green-100 text-green-700',
+      cls: 'bg-gray-100 text-gray-700',
     });
   });
 

@@ -90,8 +90,8 @@ export function StatsTrendChart({
               type="button"
               onClick={() => onMetricChange(key)}
               aria-pressed={metric === key}
-              className={`min-h-11 px-3 rounded-lg text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-emerald-600 ${
-                metric === key ? 'bg-emerald-600 text-white' : 'text-gray-600 hover:bg-white'
+              className={`min-h-11 px-3 rounded-lg text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-brand-600 ${
+                metric === key ? 'bg-brand-600 text-white' : 'text-gray-600 hover:bg-white'
               }`}
             >
               {label}
@@ -104,12 +104,12 @@ export function StatsTrendChart({
         hasPoints ? (
           <p
             role="status"
-            className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"
+            className="mb-3 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-xs text-warning-800"
           >
             {error} — تُعرض آخر بيانات ناجحة للرسم.
           </p>
         ) : (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger-700">
             {error}
           </p>
         )
@@ -125,7 +125,7 @@ export function StatsTrendChart({
         <figure aria-describedby={descriptionId} className="relative min-w-0">
           <svg
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-            className="w-full h-auto max-h-72 text-emerald-600"
+            className="w-full h-auto max-h-72 text-brand-600"
             role="img"
             aria-label={summary}
             focusable="false"

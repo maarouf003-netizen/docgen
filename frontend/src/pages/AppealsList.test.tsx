@@ -89,7 +89,7 @@ describe('AppealsList', () => {
     expect(spanned).toHaveLength(2);
     expect(spanned[0].getAttribute('colspan')).toBe('10');
     expect(screen.getAllByText('منظور').length).toBeGreaterThan(0);
-    expect(screen.getByText('للضد')).toHaveClass('text-red-700');
+    expect(screen.getByText('للضد')).toHaveClass('text-danger-700');
     expect(screen.getByText('قرار-9')).toBeInTheDocument();
     // الاسم الأول فقط للمستأنف عليهم (باسمه الأول دون بقية الأسماء).
     expect(screen.getAllByText('أحمد خالد الخطيب').length).toBeGreaterThan(0);
@@ -179,7 +179,7 @@ describe('AppealsList', () => {
     // زر تدوير واحد فقط لصاحب الحاجة (أحمر).
     const rotationButtons = screen.getAllByRole('button', { name: /تدوير رقم الأساس الاستئنافي/ });
     expect(rotationButtons).toHaveLength(1);
-    expect(rotationButtons[0]).toHaveClass('text-red-700');
+    expect(rotationButtons[0]).toHaveClass('text-danger-700');
     // الرقمان لصاحبي الهوية الحالية/السابقة يفتحان السجل للقراءة والتصحيح.
     expect(screen.getAllByRole('button', { name: /فتح سجل الأرقام/ })).toHaveLength(2);
   });

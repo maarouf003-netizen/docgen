@@ -316,7 +316,7 @@ export default function Dashboard() {
         <>
           <GreetingHeader fullName={user?.fullName} />
           {unreadError && (
-            <p role="status" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <p role="status" className="mt-3 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-sm text-warning-800">
               تعذّر تحديث عدّاد التنبيهات — قد لا يكون الرقم محدّثًا.
             </p>
           )}
@@ -337,7 +337,7 @@ export default function Dashboard() {
           <section aria-label="التقويم" id="lawyer-calendar" className="scroll-mt-4 mt-8">
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-5">
               <div className="flex items-center gap-2 mb-4">
-                <span className="w-2 h-2 rounded-full bg-violet-500" aria-hidden="true" />
+                <span className="w-2 h-2 rounded-full bg-gray-500" aria-hidden="true" />
                 <h3 className="font-bold text-gray-900">التقويم</h3>
               </div>
               <LawyerCalendar
@@ -363,7 +363,7 @@ export default function Dashboard() {
         <>
           <GreetingHeader fullName={user?.fullName} />
           {unreadError && (
-            <p role="status" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <p role="status" className="mt-3 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-sm text-warning-800">
               تعذّر تحديث عدّاد التنبيهات — قد لا يكون الرقم محدّثًا.
             </p>
           )}
@@ -389,9 +389,9 @@ export default function Dashboard() {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 flex flex-col overflow-hidden mt-8">
             <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-gray-100">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true" />
+                <span className="w-2 h-2 rounded-full bg-warning-500" aria-hidden="true" />
                 <h3 className="font-bold text-gray-900">التذكيرات</h3>
-                <span className="text-xs bg-emerald-100 text-emerald-800 rounded-full px-2 py-0.5 font-medium tabular-nums">
+                <span className="text-xs bg-gray-100 text-gray-800 rounded-full px-2 py-0.5 font-medium tabular-nums">
                   {totalReminderCount}
                 </span>
               </div>
@@ -399,8 +399,8 @@ export default function Dashboard() {
             </div>
 
             {remindersBanner ? (
-              <div className="px-4 sm:px-5 py-2.5 bg-red-50 border-b border-red-100 flex items-center justify-between gap-3 flex-wrap">
-                <p role="alert" className="text-red-700 text-sm">{remindersBanner}</p>
+              <div className="px-4 sm:px-5 py-2.5 bg-danger-50 border-b border-danger-100 flex items-center justify-between gap-3 flex-wrap">
+                <p role="alert" className="text-danger-700 text-sm">{remindersBanner}</p>
                 <button
                   type="button"
                   onClick={() => {
@@ -408,7 +408,7 @@ export default function Dashboard() {
                     void appealRemindersQuery.refetch();
                     void personalQuery.refetch();
                   }}
-                  className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-100 text-red-900 text-sm font-medium"
+                  className="min-h-11 px-4 rounded-lg border border-danger-300 hover:bg-danger-100 text-danger-900 text-sm font-medium"
                 >
                   إعادة المحاولة
                 </button>
@@ -439,7 +439,7 @@ export default function Dashboard() {
                 {inWeekPersonalCount > 0 ? (
                   <Link
                     to="/calendar"
-                    className={`block px-4 sm:px-5 py-3 text-sm text-emerald-800 hover:bg-emerald-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 min-h-11 ${
+                    className={`block px-4 sm:px-5 py-3 text-sm text-brand-800 hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 min-h-11 ${
                       inWeekFileReminders.reminders.length + inWeekFileReminders.appealReminders.length > 0
                         ? 'border-t border-gray-100'
                         : ''

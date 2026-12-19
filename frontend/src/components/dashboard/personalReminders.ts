@@ -238,10 +238,10 @@ export function currentWeekRange(today: Date = new Date()): {
 
 /** ألوان النقاط الثابتة (لا بناء ديناميكيًا لكلاسات `Tailwind`). */
 export const REMINDER_DOT_TONES: Record<string, string> = {
-  'أحمر': 'bg-red-500',
-  'بنفسجي': 'bg-violet-500',
-  'أصفر': 'bg-amber-400',
-  'زمردي': 'bg-emerald-500',
+  'أحمر': 'bg-danger-500',
+  'بنفسجي': 'bg-gray-500',
+  'أصفر': 'bg-warning-400',
+  'زمردي': 'bg-brand-500',
 };
 
 export function dotTone(color: string | null | undefined): string {

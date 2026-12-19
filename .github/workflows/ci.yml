@@ -94,6 +94,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          # أداة أثر التصميم تحتاج تاريخ المرجع الأساس للمقارنة (`base...HEAD`).
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -121,6 +124,22 @@ jobs:
         run: node frontend/scripts/module-size-guard.mjs --self-test
       - name: Frontend module size guard
         run: node frontend/scripts/module-size-guard.mjs
+      # 2026-12-19: حارس الهوية الأحادية (ratchet) — الأيقونات ترث currentColor،
+      # قنوات اللون محايد + brand/danger/warning + توكنات مؤسسية موثقة، بلا إيموجي
+      # تصويرية؛ خط الأساس يتناقص فقط (docs/design/plans/20261219-monochrome-icons.md).
+      - name: Self-test frontend design guard
+        run: node frontend/scripts/design-guard.mjs --self-test
+      - name: Frontend design guard
+        run: node frontend/scripts/design-guard.mjs
+      # 2026-12-19: أداة أثر التصميم الإلزامية — أي تغيير في واجهة `frontend/src`
+      # (غير الاختبارات) أو `frontend/index.html` بلا ملف أثر محدَّث تحت
+      # `docs/design/impacts/` بأقسامه الأربعة يُفشل البوابة.
+      - name: Self-test frontend design impact guard
+        run: node frontend/scripts/design-impact-guard.mjs --self-test
+      - name: Frontend design impact guard
+        env:
+          DESIGN_IMPACT_BASE: ${{ github.event.pull_request.base.sha || 'origin/master' }}
+        run: node frontend/scripts/design-impact-guard.mjs
       # P6-03b: حراس الحركة/البؤرة — يمنع `transition-all` والحركة بلا `motion-safe:`
       # و`outline-none` بلا بديل تركيز و`type="date"` وتجاوزات viewport، ويلزم كتلة
       # `prefers-reduced-motion` في `index.css`. الاختبار الذاتي يسبق الفحص الفعلي.

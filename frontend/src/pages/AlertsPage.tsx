@@ -210,7 +210,7 @@ export default function AlertsPage() {
       {flash ? (
         <p
           role="status"
-          className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700"
+          className="mb-4 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700"
         >
           {flash}
         </p>
@@ -236,15 +236,15 @@ export default function AlertsPage() {
                 aria-controls={activeTab === value ? `alerts-panel-${value}` : undefined}
                 tabIndex={rovingTabIndex(activeTab === value)}
                 onClick={() => setTab(value)}
-                className={`min-h-11 rounded-lg px-4 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                className={`min-h-11 rounded-lg px-4 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                   activeTab === value
-                    ? 'bg-emerald-800 text-white'
+                    ? 'bg-brand-800 text-white'
                     : 'border border-gray-300 text-gray-700 hover:bg-gray-50'
                 }`}
               >
                 {value === 'received' ? 'مستلمة' : 'مرسلة'}
                 {value === 'received' && unreadCount > 0 ? (
-                  <span className="ms-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white tabular-nums">
+                  <span className="ms-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-danger-600 px-1 text-[11px] font-bold text-white tabular-nums">
                     {unreadCount > 99 ? '+99' : unreadCount}
                     <span className="sr-only"> غير مقروء</span>
                   </span>
@@ -272,7 +272,7 @@ export default function AlertsPage() {
           <button
             type="button"
             onClick={() => setShowForm((value) => !value)}
-            className="min-h-11 rounded-lg bg-emerald-800 px-4 text-sm font-medium text-white hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="min-h-11 rounded-lg bg-brand-800 px-4 text-sm font-medium text-white hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             {showForm ? 'إلغاء' : '+ إصدار تنبيه'}
           </button>
@@ -284,13 +284,13 @@ export default function AlertsPage() {
           {branchLawyersQuery.error ? (
             <p
               role="alert"
-              className="m-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 flex items-center justify-between gap-3 flex-wrap"
+              className="m-3 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-sm text-warning-800 flex items-center justify-between gap-3 flex-wrap"
             >
               <span>{branchLawyersQuery.error} — تعذر تحميل قائمة محامي الفرع.</span>
               <button
                 type="button"
                 onClick={branchLawyersQuery.refetch}
-                className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium"
+                className="min-h-11 px-4 rounded-lg border border-warning-300 hover:bg-warning-100 text-warning-900 font-medium"
               >
                 إعادة المحاولة
               </button>
@@ -320,7 +320,7 @@ export default function AlertsPage() {
             type="button"
             aria-pressed={archive === option.value}
             onClick={() => setArchive(option.value)}
-            className={`min-h-11 rounded-lg px-3 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+            className={`min-h-11 rounded-lg px-3 text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
               archive === option.value
                 ? 'bg-gray-900 text-white'
                 : 'border border-gray-300 text-gray-700 hover:bg-gray-50'
@@ -340,14 +340,14 @@ export default function AlertsPage() {
         className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm"
       >
         {unreadError && (
-          <p role="status" className="mx-4 mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 sm:mx-5">
+          <p role="status" className="mx-4 mt-3 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-sm text-warning-800 sm:mx-5">
             تعذّر تحديث عدّاد غير المقروء — قد لا يكون الرقم محدّثًا.
           </p>
         )}
 
         {listError || activeFeed.error ? (
-          <div className="border-b border-red-100 bg-red-50 px-4 py-2.5 sm:px-5" role="alert">
-            <p className="text-sm text-red-700">{listError || activeFeed.error}</p>
+          <div className="border-b border-danger-100 bg-danger-50 px-4 py-2.5 sm:px-5" role="alert">
+            <p className="text-sm text-danger-700">{listError || activeFeed.error}</p>
           </div>
         ) : null}
 

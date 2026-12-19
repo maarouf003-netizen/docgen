@@ -19,9 +19,9 @@ export const TARGET_TYPE_LABELS: Record<HeadAlertTargetType, string> = {
 };
 
 export const TARGET_TYPE_BADGES: Record<HeadAlertTargetType, string> = {
-  document: 'bg-sky-100 text-sky-700 border-sky-200',
-  lawyer: 'bg-purple-100 text-purple-700 border-purple-200',
-  branch: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+  document: 'bg-gray-100 text-gray-700 border-gray-200',
+  lawyer: 'bg-gray-100 text-gray-700 border-gray-200',
+  branch: 'bg-gray-100 text-gray-700 border-gray-200',
   head: 'bg-slate-100 text-slate-700 border-slate-200',
 };
 
@@ -195,10 +195,11 @@ export function pluralDays(n: number): string {
 
 export function dueLabel(dueDate: string): { text: string; tone: string } {
   const days = daysUntilDue(dueDate);
-  if (days < 0) return { text: `متأخر ${pluralDays(days)}`, tone: 'bg-red-100 text-red-700 border-red-200' };
-  if (days === 0) return { text: 'اليوم', tone: 'bg-red-100 text-red-700 border-red-200' };
-  if (days === 1) return { text: 'غدًا', tone: 'bg-amber-100 text-amber-800 border-amber-200' };
-  return { text: `بعد ${pluralDays(days)}`, tone: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+  // شارات الحالة خلفيتها محايدة ولونها في النص الدلالي فقط (الخطة §1).
+  if (days < 0) return { text: `متأخر ${pluralDays(days)}`, tone: 'bg-gray-50 text-danger-700 border-danger-200' };
+  if (days === 0) return { text: 'اليوم', tone: 'bg-gray-50 text-danger-700 border-danger-200' };
+  if (days === 1) return { text: 'غدًا', tone: 'bg-gray-50 text-warning-800 border-warning-200' };
+  return { text: `بعد ${pluralDays(days)}`, tone: 'bg-gray-50 text-gray-700 border-gray-200' };
 }
 
 export function borrowerFullName(r: ReminderDto): string {

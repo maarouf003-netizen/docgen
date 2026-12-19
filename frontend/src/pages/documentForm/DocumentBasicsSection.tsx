@@ -84,7 +84,7 @@ export function DocumentBasicsSection({
 
   return (
     <>
-      <FormSectionTitle title="🏛️ المعلومات الأساسية" />
+      <FormSectionTitle title="المعلومات الأساسية" />
       <div className="grid md:grid-cols-5 gap-4 items-end">
         <div>
           <label htmlFor="court-display" className="block text-xs font-bold text-gray-600 mb-1">
@@ -97,13 +97,13 @@ export function DocumentBasicsSection({
               readOnly
               placeholder="اختر من السجل…"
               aria-readonly="true"
-              className={`w-full min-h-11 border border-gray-300 bg-gray-50 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-not-allowed ${
+              className={`w-full min-h-11 border border-gray-300 bg-gray-50 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 cursor-not-allowed ${
                 form.executionCircuitId != null ? 'pe-20' : 'pe-14'
               }`}
             />
             <div className="absolute inset-y-0 end-1 flex items-center gap-1">
               {form.executionCircuitId != null && (
-                <span className="text-emerald-600 font-bold leading-none" title="مرتبطة بالسجل">
+                <span className="text-brand-600 font-bold leading-none" title="مرتبطة بالسجل">
                   <span aria-hidden="true">✓</span>
                   <span className="sr-only">مرتبطة بالسجل</span>
                 </span>
@@ -114,7 +114,7 @@ export function DocumentBasicsSection({
                 onClick={onOpenCircuitPicker}
                 aria-label={form.executionCircuitId != null ? 'تغيير الدائرة' : 'اختيار الدائرة'}
                 title={form.executionCircuitId != null ? 'تغيير الدائرة' : 'اختيار الدائرة'}
-                className="flex items-center justify-center min-h-11 min-w-11 rounded-lg border border-emerald-200 text-emerald-800 hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="flex items-center justify-center min-h-11 min-w-11 rounded-lg border border-brand-200 text-brand-800 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 {form.executionCircuitId != null ? (
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -142,7 +142,7 @@ export function DocumentBasicsSection({
               value={form.fileNumber ?? ''}
               onChange={(e) => set('fileNumber', e.target.value)}
               placeholder="رقم الملف…"
-              className={`w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+              className={`w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 ${
                 !isEdit && !isExecuted ? 'pe-14' : ''
               }`}
             />
@@ -209,24 +209,24 @@ export function DocumentBasicsSection({
                     value={a.name ?? ''}
                     readOnly
                     placeholder="اختر من السجل المرجعي…"
-                    className="w-full sm:w-64 min-h-11 border border-gray-300 bg-gray-50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-not-allowed"
+                    className="w-full sm:w-64 min-h-11 border border-gray-300 bg-gray-50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-not-allowed"
                   />
                   <input
                     aria-label={`فرع الجهة ${i + 1}`}
                     value={a.branch ?? ''}
                     readOnly
                     placeholder="الفرع"
-                    className="w-full sm:w-40 min-h-11 border border-gray-300 bg-gray-50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-not-allowed"
+                    className="w-full sm:w-40 min-h-11 border border-gray-300 bg-gray-50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-not-allowed"
                   />
                   <input
                     aria-label={`المحافظة ${i + 1}`}
                     value={a.governorate ?? ''}
                     readOnly
                     placeholder="المحافظة"
-                    className="w-full sm:w-40 min-h-11 border border-gray-300 bg-gray-50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-not-allowed"
+                    className="w-full sm:w-40 min-h-11 border border-gray-300 bg-gray-50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-not-allowed"
                   />
                   {(a.name ?? '').trim() && a.registryId == null && (
-                    <p className="w-full text-xs text-red-600">يجب اختيار هذه الجهة من السجل المرجعي</p>
+                    <p className="w-full text-xs text-danger-600">يجب اختيار هذه الجهة من السجل المرجعي</p>
                   )}
                   {!isMirror && (
                     <>
@@ -234,7 +234,7 @@ export function DocumentBasicsSection({
                         <button
                           type="button"
                           onClick={() => onApplicantRemove(i)}
-                          className="text-red-500 text-xs hover:underline min-h-11 px-2"
+                          className="text-danger-500 text-xs hover:underline min-h-11 px-2"
                         >
                           ✖ حذف
                         </button>
@@ -242,7 +242,7 @@ export function DocumentBasicsSection({
                       <button
                         type="button"
                         onClick={() => onApplicantPickRegistry(i)}
-                        className="border border-emerald-200 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-2 text-xs min-h-11"
+                        className="border border-brand-200 text-brand-800 hover:bg-brand-50 rounded-lg px-3 py-2 text-xs min-h-11"
                       >
                         {a.registryId != null ? 'تغيير من السجل…' : 'اختيار من السجل…'}
                       </button>
@@ -257,7 +257,7 @@ export function DocumentBasicsSection({
                       )}
                       {a.registryId != null && (
                         <>
-                          <span className="self-center rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 px-2 py-0.5 text-[11px] whitespace-nowrap">
+                          <span className="self-center rounded-full bg-gray-50 border border-gray-100 text-gray-700 px-2 py-0.5 text-[11px] whitespace-nowrap">
                             مرتبطة بالسجل ✓
                           </span>
                           <button
@@ -277,9 +277,9 @@ export function DocumentBasicsSection({
                 <button
                   type="button"
                   onClick={onApplicantAdd}
-                  className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+                  className="bg-brand-700 hover:bg-brand-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
                 >
-                  ➕ إضافة جهة
+                  + إضافة جهة
                 </button>
               )}
             </div>

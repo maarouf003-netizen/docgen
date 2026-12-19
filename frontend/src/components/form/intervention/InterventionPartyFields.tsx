@@ -47,7 +47,7 @@ export function InterventionPartyFields({
     <>
       {form.nature === 'natural' && (
         <fieldset className="rounded-lg border border-gray-200 p-3 sm:p-4">
-          <legend className="px-1 text-sm font-bold text-emerald-800">بيانات الشخص الطبيعي</legend>
+          <legend className="px-1 text-sm font-bold text-brand-800">بيانات الشخص الطبيعي</legend>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <NamedInput id="intervention-name" label="الاسم" value={form.name} onChange={(v) => setField('name', v)} />
             <NamedInput id="intervention-father" label="اسم الأب" value={form.father} onChange={(v) => setField('father', v)} />
@@ -93,7 +93,7 @@ export function InterventionPartyFields({
               </>
             ) : (
               <p
-                className="sm:col-span-3 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"
+                className="sm:col-span-3 text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-lg px-3 py-2"
                 role="note"
               >
                 {showRepresentative
@@ -108,7 +108,7 @@ export function InterventionPartyFields({
               <button
                 type="button"
                 onClick={onAddRepresentative}
-                className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+                className="bg-brand-700 hover:bg-brand-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
               >
                 ＋ إضافة ممثل شرعي
               </button>
@@ -140,7 +140,7 @@ export function InterventionPartyFields({
 
       {form.nature === 'legal' && (
         <fieldset className="rounded-lg border border-gray-200 p-3 sm:p-4">
-          <legend className="px-1 text-sm font-bold text-emerald-800">بيانات الشخص الاعتباري</legend>
+          <legend className="px-1 text-sm font-bold text-brand-800">بيانات الشخص الاعتباري</legend>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <NamedInput id="intervention-entity-name" label="اسم الشخص الاعتباري" value={form.entityName} onChange={(v) => setField('entityName', v)} maxLength={200} />
             <NamedInput id="intervention-registration" label="رقم تسجيله" value={form.registrationNumber} onChange={(v) => setField('registrationNumber', v)} />
@@ -184,7 +184,7 @@ export function InterventionPartyFields({
 
       {form.nature === 'public' && (
         <fieldset className="rounded-lg border border-gray-200 p-3 sm:p-4">
-          <legend className="px-1 text-sm font-bold text-emerald-800">بيانات الجهة العامة</legend>
+          <legend className="px-1 text-sm font-bold text-brand-800">بيانات الجهة العامة</legend>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-1">
               <div className="flex items-center justify-between gap-2 mb-1">
@@ -192,7 +192,7 @@ export function InterventionPartyFields({
                   اسم الجهة العامة
                 </label>
                 {form.registryId != null && (
-                  <span className="rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 px-2 py-0.5 text-[11px] whitespace-nowrap">
+                  <span className="rounded-full bg-gray-50 border border-gray-100 text-gray-700 px-2 py-0.5 text-[11px] whitespace-nowrap">
                     مرتبطة بالسجل ✓
                   </span>
                 )}
@@ -209,7 +209,7 @@ export function InterventionPartyFields({
               <button
                 type="button"
                 onClick={onOpenRegistry}
-                className="mt-2 border border-emerald-200 text-emerald-800 hover:bg-emerald-50 rounded-lg px-3 py-2 text-xs min-h-11"
+                className="mt-2 border border-brand-200 text-brand-800 hover:bg-brand-50 rounded-lg px-3 py-2 text-xs min-h-11"
               >
                 {form.registryId != null ? 'تغيير من السجل…' : 'اختيار من السجل…'}
               </button>

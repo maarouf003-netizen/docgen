@@ -12,11 +12,12 @@ vi.mock('react-router-dom', () => ({
 }));
 
 describe('DeltaBadge', () => {
-  it('يعرض الارتفاع بإشارة موجبة ولون زمردي', () => {
+  it('يعرض الارتفاع بإشارة موجبة بلا لون نجاح', () => {
     render(<DeltaBadge value={25} />);
     const badge = screen.getByLabelText('ارتفاع +25% عن الفترة السابقة');
     expect(badge).toHaveTextContent('+25%');
-    expect(badge.className).toContain('text-emerald-700');
+    expect(badge.className).toContain('text-gray-700');
+    expect(badge.className).not.toContain('text-brand-');
   });
 
   it('يعرض الانخفاض باللون الأحمر', () => {

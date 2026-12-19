@@ -278,7 +278,7 @@ describe('ForumPage', () => {
 
     expect(await screen.findByLabelText('ذِكر: القارئ الثاني')).toHaveTextContent('@القارئ الثاني');
     const mine = await screen.findByLabelText('ذُكرت: المحامي الأول');
-    expect(mine.className).toContain('bg-emerald-700');
+    expect(mine.className).toContain('bg-brand-700');
   });
 
   it('يعرض شريط المثبّتة عند وجودها', async () => {

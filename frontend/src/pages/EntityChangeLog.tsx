@@ -93,32 +93,32 @@ export default function EntityChangeLog() {
     <div className="max-w-6xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h2 className="text-2xl font-bold text-gray-800 text-wrap-balance">سجل تغييرات الجهات</h2>
-        <button type="button" onClick={exportExcel} aria-label="تصدير سجل التغييرات إلى Excel" className="bg-emerald-800 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg px-4 py-2 min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2">تصدير Excel</button>
+        <button type="button" onClick={exportExcel} aria-label="تصدير سجل التغييرات إلى Excel" className="bg-brand-800 hover:bg-brand-700 text-white text-sm font-bold rounded-lg px-4 py-2 min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">تصدير Excel</button>
       </div>
 
       <div className="bg-white rounded-xl shadow p-4 mb-6 flex flex-wrap gap-3 items-end">
         <div className="flex flex-col min-w-36">
           <label htmlFor="chg-governorate" className="text-sm text-gray-600 mb-1">المحافظة</label>
-          <input id="chg-governorate" name="governorate" autoComplete="address-level1" value={governorate} onChange={(e) => { setGovernorate(e.target.value); setPage(1); }} placeholder="مثال: دمشق…" className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" />
+          <input id="chg-governorate" name="governorate" autoComplete="address-level1" value={governorate} onChange={(e) => { setGovernorate(e.target.value); setPage(1); }} placeholder="مثال: دمشق…" className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500" />
         </div>
         <div className="flex flex-col min-w-36">
           <label htmlFor="chg-actionKind" className="text-sm text-gray-600 mb-1">نوع الحدث</label>
-          <select id="chg-actionKind" name="actionKind" autoComplete="off" value={actionKind} onChange={(e) => { setActionKind(e.target.value); setPage(1); }} className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+          <select id="chg-actionKind" name="actionKind" autoComplete="off" value={actionKind} onChange={(e) => { setActionKind(e.target.value); setPage(1); }} className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
             <option value="">الكل</option>
             {Object.entries(ACTION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
         <div className="flex flex-col min-w-28">
           <label htmlFor="chg-actor" className="text-sm text-gray-600 mb-1">المستخدم</label>
-          <input id="chg-actor" name="actorUserId" autoComplete="off" value={actorUserId} onChange={(e) => { setActorUserId(e.target.value); setPage(1); }} placeholder="اسم المستخدم أو معرّفه…" className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" />
+          <input id="chg-actor" name="actorUserId" autoComplete="off" value={actorUserId} onChange={(e) => { setActorUserId(e.target.value); setPage(1); }} placeholder="اسم المستخدم أو معرّفه…" className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500" />
         </div>
         <div className="flex flex-col min-w-36">
           <label htmlFor="chg-from" className="text-sm text-gray-600 mb-1">من تاريخ</label>
-          <input id="chg-from" name="from" autoComplete="off" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} placeholder="مثال: 1/8/2026…" className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" />
+          <input id="chg-from" name="from" autoComplete="off" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} placeholder="مثال: 1/8/2026…" className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500" />
         </div>
         <div className="flex flex-col min-w-36">
           <label htmlFor="chg-to" className="text-sm text-gray-600 mb-1">إلى تاريخ</label>
-          <input id="chg-to" name="to" autoComplete="off" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} placeholder="مثال: 1/8/2026…" className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" />
+          <input id="chg-to" name="to" autoComplete="off" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} placeholder="مثال: 1/8/2026…" className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500" />
         </div>
       </div>
 
@@ -127,8 +127,8 @@ export default function EntityChangeLog() {
           جارِ تحميل السجل…
         </p>
       )}
-      {error && <div role="alert" className="text-red-600 mb-4">{error}</div>}
-      {exportError && <div role="alert" className="text-red-600 mb-4">{exportError}</div>}
+      {error && <div role="alert" className="text-danger-600 mb-4">{error}</div>}
+      {exportError && <div role="alert" className="text-danger-600 mb-4">{exportError}</div>}
 
       {/* Desktop table */}
       <div className="hidden md:block bg-white rounded-xl shadow overflow-x-auto">
@@ -155,7 +155,7 @@ export default function EntityChangeLog() {
                 <td className="px-4 py-3 tabular-nums">{[r.decreeKind, r.decreeNumber, r.decreeDate].filter(Boolean).join(' ') || '-'}</td>
                 <td className="px-4 py-3 max-w-xs min-w-0 break-words">
                   {r.summaryDegraded ? (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 ml-1">
+                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-warning-50 text-warning-700 border border-warning-200 ml-1">
                       ملخص منقوص
                     </span>
                   ) : null}
@@ -174,7 +174,7 @@ export default function EntityChangeLog() {
           <div key={r.id} className="bg-white rounded-xl shadow p-4">
             <div className="flex flex-wrap justify-between gap-2 text-sm">
               <span className="font-bold text-gray-800">{r.canonicalName ?? '—'}</span>
-              <span className="text-emerald-700 bg-emerald-50 rounded-full px-2 py-0.5">{r.actionKindLabel}</span>
+              <span className="text-gray-700 bg-gray-50 rounded-full px-2 py-0.5">{r.actionKindLabel}</span>
             </div>
             <div className="mt-2 text-sm text-gray-600 space-y-1 break-words">
               <div>الفاعل: {r.actorName ?? `#${r.actorUserId}`} — {formatDateTime(r.createdAtUtc)}</div>
@@ -182,7 +182,7 @@ export default function EntityChangeLog() {
               <div>المرسوم: {[r.decreeKind, r.decreeNumber, r.decreeDate].filter(Boolean).join(' ') || '-'}</div>
               <div className="line-clamp-3 break-words">
                 {r.summaryDegraded ? (
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 ml-1">
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-warning-50 text-warning-700 border border-warning-200 ml-1">
                     ملخص منقوص
                   </span>
                 ) : null}
@@ -197,9 +197,9 @@ export default function EntityChangeLog() {
       <div className="flex items-center justify-between mt-4 text-sm text-gray-600">
         <span>إجمالي السجلات: {loading || error ? '—' : total}</span>
         <div className="flex gap-2">
-          <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="border border-gray-300 rounded-lg px-3 py-1.5 disabled:opacity-40 min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500">السابق</button>
+          <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="border border-gray-300 rounded-lg px-3 py-1.5 disabled:opacity-40 min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500">السابق</button>
           <span className="px-3 py-1.5 tabular-nums">صفحة {page} من {pages}</span>
-          <button type="button" onClick={() => setPage((p) => Math.min(pages, p + 1))} disabled={page >= pages} className="border border-gray-300 rounded-lg px-3 py-1.5 disabled:opacity-40 min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500">التالي</button>
+          <button type="button" onClick={() => setPage((p) => Math.min(pages, p + 1))} disabled={page >= pages} className="border border-gray-300 rounded-lg px-3 py-1.5 disabled:opacity-40 min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500">التالي</button>
         </div>
       </div>
     </div>

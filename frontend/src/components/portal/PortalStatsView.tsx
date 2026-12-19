@@ -58,11 +58,11 @@ export default function PortalStatsView({
 
       <dl className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-center">
         {([
-          ['الإجمالي', stats.totalFiles, 'bg-emerald-800 text-white'],
-          [STATE_CIRCULATING, stats.circulatingFiles, 'bg-emerald-50 text-emerald-900'],
-          [EXECUTED_STATUS_EXECUTED, stats.executedFiles, 'bg-sky-50 text-sky-900'],
-          [EXEC_STATUS_DEFERRED, stats.deferredFiles, 'bg-amber-50 text-amber-900'],
-          [EXEC_STATUS_REFERRED_TO_START, stats.referredToStartFiles ?? 0, 'bg-purple-50 text-purple-900'],
+          ['الإجمالي', stats.totalFiles, 'bg-brand-800 text-white'],
+          [STATE_CIRCULATING, stats.circulatingFiles, 'bg-gray-50 text-gray-900'],
+          [EXECUTED_STATUS_EXECUTED, stats.executedFiles, 'bg-gray-50 text-gray-900'],
+          [EXEC_STATUS_DEFERRED, stats.deferredFiles, 'bg-warning-50 text-warning-900'],
+          [EXEC_STATUS_REFERRED_TO_START, stats.referredToStartFiles ?? 0, 'bg-gray-50 text-gray-900'],
           [STATE_DRAFT, stats.draftFiles, 'bg-gray-100 text-gray-700'],
         ] as const).map(([label, value, cls]) => (
           <div key={label} className={`rounded-lg px-2 py-3 ${cls}`}>
@@ -111,7 +111,7 @@ export default function PortalStatsView({
                  title={`${monthLabel(m.year, m.month)}: ${m.files}`}>
               <span className="text-[9px] text-gray-400 tabular-nums">{m.files || ''}</span>
               <div
-                className="w-full bg-emerald-600/80 rounded-t"
+                className="w-full bg-brand-600/80 rounded-t"
                 style={{ height: `${Math.max(2, Math.round((m.files / max) * 56))}px` }}
                 aria-hidden="true"
               />
@@ -139,7 +139,7 @@ export default function PortalStatsView({
                       <span className="tabular-nums text-gray-500 shrink-0">{e.files}</span>
                     </div>
                     <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-emerald-600/70" style={{ width: `${(e.files / max) * 100}%` }} aria-hidden="true" />
+                      <div className="h-full bg-brand-600/70" style={{ width: `${(e.files / max) * 100}%` }} aria-hidden="true" />
                     </div>
                   </li>
                 ))}

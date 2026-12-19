@@ -36,7 +36,7 @@ export function HeadIconRow({
       icon: ICONS.chart,
       title: 'الإحصائيات',
       subtitle: scopeLabel,
-      tone: 'bg-emerald-100 text-emerald-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/stats',
     },
     {
@@ -45,7 +45,7 @@ export function HeadIconRow({
       title: 'المطالعات',
       subtitle:
         counts.reviewsPending > 0 ? `${counts.reviewsPending} بانتظار الرد` : 'لا معلّق جديد',
-      tone: 'bg-sky-100 text-sky-700',
+      tone: 'bg-gray-100 text-gray-600',
       badge:
         counts.reviewsPending > 0
           ? {
@@ -61,7 +61,7 @@ export function HeadIconRow({
       title: 'المراسلات',
       subtitle:
         counts.unseenCorrespondence > 0 ? `${counts.unseenCorrespondence} بانتظار تأكيد المشاهدة` : 'لا جديد',
-      tone: 'bg-amber-100 text-amber-700',
+      tone: 'bg-gray-100 text-gray-600',
       badge:
         counts.unseenCorrespondence > 0
           ? {
@@ -76,7 +76,7 @@ export function HeadIconRow({
       icon: ICONS.borrowers,
       title: 'محامو الفرع',
       subtitle: 'إدارة محامي الفرع',
-      tone: 'bg-teal-100 text-teal-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/branch-lawyers',
     },
     {
@@ -85,7 +85,7 @@ export function HeadIconRow({
       title: 'طلبات الإنابة',
       subtitle:
         counts.delegationsPending > 0 ? `${counts.delegationsPending} بانتظار الاعتماد` : 'لا طلبات معلّقة',
-      tone: 'bg-orange-100 text-orange-700',
+      tone: 'bg-gray-100 text-gray-600',
       badge:
         counts.delegationsPending > 0
           ? {
@@ -101,7 +101,7 @@ export function HeadIconRow({
       title: 'مراجعة سجل الجهات',
       subtitle:
         counts.entityPending > 0 ? `${counts.entityPending} بانتظار المراجعة` : 'السجل محدّث',
-      tone: 'bg-indigo-100 text-indigo-700',
+      tone: 'bg-gray-100 text-gray-600',
       badge:
         counts.entityPending > 0
           ? {
@@ -116,7 +116,7 @@ export function HeadIconRow({
       icon: ICONS.delegate,
       title: 'مندوبو الجهات',
       subtitle: 'حسابات المندوبين',
-      tone: 'bg-cyan-100 text-cyan-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/delegates',
     },
     {
@@ -125,7 +125,7 @@ export function HeadIconRow({
       title: 'إدارة دوائر التنفيذ',
       subtitle:
         counts.circuitsPending > 0 ? `${counts.circuitsPending} ملفات محالة` : 'سجل دوائر التنفيذ',
-      tone: 'bg-violet-100 text-violet-700',
+      tone: 'bg-gray-100 text-gray-600',
       badge:
         counts.circuitsPending > 0
           ? {
@@ -140,7 +140,7 @@ export function HeadIconRow({
       icon: ICONS.audit,
       title: 'سجل التدقيق',
       subtitle: 'تتبع الإجراءات',
-      tone: 'bg-rose-100 text-rose-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/audit-logs',
     },
     {
@@ -149,7 +149,7 @@ export function HeadIconRow({
       title: 'التنبيهات',
       subtitle:
         counts.alertUnread > 0 ? `${counts.alertUnread} جديد` : 'لا جديد',
-      tone: 'bg-red-100 text-red-700',
+      tone: 'bg-gray-100 text-gray-600',
       badge:
         counts.alertUnread > 0
           ? {
@@ -164,7 +164,7 @@ export function HeadIconRow({
       icon: ICONS.account,
       title: 'الحساب الشخصي',
       subtitle: 'الملف والتفضيلات',
-      tone: 'bg-slate-100 text-slate-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/account',
     },
   ];

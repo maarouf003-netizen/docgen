@@ -52,8 +52,8 @@ export function ChangePasswordForm() {
   };
 
   const inputClass = (invalid: boolean) =>
-    `w-full min-h-11 border rounded-lg px-3 py-2 focus-visible:ring-2 focus-visible:ring-emerald-600 ${
-      invalid ? 'border-red-400' : 'border-gray-300'
+    `w-full min-h-11 border rounded-lg px-3 py-2 focus-visible:ring-2 focus-visible:ring-brand-600 ${
+      invalid ? 'border-danger-400' : 'border-gray-300'
     }`;
 
   return (
@@ -63,8 +63,8 @@ export function ChangePasswordForm() {
           role={message.ok ? 'status' : 'alert'}
           className={`border rounded-lg p-3 mb-4 text-sm ${
             message.ok
-              ? 'bg-green-50 text-green-700 border-green-200'
-              : 'bg-red-50 text-red-700 border-red-200'
+              ? 'bg-gray-50 text-gray-700 border-gray-200'
+              : 'bg-danger-50 text-danger-700 border-danger-200'
           }`}
         >
           {message.text}
@@ -120,7 +120,7 @@ export function ChangePasswordForm() {
       <button
         type="submit"
         disabled={busy}
-        className="w-full bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-lg py-2.5 transition-colors min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-600"
+        className="w-full bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white font-bold rounded-lg py-2.5 transition-colors min-h-11 focus-visible:ring-2 focus-visible:ring-brand-600"
       >
         {busy ? 'جارِ الحفظ...' : 'حفظ'}
       </button>

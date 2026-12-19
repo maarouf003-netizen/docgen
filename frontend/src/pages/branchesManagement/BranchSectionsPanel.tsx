@@ -23,7 +23,7 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
         {m.loading ? (
           <p className="text-sm text-gray-500" role="status">جارِ تحميل الفروع…</p>
         ) : m.fetchError ? (
-          <p className="text-sm text-red-700" role="alert">
+          <p className="text-sm text-danger-700" role="alert">
             تعذّر تحميل الفروع — لا تُعرض قائمة فارغة. أعِد المحاولة من إشعار الصفحة أعلى.
           </p>
         ) : (
@@ -33,7 +33,7 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
               id="sub-branch"
               value={m.subBranchId}
               onChange={(e) => m.pickSubBranch(e.target.value ? Number(e.target.value) : '')}
-              className="w-full sm:w-72 min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="w-full sm:w-72 min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               <option value="">اختر الفرع...</option>
               {m.branches.map((b) => (
@@ -62,8 +62,8 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
                 aria-controls={m.subTab === t ? `branch-subtabpanel-${t}` : undefined}
                 tabIndex={rovingTabIndex(m.subTab === t)}
                 onClick={() => m.setSubTab(t)}
-                className={`min-h-11 rounded-lg px-4 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                  m.subTab === t ? 'bg-emerald-800 text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-50'
+                className={`min-h-11 rounded-lg px-4 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                  m.subTab === t ? 'bg-brand-800 text-white' : 'border border-gray-300 text-gray-700 hover:bg-gray-50'
                 }`}
               >
                 {t === 'sections' ? 'الشعب' : t === 'transfer' ? 'نقل دائرة' : 'سجل التعاقب'}
@@ -86,19 +86,19 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
                     onChange={(e) => m.setNewSectionName(e.target.value)}
                     placeholder="مثال: شعبة مصياف…"
                     autoComplete="off"
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={m.createSection}
                   disabled={m.sectionBusy}
-                  className="min-h-11 bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm"
+                  className="min-h-11 bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm"
                 >
                   {m.sectionBusy ? 'جارِ الحفظ...' : '+ إضافة شعبة'}
                 </button>
               </div>
-              {m.sectionsError && <p role="alert" className="text-red-600 text-sm mb-3">{m.sectionsError}</p>}
+              {m.sectionsError && <p role="alert" className="text-danger-600 text-sm mb-3">{m.sectionsError}</p>}
               {m.sectionsLoading ? (
                 <p className="text-gray-500 py-4 text-center">جارِ تحميل الشعب...</p>
               ) : m.sections.length === 0 ? (
@@ -123,7 +123,7 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
                           type="button"
                           onClick={() => { m.setRenaming(s); m.setRenameName(s.name); }}
                           aria-label={`إعادة تسمية ${s.name}`}
-                          className="border border-gray-300 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                          className="border border-gray-300 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                         >
                           تسمية
                         </button>
@@ -132,7 +132,7 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
                           onClick={() => m.setSectionActive(s, !s.isActive)}
                           disabled={m.sectionBusy}
                           aria-label={`${s.isActive ? 'تعطيل' : 'تفعيل'} ${s.name}`}
-                          className="border border-gray-300 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                          className="border border-gray-300 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                         >
                           {s.isActive ? 'تعطيل' : 'تفعيل'}
                         </button>
@@ -141,7 +141,7 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
                           onClick={() => m.deleteSection(s)}
                           disabled={m.sectionBusy}
                           aria-label={`حذف ${s.name}`}
-                          className="border border-red-200 text-red-700 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                          className="border border-danger-200 text-danger-700 rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
                         >
                           حذف
                         </button>
@@ -161,7 +161,7 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
                       value={m.renameName}
                       onChange={(e) => m.setRenameName(e.target.value)}
                       autoComplete="off"
-                      className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                     />
                   </div>
                   <div className="flex gap-2">
@@ -169,7 +169,7 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
                       type="button"
                       onClick={m.saveRename}
                       disabled={m.sectionBusy}
-                      className="min-h-11 bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm"
+                      className="min-h-11 bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm"
                     >
                       حفظ
                     </button>
@@ -195,7 +195,7 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
               <p className="text-xs text-gray-500 mb-3">
                 النقل داخل الفرع نفسه — المفتوح ينتقل والمغلق تبقى رؤيته للمالك الجديد، والإحالات المفتوحة تُعاد توجيهها تلقائيًا.
               </p>
-              {m.circuitsError && <p role="alert" className="text-red-600 text-sm mb-3">{m.circuitsError}</p>}
+              {m.circuitsError && <p role="alert" className="text-danger-600 text-sm mb-3">{m.circuitsError}</p>}
               <div className="grid sm:grid-cols-2 gap-3 mb-3">
                 <div>
                   <label htmlFor="transfer-circuit" className="block text-xs font-medium text-gray-600 mb-1">الدائرة</label>
@@ -204,7 +204,7 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
                     value={m.transferCircuitId}
                     onChange={(e) => m.setTransferCircuitId(e.target.value ? Number(e.target.value) : '')}
                     disabled={m.circuitsLoading}
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                   >
                     <option value="">{m.circuitsLoading ? 'جارِ التحميل...' : 'اختر الدائرة...'}</option>
                     {m.circuits.map((c) => (
@@ -220,7 +220,7 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
                     id="transfer-target"
                     value={m.transferTarget}
                     onChange={(e) => m.setTransferTarget(e.target.value ? Number(e.target.value) : '')}
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                   >
                     <option value="">قسم الفرع</option>
                     {m.sections.map((s) => (
@@ -233,7 +233,7 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
                 type="button"
                 onClick={m.submitTransfer}
                 disabled={m.transferBusy || m.transferCircuitId === ''}
-                className="min-h-11 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm"
+                className="min-h-11 bg-warning-600 hover:bg-warning-500 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm"
               >
                 {m.transferBusy ? 'جارِ النقل...' : 'نقل الدائرة'}
               </button>
@@ -247,7 +247,7 @@ export function BranchSectionsPanel({ m }: { m: BranchesManagementModel }) {
               id={`branch-subtabpanel-${m.subTab}`}
               aria-labelledby={`branch-subtab-${m.subTab}`}
             >
-              {m.successionError && <p role="alert" className="text-red-600 text-sm mb-3">{m.successionError}</p>}
+              {m.successionError && <p role="alert" className="text-danger-600 text-sm mb-3">{m.successionError}</p>}
               {m.successionLoading ? (
                 <p className="text-gray-500 py-4 text-center">جارِ تحميل السجل...</p>
               ) : m.succession.length === 0 ? (

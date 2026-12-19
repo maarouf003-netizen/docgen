@@ -92,11 +92,11 @@ describe('AlertRow', () => {
     const sent = { ...pendingAlert(), isRead: null, recipientCount: 3, unreadCount: 2 };
 
     const receivedView = render(<AlertRow alert={unread} />);
-    expect(receivedView.container.querySelector('.bg-red-500')).not.toBeNull();
+    expect(receivedView.container.querySelector('.bg-danger-500')).not.toBeNull();
     receivedView.unmount();
 
     const sentView = render(<AlertRow alert={sent} sentView />);
-    expect(sentView.container.querySelector('.bg-red-500')).toBeNull();
+    expect(sentView.container.querySelector('.bg-danger-500')).toBeNull();
     expect(sentView.container.querySelector('.bg-gray-300')).toBeNull();
     // حالة المستلمين تُعلن بالعدّاد وحده (ولا نقطة).
     expect(screen.getByText(/غير مقروء/)).toBeInTheDocument();
@@ -108,7 +108,7 @@ describe('AlertRow', () => {
     const oversight = { ...pendingAlert(), isRead: null, recipientCount: 2, unreadCount: 1 };
     const { container } = render(<AlertRow alert={oversight} />);
 
-    expect(container.querySelector('.bg-red-500')).toBeNull();
+    expect(container.querySelector('.bg-danger-500')).toBeNull();
     expect(container.querySelector('.bg-gray-300')).toBeNull();
     expect(screen.getByText('غير مقروء: 1 / 2')).toBeInTheDocument();
   });

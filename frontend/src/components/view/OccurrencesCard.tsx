@@ -96,7 +96,7 @@ export function OccurrencesCard({
         {/* الجزء الثالث: طلبات التدخل (بنفسجي + نافذة التفاصيل عند النقر) */}
         {interventionOccurrences.length > 0 && (
           <section aria-label="طلبات التدخل" className="space-y-2">
-            <h4 className="text-sm font-bold text-purple-700">طلبات التدخل</h4>
+            <h4 className="text-sm font-bold text-gray-700">طلبات التدخل</h4>
             <ul className="space-y-1.5">
               {interventionOccurrences.map((occurrence) => {
                 const intervention = (doc.interventions ?? []).find(
@@ -109,7 +109,7 @@ export function OccurrencesCard({
                       onClick={() => intervention && onOpenIntervention?.(intervention)}
                       disabled={!intervention || !onOpenIntervention}
                       aria-label={`عرض تفاصيل طلب التدخل: ${occurrenceLine(occurrence)}`}
-                      className="w-full text-right text-sm text-purple-700 hover:text-purple-900 hover:underline min-h-11 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 disabled:cursor-default disabled:no-underline"
+                      className="w-full text-right text-sm text-gray-700 hover:text-gray-900 hover:underline min-h-11 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-default disabled:no-underline"
                     >
                       {occurrenceLine(occurrence)}
                     </button>
@@ -145,7 +145,7 @@ export function OccurrencesCard({
                       type="button"
                       onClick={() => onOpenAppeal(appeal)}
                       aria-label={`عرض تفاصيل استئناف قرار رئيس التنفيذ المؤرخ في ${date}`}
-                      className="w-full flex items-center justify-between gap-3 rounded-lg border border-gray-200 hover:bg-gray-50 px-3 py-2 min-h-11 text-right focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full flex items-center justify-between gap-3 rounded-lg border border-gray-200 hover:bg-gray-50 px-3 py-2 min-h-11 text-right focus:outline-none focus:ring-2 focus:ring-brand-500"
                     >
                       <span className="text-gray-800 text-sm min-w-0">
                         استئناف قرار رئيس التنفيذ في ({appeal.court ?? '—'}) المؤرخ في {date}
@@ -161,7 +161,7 @@ export function OccurrencesCard({
           ) : appealsLoading ? (
             <p className="text-gray-500 text-sm motion-safe:animate-pulse">جارِ تحميل الاستئنافات…</p>
           ) : appealsLoadFailed ? (
-            <p className="text-amber-800 text-sm">تعذر تحميل الاستئنافات — أعد المحاولة من أعلى القسم.</p>
+            <p className="text-warning-800 text-sm">تعذر تحميل الاستئنافات — أعد المحاولة من أعلى القسم.</p>
           ) : (
             <p className="text-gray-500 text-sm">لا توجد استئنافات.</p>
           )}
@@ -172,9 +172,9 @@ export function OccurrencesCard({
             type="button"
             onClick={onOpen}
             aria-label="عرض تفاصيل وقوعات الملف"
-            className="block w-full rounded text-right min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="block w-full rounded text-right min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
-            <span className="text-emerald-800 text-xs font-medium hover:underline">
+            <span className="text-brand-800 text-xs font-medium hover:underline">
               عرض التفاصيل ({occurrences.length})
             </span>
           </button>

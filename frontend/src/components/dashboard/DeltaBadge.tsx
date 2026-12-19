@@ -10,9 +10,9 @@ export function DeltaBadge({ value }: { value: number | null }) {
   const direction = value > 0 ? 'up' : value < 0 ? 'down' : 'flat';
   const tone =
     direction === 'up'
-      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      ? 'bg-gray-50 text-gray-700 border-gray-200'
       : direction === 'down'
-        ? 'bg-red-50 text-red-700 border-red-200'
+        ? 'bg-gray-50 text-danger-700 border-danger-200'
         : 'bg-gray-50 text-gray-500 border-gray-200';
   const accessible =
     direction === 'up'

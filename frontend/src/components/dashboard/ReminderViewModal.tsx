@@ -9,9 +9,9 @@ export type ReminderViewItem =
   | { kind: 'appeal'; r: AppealReminderDto };
 
 const COLOR_STYLES: Record<string, string> = {
-  'أحمر': 'bg-red-100 text-red-700 border-red-200',
-  'بنفسجي': 'bg-purple-100 text-purple-700 border-purple-200',
-  'أصفر': 'bg-amber-100 text-amber-700 border-amber-200',
+  'أحمر': 'bg-danger-100 text-danger-700 border-danger-200',
+  'بنفسجي': 'bg-gray-100 text-gray-700 border-gray-200',
+  'أصفر': 'bg-warning-100 text-warning-700 border-warning-200',
 };
 
 /**
@@ -69,7 +69,7 @@ export function ReminderViewModal({
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="text-gray-500 hover:text-gray-700 text-xl leading-none px-2 min-h-11 min-w-11 rounded-lg focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="text-gray-500 hover:text-gray-700 text-xl leading-none px-2 min-h-11 min-w-11 rounded-lg focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             ×
           </button>
@@ -99,7 +99,7 @@ export function ReminderViewModal({
               <button
                 type="button"
                 onClick={onOpenActions}
-                className="w-full bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2.5 text-sm font-medium min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
+                className="w-full bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-4 py-2.5 text-sm font-medium min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
               >
                 فتح الإجراءات والملاحظات
               </button>

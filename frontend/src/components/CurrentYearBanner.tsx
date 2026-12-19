@@ -11,7 +11,7 @@ export default function CurrentYearBanner() {
   return (
     <div
       role="status"
-      className="text-xs text-emerald-900 bg-emerald-50 border-b border-emerald-200 px-4 py-1.5 text-center"
+      className="text-xs text-gray-900 bg-gray-50 border-b border-gray-200 px-4 py-1.5 text-center"
     >
       جارِ تحديد سنة النظام…
     </div>

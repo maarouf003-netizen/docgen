@@ -111,7 +111,7 @@ export default function CircuitStatsPage() {
               setBranchId(e.target.value === '' ? '' : Number(e.target.value));
               setExportError('');
             }}
-            className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             <option value="">كل الفروع</option>
             {branches.map((b) => (
@@ -129,7 +129,7 @@ export default function CircuitStatsPage() {
         </p>
       )}
       {(error || exportError) && (
-        <div className="bg-red-50 text-red-700 border border-red-200 rounded-lg p-3 mb-4" role="alert">
+        <div className="bg-danger-50 text-danger-700 border border-danger-200 rounded-lg p-3 mb-4" role="alert">
           {error || exportError}
         </div>
       )}

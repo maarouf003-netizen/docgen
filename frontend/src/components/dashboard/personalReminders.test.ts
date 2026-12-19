@@ -183,8 +183,8 @@ describe('hasPendingOccurrenceOnOrBefore', () => {
 
 describe('dotTone', () => {
   it('يُرجع لونًا ثابتًا لكل قيمة معروفة ورماديًا للغريب', () => {
-    expect(dotTone('أحمر')).toBe('bg-red-500');
-    expect(dotTone('زمردي')).toBe('bg-emerald-500');
+    expect(dotTone('أحمر')).toBe('bg-danger-500');
+    expect(dotTone('زمردي')).toBe('bg-brand-500');
     expect(dotTone('أخضر')).toBe('bg-gray-400');
     expect(dotTone(null)).toBe('bg-gray-400');
   });

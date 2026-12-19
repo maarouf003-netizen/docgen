@@ -38,7 +38,7 @@ export function ExecutedNaturalPersonSection({
             <div className="flex justify-between items-center mb-3">
               <span className="font-medium text-gray-700 text-sm">شخص طبيعي {i + 1}</span>
               {!isMirror && executedNaturalPersons.length > 1 && (
-                <button type="button" onClick={() => onPersonRemove(i)} className="text-red-500 text-xs hover:underline min-h-11">
+                <button type="button" onClick={() => onPersonRemove(i)} className="text-danger-500 text-xs hover:underline min-h-11">
                   ✖ حذف
                 </button>
               )}
@@ -47,14 +47,14 @@ export function ExecutedNaturalPersonSection({
               {([['name', 'الاسم'], ['father', 'اسم الأب'], ['family', 'النسبة']] as const).map(([k, label]) => (
                 <div key={k}>
                   <label className="block text-xs font-bold text-gray-600 mb-1">{label}</label>
-                  <input value={p[k] ?? ''} onChange={(e) => onPersonSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <input value={p[k] ?? ''} onChange={(e) => onPersonSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                 </div>
               ))}
             </div>
             <div className="grid md:grid-cols-3 gap-3 mt-3">
               <div>
                 <label className="block text-xs font-bold text-gray-600 mb-1">نوع العنوان</label>
-                <select value={p.addressType ?? 'عنوان'} disabled={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onPersonSet(i, 'addressType', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
+                <select value={p.addressType ?? 'عنوان'} disabled={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onPersonSet(i, 'addressType', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
                   {EXECUTED_HEIR_ADDRESS_TYPE_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>{o.label}</option>
                   ))}
@@ -64,12 +64,12 @@ export function ExecutedNaturalPersonSection({
                 <label className="block text-xs font-bold text-gray-600 mb-1">
                   {heirAddressLabelOf(p.addressType)}
                 </label>
-                <input value={p.addressOrRepresentative ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onPersonSet(i, 'addressOrRepresentative', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <input value={p.addressOrRepresentative ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onPersonSet(i, 'addressOrRepresentative', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
               <div>
                 <label className="block text-xs font-bold text-gray-600 mb-1">نوع التمثيل</label>
                 <div className="flex items-center gap-2">
-                  <select value={p.representationType ?? 'أصالة'} disabled={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onPersonSet(i, 'representationType', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
+                  <select value={p.representationType ?? 'أصالة'} disabled={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onPersonSet(i, 'representationType', e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed">
                     {REPRESENTATION_TYPES.map((o) => (
                       <option key={o}>{o}</option>
                     ))}
@@ -78,7 +78,7 @@ export function ExecutedNaturalPersonSection({
                     <button
                       type="button"
                       onClick={() => onPersonRepActivate(i)}
-                      className="shrink-0 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
+                      className="shrink-0 bg-brand-700 hover:bg-brand-600 text-white text-xs font-bold rounded-md px-3 py-2 min-h-11"
                     >
                       ＋ إضافة ممثل شرعي
                     </button>
@@ -91,7 +91,7 @@ export function ExecutedNaturalPersonSection({
                 {([['deceasedName', 'اسم المورث المتوفى'], ['deceasedFather', 'اسم أب المورث'], ['deceasedFamily', 'نسبة المورث']] as const).map(([k, label]) => (
                   <div key={k}>
                     <label htmlFor={`executed-person-${k}-${i}`} className="block text-xs font-bold text-gray-600 mb-1">{label}</label>
-<input id={`executed-person-${k}-${i}`} value={p[k] ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onPersonSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+<input id={`executed-person-${k}-${i}`} value={p[k] ?? ''} readOnly={isMirror} aria-readonly={isMirror || undefined} onChange={(e) => onPersonSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
                   </div>
                 ))}
               </div>

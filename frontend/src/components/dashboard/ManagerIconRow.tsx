@@ -33,7 +33,7 @@ export function ManagerIconRow({
       icon: ICONS.chart,
       title: 'الإحصائيات',
       subtitle: 'مؤشرات عامة',
-      tone: 'bg-emerald-100 text-emerald-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/stats',
     },
     {
@@ -41,7 +41,7 @@ export function ManagerIconRow({
       icon: ICONS.reviews,
       title: 'كتب المطالعات',
       subtitle: 'المطالعات الواردة',
-      tone: 'bg-sky-100 text-sky-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/reviews',
     },
     {
@@ -49,7 +49,7 @@ export function ManagerIconRow({
       icon: ICONS.correspondence,
       title: 'المراسلات',
       subtitle: 'مراسلات الملفات',
-      tone: 'bg-amber-100 text-amber-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/correspondence',
     },
     {
@@ -59,7 +59,7 @@ export function ManagerIconRow({
       icon: ICONS.forum,
       title: 'التنبيهات',
       subtitle: 'قراءة إشرافية',
-      tone: 'bg-red-100 text-red-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/alerts',
     },
     {
@@ -67,7 +67,7 @@ export function ManagerIconRow({
       icon: ICONS.forum,
       title: 'اقتراحات التطوير',
       subtitle: 'صندوق الاقتراحات',
-      tone: 'bg-violet-100 text-violet-700',
+      tone: 'bg-gray-100 text-gray-600',
       badge:
         suggestionsUnread > 0
           ? {
@@ -82,7 +82,7 @@ export function ManagerIconRow({
       icon: ICONS.entity,
       title: 'مراجعة سجل الجهات العامة',
       subtitle: 'إدارة سجل الجهات',
-      tone: 'bg-indigo-100 text-indigo-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/entities/review-management',
     },
     {
@@ -90,7 +90,7 @@ export function ManagerIconRow({
       icon: ICONS.delegate,
       title: 'مندوبو الجهات',
       subtitle: 'حسابات المندوبين',
-      tone: 'bg-cyan-100 text-cyan-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/delegates',
     },
     {
@@ -98,7 +98,7 @@ export function ManagerIconRow({
       icon: ICONS.borrowers,
       title: 'إدارة المستخدمين',
       subtitle: 'الحسابات والصلاحيات',
-      tone: 'bg-slate-100 text-slate-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/users/manage',
     },
     {
@@ -106,7 +106,7 @@ export function ManagerIconRow({
       icon: ICONS.home,
       title: 'إدارة الفروع',
       subtitle: 'فروع الإدارة',
-      tone: 'bg-orange-100 text-orange-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/branches/manage',
     },
     {
@@ -114,7 +114,7 @@ export function ManagerIconRow({
       icon: ICONS.audit,
       title: 'سجل التدقيق',
       subtitle: 'تتبع الإجراءات',
-      tone: 'bg-rose-100 text-rose-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/audit-logs',
     },
     {
@@ -122,7 +122,7 @@ export function ManagerIconRow({
       icon: ICONS.account,
       title: 'الحساب الشخصي',
       subtitle: 'الملف والتفضيلات',
-      tone: 'bg-slate-100 text-slate-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/account',
     },
   ];
@@ -133,7 +133,7 @@ export function ManagerIconRow({
       icon: ICONS.borrowers,
       title: 'محامو الفرع',
       subtitle: 'إدارة محامي الفرع',
-      tone: 'bg-teal-100 text-teal-700',
+      tone: 'bg-gray-100 text-gray-600',
       to: '/branch-lawyers',
     });
   }

@@ -17,8 +17,8 @@ export default function NetworkStatusBanner() {
   if (online) return null;
 
   return (
-    <div className="bg-red-600 text-white text-center text-sm py-2 px-4" role="alert">
-      ⚠️ لا يوجد اتصال بالإنترنت — لن تتمكن من تحميل البيانات أو حفظها حتى عودة الاتصال
+    <div className="bg-danger-600 text-white text-center text-sm py-2 px-4" role="alert">
+      لا يوجد اتصال بالإنترنت — لن تتمكن من تحميل البيانات أو حفظها حتى عودة الاتصال
     </div>
   );
 }

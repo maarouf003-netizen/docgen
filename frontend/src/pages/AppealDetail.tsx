@@ -102,12 +102,12 @@ export default function AppealDetail() {
   if (appealError && !appeal) {
     return (
       <div role="alert" className="max-w-3xl mx-auto">
-        <p className="text-red-600 mb-4">{appealError} — تعذر تحميل الاستئناف.</p>
+        <p className="text-danger-600 mb-4">{appealError} — تعذر تحميل الاستئناف.</p>
         <div className="flex gap-3 flex-wrap">
           <button
             type="button"
             onClick={() => { void appealQuery.refetch(); }}
-            className="min-h-11 px-4 rounded-lg border border-red-300 hover:bg-red-50 text-red-800 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            className="min-h-11 px-4 rounded-lg border border-danger-300 hover:bg-danger-50 text-danger-800 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
           >
             إعادة المحاولة
           </button>
@@ -131,13 +131,13 @@ export default function AppealDetail() {
       {appealError && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex items-center justify-between gap-3 flex-wrap"
+          className="mb-4 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900 flex items-center justify-between gap-3 flex-wrap"
         >
           <span>{appealError} — تُعرض آخر نسخة ناجحة من الاستئناف.</span>
           <button
             type="button"
             onClick={() => { void appealQuery.refetch(); }}
-            className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-100 text-amber-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            className="min-h-11 px-4 rounded-lg border border-warning-300 hover:bg-warning-100 text-warning-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-500"
           >
             إعادة المحاولة
           </button>
@@ -157,7 +157,7 @@ export default function AppealDetail() {
                   onClick={() => setRegistrationOpen(true)}
                   disabled={appeal.status !== 'pending'}
                   title={appeal.status !== 'pending' ? 'متاح للاستئنافات المنظورة فقط' : undefined}
-                  className="bg-sky-800 hover:bg-sky-700 disabled:opacity-40 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                  className="bg-gray-800 hover:bg-gray-700 disabled:opacity-40 text-white rounded-lg px-4 py-2 text-sm min-h-11"
                 >
                   تعديل القيد
                 </button>
@@ -167,7 +167,7 @@ export default function AppealDetail() {
                   onClick={() => setRotationOpen(true)}
                   className={`rounded-lg px-4 py-2 text-sm min-h-11 border ${
                     appeal.needsRotation
-                      ? 'text-red-700 border-red-300 hover:bg-red-50'
+                      ? 'text-danger-700 border-danger-300 hover:bg-danger-50'
                       : 'text-gray-700 border-gray-300 hover:bg-gray-50'
                   }`}
                 >
@@ -178,14 +178,14 @@ export default function AppealDetail() {
                     <button
                       type="button"
                       onClick={() => setDecideOpen(true)}
-                      className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                      className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
                     >
                       حسم
                     </button>
                     <button
                       type="button"
                       onClick={() => setStrikeOpen(true)}
-                      className="text-red-700 hover:bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-sm min-h-11"
+                      className="text-danger-700 hover:bg-danger-50 border border-danger-200 rounded-lg px-4 py-2 text-sm min-h-11"
                     >
                       مشطوب
                     </button>
@@ -197,7 +197,7 @@ export default function AppealDetail() {
               <button
                 type="button"
                 onClick={() => setAssignOpen(appeal.assignedLawyerId ? 'transfer' : 'assign')}
-                className="bg-sky-800 hover:bg-sky-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                className="bg-gray-800 hover:bg-gray-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 {appeal.assignedLawyerId ? 'نقل المحامي' : 'إسناد لمحامٍ'}
               </button>
@@ -207,7 +207,7 @@ export default function AppealDetail() {
                 type="button"
                 onClick={() => runForwardAction('forward')}
                 disabled={forwardBusy}
-                className="border border-amber-300 text-amber-800 hover:bg-amber-50 disabled:opacity-40 rounded-lg px-4 py-2 text-sm min-h-11"
+                className="border border-warning-300 text-warning-800 hover:bg-warning-50 disabled:opacity-40 rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 إحالة لرئيس القسم
               </button>
@@ -238,12 +238,12 @@ export default function AppealDetail() {
           </div>
         </div>
         {forwardError ? (
-          <p role="alert" className="mt-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+          <p role="alert" className="mt-3 text-sm text-danger-700 bg-danger-50 border border-danger-200 rounded-lg px-3 py-2">
             {forwardError}
           </p>
         ) : null}
         {isForwarded ? (
-          <p className="mt-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          <p className="mt-3 text-sm text-warning-800 bg-warning-50 border border-warning-200 rounded-lg px-3 py-2">
             محال لرئيس القسم — يبقى مرئيًا حتى الحسم النهائي
           </p>
         ) : null}
@@ -267,7 +267,7 @@ export default function AppealDetail() {
           </div>
           <Link
             to={`/documents/${appeal.documentId}`}
-            className="inline-flex items-center rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs text-emerald-800 hover:bg-emerald-100"
+            className="inline-flex items-center rounded-lg bg-brand-50 border border-brand-200 px-3 py-1.5 text-xs text-brand-800 hover:bg-brand-100"
           >
             فتح الملف الأساسي
           </Link>
@@ -277,19 +277,19 @@ export default function AppealDetail() {
       <div className="grid lg:grid-cols-2 gap-5">
         {/* بطاقة تفاصيل الاستئناف الكاملة */}
         <section aria-label="تفاصيل الاستئناف" className="lg:col-span-2 bg-white rounded-xl border shadow-sm px-5 py-4">
-          <h3 className="text-lg font-bold text-emerald-800 mb-3">تفاصيل الاستئناف</h3>
+          <h3 className="text-lg font-bold text-brand-800 mb-3">تفاصيل الاستئناف</h3>
           <AppealDetailsBody appeal={appeal} />
         </section>
 
         {/* بطاقة إجراءات وملاحظات الاستئناف */}
         <section aria-label="إجراءات وملاحظات الاستئناف" className="bg-white rounded-xl border shadow-sm px-5 py-4">
           <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
-            <h3 className="text-lg font-bold text-emerald-800">إجراءات وملاحظات الاستئناف</h3>
+            <h3 className="text-lg font-bold text-brand-800">إجراءات وملاحظات الاستئناف</h3>
             {isFollower ? (
               <button
                 type="button"
                 onClick={() => setActionsOpen(true)}
-                className="bg-[#800000] hover:bg-[#9e0e0e] text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                className="bg-official hover:bg-official-hover text-white rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 إدخال ملاحظات وإجراءات جديدة
               </button>
@@ -310,11 +310,11 @@ export default function AppealDetail() {
 
         {/* بطاقة إجراءات وملاحظات الملف الأساس — قراءة فقط */}
         <section aria-label="إجراءات وملاحظات الملف الأساسي" className="bg-white rounded-xl border shadow-sm px-5 py-4">
-          <h3 className="text-lg font-bold text-emerald-800 mb-3">إجراءات وملاحظات الملف الأساسي</h3>
+          <h3 className="text-lg font-bold text-brand-800 mb-3">إجراءات وملاحظات الملف الأساسي</h3>
           {docError && (
             <p
               role="alert"
-              className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mb-2"
+              className="text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-lg px-2 py-1 mb-2"
             >
               {docError} — {doc ? 'تُعرض آخر نسخة ناجحة.' : 'تعذر تحميل إجراءات الملف الأساس.'}
             </p>
@@ -324,7 +324,7 @@ export default function AppealDetail() {
               <button
                 type="button"
                 onClick={() => { void docQuery.refetch(); }}
-                className="min-h-11 px-4 rounded-lg border border-amber-300 hover:bg-amber-50 text-amber-900 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                className="min-h-11 px-4 rounded-lg border border-warning-300 hover:bg-warning-50 text-warning-900 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-500"
               >
                 إعادة المحاولة
               </button>
@@ -340,12 +340,12 @@ export default function AppealDetail() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className={`text-[11px] px-2 py-0.5 rounded-full ${
-                        a.type === 'note' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'
+                        a.type === 'note' ? 'bg-gray-100 text-gray-800' : 'bg-gray-100 text-gray-800'
                       }`}
                     >
                       {a.type === 'note' ? 'ملاحظة' : 'إجراء'}
                     </span>
-                    <span className="text-emerald-600 text-sm tabular-nums">{a.actionDate || '—'}</span>
+                    <span className="text-brand-600 text-sm tabular-nums">{a.actionDate || '—'}</span>
                     {a.createdByName && <span className="text-gray-400 text-xs">· {a.createdByName}</span>}
                   </div>
                   <div

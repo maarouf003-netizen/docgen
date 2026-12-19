@@ -93,13 +93,13 @@ export default function TransferAllFilesModal({
         <div className="px-5 py-4">
           {transferredCount !== null && (
             <>
-              <p className="text-emerald-700 font-medium">
+              <p className="text-brand-700 font-medium">
                 تم نقل {transferredCount} {transferredCount === 1 ? 'ملف' : 'ملفًا'} إلى {target?.fullName ?? 'المحامي المستهدف'}
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <button
                   onClick={onClose}
-                  className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                  className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
                 >
                   إغلاق
                 </button>
@@ -116,7 +116,7 @@ export default function TransferAllFilesModal({
                   <p>
                     {`سيتم نقل ${fileCount} ملفًا من ${sourceLawyer.fullName} إلى محامٍ آخر بجميع الحالات.`}
                   </p>
-                  <p className="text-xs text-amber-800 mt-1">
+                  <p className="text-xs text-warning-800 mt-1">
                     تُنقل ملفات نطاقك فقط — ملفات المحامي في دوائر خارج نطاقك تبقى لأصحابها.
                   </p>
                   {fileCount === 0 && (
@@ -135,7 +135,7 @@ export default function TransferAllFilesModal({
                       setTargetId(e.target.value === '' ? '' : Number(e.target.value));
                       setError('');
                     }}
-                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
                   >
                     <option value="">اختر المحامي...</option>
                     {eligible.map((l) => (
@@ -151,17 +151,17 @@ export default function TransferAllFilesModal({
           )}
 
           {transferredCount === null && step === 2 && target && fileCount !== null && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-3 mb-4">
+            <div className="rounded-lg border border-danger-200 bg-danger-50 p-3 mb-4">
               <p className="text-sm text-gray-800">
                 <span className="font-bold">تأكيد نهائي:</span> سيتم نقل <span className="font-bold">{fileCount}</span> ملفًا من{' '}
                 <span className="font-bold">{sourceLawyer.fullName}</span> إلى <span className="font-bold">{target.fullName}</span>.
               </p>
-              <p className="text-sm text-red-700 mt-1">لا يمكن التراجع عن هذه العملية بعد تأكيدها.</p>
+              <p className="text-sm text-danger-700 mt-1">لا يمكن التراجع عن هذه العملية بعد تأكيدها.</p>
             </div>
           )}
 
           {displayError && (
-            <p role="alert" className="text-red-600 text-sm mt-3">{displayError}</p>
+            <p role="alert" className="text-danger-600 text-sm mt-3">{displayError}</p>
           )}
 
           {transferredCount === null && (
@@ -170,7 +170,7 @@ export default function TransferAllFilesModal({
                 <button
                   onClick={goToConfirm}
                   disabled={saving || loading || fileCount === null || fileCount === 0}
-                  className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                  className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
                 >
                   متابعة
                 </button>
@@ -179,7 +179,7 @@ export default function TransferAllFilesModal({
                 <button
                   onClick={submit}
                   disabled={saving}
-                  className="bg-red-700 hover:bg-red-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                  className="bg-danger-700 hover:bg-danger-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
                 >
                   {saving ? 'جارِ النقل...' : 'تأكيد النقل النهائي'}
                 </button>

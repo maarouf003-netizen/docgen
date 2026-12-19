@@ -18,7 +18,7 @@ const ACTION_LABELS: Record<string, string> = {
 
 function ActionLabel({ type }: { type: string }) {
   return (
-    <span className="rounded-full px-2.5 py-0.5 text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+    <span className="rounded-full px-2.5 py-0.5 text-xs font-bold bg-gray-50 text-gray-700 border border-gray-200 whitespace-nowrap">
       {ACTION_LABELS[type] ?? type}
     </span>
   );
@@ -77,7 +77,7 @@ export default function DocumentChangesModal({
 
         <div className="px-5 py-4 overflow-y-auto min-h-0">
           {error && (
-            <p className="text-red-600 text-sm" role="alert">
+            <p className="text-danger-600 text-sm" role="alert">
               {error}
             </p>
           )}
@@ -113,13 +113,13 @@ export default function DocumentChangesModal({
                       >
                         <span className="font-medium text-gray-600">{change.fieldLabel}</span>
                         <span className="min-w-0 break-words tabular-nums">
-                          <span className="text-red-600 line-through decoration-red-300">
+                          <span className="text-danger-600 line-through decoration-danger-300">
                             {change.oldValue ?? '—'}
                           </span>
                           <span className="mx-1.5 text-gray-400" aria-hidden="true">
                             ←
                           </span>
-                          <span className="text-emerald-700 font-medium">{change.newValue ?? '—'}</span>
+                          <span className="text-brand-700 font-medium">{change.newValue ?? '—'}</span>
                         </span>
                       </li>
                     ))}

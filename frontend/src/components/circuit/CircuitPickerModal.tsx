@@ -93,12 +93,12 @@ export default function CircuitPickerModal({
             placeholder="ابحث باسم الدائرة…"
             aria-label="البحث باسم الدائرة"
             autoComplete="off"
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           />
           {loading ? (
             <p className="text-sm text-gray-500 py-6 text-center">جارِ تحميل الدوائر…</p>
           ) : loadError ? (
-            <p className="text-sm text-red-600" role="alert">
+            <p className="text-sm text-danger-600" role="alert">
               {loadError}
             </p>
           ) : filtered.length === 0 ? (
@@ -113,11 +113,11 @@ export default function CircuitPickerModal({
                     type="button"
                     onClick={() => onSelect(c)}
                     aria-label={`اختيار ${c.name}`}
-                    className="w-full flex items-center justify-between gap-2 px-3 py-2 min-h-11 text-start hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 min-h-11 text-start hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                   >
                     <span className="text-sm text-gray-800">{c.name}</span>
                     {initialSelectedId === c.id && (
-                      <span className="rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 px-2 py-0.5 text-[11px] whitespace-nowrap">
+                      <span className="rounded-full bg-gray-50 border border-gray-100 text-gray-700 px-2 py-0.5 text-[11px] whitespace-nowrap">
                         المختارة ✓
                       </span>
                     )}

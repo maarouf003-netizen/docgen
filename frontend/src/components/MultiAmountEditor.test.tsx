@@ -44,7 +44,7 @@ describe('MultiAmountEditor', () => {
       />,
     );
 
-    const addButton = screen.getByRole('button', { name: '➕ مبلغ آخر' });
+    const addButton = screen.getByRole('button', { name: '+ مبلغ آخر' });
     const amountField = screen.getByLabelText('المبلغ المطالب به');
     const currencyField = screen.getByLabelText('العملة');
     expect(addButton.closest('.grid')).toBe(amountField.closest('.grid'));

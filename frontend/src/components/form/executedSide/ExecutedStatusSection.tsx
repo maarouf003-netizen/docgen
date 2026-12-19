@@ -47,7 +47,7 @@ export function ExecutedStatusSection({
 
   return (
     <>
-      <FormSectionTitle title="📋 حالة الملف" />
+      <FormSectionTitle title="حالة الملف" />
       <div className="rounded-lg bg-gray-50 border border-gray-200 p-4">
         <div className="grid md:grid-cols-3 gap-4 items-end">
           <div>
@@ -58,7 +58,7 @@ export function ExecutedStatusSection({
               id="executedStatus"
               value={form.executedStatus ?? ''}
               onChange={(e) => set('executedStatus', e.target.value)}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               {statusOptions.map((s) => (
                 <option key={s} value={s === STATE_CIRCULATING ? '' : s}>
@@ -97,7 +97,7 @@ export function ExecutedStatusSection({
                   placeholder="كيف تم تنفيذ الملف..."
                   minRows={2}
                   maxHeight={200}
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
                 <div className="mt-4">
                   <MultiAmountEditor

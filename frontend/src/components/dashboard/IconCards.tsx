@@ -29,7 +29,7 @@ export function IconCard({ card }: { card: CardDef }) {
       </span>
       {card.badge ? (
         <span
-          className="shrink-0 min-w-6 h-6 px-1.5 rounded-full bg-red-600 text-white text-xs font-bold inline-flex items-center justify-center tabular-nums"
+          className="shrink-0 min-w-6 h-6 px-1.5 rounded-full bg-danger-600 text-white text-xs font-bold inline-flex items-center justify-center tabular-nums"
           aria-hidden="true"
         >
           {card.badge.count > 99 ? '+99' : card.badge.count}
@@ -43,7 +43,7 @@ export function IconCard({ card }: { card: CardDef }) {
   );
   const label = card.badge ? `${card.title} — ${card.badge.label}` : card.title;
   const cls =
-    'relative flex items-center justify-between gap-2 bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4 min-h-11 hover:shadow-md hover:border-emerald-200 transition-shadow focus-visible:ring-2 focus-visible:ring-emerald-600';
+    'relative flex items-center justify-between gap-2 bg-white rounded-2xl shadow-sm border border-gray-100 p-3 sm:p-4 min-h-11 hover:shadow-md hover:border-brand-200 transition-shadow focus-visible:ring-2 focus-visible:ring-brand-600';
   return (
     <Link to={card.to} aria-label={label} className={cls}>
       {inner}

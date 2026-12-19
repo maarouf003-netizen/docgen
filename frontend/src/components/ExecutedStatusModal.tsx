@@ -212,7 +212,7 @@ export default function ExecutedStatusModal({
             </p>
           ) : (
             <>
-              {error && <p className="text-red-600 text-sm mb-3">{error}</p>}
+              {error && <p className="text-danger-600 text-sm mb-3">{error}</p>}
 
               <div className="mb-4">
                 <SelectInput
@@ -258,7 +258,7 @@ export default function ExecutedStatusModal({
                         placeholder="كيف تم تنفيذ الملف..."
                         minRows={2}
                         maxHeight={200}
-                        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                       />
                     </div>
                     <MultiAmountEditor
@@ -315,7 +315,7 @@ export default function ExecutedStatusModal({
                   type="button"
                   onClick={() => void submit()}
                   disabled={busy}
-                  className="bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                  className="bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
                 >
                   {busy ? 'جارِ الحفظ...' : 'حفظ الحالة'}
                 </button>

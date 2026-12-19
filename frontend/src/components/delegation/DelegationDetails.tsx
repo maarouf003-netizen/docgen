@@ -68,7 +68,7 @@ export function DelegationDetails({ d, sourceAssets }: { d: DelegationDto; sourc
       {d.rejectReason && (
         <p
           role="alert"
-          className="text-xs font-medium text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-2 break-words"
+          className="text-xs font-medium text-danger-800 bg-danger-50 border border-danger-200 rounded-lg px-3 py-2 break-words"
         >
           أُعيدت الإنابة للتصحيح: {d.rejectReason}
         </p>
@@ -110,20 +110,20 @@ export function DelegationDetails({ d, sourceAssets }: { d: DelegationDto; sourc
       )}
 
       {snapshotsAdjusted && (
-        <p className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+        <p className="text-xs font-medium text-warning-800 bg-warning-50 border border-warning-200 rounded-lg px-3 py-2">
           عُدِّلت بيانات بعض الأموال في الملف المنيب بعد التسطير — حُدِّثت لقطة الإنابة تلقائيًا.
         </p>
       )}
 
       {d.localAddition && d.localAddition.count > 0 && (
         <div
-          className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 break-words"
+          className="text-xs font-medium text-warning-800 bg-warning-50 border border-warning-200 rounded-lg px-3 py-2 break-words"
           role="note"
         >
           <span className="block font-bold">إضافات محلية على الملف المناب</span>
           {/* العدّاد تراكمي (كل الإضافات) بينما النص ملخص آخر دفعة فقط — التسمية تفصل الدلالتين
               صراحةً، وإلا قُرئ النص كتفصيل للعدد فبدا العدد ناقصًا عند القصّ أو تعدد الدفعات. */}
-          <span className="block mt-1 text-xs text-amber-700 tabular-nums">
+          <span className="block mt-1 text-xs text-warning-700 tabular-nums">
             {`عدد الإضافات المحلية: ${formatNumber(d.localAddition.count)}`}
           </span>
           {d.localAddition.lastMessage && (
@@ -133,7 +133,7 @@ export function DelegationDetails({ d, sourceAssets }: { d: DelegationDto; sourc
             </span>
           )}
           {d.localAddition.lastAt && (
-            <span className="block mt-1 text-xs text-amber-700 tabular-nums">
+            <span className="block mt-1 text-xs text-warning-700 tabular-nums">
               {formatDateTime(d.localAddition.lastAt)}
             </span>
           )}
@@ -141,7 +141,7 @@ export function DelegationDetails({ d, sourceAssets }: { d: DelegationDto; sourc
       )}
 
       {orphanLabels.length > 0 && (
-        <p className="text-xs font-medium text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-2 break-words">
+        <p className="text-xs font-medium text-danger-800 bg-danger-50 border border-danger-200 rounded-lg px-3 py-2 break-words">
           {`أصل موضوع الإنابة لم يعد في الملف المنيب (حُذف أو تغيّر جذريًا): ${orphanLabels.join('، ')} — راجع التسطير.`}
         </p>
       )}

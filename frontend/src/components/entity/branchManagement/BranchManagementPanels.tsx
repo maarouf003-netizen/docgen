@@ -8,7 +8,7 @@ export function BranchPreviewPanel({ preview }: { preview: BranchActionPreviewRe
   return (
     <div className="mt-3 bg-white border border-gray-200 rounded-lg p-3 text-sm" role="status">
       {hasErrors && (
-        <p role="alert" className="text-red-700 bg-red-50 border border-red-100 rounded-lg p-2 mb-2">
+        <p role="alert" className="text-danger-700 bg-danger-50 border border-danger-100 rounded-lg p-2 mb-2">
           {(preview.errors ?? []).join(' — ')}
         </p>
       )}
@@ -18,7 +18,7 @@ export function BranchPreviewPanel({ preview }: { preview: BranchActionPreviewRe
       {(preview.warnings ?? []).length > 0 && (
         <ul className="mt-2 space-y-1">
           {(preview.warnings ?? []).map((w) => (
-            <li key={w} className="text-amber-700 text-xs bg-amber-50 rounded-lg px-2 py-1 break-words">
+            <li key={w} className="text-warning-700 text-xs bg-warning-50 rounded-lg px-2 py-1 break-words">
               {w}
             </li>
           ))}
@@ -53,7 +53,7 @@ export function RenameBranchPanel({ m }: { m: BranchManagementModel }) {
         id="bm-branch"
         value={m.editBranch}
         onChange={(e) => { m.setEditBranch(e.target.value); m.clearPreview(); }}
-        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
       />
       <label className="inline-flex items-center gap-2 text-sm cursor-pointer mt-3 min-h-11">
         <input
@@ -71,14 +71,14 @@ export function RenameBranchPanel({ m }: { m: BranchManagementModel }) {
           placeholder="مثال: دمشق وريفها"
           maxLength={150}
           aria-label="تسمية التغطية"
-          className="mt-2 w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="mt-2 w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
       )}
       <div className="flex flex-wrap gap-2 mt-3">
         <button
           onClick={m.renamePreview}
           disabled={m.busy || m.previewing}
-          className="border border-emerald-300 text-emerald-800 hover:bg-emerald-50 disabled:opacity-50 rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500"
+          className="border border-brand-300 text-brand-800 hover:bg-brand-50 disabled:opacity-50 rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
         >
           {m.previewing && m.previewFor === 'rename' ? 'جارِ المعاينة…' : 'معاينة'}
         </button>
@@ -86,7 +86,7 @@ export function RenameBranchPanel({ m }: { m: BranchManagementModel }) {
           <button
             onClick={m.renameCommit}
             disabled={m.busy}
-            className="bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="bg-brand-700 hover:bg-brand-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             {m.busy ? 'جارِ الحفظ…' : 'حفظ التعديل وإقفال المراجعة'}
           </button>
@@ -106,7 +106,7 @@ export function RenameBranchPanel({ m }: { m: BranchManagementModel }) {
 /** دمج فرعين داخل الجهة — معاينة ثم تنفيذ. */
 export function MergeBranchesPanel({ m }: { m: BranchManagementModel }) {
   return (
-    <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4">
+    <div className="bg-warning-50 border border-warning-200 rounded-xl p-4 mb-4">
       <h4 className="font-bold text-sm text-gray-800 mb-2">دمج فرعين</h4>
       <p className="text-xs text-gray-500 mb-3">انقل روابط فرع مصدر إلى فرع هدف ضمن نفس الجهة — يُلغى المصدر.</p>
       <div className="grid sm:grid-cols-2 gap-3">
@@ -116,7 +116,7 @@ export function MergeBranchesPanel({ m }: { m: BranchManagementModel }) {
             id="bm-src"
             value={m.mergeSource}
             onChange={(e) => { m.setMergeSource(e.target.value ? Number(e.target.value) : ''); m.clearPreview(); }}
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-warning-500"
           >
             <option value="">اختر المصدر…</option>
             {m.activeEntries.map((e) => <option key={e.id} value={e.id}>{e.branchName} — {e.governorate}</option>)}
@@ -128,7 +128,7 @@ export function MergeBranchesPanel({ m }: { m: BranchManagementModel }) {
             id="bm-tgt"
             value={m.mergeTarget}
             onChange={(e) => { m.setMergeTarget(e.target.value ? Number(e.target.value) : ''); m.clearPreview(); }}
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-warning-500"
           >
             <option value="">اختر الهدف…</option>
             {m.activeEntries.filter((e) => e.id !== m.mergeSource).map((e) => <option key={e.id} value={e.id}>{e.branchName} — {e.governorate}</option>)}
@@ -145,7 +145,7 @@ export function MergeBranchesPanel({ m }: { m: BranchManagementModel }) {
             void m.runPreview('merge', { action: 'merge', entryId: m.mergeSource, targetId: m.mergeTarget });
           }}
           disabled={m.busy || m.previewing || m.mergeSource === '' || m.mergeTarget === ''}
-          className="border border-amber-300 text-amber-800 hover:bg-amber-50 disabled:opacity-50 rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-amber-500"
+          className="border border-warning-300 text-warning-800 hover:bg-warning-50 disabled:opacity-50 rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-warning-500"
         >
           {m.previewing && m.previewFor === 'merge' ? 'جارِ المعاينة…' : 'معاينة الدمج'}
         </button>
@@ -153,7 +153,7 @@ export function MergeBranchesPanel({ m }: { m: BranchManagementModel }) {
           <button
             onClick={m.mergeCommit}
             disabled={m.busy}
-            className="bg-amber-700 hover:bg-amber-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-amber-500"
+            className="bg-warning-700 hover:bg-warning-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-warning-500"
           >
             {m.busy ? 'جارِ الدمج…' : 'تنفيذ الدمج'}
           </button>
@@ -168,19 +168,19 @@ export function MergeBranchesPanel({ m }: { m: BranchManagementModel }) {
 export function AbolishBranchPanel({ m }: { m: BranchManagementModel }) {
   if (m.abolishId === null) return null;
   return (
-    <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-4">
-      <h4 className="font-bold text-sm text-red-900 mb-2">إلغاء فرع</h4>
-      <p className="text-sm text-red-800 mb-3">
+    <div className="bg-danger-50 border border-danger-200 rounded-xl p-4 mb-4">
+      <h4 className="font-bold text-sm text-danger-900 mb-2">إلغاء فرع</h4>
+      <p className="text-sm text-danger-800 mb-3">
         فرع به ملفات مرتبطة يتطلب اختيار فرع هدف يُنقل إليه (دمج ضمني) — الإلغاء المباشر مسموح لفرع بلا روابط فقط.
       </p>
-      <label htmlFor="bm-abolish-target" className="block text-xs font-medium text-red-800 mb-1">
+      <label htmlFor="bm-abolish-target" className="block text-xs font-medium text-danger-800 mb-1">
         فرع الهدف (اختياري — يُنقل إليه الملفات)
       </label>
       <select
         id="bm-abolish-target"
         value={m.abolishTarget}
         onChange={(e) => { m.setAbolishTarget(e.target.value ? Number(e.target.value) : ''); m.clearPreview(); }}
-        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
+        className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-danger-500"
       >
         <option value="">بلا هدف (إلغاء مباشر)…</option>
         {m.activeEntries.filter((e) => e.id !== m.abolishId).map((e) => <option key={e.id} value={e.id}>{e.branchName} — {e.governorate}</option>)}
@@ -191,7 +191,7 @@ export function AbolishBranchPanel({ m }: { m: BranchManagementModel }) {
             void m.runPreview('abolish', { action: 'abolish', entryId: m.abolishId as number, targetId: m.abolishTarget === '' ? null : m.abolishTarget });
           }}
           disabled={m.busy || m.previewing}
-          className="border border-red-300 text-red-800 hover:bg-red-50 disabled:opacity-50 rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-red-500"
+          className="border border-danger-300 text-danger-800 hover:bg-danger-50 disabled:opacity-50 rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-danger-500"
         >
           {m.previewing && m.previewFor === 'abolish' ? 'جارِ المعاينة…' : 'معاينة الإلغاء'}
         </button>
@@ -199,7 +199,7 @@ export function AbolishBranchPanel({ m }: { m: BranchManagementModel }) {
           <button
             onClick={m.abolishCommit}
             disabled={m.busy}
-            className="bg-red-700 hover:bg-red-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-red-500"
+            className="bg-danger-700 hover:bg-danger-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-danger-500"
           >
             {m.busy ? 'جارِ الإلغاء…' : 'تأكيد الإلغاء'}
           </button>
@@ -220,7 +220,7 @@ export function AbolishBranchPanel({ m }: { m: BranchManagementModel }) {
 export function UnifyBranchesPanel({ m }: { m: BranchManagementModel }) {
   if (m.activeEntries.length < 2) return null;
   return (
-    <div className="bg-sky-50 border border-sky-200 rounded-xl p-4">
+    <div className="bg-gray-50 border border-gray-200 rounded-xl p-4">
       <h4 className="font-bold text-sm text-gray-800 mb-2">توحيد تسميات فروع</h4>
       <p className="text-xs text-gray-500 mb-3">
         اجمع عدة فروع في فرع ناجٍ واحد (اختياريًا مع تصحيح كتابة اسمه) في معاملة واحدة.
@@ -232,7 +232,7 @@ export function UnifyBranchesPanel({ m }: { m: BranchManagementModel }) {
             id="bm-unify-target"
             value={m.unifyTarget}
             onChange={(e) => { m.setUnifyTarget(e.target.value ? Number(e.target.value) : ''); m.clearPreview(); }}
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="">اختر الناجي…</option>
             {m.activeEntries.map((e) => <option key={e.id} value={e.id}>{e.branchName} — {e.governorate}</option>)}
@@ -249,7 +249,7 @@ export function UnifyBranchesPanel({ m }: { m: BranchManagementModel }) {
               m.setUnifyAbsorbed(picked);
               m.clearPreview();
             }}
-            className="w-full min-h-32 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+            className="w-full min-h-32 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             {m.activeEntries.filter((e) => e.id !== m.unifyTarget).map((e) => <option key={e.id} value={e.id}>{e.branchName} — {e.governorate}</option>)}
           </select>
@@ -264,7 +264,7 @@ export function UnifyBranchesPanel({ m }: { m: BranchManagementModel }) {
           onChange={(e) => { m.setUnifyCorrected(e.target.value); m.setUnifyConfirmText(''); m.clearPreview(); }}
           placeholder={m.unifyTarget !== '' ? `اسم الناجي الحالي: ${m.entries.find((e) => e.id === m.unifyTarget)?.branchName ?? ''}` : 'اكتب الكتابة الصحيحة…'}
           autoComplete="off"
-          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+          className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
       </div>
       {m.preview && m.previewFor === 'unify' && (
@@ -277,7 +277,7 @@ export function UnifyBranchesPanel({ m }: { m: BranchManagementModel }) {
             value={m.unifyConfirmText}
             onChange={(e) => m.setUnifyConfirmText(e.target.value)}
             autoComplete="off"
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
       )}
@@ -296,7 +296,7 @@ export function UnifyBranchesPanel({ m }: { m: BranchManagementModel }) {
             });
           }}
           disabled={m.busy || m.previewing || m.unifyTarget === '' || m.unifyAbsorbed.length === 0}
-          className="border border-sky-300 text-sky-800 hover:bg-sky-50 disabled:opacity-50 rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-sky-500"
+          className="border border-gray-300 text-gray-800 hover:bg-gray-50 disabled:opacity-50 rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
         >
           {m.previewing && m.previewFor === 'unify' ? 'جارِ المعاينة…' : 'معاينة التوحيد'}
         </button>
@@ -304,7 +304,7 @@ export function UnifyBranchesPanel({ m }: { m: BranchManagementModel }) {
           <button
             onClick={m.unifyCommit}
             disabled={m.busy}
-            className="bg-sky-700 hover:bg-sky-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-sky-500"
+            className="bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             {m.busy ? 'جارِ التوحيد…' : 'تنفيذ التوحيد'}
           </button>

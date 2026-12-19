@@ -72,14 +72,14 @@ export default function SuggestionsPage() {
       <div className="flex items-center gap-2 mb-6">
         <h2 className="text-xl sm:text-2xl font-bold text-gray-900 text-balance">اقتراحات التطوير</h2>
         {unread > 0 ? (
-          <span className="text-xs bg-red-100 text-red-800 rounded-full px-2 py-0.5 font-medium tabular-nums">
+          <span className="text-xs bg-danger-100 text-danger-800 rounded-full px-2 py-0.5 font-medium tabular-nums">
             {unread} غير مقروء
           </span>
         ) : null}
       </div>
 
       {error ? (
-        <p role="alert" className="text-red-700 text-sm bg-red-50 border border-red-100 rounded-xl px-3 py-2 mb-4">
+        <p role="alert" className="text-danger-700 text-sm bg-danger-50 border border-danger-100 rounded-xl px-3 py-2 mb-4">
           {error}
         </p>
       ) : null}
@@ -87,7 +87,7 @@ export default function SuggestionsPage() {
       {suggestionsQuery.isPending ? (
         <p className="text-gray-500">جارِ التحميل...</p>
       ) : suggestionsQuery.isError ? (
-        <p role="alert" className="text-red-700 text-sm">
+        <p role="alert" className="text-danger-700 text-sm">
           {getApiErrorMessage(suggestionsQuery.error)}
         </p>
       ) : suggestions.length === 0 ? (
@@ -106,7 +106,7 @@ export default function SuggestionsPage() {
                   {s.createdAt.slice(0, 10)}
                 </span>
                 {s.isRead ? (
-                  <span className="rounded-full px-2 py-0.5 font-medium bg-emerald-100 text-emerald-700">
+                  <span className="rounded-full px-2 py-0.5 font-medium bg-gray-100 text-gray-700">
                     مقروء
                   </span>
                 ) : (
@@ -114,7 +114,7 @@ export default function SuggestionsPage() {
                     type="button"
                     onClick={() => markRead(s.id)}
                     disabled={markingId === s.id}
-                    className="min-h-11 px-3 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600 font-medium text-gray-700"
+                    className="min-h-11 px-3 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand-600 font-medium text-gray-700"
                   >
                     {markingId === s.id ? 'جارٍ التعليم…' : 'تعليم كمقروء'}
                   </button>
@@ -129,7 +129,7 @@ export default function SuggestionsPage() {
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage <= 1 || suggestionsQuery.isFetching}
-                className="min-h-11 px-4 rounded-lg border border-gray-200 bg-white text-sm hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="min-h-11 px-4 rounded-lg border border-gray-200 bg-white text-sm hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand-600"
               >
                 السابق
               </button>
@@ -140,7 +140,7 @@ export default function SuggestionsPage() {
                 type="button"
                 onClick={() => setPage((p) => p + 1)}
                 disabled={currentPage >= totalPages || suggestionsQuery.isFetching}
-                className="min-h-11 px-4 rounded-lg border border-gray-200 bg-white text-sm hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="min-h-11 px-4 rounded-lg border border-gray-200 bg-white text-sm hover:bg-gray-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand-600"
               >
                 التالي
               </button>

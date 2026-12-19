@@ -15,10 +15,10 @@ export function ApproximateBadge({
   const count = Number(approximateStateCount ?? 0);
   return (
     <div className="inline-flex flex-wrap items-center gap-2 min-w-0" role="note" aria-label="جودة البيانات">
-      <span className="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+      <span className="inline-flex items-center rounded-full border border-warning-300 bg-warning-50 px-2.5 py-0.5 text-xs font-semibold text-warning-800">
         تقديري
       </span>
-      <span className="text-xs text-amber-800 break-words">
+      <span className="text-xs text-warning-800 break-words">
         {count > 0 ? (
           <>
             عدد الملفات المحسوبة تقديريًا:{' '}

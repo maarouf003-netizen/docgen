@@ -20,7 +20,7 @@ function MobileIdentityField({
   numeric?: boolean;
 }) {
   return (
-    <div className="inline-flex min-w-0 items-baseline rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1.5">
+    <div className="inline-flex min-w-0 items-baseline rounded-lg bg-brand-50 border border-brand-200 px-2.5 py-1.5">
       <dt className="sr-only">{label}</dt>
       <dd
         dir={numeric ? 'ltr' : 'auto'}
@@ -142,7 +142,7 @@ export function DocumentViewHeader({
         <div className="flex gap-2 flex-wrap">
           {/* أزرار سطح المكتب: تُخفى على الجوال وتُجمَع في قائمة «المزيد» بدلها. */}
           {canEdit && !isMobile && (
-            <Link to={`/documents/${id}/edit`} className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm inline-flex items-center min-h-11">
+            <Link to={`/documents/${id}/edit`} className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-4 py-2 text-sm inline-flex items-center min-h-11">
               تعديل
             </Link>
           )}
@@ -150,7 +150,7 @@ export function DocumentViewHeader({
           {!isMobile && (
             <Link
               to={`/documents/${id}/correspondence`}
-              className="bg-sky-800 hover:bg-sky-700 text-white rounded-lg px-4 py-2 text-sm inline-flex items-center min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
+              className="bg-gray-800 hover:bg-gray-700 text-white rounded-lg px-4 py-2 text-sm inline-flex items-center min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
             >
               مراسلات
             </Link>
@@ -164,7 +164,7 @@ export function DocumentViewHeader({
                 {...appealMenu.getReferenceProps()}
                 aria-haspopup="menu"
                 aria-expanded={appealMenu.open}
-                className="bg-[#800000] hover:bg-[#9e0e0e] text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="bg-official hover:bg-official-hover text-white rounded-lg px-4 py-2 text-sm min-h-11 focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 استئناف ▾
               </button>
@@ -185,7 +185,7 @@ export function DocumentViewHeader({
                         appealMenu.setOpen(false);
                         onStartAppeal('appellants');
                       }}
-                      className="block w-full text-right px-4 py-3 text-sm text-gray-800 hover:bg-red-50 min-h-11 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
+                      className="block w-full text-right px-4 py-3 text-sm text-gray-800 hover:bg-danger-50 min-h-11 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
                     >
                       مستأنِفين
                     </button>
@@ -196,7 +196,7 @@ export function DocumentViewHeader({
                         appealMenu.setOpen(false);
                         onStartAppeal('against-us');
                       }}
-                      className="block w-full text-right px-4 py-3 text-sm text-gray-800 hover:bg-red-50 min-h-11 border-t border-gray-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500"
+                      className="block w-full text-right px-4 py-3 text-sm text-gray-800 hover:bg-danger-50 min-h-11 border-t border-gray-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
                     >
                       مستأنف علينا
                     </button>
@@ -215,14 +215,14 @@ export function DocumentViewHeader({
           )}
           <button
             onClick={onOpenActions}
-            className="bg-[#800000] hover:bg-[#9e0e0e] text-white rounded-lg px-4 py-2 text-sm min-h-11"
+            className="bg-official hover:bg-official-hover text-white rounded-lg px-4 py-2 text-sm min-h-11"
           >
             الإجراءات والملاحظات
           </button>
           {canDirectAlert && !isMobile && (
             <button
               onClick={onOpenAlert}
-              className="bg-red-600 hover:bg-red-500 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+              className="bg-danger-600 hover:bg-danger-500 text-white rounded-lg px-4 py-2 text-sm min-h-11"
             >
               توجيه تنبيه
             </button>
@@ -230,7 +230,7 @@ export function DocumentViewHeader({
           {canTransfer && !isMobile && (
             <button
               onClick={onOpenTransfer}
-              className="bg-sky-800 hover:bg-sky-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+              className="bg-gray-800 hover:bg-gray-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
             >
               نقل الملف
             </button>
@@ -243,7 +243,7 @@ export function DocumentViewHeader({
                 ref={moreMenu.refs.setReference}
                 type="button"
                 {...moreMenu.getReferenceProps()}
-                className="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded-lg px-4 py-2 text-sm font-medium min-h-11 inline-flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded-lg px-4 py-2 text-sm font-medium min-h-11 inline-flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 المزيد
                 <svg
@@ -263,7 +263,7 @@ export function DocumentViewHeader({
                 to="/documents"
                 aria-label="عودة"
                 title="عودة"
-                className="border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 inline-flex items-center justify-center min-h-11 min-w-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 inline-flex items-center justify-center min-h-11 min-w-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 <svg
                   viewBox="0 0 20 20"
@@ -299,7 +299,7 @@ export function DocumentViewHeader({
                           }}
                           role="menuitem"
                           onClick={closeMoreMenu}
-                          className="block w-full text-right px-4 py-2 min-h-11 text-sm text-white bg-emerald-800 hover:bg-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-inset"
+                          className="block w-full text-right px-4 py-2 min-h-11 text-sm text-white bg-brand-800 hover:bg-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-inset"
                         >
                           تعديل
                         </Link>
@@ -312,7 +312,7 @@ export function DocumentViewHeader({
                         }}
                         role="menuitem"
                         onClick={closeMoreMenu}
-                        className="block w-full text-right px-4 py-2 min-h-11 text-sm text-white bg-sky-800 hover:bg-sky-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 focus-visible:ring-inset"
+                        className="block w-full text-right px-4 py-2 min-h-11 text-sm text-white bg-gray-800 hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-inset"
                       >
                         مراسلات
                       </Link>
@@ -329,7 +329,7 @@ export function DocumentViewHeader({
                             aria-expanded={appealSubOpen}
                             aria-controls="appeal-submenu"
                             onClick={() => setAppealSubOpen((v) => !v)}
-                            className="block w-full text-right px-4 py-2 min-h-11 text-sm text-white bg-[#800000] hover:bg-[#9e0e0e] focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-inset"
+                            className="block w-full text-right px-4 py-2 min-h-11 text-sm text-white bg-official hover:bg-official-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-300 focus-visible:ring-inset"
                           >
                             استئناف ▾
                           </button>
@@ -347,7 +347,7 @@ export function DocumentViewHeader({
                                   closeMoreMenu();
                                   onStartAppeal('appellants');
                                 }}
-                                className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset"
+                                className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-danger-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
                               >
                                 مستأنِفين
                               </button>
@@ -358,7 +358,7 @@ export function DocumentViewHeader({
                                   closeMoreMenu();
                                   onStartAppeal('against-us');
                                 }}
-                                className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-red-50 border-t border-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-inset"
+                                className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-danger-50 border-t border-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
                               >
                                 مستأنف علينا
                               </button>
@@ -395,7 +395,7 @@ export function DocumentViewHeader({
                             closeMoreMenu();
                             onOpenAlert();
                           }}
-                          className="block w-full text-right px-4 py-2 min-h-11 text-sm text-white bg-red-600 hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300 focus-visible:ring-inset"
+                          className="block w-full text-right px-4 py-2 min-h-11 text-sm text-white bg-danger-600 hover:bg-danger-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-300 focus-visible:ring-inset"
                         >
                           توجيه تنبيه
                         </button>
@@ -412,7 +412,7 @@ export function DocumentViewHeader({
                             closeMoreMenu();
                             onOpenTransfer();
                           }}
-                          className="block w-full text-right px-4 py-2 min-h-11 text-sm text-white bg-sky-800 hover:bg-sky-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 focus-visible:ring-inset"
+                          className="block w-full text-right px-4 py-2 min-h-11 text-sm text-white bg-gray-800 hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-inset"
                         >
                           نقل الملف
                         </button>
@@ -442,8 +442,8 @@ export function DocumentViewHeader({
           </>
         ) : (
           <>
-            <div className="inline-flex items-baseline gap-1.5 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5">
-              <dt className="text-xs text-emerald-800 font-medium">رقم الملف والسنة</dt>
+            <div className="inline-flex items-baseline gap-1.5 rounded-lg bg-brand-50 border border-brand-200 px-3 py-1.5">
+              <dt className="text-xs text-brand-800 font-medium">رقم الملف والسنة</dt>
               <dd dir="ltr" className="text-gray-800 font-semibold tabular-nums isolate">
                 {identityFileNumber(doc)}
               </dd>

@@ -185,7 +185,7 @@ export default function EntityDelegates() {
             id={`${idPrefix}-group`}
             value={draft.groupId}
             onChange={(e) => setDraft({ ...draft, groupId: e.target.value })}
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="">اختر الهوية…</option>
             {Array.from(groups.entries()).map(([gid, name]) => (
@@ -203,7 +203,7 @@ export default function EntityDelegates() {
             id={`${idPrefix}-entry`}
             value={draft.entryId}
             onChange={(e) => setDraft({ ...draft, entryId: e.target.value })}
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="">اختر القيد…</option>
             {entries.filter((e) => e.status === 'final').map((e) => (
@@ -226,13 +226,13 @@ export default function EntityDelegates() {
         <button
           onClick={() => setShowForm((v) => !v)}
           aria-expanded={showForm}
-          className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+          className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
         >
           {showForm ? 'إلغاء' : '+ إضافة مندوب'}
         </button>
       </div>
 
-      {listError && <div role="alert" className="text-red-600 mb-4">{listError}</div>}
+      {listError && <div role="alert" className="text-danger-600 mb-4">{listError}</div>}
 
       {showForm && (
         <form
@@ -247,7 +247,7 @@ export default function EntityDelegates() {
               onChange={(e) => setUsername(e.target.value)}
               placeholder="مثال: delegate.ministry…"
               autoComplete="off"
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
@@ -258,7 +258,7 @@ export default function EntityDelegates() {
               onChange={(e) => setFullName(e.target.value)}
               placeholder="مثال: أحمد الخطيب…"
               autoComplete="off"
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div className="sm:col-span-2">
@@ -270,16 +270,16 @@ export default function EntityDelegates() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder={`${MIN_PASSWORD_LENGTH} أحرف على الأقل…`}
               autoComplete="new-password"
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           {renderScopePicker(scope, setScope, 'new', false)}
-          {formError && <p role="alert" className="text-red-600 text-sm sm:col-span-2">{formError}</p>}
+          {formError && <p role="alert" className="text-danger-600 text-sm sm:col-span-2">{formError}</p>}
           <div className="sm:col-span-2">
             <button
               type="submit"
               disabled={saving}
-              className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+              className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
             >
               {saving ? 'جارِ الحفظ…' : 'إنشاء المندوب'}
             </button>
@@ -300,12 +300,12 @@ export default function EntityDelegates() {
               <div className="text-sm text-gray-600 mt-0.5">النطاق: {scopeLabel(d)}</div>
             </div>
             <div className="flex items-center gap-2">
-              <span className={`rounded-full px-2 py-0.5 text-xs ${d.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-600'}`}>
+              <span className={`rounded-full px-2 py-0.5 text-xs ${d.isActive ? 'bg-gray-100 text-gray-800' : 'bg-gray-200 text-gray-600'}`}>
                 {d.isActive ? 'مفعّل' : 'موقوف'}
               </span>
               <button
                 onClick={() => openEdit(d)}
-                className="text-sky-700 hover:bg-sky-50 rounded-lg px-3 py-1.5 text-xs min-h-11"
+                className="text-gray-700 hover:bg-gray-50 rounded-lg px-3 py-1.5 text-xs min-h-11"
               >
                 تعديل
               </button>
@@ -341,7 +341,7 @@ export default function EntityDelegates() {
                   id="ed-dlg-name"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -353,7 +353,7 @@ export default function EntityDelegates() {
                   onChange={(e) => setEditPassword(e.target.value)}
                   placeholder="اتركها فارغة للإبقاء على الحالية…"
                   autoComplete="new-password"
-                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
               </div>
               {renderScopePicker(editScope, setEditScope, 'edit', true)}
@@ -363,13 +363,13 @@ export default function EntityDelegates() {
               </label>
             </div>
 
-            {editError && <p role="alert" className="text-red-600 text-sm mt-3">{editError}</p>}
+            {editError && <p role="alert" className="text-danger-600 text-sm mt-3">{editError}</p>}
 
             <div className="mt-5 flex flex-wrap gap-2 justify-end">
               <button
                 onClick={saveEdit}
                 disabled={editSaving}
-                className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 {editSaving ? 'جارِ الحفظ…' : 'حفظ التعديل'}
               </button>

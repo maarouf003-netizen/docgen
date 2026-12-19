@@ -47,7 +47,7 @@ export function StatsCards({ stats, prevStats, showDrillLinks, appealsStats }: S
         {unknownCount > 0 ? (
           <div
             role="status"
-            className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800 flex flex-wrap items-center gap-x-2 gap-y-1"
+            className="mb-3 rounded-xl border border-danger-200 bg-danger-50 px-3 py-2 text-xs text-danger-800 flex flex-wrap items-center gap-x-2 gap-y-1"
           >
             <span>
               يوجد{' '}
@@ -59,7 +59,7 @@ export function StatsCards({ stats, prevStats, showDrillLinks, appealsStats }: S
             {showDrillLinks ? (
               <Link
                 to="/documents"
-                className="min-h-11 inline-flex items-center font-semibold text-red-700 underline focus-visible:ring-2 focus-visible:ring-red-500 rounded px-1"
+                className="min-h-11 inline-flex items-center font-semibold text-danger-700 underline focus-visible:ring-2 focus-visible:ring-danger-500 rounded px-1"
               >
                 مراجعة الملفات ←
               </Link>

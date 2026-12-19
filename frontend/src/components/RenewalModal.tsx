@@ -129,7 +129,7 @@ export default function RenewalModal({
 
           <RenewalFields value={renewal} onSet={onRenewalSet} stacked idPrefix="renewal-" hideYear={hideRenewalYear} />
 
-          {error && <p className="text-red-600 text-sm mt-3">{error}</p>}
+          {error && <p className="text-danger-600 text-sm mt-3">{error}</p>}
 
           <div className="mt-5 flex justify-end gap-2">
             <button
@@ -144,7 +144,7 @@ export default function RenewalModal({
               type="button"
               onClick={() => void submit()}
               disabled={busy}
-              className="bg-emerald-800 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+              className="bg-brand-800 hover:bg-brand-700 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
             >
               {busy ? busyLabel : confirmLabel}
             </button>

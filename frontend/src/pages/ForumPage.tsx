@@ -549,7 +549,7 @@ export default function ForumPage() {
 
       <div className="sticky bottom-0 z-20 -mx-1 mt-auto bg-gray-100/95 pb-1 pt-1 backdrop-blur">
         {formError && (
-          <div role="alert" className="mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
+          <div role="alert" className="mb-2 rounded-lg border border-danger-200 bg-danger-50 px-3 py-2 text-xs font-bold text-danger-700">
             {formError}
           </div>
         )}

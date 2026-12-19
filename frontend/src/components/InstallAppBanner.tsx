@@ -69,7 +69,7 @@ export default function InstallAppBanner() {
       <section
         aria-label="تثبيت التطبيق"
         aria-live="polite"
-        className="pointer-events-auto flex w-full max-w-md min-w-0 items-center gap-2 rounded-2xl border border-emerald-700 bg-emerald-900 px-3 py-2 text-white shadow-xl"
+        className="pointer-events-auto flex w-full max-w-md min-w-0 items-center gap-2 rounded-2xl border border-brand-700 bg-brand-900 px-3 py-2 text-white shadow-xl"
       >
         <p className="min-w-0 flex-1 text-sm font-medium break-words">تثبيت التطبيق</p>
         <button
@@ -78,7 +78,7 @@ export default function InstallAppBanner() {
             void handleInstall();
           }}
           disabled={installing}
-          className="shrink-0 min-h-11 rounded-xl bg-white px-4 text-sm font-bold text-emerald-900 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-900 disabled:opacity-70 touch-manipulation"
+          className="shrink-0 min-h-11 rounded-xl bg-white px-4 text-sm font-bold text-brand-900 transition-colors hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-900 disabled:opacity-70 touch-manipulation"
         >
           تثبيت
         </button>
@@ -86,7 +86,7 @@ export default function InstallAppBanner() {
           type="button"
           onClick={handleDismiss}
           aria-label="إغلاق رسالة تثبيت التطبيق"
-          className="shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-emerald-100 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-900 touch-manipulation"
+          className="shrink-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-brand-100 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-900 touch-manipulation"
         >
           <svg
             viewBox="0 0 24 24"

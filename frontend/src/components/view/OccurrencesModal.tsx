@@ -88,7 +88,7 @@ export function OccurrencesModal({
 
           {interventionOccurrences.length > 0 && (
             <section aria-label="طلبات التدخل" className="mt-5">
-              <h4 className="text-sm font-bold text-purple-700 mb-2">طلبات التدخل</h4>
+              <h4 className="text-sm font-bold text-gray-700 mb-2">طلبات التدخل</h4>
               <div className="space-y-3">
                 {interventionOccurrences.map((occurrence) => {
                   const intervention = interventions.find(
@@ -100,7 +100,7 @@ export function OccurrencesModal({
                       type="button"
                       onClick={() => intervention && onOpenIntervention?.(intervention)}
                       disabled={!intervention || !onOpenIntervention}
-                      className="w-full text-right rounded-lg border border-purple-200 bg-purple-50 px-4 py-3 text-sm text-purple-800 hover:bg-purple-100 min-h-11 disabled:cursor-default disabled:hover:bg-purple-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+                      className="w-full text-right rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 hover:bg-gray-100 min-h-11 disabled:cursor-default disabled:hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                     >
                       {occurrenceLine(occurrence)}
                     </button>
@@ -146,10 +146,10 @@ function OccurrenceCard({ occurrence }: { occurrence: DocumentOccurrenceDto }) {
           <span
             className={`rounded-full px-3 py-1 text-xs font-medium ${
               occurrence.occurrenceType === 'renewal'
-                ? 'bg-emerald-100 text-emerald-800'
+                ? 'bg-gray-100 text-gray-800'
                 : occurrence.occurrenceType === 'struck-off'
-                  ? 'bg-red-100 text-red-800'
-                  : 'bg-blue-100 text-blue-800'
+                  ? 'bg-danger-100 text-danger-800'
+                  : 'bg-gray-100 text-gray-800'
             }`}
           >
             {occurrence.occurrenceTypeLabel}

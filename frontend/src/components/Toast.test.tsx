@@ -8,6 +8,7 @@ describe('Toast', () => {
     render(<Toast type="error" message="رسالة خطأ" onClose={() => {}} />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('رسالة خطأ');
+    expect(screen.getByRole('alert').querySelector('.bg-danger-600')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'إغلاق الرسالة' })).toBeInTheDocument();
   });
 
@@ -15,6 +16,9 @@ describe('Toast', () => {
     render(<Toast type="success" message="تم بنجاح" onClose={() => {}} />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('تم بنجاح');
+    // النجاح بلا لون هوية/أخضر: خلفية محايدة داكنة.
+    expect(screen.getByRole('alert').querySelector('.bg-gray-800')).not.toBeNull();
+    expect(screen.getByRole('alert').querySelector('.bg-brand-700')).toBeNull();
   });
 
   it('يستدعي onClose عند النقر على زر الإغلاق', async () => {

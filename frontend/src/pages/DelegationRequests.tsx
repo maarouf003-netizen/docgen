@@ -104,7 +104,7 @@ export default function DelegationRequests() {
             type="button"
             onClick={() => { void requestsQuery.refetch(); }}
             disabled={requestsQuery.isFetching}
-            className="min-h-11 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="min-h-11 rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             {requestsQuery.isFetching ? 'جارِ التحديث…' : 'تحديث'}
           </button>
@@ -112,14 +112,14 @@ export default function DelegationRequests() {
             type="button"
             onClick={() => setRejectedOnly((v) => !v)}
             aria-pressed={rejectedOnly}
-            className={`min-h-11 rounded-lg px-4 py-2 text-sm border focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-              rejectedOnly ? 'bg-amber-100 border-amber-300 text-amber-900' : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+            className={`min-h-11 rounded-lg px-4 py-2 text-sm border focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+              rejectedOnly ? 'bg-warning-100 border-warning-300 text-warning-900' : 'border-gray-300 text-gray-700 hover:bg-gray-50'
             }`}
           >
             {rejectedOnly ? 'كل المعلّقة' : 'مرفوض بانتظار التصحيح'}
           </button>
           {delegations.length > 0 && (
-            <span className="text-xs bg-amber-100 text-amber-800 rounded-full px-3 py-1 font-medium tabular-nums">
+            <span className="text-xs bg-warning-100 text-warning-800 rounded-full px-3 py-1 font-medium tabular-nums">
               {delegations.length} {delegations.length === 1 ? 'طلب معلّق' : 'طلبات معلّقة'}
             </span>
           )}
@@ -128,7 +128,7 @@ export default function DelegationRequests() {
 
       {successMessage && (
         <div
-          className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg px-4 py-3 text-sm mb-4"
+          className="bg-gray-50 border border-gray-200 text-gray-800 rounded-lg px-4 py-3 text-sm mb-4"
           role="status"
         >
           {successMessage}
@@ -136,20 +136,20 @@ export default function DelegationRequests() {
       )}
 
       {actionError && (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm mb-4" role="alert">
+        <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-lg px-4 py-3 text-sm mb-4" role="alert">
           {actionError}
         </div>
       )}
 
       {loadError && (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm mb-4" role="alert">
+        <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-lg px-4 py-3 text-sm mb-4" role="alert">
           <p>{loadError}</p>
           <button
             type="button"
             onClick={() => {
               void requestsQuery.refetch();
             }}
-            className="mt-2 text-red-800 underline underline-offset-2 min-h-11"
+            className="mt-2 text-danger-800 underline underline-offset-2 min-h-11"
           >
             إعادة المحاولة
           </button>
@@ -179,7 +179,7 @@ export default function DelegationRequests() {
               </div>
               <DelegationDetails d={d} />
               {d.redirectedToSectionName && (
-                <p className="text-xs text-indigo-700 mt-1">موجَّه لشعبة {d.redirectedToSectionName}</p>
+                <p className="text-xs text-gray-700 mt-1">موجَّه لشعبة {d.redirectedToSectionName}</p>
               )}
               <div className="mt-4 pt-3 border-t border-gray-100 flex justify-end gap-2 flex-wrap">
                 {isHead && d.isExternal && !d.redirectedToSectionId && d.assignedLawyerId == null && (
@@ -187,7 +187,7 @@ export default function DelegationRequests() {
                     type="button"
                     onClick={() => { setRedirectTarget(d); setRedirectSectionId(''); }}
                     disabled={busyId === d.id}
-                    className="border border-indigo-200 text-indigo-700 hover:bg-indigo-50 rounded-lg px-4 py-2 text-sm min-h-11 disabled:opacity-50"
+                    className="border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg px-4 py-2 text-sm min-h-11 disabled:opacity-50"
                   >
                     توجيه للشعبة
                   </button>
@@ -207,7 +207,7 @@ export default function DelegationRequests() {
                     type="button"
                     onClick={() => { setRejectTarget(d); setRejectReason(d.rejectReason ?? ''); }}
                     disabled={busyId === d.id}
-                    className="border border-red-200 text-red-700 hover:bg-red-50 rounded-lg px-4 py-2 text-sm min-h-11 disabled:opacity-50"
+                    className="border border-danger-200 text-danger-700 hover:bg-danger-50 rounded-lg px-4 py-2 text-sm min-h-11 disabled:opacity-50"
                   >
                     رفض
                   </button>
@@ -218,7 +218,7 @@ export default function DelegationRequests() {
                     setSuccessMessage('');
                     setAssignTarget(d);
                   }}
-                  className="bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                  className="bg-brand-800 hover:bg-brand-700 text-white rounded-lg px-4 py-2 text-sm min-h-11"
                 >
                   اعتماد واختيار محامٍ
                 </button>
@@ -238,7 +238,7 @@ export default function DelegationRequests() {
               id="redirect-section"
               value={redirectSectionId}
               onChange={(e) => setRedirectSectionId(e.target.value ? Number(e.target.value) : '')}
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               <option value="">اختر الشعبة...</option>
               {sections.map((s) => (
@@ -257,7 +257,7 @@ export default function DelegationRequests() {
                 type="button"
                 disabled={redirectSectionId === '' || busyId === redirectTarget.id}
                 onClick={() => runAction(redirectTarget, 'redirect', { sectionId: redirectSectionId })}
-                className="bg-indigo-700 hover:bg-indigo-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                className="bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 {busyId === redirectTarget.id ? 'جارِ التوجيه...' : 'توجيه'}
               </button>
@@ -277,7 +277,7 @@ export default function DelegationRequests() {
               onChange={(e) => setRejectReason(e.target.value)}
               placeholder="مثال: الدائرة المنابة غير صحيحة…"
               autoComplete="off"
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
             />
             <div className="flex justify-end gap-2">
               <button
@@ -291,7 +291,7 @@ export default function DelegationRequests() {
                 type="button"
                 disabled={busyId === rejectTarget.id || !rejectReason.trim()}
                 onClick={() => runAction(rejectTarget, 'reject', { reason: rejectReason.trim() })}
-                className="bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
+                className="bg-danger-600 hover:bg-danger-500 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm min-h-11"
               >
                 {busyId === rejectTarget.id ? 'جارِ الرفض...' : 'رفض وإعادة للمحامي'}
               </button>

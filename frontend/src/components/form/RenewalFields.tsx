@@ -34,8 +34,8 @@ interface RenewalFieldsProps {
 export function RenewalFields({ value, onSet, stacked, idPrefix = '', hideYear = false }: RenewalFieldsProps) {
   const id = (key: string) => `${idPrefix}${key}`;
   return (
-    <div className="rounded-lg bg-white border border-emerald-200 p-4">
-      <p className="text-xs font-bold text-emerald-800 mb-3">📄 بيانات تجديد الملف</p>
+    <div className="rounded-lg bg-white border border-brand-200 p-4">
+      <p className="text-xs font-bold text-brand-800 mb-3">بيانات تجديد الملف</p>
       <div className={`grid gap-4 items-end ${stacked ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-3'}`}>
         <div>
           <label htmlFor={id('renewalFileReceiptNumber')} className="block text-xs font-bold text-gray-600 mb-1">
@@ -45,7 +45,7 @@ export function RenewalFields({ value, onSet, stacked, idPrefix = '', hideYear =
             id={id('renewalFileReceiptNumber')}
             value={value.renewalFileReceiptNumber ?? ''}
             onChange={(e) => onSet('renewalFileReceiptNumber', e.target.value)}
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
         <div>
@@ -57,7 +57,7 @@ export function RenewalFields({ value, onSet, stacked, idPrefix = '', hideYear =
             value={value.renewalFileReceiptDate ?? ''}
             onChange={(e) => onSet('renewalFileReceiptDate', e.target.value)}
             placeholder="مثال: 1/8/2026"
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
         <div>
@@ -69,7 +69,7 @@ export function RenewalFields({ value, onSet, stacked, idPrefix = '', hideYear =
             value={value.renewalFileNumber ?? ''}
             onChange={(e) => onSet('renewalFileNumber', e.target.value)}
             required
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
         <div>
@@ -80,7 +80,7 @@ export function RenewalFields({ value, onSet, stacked, idPrefix = '', hideYear =
             id={id('renewalFileType')}
             value={value.renewalFileType ?? ''}
             onChange={(e) => onSet('renewalFileType', e.target.value)}
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
         {!hideYear && (
@@ -94,7 +94,7 @@ export function RenewalFields({ value, onSet, stacked, idPrefix = '', hideYear =
               onChange={(e) => onSet('renewalYear', e.target.value)}
               placeholder="مثال: 2026"
               inputMode="numeric"
-              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
         )}
@@ -107,7 +107,7 @@ export function RenewalFields({ value, onSet, stacked, idPrefix = '', hideYear =
             value={value.renewalDate ?? ''}
             onChange={(e) => onSet('renewalDate', e.target.value)}
             placeholder="مثال: 1/8/2026"
-            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
       </div>
