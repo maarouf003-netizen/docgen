@@ -3,7 +3,8 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+// TS 7 حزمة أصلية بلا واجهة JS للمحلل؛ الحراس وتوليد الأنواع يستخدمان TS 6 المعزول.
+import ts from 'typescript-legacy';
 
 /**
  * `P6-01g/20-21` — يمنع عودة جلب البيانات عبر `useEffect + api.get`.
