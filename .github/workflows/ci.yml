@@ -100,6 +100,11 @@ jobs:
       # P6-01g/21: حارس AST يحتاج typescript من اعتماديات الواجهة.
       - name: Install frontend dependencies (AST guard)
         run: npm ci --prefix frontend --legacy-peer-deps
+      # 481-F2: يطابق engines.node في package.json مع متطلب jsdom (القفل والمثبّت).
+      - name: Self-test Node engines guard
+        run: node scripts/node-engines-guard.mjs --self-test
+      - name: Node engines guard
+        run: node scripts/node-engines-guard.mjs
       - name: SubHead regression guards
         run: node scripts/subhead-guards.mjs
       # P1-02: ratchet يمنع إدخال DateTime.Now/Today أو Random غير محقون،
@@ -140,6 +145,9 @@ jobs:
         run: node frontend/scripts/use-effect-fetch-guard.mjs
       # P7-02a: كل هجرة في MigrationsPostgres يجب أن تكون مسجّلة في RUN_GUIDE.md §9
       # وAGENTS.md؛ النسيان يعني رفض إقلاع في الإنتاج (AutoMigrate=false).
+      # 481-F1: والتحقق من تطابق عدّ الهجرات وآخرها في docs/DEPLOYMENT_HANDOFF.md.
+      - name: Self-test migration watchlist guard
+        run: node scripts/migration-watchlist-guard.mjs --self-test
       - name: Migration watchlist guard
         run: node scripts/migration-watchlist-guard.mjs
       # P5-05a: يمنع عمليات الهدم (Drop/Alter/Rename/DeleteData) في `Up` بلا استثناء
