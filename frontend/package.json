@@ -19,7 +19,7 @@
     "guard:fetches": "node scripts/use-effect-fetch-guard.mjs",
     "test": "vitest run",
     "test:ci": "vitest run --maxWorkers=4 --pool=forks",
-    "generate:api": "openapi-typescript ../docs/openapi/docgen-v1.json -o src/api/generated.ts",
+    "generate:api": "node --import ./scripts/typescript-legacy-hook.mjs ./node_modules/openapi-typescript/bin/cli.js ../docs/openapi/docgen-v1.json -o src/api/generated.ts",
     "preview": "vite preview",
     "e2e": "playwright test",
     "e2e:install": "playwright install chromium",
@@ -57,7 +57,8 @@
     "jsdom": "^31.3.0",
     "openapi-typescript": "^7.13.0",
     "oxlint": "^1.75.0",
-    "typescript": "~6.0.2",
+    "typescript": "~7.0.2",
+    "typescript-legacy": "npm:typescript@~6.0.3",
     "vite": "^8.4.4",
     "vitest": "^4.1.10"
   }
