@@ -65,6 +65,12 @@ public class Document : IDocumentExecutionState, IVersionedEntity
 
     public string? ContractType { get; set; }
     public string? ContractTypeSelector { get; set; } = ContractTypeCatalog.Banking;
+
+    /// <summary>نوع الحجز الاحتياطي (عادي/مصرفي) — يُملأ حصرًا عند ContractTypeSelector = «احتياطي»، وإلا null.</summary>
+    public string? PrecautionaryType { get; set; }
+
+    /// <summary>تاريخ التنفيذ الوحيد لحالة «منفذ» للاحتياطي (يُدخل نصًا حرًا في شاشة الحالة ويُخزَّن DateTime).</summary>
+    public DateTime? PrecautionaryExecutionDate { get; set; }
     public string? ContractNumber { get; set; }
     public string? ContractDate { get; set; }
     /// <summary>

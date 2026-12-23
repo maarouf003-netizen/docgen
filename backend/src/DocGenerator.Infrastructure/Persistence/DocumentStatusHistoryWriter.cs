@@ -157,6 +157,8 @@ public sealed class DocumentStatusHistoryWriter : IDocumentStatusHistoryWriter
         if (status == ExecutionStatusCatalog.StateStruckOff
             || snapshot.ExecutedStatus == ExecutedStatusCatalog.StruckOff)
             return (document.StruckOffDate, document.StruckOffDate is not null);
+        if (status == ExecutionStatusCatalog.PrecautionaryExecuted)
+            return (document.PrecautionaryExecutionDate, document.PrecautionaryExecutionDate is not null);
         if (status == ExecutionStatusCatalog.DelegationExecuted)
         {
             var parsed = document.SourceDelegation?.ReturnDate;
@@ -261,6 +263,20 @@ internal static class DocumentStatusHistoryDetails
             Add(values, "executedRequiredAmount", document.ExecutedRequiredAmount, document.ExecutedRequiredCurrency);
             Add(values, "executedRequiredAmount2", document.ExecutedRequiredAmount2, document.ExecutedRequiredCurrency2);
             Add(values, "executedRequiredAmount3", document.ExecutedRequiredAmount3, document.ExecutedRequiredCurrency3);
+        }
+
+        // مفاتيح تصنيف الاحتياطي للقطات نهاية الفترة — للاحتياطي فقط حتى لا تتغير لقطات/اختبارات
+        // الملفات القائمة (العادي/المصرفي) ولا شكل Details لغيرها.
+        var selector = ContractTypeCatalog.Normalize(document.ContractTypeSelector);
+        if (ContractTypeCatalog.IsPrecautionary(selector))
+        {
+            values["contractTypeSelector"] = selector!;
+            var precautionaryType = PrecautionaryTypeCatalog.Normalize(document.PrecautionaryType);
+            if (precautionaryType is not null)
+                values["precautionaryType"] = precautionaryType;
+            if (document.PrecautionaryExecutionDate is { } executionDate)
+                values["precautionaryExecutionDate"] =
+                    executionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
 
         return values.Count == 0 ? null : JsonSerializer.Serialize(values);

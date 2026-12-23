@@ -22,10 +22,21 @@ export function CurrencyAmountList({ amounts }: { amounts: CurrencyAmountDto[] }
 }
 
 /** تفصيلة حالة مفصولة مصرفي/عادي: عدد كل نوع ومبالغه بعملاته. */
-export function ContractSplit({ split }: { split: ManagerContractSplitDto }) {
+export function ContractSplit({
+  split,
+  note,
+}: {
+  split: ManagerContractSplitDto;
+  note?: string;
+}) {
   if (!split) return null;
   return (
     <div className="mt-2 space-y-1.5 text-xs">
+      {note ? (
+        <p role="note" className="text-[11px] text-gray-500 break-words">
+          {note}
+        </p>
+      ) : null}
       {split.bankingCount > 0 ? (
         <div>
           <span className="font-bold text-gray-800">مصرفي</span>

@@ -17,7 +17,7 @@ namespace DocGenerator.Infrastructure.Persistence.MigrationsPostgres
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1052,6 +1052,13 @@ namespace DocGenerator.Infrastructure.Persistence.MigrationsPostgres
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<DateTime?>("PrecautionaryExecutionDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PrecautionaryType")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<int>("PrintCount")
                         .HasColumnType("integer");
 
@@ -1221,7 +1228,7 @@ namespace DocGenerator.Infrastructure.Persistence.MigrationsPostgres
 
                             t.HasCheckConstraint("CK_Documents_CollectedAmount_NonNegative", "\"CollectedAmount\" >= 0");
 
-                            t.HasCheckConstraint("CK_Documents_ExecStatus", "\"ExecStatus\" IN ('', 'منفذ جبريا', 'منفذ بالتسوية', 'تريث', 'منفذ إنابة', 'مسترد', 'محال الى البداية', 'مشطوب')");
+                            t.HasCheckConstraint("CK_Documents_ExecStatus", "\"ExecStatus\" IN ('', 'منفذ جبريا', 'منفذ بالتسوية', 'تريث', 'منفذ إنابة', 'مسترد', 'محال الى البداية', 'منفذ', 'مشطوب')");
 
                             t.HasCheckConstraint("CK_Documents_ExecSubStatus", "\"ExecSubStatus\" IN ('منفذ جزئيا', 'منفذ كاملا')");
 
@@ -1246,6 +1253,16 @@ namespace DocGenerator.Infrastructure.Persistence.MigrationsPostgres
                             t.HasCheckConstraint("CK_Documents_InclusionAmount3Numeric_NonNegative", "\"InclusionAmount3Numeric\" >= 0");
 
                             t.HasCheckConstraint("CK_Documents_InclusionAmountNumeric_NonNegative", "\"InclusionAmountNumeric\" >= 0");
+
+                            t.HasCheckConstraint("CK_Documents_PrecautionaryExecutionDate_RequiresExecuted", "\"PrecautionaryExecutionDate\" IS NULL OR COALESCE(\"ExecStatus\", '') = 'منفذ'");
+
+                            t.HasCheckConstraint("CK_Documents_PrecautionaryExecutionDate_RequiresPrecSel", "\"PrecautionaryExecutionDate\" IS NULL OR (\"ContractTypeSelector\" IS NOT NULL AND btrim(\"ContractTypeSelector\") = 'احتياطي')");
+
+                            t.HasCheckConstraint("CK_Documents_PrecautionarySelector_RequiresType", "\"ContractTypeSelector\" IS NULL OR btrim(\"ContractTypeSelector\") <> 'احتياطي' OR \"PrecautionaryType\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Documents_PrecautionaryType_RequiresPrecautionarySelector", "\"PrecautionaryType\" IS NULL OR (\"ContractTypeSelector\" IS NOT NULL AND btrim(\"ContractTypeSelector\") = 'احتياطي')");
+
+                            t.HasCheckConstraint("CK_Documents_PrecautionaryType_Valid", "\"PrecautionaryType\" IS NULL OR btrim(\"PrecautionaryType\") IN ('عادي','مصرفي')");
 
                             t.HasCheckConstraint("CK_Documents_VersionNonNegative", "\"Version\" >= 0");
                         });

@@ -52,6 +52,10 @@ public class DocumentResponse : IDocumentSheetFields
     public string? BorrowerRepresentedBy { get; set; }
     public string? ContractType { get; set; }
     public string? ContractTypeSelector { get; set; }
+    /// <summary>نوع الحجز الاحتياطي (عادي/مصرفي) — يُملأ حصرًا عند ContractTypeSelector = «احتياطي».</summary>
+    public string? PrecautionaryType { get; set; }
+    /// <summary>تاريخ التنفيذ الوحيد لحالة «منفذ» للاحتياطي — نص yyyy-MM-dd.</summary>
+    public string? PrecautionaryExecutionDate { get; set; }
     public string? ContractNumber { get; set; }
     public string? ContractDate { get; set; }
     /// <summary>أول ملحق (توافق خلفي للعرض) — المصدر الحقيقي هو <see cref="Annexes"/>.</summary>
@@ -322,6 +326,8 @@ public class DocumentResponse : IDocumentSheetFields
             BorrowerRepresentedBy = d.BorrowerRepresentedBy,
             ContractType = d.ContractType,
             ContractTypeSelector = d.ContractTypeSelector,
+            PrecautionaryType = d.PrecautionaryType,
+            PrecautionaryExecutionDate = FreeDateParser.ToResponse(d.PrecautionaryExecutionDate),
             ContractNumber = d.ContractNumber,
             ContractDate = d.ContractDate,
             AnnexType = firstAnnex?.AnnexType ?? d.AnnexType,

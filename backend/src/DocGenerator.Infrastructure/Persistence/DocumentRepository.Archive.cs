@@ -171,6 +171,9 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         // التعريف مطابق لمفهوم «الملف المخفي» في ApplySearchFilters، ولا يشمل عائلة «منفذ عليه».
         IQueryable<Document> q = Db.Documents.AsNoTracking()
             .Where(d => DocumentSidePredicates.ApplicantFamily.Contains(d.GeneralEntitySide))
+            // حجوز «احتياطية» لا تُشطب أصلًا — خارج تذكيرات الشطب كليًا.
+            .Where(d => d.ContractTypeSelector == null
+                || d.ContractTypeSelector.Trim() != ContractTypeCatalog.Precautionary)
             .Where(d => !d.IsDraft)
             .Where(d => d.ExecStatus != ExecutionStatusCatalog.StateStruckOff
                 && d.ExecStatus != ExecutionStatusCatalog.ReferredToStart
@@ -318,7 +321,10 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
                         || d.ExecStatus == ExecutionStatusCatalog.Recovered
                         || (d.ExecStatus == ExecutionStatusCatalog.ExecutedForcibly
                             && (d.ExecSubStatus == null
-                                || d.ExecSubStatus != ExecutionStatusCatalog.SubPartiallyExecuted)))));
+                                || d.ExecSubStatus != ExecutionStatusCatalog.SubPartiallyExecuted)))))
+            // صفحة «الملفات المنفذة» لا تعرض حجوز «احتياطية» إطلاقًا (لها صفحتها وبطاقتها).
+            .Where(d => d.ContractTypeSelector == null
+                || d.ContractTypeSelector.Trim() != ContractTypeCatalog.Precautionary);
 
         q = ApplyOwnerScope(q, visibleBranchId, visibleUserId, ownerSectionId);
 

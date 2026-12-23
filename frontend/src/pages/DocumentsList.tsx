@@ -155,6 +155,7 @@ export default function DocumentsList() {
         <RestorationFilter
           side={side}
           onChange={(v) => { setSide(v); resetPaging(); }}
+          allowPrecautionary
           className="sm:w-44"
         />
         {isMobile && (

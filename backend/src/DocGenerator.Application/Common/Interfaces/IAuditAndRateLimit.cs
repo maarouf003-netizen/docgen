@@ -54,7 +54,8 @@ public interface IDocumentRepository : IRepository<Document>
         int page,
         int perPage,
         CancellationToken ct = default,
-        int? ownerSectionId = null);
+        int? ownerSectionId = null,
+        string? contractTypeSelector = null);
 
     /// <summary>قائمة الملفات بإسقاط صف القائمة (P3-04b) — بلا شجرة تحميل كاملة.</summary>
     Task<(int TotalCount, List<DocumentListRow> Items, bool HasMore)> SearchListAsync(
@@ -74,7 +75,8 @@ public interface IDocumentRepository : IRepository<Document>
         CancellationToken ct = default,
         int? ownerSectionId = null,
         KeysetCursor? cursor = null,
-        string? generalEntitySide = null);
+        string? generalEntitySide = null,
+        string? contractTypeSelector = null);
 
     /// <summary>
     /// الصفوف المُسقَطة لمجموعة معرّفات محمَّلة سلفًا (P3-04c) — تُستخدم في «تذكيرات
@@ -102,7 +104,8 @@ public interface IDocumentRepository : IRepository<Document>
         int? visibleUserId,
         CancellationToken ct = default,
         int? ownerSectionId = null,
-        string? generalEntitySide = null);
+        string? generalEntitySide = null,
+        string? contractTypeSelector = null);
 
     /// <summary>
     /// عدد المستندات المطابقة لفلاتر التصدير نفسها — يُستخدم للتحقق من سقف الصفوف
@@ -122,7 +125,8 @@ public interface IDocumentRepository : IRepository<Document>
         int? visibleUserId,
         CancellationToken ct = default,
         int? ownerSectionId = null,
-        string? generalEntitySide = null);
+        string? generalEntitySide = null,
+        string? contractTypeSelector = null);
 
     /// <summary>
     /// خيارات فلترة «الملفات التنفيذية» بأسلوب إكسل. كل قائمة مُقيَّدة بباقي الفلاتر
@@ -140,7 +144,8 @@ public interface IDocumentRepository : IRepository<Document>
         int? visibleBranchId,
         int? visibleUserId,
         CancellationToken ct = default,
-        int? ownerSectionId = null);
+        int? ownerSectionId = null,
+        string? contractTypeSelector = null);
 
     /// <summary>
     /// وحدانية الدوائر (البند 28): التوقيع الموحد بمطابقة FK مباشرة (circuitId)

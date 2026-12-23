@@ -11,7 +11,8 @@ public partial class StatisticsRepository
 {
     private static ManagerStatsDto AggregateManagerStats(
         List<ManagerStatRow> rows, StatsPeriod period, (DateTime Start, DateTime End) window,
-        int? inventoryFilesOverride = null)
+        int? inventoryFilesOverride = null,
+        PrecautionaryStatusCounts precautionaryStatusCounts = default)
     {
         var active = 0;
         var drafts = 0;
@@ -115,6 +116,10 @@ public partial class StatisticsRepository
         var registeredIntervenerCount = 0;
         var registeredExecutedCount = 0;
         var registeredDepositCount = 0;
+        var precautionaryBankingCount = 0;
+        var precautionaryOrdinaryCount = 0;
+        var precautionaryBankingBuckets = new Dictionary<string, decimal>();
+        var precautionaryOrdinaryBuckets = new Dictionary<string, decimal>();
 
         foreach (var r in rows)
         {
@@ -184,6 +189,25 @@ public partial class StatisticsRepository
                     AddAmount(registeredBuckets, r.InclusionCurrency, r.InclusionAmountNumeric);
                     AddAmount(registeredBuckets, r.InclusionCurrency2, r.InclusionAmount2Numeric);
                     AddAmount(registeredBuckets, r.InclusionCurrency3, r.InclusionAmount3Numeric);
+                }
+                if (ContractTypeCatalog.IsPrecautionary(r.ContractTypeSelector))
+                {
+                    var precautionaryKind = PrecautionaryTypeCatalog.Normalize(r.PrecautionaryType);
+                    if (precautionaryKind == PrecautionaryTypeCatalog.Banking)
+                    {
+                        precautionaryBankingCount++;
+                        AddAmount(precautionaryBankingBuckets, r.InclusionCurrency, r.InclusionAmountNumeric);
+                        AddAmount(precautionaryBankingBuckets, r.InclusionCurrency2, r.InclusionAmount2Numeric);
+                        AddAmount(precautionaryBankingBuckets, r.InclusionCurrency3, r.InclusionAmount3Numeric);
+                    }
+                    else
+                    {
+                        // القيم الغائبة/القديمة تُعامل «عادي».
+                        precautionaryOrdinaryCount++;
+                        AddAmount(precautionaryOrdinaryBuckets, r.InclusionCurrency, r.InclusionAmountNumeric);
+                        AddAmount(precautionaryOrdinaryBuckets, r.InclusionCurrency2, r.InclusionAmount2Numeric);
+                        AddAmount(precautionaryOrdinaryBuckets, r.InclusionCurrency3, r.InclusionAmount3Numeric);
+                    }
                 }
             }
 
@@ -401,7 +425,16 @@ public partial class StatisticsRepository
                 new ManagerRegisteredSideDto(circSideRestorationCount, ToCurrencyAmounts(circSideRestorationBuckets)),
                 new ManagerRegisteredSideDto(circSideIntervenerCount, ToCurrencyAmounts(circSideIntervenerBuckets)),
                 new ManagerRegisteredSideDto(circSideExecutedCount, ToCurrencyAmounts(circSideExecutedBuckets)),
-                new ManagerRegisteredSideDto(circSideDepositCount, ToCurrencyAmounts(circSideDepositBuckets))));
+                new ManagerRegisteredSideDto(circSideDepositCount, ToCurrencyAmounts(circSideDepositBuckets))),
+            Precautionary: new ManagerPrecautionaryStatsDto(
+                RegisteredCount: precautionaryBankingCount + precautionaryOrdinaryCount,
+                RegisteredBanking: new PrecautionaryTypeStatsDto(
+                    precautionaryBankingCount, ToCurrencyAmounts(precautionaryBankingBuckets)),
+                RegisteredOrdinary: new PrecautionaryTypeStatsDto(
+                    precautionaryOrdinaryCount, ToCurrencyAmounts(precautionaryOrdinaryBuckets)),
+                DraftCount: precautionaryStatusCounts.Draft,
+                CirculatingCount: precautionaryStatusCounts.Circulating,
+                ExecutedCount: precautionaryStatusCounts.Executed));
     }
 
     /// <summary>
@@ -417,18 +450,27 @@ public partial class StatisticsRepository
         Dictionary<string, decimal> totalBuckets,
         bool includeInTotal = true)
     {
-        var banking = ContractTypeCatalog.IsBanking(r.ContractTypeSelector);
-        if (banking) bankingCount++;
-        else ordinaryCount++;
+        var selector = ContractTypeCatalog.Normalize(r.ContractTypeSelector);
+        var banking = ContractTypeCatalog.IsBanking(selector);
+        var precautionary = ContractTypeCatalog.IsPrecautionary(selector);
+        // الاحتياطي يُستبعد من التفصيل الثنائي (مصرفي/عادي) ويبقى في الإجماليات العامة فقط.
+        if (!precautionary)
+        {
+            if (banking) bankingCount++;
+            else ordinaryCount++;
+        }
 
         if (r.SourceDelegationId != null)
             return;
 
         if (banking)
         {
-            AddAmount(bankingBuckets, r.Currency, r.AmountNumeric);
-            AddAmount(bankingBuckets, r.Currency2, r.Amount2Numeric);
-            AddAmount(bankingBuckets, r.Currency3, r.Amount3Numeric);
+            if (!precautionary)
+            {
+                AddAmount(bankingBuckets, r.Currency, r.AmountNumeric);
+                AddAmount(bankingBuckets, r.Currency2, r.Amount2Numeric);
+                AddAmount(bankingBuckets, r.Currency3, r.Amount3Numeric);
+            }
             if (includeInTotal)
             {
                 AddAmount(totalBuckets, r.Currency, r.AmountNumeric);
@@ -438,9 +480,12 @@ public partial class StatisticsRepository
         }
         else
         {
-            AddAmount(ordinaryBuckets, r.InclusionCurrency, r.InclusionAmountNumeric);
-            AddAmount(ordinaryBuckets, r.InclusionCurrency2, r.InclusionAmount2Numeric);
-            AddAmount(ordinaryBuckets, r.InclusionCurrency3, r.InclusionAmount3Numeric);
+            if (!precautionary)
+            {
+                AddAmount(ordinaryBuckets, r.InclusionCurrency, r.InclusionAmountNumeric);
+                AddAmount(ordinaryBuckets, r.InclusionCurrency2, r.InclusionAmount2Numeric);
+                AddAmount(ordinaryBuckets, r.InclusionCurrency3, r.InclusionAmount3Numeric);
+            }
             if (includeInTotal)
             {
                 AddAmount(totalBuckets, r.InclusionCurrency, r.InclusionAmountNumeric);

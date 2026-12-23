@@ -9,7 +9,14 @@ import {
 } from '../../components/form/documentFormConstants';
 import { slotDefaultCurrency } from '../../utils/amountCurrencies';
 import { normalizeArabicDigits } from '../../utils/arabicDigits';
-import { CONTRACT_TYPE_BANKING, CONTRACT_TYPE_ORDINARY } from '../../utils/contractType';
+import {
+  CONTRACT_TYPE_BANKING,
+  CONTRACT_TYPE_ORDINARY,
+  CONTRACT_TYPE_PRECAUTIONARY,
+  PRECAUTIONARY_TYPE_ORDINARY,
+  normalizeContractType,
+  normalizePrecautionaryType,
+} from '../../utils/contractType';
 import type {
   ApplicantPublicEntityDto,
   AssetDto,
@@ -112,6 +119,10 @@ export function buildDocumentPayload(input: BuildDocumentPayloadInput): Document
     representativeFamily: form.borrowerRepresentativeFamily,
   });
 
+  const contractTypeSelector = executedSubmit
+    ? CONTRACT_TYPE_ORDINARY
+    : normalizeContractType(form.contractTypeSelector);
+
   return {
     ...form,
     // سنة الإعادة لعائلة «منفذ عليها/عرض وايداع» مقررة كسنة الخادم الحالية فقط (حقلها مخفي):
@@ -166,7 +177,13 @@ export function buildDocumentPayload(input: BuildDocumentPayloadInput): Document
     inclusionCurrency2: slotDefaultCurrency(form, ordinaryCurrencyKeys, 1),
     inclusionCurrency3: slotDefaultCurrency(form, ordinaryCurrencyKeys, 2),
     // وضع «منفذ عليه»: عادي فقط، بلا مقترض/كفلاء/أموال (مطابق لتحقق الخلفية).
-    contractTypeSelector: executedSubmit ? CONTRACT_TYPE_ORDINARY : (form.contractTypeSelector ?? CONTRACT_TYPE_BANKING),
+    contractTypeSelector,
+    // نوع الحجز الاحتياطي يُضاف للحمولة فقط عند نوع السند «احتياطي» (وإلا يُحذف/undefined
+    // فلا يُرسل حقل لا يخصّ غير الاحتياطي؛ والخلفية ترفض القيمة المتضاربة دفاعًا).
+    precautionaryType:
+      contractTypeSelector === CONTRACT_TYPE_PRECAUTIONARY
+        ? (normalizePrecautionaryType(form.precautionaryType) || PRECAUTIONARY_TYPE_ORDINARY)
+        : undefined,
     // عنوان المقترض يُصفَّر عند وجود وريث أو ممثل شرعي (الوريث/الممثل هو الحامل الفعلي للعنوان).
     borrowerAddressType: executedSubmit || borrowerHasHeirs || borrowerHasRep ? '' : form.borrowerAddressType,
     borrowerAddress: executedSubmit || borrowerHasHeirs || borrowerHasRep ? '' : form.borrowerAddress,

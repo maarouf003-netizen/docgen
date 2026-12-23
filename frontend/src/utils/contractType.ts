@@ -1,7 +1,7 @@
 /**
  * المصدر الوحيد لقيم «نوع السند» (`contractTypeSelector`) في الواجهة — مطابق حرفيًا لـ
- * `ContractTypeCatalog` في الخلفية: «عادي» (بعد التشذيب) عادي، وما عداها مصرفي
- * (بما فيها الفارغ/`null`).
+ * `ContractTypeCatalog` في الخلفية: «عادي» و«احتياطي» (بعد التشذيب) لهما قواعدهما،
+ * وما عداهما مصرفي (بما فيها الفارغ/`null`).
  *
  * التشذيب يطابق مجموعة الخلفية بالضبط: كل فراغ Unicode الذي يشمله `trim()` في JS
  * (`\s` ويضم `U+FEFF`) **زائد** `U+0085` (NEL) الذي يعتبره `char.IsWhiteSpace` في .NET
@@ -10,6 +10,11 @@
  */
 export const CONTRACT_TYPE_BANKING = 'مصرفي';
 export const CONTRACT_TYPE_ORDINARY = 'عادي';
+export const CONTRACT_TYPE_PRECAUTIONARY = 'احتياطي';
+
+/** نوعا الحجز الاحتياطي (`PrecautionaryTypeCatalog` في الخلفية). */
+export const PRECAUTIONARY_TYPE_ORDINARY = 'عادي';
+export const PRECAUTIONARY_TYPE_BANKING = 'مصرفي';
 
 const CONTRACT_TYPE_TRIM = /^[\s\u0085]+|[\s\u0085]+$/g;
 
@@ -32,7 +37,35 @@ export function isOrdinaryContract(selector: string | null | undefined): boolean
   return selector != null && trimContractType(selector) === CONTRACT_TYPE_ORDINARY;
 }
 
-/** هل السند مصرفي؟ كل ما ليس «عادي» (بعد التشذيب) مصرفي — مطابق لـ`IsBanking`. */
+/** هل السند «احتياطي» (قرار حجز احتياطي)؟ — مطابق لـ`ContractTypeCatalog.IsPrecautionary`. */
+export function isPrecautionaryContract(selector: string | null | undefined): boolean {
+  return selector != null && trimContractType(selector) === CONTRACT_TYPE_PRECAUTIONARY;
+}
+
+/**
+ * هل يتبع السند قواعد وحقول «العادي» (العادي أو الاحتياطي)؟ — مطابق لـ`IsOrdinaryLike`:
+ * المبالغ في `Inclusion*`، المحكمة/رقم/تاريخ القرار، المتضمن/الملاحظات، بلا ملاحق عقد.
+ */
+export function isOrdinaryLikeContract(selector: string | null | undefined): boolean {
+  return isOrdinaryContract(selector) || isPrecautionaryContract(selector);
+}
+
+/**
+ * هل السند مصرفي؟ كل ما ليس «عادي» ولا «احتياطي» (بعد التشذيب) مصرفي — مطابق لـ`IsBanking`.
+ */
 export function isBankingContract(selector: string | null | undefined): boolean {
-  return !isOrdinaryContract(selector);
+  return !isOrdinaryContract(selector) && !isPrecautionaryContract(selector);
+}
+
+/** تسمية عرض نوع السند: «احتياطي» → «قرار حجز احتياطي» (والعرض في Excel يبقى القيمة الخام). */
+export function contractTypeDisplayLabel(selector: string | null | undefined): string {
+  const trimmed = selector == null ? '' : trimContractType(selector);
+  if (trimmed === CONTRACT_TYPE_PRECAUTIONARY) return 'قرار حجز احتياطي';
+  if (trimmed === CONTRACT_TYPE_ORDINARY) return CONTRACT_TYPE_ORDINARY;
+  return CONTRACT_TYPE_BANKING;
+}
+
+/** تطبيع نوع الحجز الاحتياطي: تشذيب، والفارغ/`null` → `''`. */
+export function normalizePrecautionaryType(value: string | null | undefined): string {
+  return value == null ? '' : trimContractType(value);
 }

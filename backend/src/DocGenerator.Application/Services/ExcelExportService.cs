@@ -57,7 +57,7 @@ public sealed class ExcelExportService : IExcelExportService
     private static readonly string[] BaseColumns =
     {
         "الحالة", "طالب التنفيذ", "الفرع", "المنفذ عليه", "دائرة التنفيذ",
-        "الشعبة", "رقم الملف", "لعام", "ملحق العقد",
+        "الشعبة", "رقم الملف", "لعام", "نوع السند", "ملحق العقد",
     };
 
     /// <summary>
@@ -70,7 +70,7 @@ public sealed class ExcelExportService : IExcelExportService
     private static readonly string[] PortalColumns =
     {
         "الحالة", "طالب التنفيذ", "فرع الجهة", "المنفذ عليه", "دائرة التنفيذ",
-        "رقم الملف", "لعام", "الإجراءات والملاحظات",
+        "رقم الملف", "لعام", "نوع السند", "الإجراءات والملاحظات",
     };
 
     public Stream BuildDocumentsWorkbook(
@@ -123,6 +123,7 @@ public sealed class ExcelExportService : IExcelExportService
             doc.Court ?? string.Empty,
             FileNumberText(doc),
             doc.DisplayFileYear ?? doc.FileYear ?? string.Empty,
+            ContractTypeCatalog.ToExportLabel(doc.ContractTypeSelector),
             // أحدث إجراء علني وحده: `ScrubForPortal` رشّح `ExecutionActions` إلى
             // النوع `action` مرتّبًا (الأحدث أولًا) قبل بناء الصف، فالأول هنا هو
             // الأحدث حتمًا، والملاحظات الداخلية لا تصل إلى هذا العمود أصلًا.
@@ -238,6 +239,7 @@ public sealed class ExcelExportService : IExcelExportService
         values.Add(doc.SectionName ?? "القسم");
         values.Add(FileNumberText(doc));
         values.Add(doc.DisplayFileYear ?? doc.FileYear ?? string.Empty);
+        values.Add(ContractTypeCatalog.ToExportLabel(doc.ContractTypeSelector));
         values.Add(AnnexText(doc));
         if (includeAssignedLawyer)
             values.Add(doc.Lawyer ?? string.Empty);

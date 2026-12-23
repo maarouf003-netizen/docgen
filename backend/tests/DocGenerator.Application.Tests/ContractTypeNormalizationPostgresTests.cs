@@ -70,4 +70,35 @@ public class ContractTypeNormalizationPostgresTests : PostgresDbTest
         var dashboard = await stats.GetDashboardStatsAsync(branchId: null);
         Assert.Equal(1500m, dashboard.TotalAmount);
     }
+
+    [PostgresFact]
+    public async Task Dashboard_ExecutedPrecautionary_CountsAsExecuted_NotActive()
+    {
+        var branch = _db.Branches.Single();
+        var user = _db.Users.Single();
+        _db.Documents.Add(new Document
+        {
+            CreatedById = user.Id,
+            BranchId = branch.Id,
+            GeneralEntitySide = GeneralEntitySideCatalog.Applicant,
+            ContractTypeSelector = ContractTypeCatalog.Precautionary,
+            PrecautionaryType = PrecautionaryTypeCatalog.Ordinary,
+            ExecStatus = ExecutionStatusCatalog.PrecautionaryExecuted,
+            PrecautionaryExecutionDate = new DateTime(2026, 8, 15, 0, 0, 0, DateTimeKind.Utc),
+            AmountNumeric = 1000,
+            InclusionAmountNumeric = 1500,
+            Currency = "ليرة سورية",
+            IsDraft = false,
+            NeedsRegistration = false,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+        });
+        await _db.SaveChangesAsync();
+
+        var stats = new StatisticsRepository(_db, TestClock.Provider, TestClock.TimeZone);
+        var dashboard = await stats.GetDashboardStatsAsync(branchId: null);
+        Assert.Equal(1, dashboard.TotalExecuted);
+        Assert.Equal(0, dashboard.TotalActive);
+        Assert.Equal(1500m, dashboard.TotalAmount);
+    }
 }

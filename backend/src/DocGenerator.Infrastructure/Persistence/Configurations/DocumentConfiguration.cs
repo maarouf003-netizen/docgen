@@ -21,6 +21,17 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
                 $"\"ExecutedStatus\" IN ({CheckConstraintLists.InList(ExecutedStatusCatalog.OrderedStatuses)})");
             table.HasCheckConstraint("CK_Documents_GeneralEntitySide",
                 $"\"GeneralEntitySide\" IN ({CheckConstraintLists.InList(GeneralEntitySideCatalog.OrderedSides)})");
+            // قرار حجز احتياطي: قيود القيم والاتساق مع نوع السند/حالة «منفذ» (دفاع في العمق).
+            table.HasCheckConstraint("CK_Documents_PrecautionaryType_Valid",
+                "\"PrecautionaryType\" IS NULL OR btrim(\"PrecautionaryType\") IN ('عادي','مصرفي')");
+            table.HasCheckConstraint("CK_Documents_PrecautionaryType_RequiresPrecautionarySelector",
+                "\"PrecautionaryType\" IS NULL OR (\"ContractTypeSelector\" IS NOT NULL AND btrim(\"ContractTypeSelector\") = 'احتياطي')");
+            table.HasCheckConstraint("CK_Documents_PrecautionarySelector_RequiresType",
+                "\"ContractTypeSelector\" IS NULL OR btrim(\"ContractTypeSelector\") <> 'احتياطي' OR \"PrecautionaryType\" IS NOT NULL");
+            table.HasCheckConstraint("CK_Documents_PrecautionaryExecutionDate_RequiresPrecSel",
+                "\"PrecautionaryExecutionDate\" IS NULL OR (\"ContractTypeSelector\" IS NOT NULL AND btrim(\"ContractTypeSelector\") = 'احتياطي')");
+            table.HasCheckConstraint("CK_Documents_PrecautionaryExecutionDate_RequiresExecuted",
+                "\"PrecautionaryExecutionDate\" IS NULL OR COALESCE(\"ExecStatus\", '') = 'منفذ'");
             // P0-07b: المبالغ لا تكون سالبة (فُحصت القاعدة الإنتاجية: صفر قيم سالبة).
             // NULL يجتاز الفحص تلقائيًا (PostgreSQL/SQLite) — القيود على القيمة لا على الحضور.
             table.HasCheckConstraint("CK_Documents_AmountNumeric_NonNegative", "\"AmountNumeric\" >= 0");
@@ -71,6 +82,8 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
 
         builder.Property(d => d.ContractType).HasMaxLength(100);
         builder.Property(d => d.ContractTypeSelector).HasMaxLength(30);
+        builder.Property(d => d.PrecautionaryType).HasMaxLength(20);
+        builder.Property(d => d.PrecautionaryExecutionDate);
         builder.Property(d => d.ContractNumber).HasMaxLength(100);
         builder.Property(d => d.ContractDate).HasMaxLength(50);
         builder.Property(d => d.AnnexType).HasMaxLength(100);

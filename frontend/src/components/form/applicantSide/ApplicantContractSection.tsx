@@ -1,5 +1,14 @@
 import { MAX_ANNEXES, bankingAmountKeys, bankingCurrencyKeys, emptyAnnex, ordinaryAmountKeys, ordinaryCurrencyKeys } from '../documentFormConstants';
-import { CONTRACT_TYPE_BANKING, CONTRACT_TYPE_ORDINARY } from '../../../utils/contractType';
+import {
+  CONTRACT_TYPE_BANKING,
+  CONTRACT_TYPE_ORDINARY,
+  CONTRACT_TYPE_PRECAUTIONARY,
+  PRECAUTIONARY_TYPE_BANKING,
+  PRECAUTIONARY_TYPE_ORDINARY,
+  isPrecautionaryContract,
+  normalizeContractType,
+  normalizePrecautionaryType,
+} from '../../../utils/contractType';
 import AutoResizeTextarea from '../../AutoResizeTextarea';
 import MultiAmountEditor from '../../MultiAmountEditor';
 import { FormSectionTitle } from '../FormSectionTitle';
@@ -14,6 +23,7 @@ interface ApplicantContractSectionProps {
   set: FormSet;
   isOrdinary: boolean;
   isBanking: boolean;
+  isEdit: boolean;
   lock: boolean;
   field: FieldHelper;
   selectField: SelectHelper;
@@ -34,6 +44,7 @@ export function ApplicantContractSection({
   set,
   isOrdinary,
   isBanking,
+  isEdit,
   lock,
   field,
   selectField,
@@ -55,11 +66,55 @@ export function ApplicantContractSection({
   const setAnnex = (i: number, key: 'annexType' | 'annexNumber' | 'annexDate', value: string) =>
     set('annexes', annexes.map((a, idx) => (idx === i ? { ...a, [key]: value } : a)));
 
+  const isPrecautionary = isPrecautionaryContract(form.contractTypeSelector);
+  // «احتياطي» خيار إنشاء لصفة «طالبة تنفيذ» فقط؛ وفي التعديل يُقفل للملف الاحتياطي
+  // (لا تحويل إلى/من احتياطي بعد الإنشاء) ويغيب عن غير الاحتياطي.
+  const allowPrecautionaryOption = !isEdit && form.generalEntitySide === 'applicant';
+  const typeOptions = isPrecautionary
+    ? [CONTRACT_TYPE_PRECAUTIONARY]
+    : allowPrecautionaryOption
+      ? [CONTRACT_TYPE_BANKING, CONTRACT_TYPE_ORDINARY, CONTRACT_TYPE_PRECAUTIONARY]
+      : [CONTRACT_TYPE_BANKING, CONTRACT_TYPE_ORDINARY];
+  const contractTypeLocked = isEdit && isPrecautionary;
+  const changeContractType = (value: string) => {
+    const next = normalizeContractType(value);
+    set('contractTypeSelector', next);
+    if (next === CONTRACT_TYPE_PRECAUTIONARY) {
+      set('precautionaryType', normalizePrecautionaryType(form.precautionaryType) || PRECAUTIONARY_TYPE_ORDINARY);
+    } else {
+      set('precautionaryType', '');
+    }
+  };
+  const precautionaryTypeValue =
+    normalizePrecautionaryType(form.precautionaryType) || PRECAUTIONARY_TYPE_ORDINARY;
+
   return (
     <>
       <FormSectionTitle title="بيانات السند التنفيذي" />
       <div className="grid md:grid-cols-4 gap-4">
-        {selectField('نوع السند', 'contractTypeSelector', [CONTRACT_TYPE_BANKING, CONTRACT_TYPE_ORDINARY], form.contractTypeSelector ?? CONTRACT_TYPE_BANKING, (v) => set('contractTypeSelector', v))}
+        {selectField(
+          'نوع السند',
+          'contractTypeSelector',
+          typeOptions,
+          normalizeContractType(form.contractTypeSelector),
+          changeContractType,
+          '',
+          false,
+          contractTypeLocked,
+        )}
+        {isPrecautionary &&
+          selectField(
+            'نوع الحجز الاحتياطي',
+            'precautionaryType',
+            [PRECAUTIONARY_TYPE_ORDINARY, PRECAUTIONARY_TYPE_BANKING],
+            precautionaryTypeValue,
+            (v) => set('precautionaryType', normalizePrecautionaryType(v) || PRECAUTIONARY_TYPE_ORDINARY),
+            '',
+            true,
+          )}
+        {contractTypeLocked && (
+          <p className="md:col-span-4 text-xs text-gray-500">نوع السند لا يُغيَّر بعد الإنشاء.</p>
+        )}
         {field(isOrdinary ? 'المحكمة مصدرة القرار' : 'نوع العقد', 'contractType')}
         {field(isOrdinary ? 'رقم القرار' : 'رقم العقد', 'contractNumber')}
         <div className="flex items-end gap-2">

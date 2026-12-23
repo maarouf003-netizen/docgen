@@ -3703,6 +3703,7 @@ export interface components {
             borrowerFather?: string | null;
             borrowerName?: string | null;
             branchName?: string | null;
+            contractTypeSelector?: string | null;
             court?: string | null;
             /** Format: date-time */
             createdAt: string;
@@ -3742,6 +3743,10 @@ export interface components {
             /** Format: int32 */
             matchedAppealId?: number | null;
             needsRotation: boolean;
+            precautionaryExecutionDate?: string | null;
+            precautionaryType?: string | null;
+            /** Format: date-time */
+            registrationDate?: string | null;
             /** Format: int32 */
             sourceDelegationId?: number | null;
             startReferralDate?: string | null;
@@ -3951,6 +3956,8 @@ export interface components {
             noFundsDemandNumber?: string | null;
             notes?: string | null;
             occurrences: components["schemas"]["DocumentOccurrenceDto"][];
+            precautionaryExecutionDate?: string | null;
+            precautionaryType?: string | null;
             /** Format: int32 */
             printCount: number;
             /** Format: date-time */
@@ -4107,6 +4114,7 @@ export interface components {
             interventionDate?: string | null;
             interventionSubject?: string | null;
             notes?: string | null;
+            precautionaryType?: string | null;
             publicEntityLetterDate?: string | null;
             publicEntityLetterNumber?: string | null;
             renewalDate?: string | null;
@@ -4362,6 +4370,18 @@ export interface components {
             /** Format: int32 */
             year: number;
         };
+        ManagerPrecautionaryStatsDto: {
+            /** Format: int32 */
+            circulatingCount: number;
+            /** Format: int32 */
+            draftCount: number;
+            /** Format: int32 */
+            executedCount: number;
+            registeredBanking: components["schemas"]["PrecautionaryTypeStatsDto"];
+            /** Format: int32 */
+            registeredCount: number;
+            registeredOrdinary: components["schemas"]["PrecautionaryTypeStatsDto"];
+        };
         ManagerRegisteredSideDto: {
             amounts: components["schemas"]["CurrencyAmountDto"][];
             /** Format: int32 */
@@ -4425,6 +4445,7 @@ export interface components {
             periodQuarter?: number | null;
             /** Format: int32 */
             periodYear: number;
+            precautionary?: components["schemas"]["ManagerPrecautionaryStatsDto"];
             referredSplit?: components["schemas"]["ManagerContractSplitDto"];
             /** Format: int32 */
             referredToStartCount: number;
@@ -4511,6 +4532,11 @@ export interface components {
             body: string;
             /** Format: int32 */
             quotedMessageId?: number | null;
+        };
+        PrecautionaryTypeStatsDto: {
+            amounts: components["schemas"]["CurrencyAmountDto"][];
+            /** Format: int32 */
+            count: number;
         };
         PreviewBranchActionRequest: {
             absorbedIds?: number[] | null;
@@ -6508,6 +6534,7 @@ export interface operations {
                 publicEntityBranch?: string;
                 page?: number;
                 perPage?: number;
+                contractTypeSelector?: string;
             };
             header?: never;
             path?: never;
@@ -6716,6 +6743,7 @@ export interface operations {
                 executedEntity?: string;
                 publicEntityBranch?: string;
                 generalEntitySide?: string;
+                contractTypeSelector?: string;
             };
             header?: never;
             path?: never;
@@ -6743,6 +6771,7 @@ export interface operations {
                 administrativeBranch?: string;
                 executedEntity?: string;
                 publicEntityBranch?: string;
+                contractTypeSelector?: string;
             };
             header?: never;
             path?: never;
@@ -6775,6 +6804,7 @@ export interface operations {
                 perPage?: number;
                 cursor?: string;
                 generalEntitySide?: string;
+                contractTypeSelector?: string;
             };
             header?: never;
             path?: never;

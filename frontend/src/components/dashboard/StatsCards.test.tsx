@@ -295,4 +295,51 @@ describe('StatsCards — إحصائية نهاية الفترة وحركة ال�
     render(<StatsCards stats={stats} prevStats={null} showDrillLinks appealsStats={null} />);
     expect(screen.queryByRole('heading', { name: 'الاستئنافات' })).not.toBeInTheDocument();
   });
+
+  it('يعرض بطاقة «حجوز احتياطية» المستقلة وسطر «منها حجوز احتياطية» وملاحظة التفصيل الثنائي', async () => {
+    const stats = makeStats({
+      registeredFiles: 5,
+      registeredSplit: {
+        applicant: { count: 4, amounts: [] },
+        restoration: { count: 0, amounts: [] },
+        intervener: { count: 0, amounts: [] },
+        executed: { count: 0, amounts: [] },
+        deposit: { count: 0, amounts: [] },
+      },
+      precautionary: {
+        registeredCount: 3,
+        registeredBanking: { count: 2, amounts: [{ currency: 'ليرة سورية', amount: 500 }] },
+        registeredOrdinary: { count: 1, amounts: [{ currency: 'دولار أمريكي', amount: 100 }] },
+        draftCount: 1,
+        circulatingCount: 1,
+        executedCount: 1,
+      },
+    });
+    render(<StatsCards stats={stats} prevStats={null} showDrillLinks appealsStats={null} />);
+
+    const card = screen.getByRole('heading', { name: 'حجوز احتياطية' }).closest('article') as HTMLElement;
+    expect(within(card).getByText('3')).toBeInTheDocument();
+    expect(within(card).getByText('الحالة عند نهاية الفترة')).toBeInTheDocument();
+    expect(within(card).getByText('تحت رفع')).toBeInTheDocument();
+    expect(within(card).getByText('متداول')).toBeInTheDocument();
+    expect(within(card).getByText('منفذ')).toBeInTheDocument();
+    expect(within(card).getByText('مصرفي')).toBeInTheDocument();
+    expect(within(card).getByText('عادي')).toBeInTheDocument();
+    expect(within(card).getByText('500 ل.س')).toBeInTheDocument();
+    expect(within(card).getByText('100 دولار')).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'عرض الملفات ←' })).toHaveAttribute(
+      'href',
+      '/documents/precautionary',
+    );
+
+    const registered = screen.getByRole('heading', { name: 'الملفات المسجلة' }).closest('article') as HTMLElement;
+    expect(within(registered).getByText('منها حجوز احتياطية')).toBeInTheDocument();
+
+    const circulating = screen.getByRole('heading', { name: 'متداول' }).closest('article') as HTMLElement;
+    const user = userEvent.setup();
+    await user.click(within(circulating).getByRole('button', { name: 'عرض التفاصيل' }));
+    expect(within(circulating).getByRole('note')).toHaveTextContent(
+      'لا يشمل تفصيل مصرفي/عادي الحجوز الاحتياطية',
+    );
+  });
 });

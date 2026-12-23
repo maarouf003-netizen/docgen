@@ -11,7 +11,9 @@ import { useCurrentYear } from '../hooks/useCurrentYear';
 import { FUTURE_FILE_YEAR_MESSAGE, isFutureFileYear } from './form/documentFormConstants';
 import type { DocumentResponse } from '../types';
 import { SelectInput } from './form/FormInputs';
+import { isPrecautionaryContract } from '../utils/contractType';
 import {
+  EXEC_STATUS_PRECAUTIONARY_EXECUTED,
   EXEC_STATUS_DEFERRED,
   EXEC_STATUS_FORCIBLY,
   EXEC_STATUS_REFERRED_TO_START,
@@ -45,7 +47,13 @@ export default function StatusChangeModal({
   // البداية من «منفذ جبريا» تخص الجزئي فحسب، أما من متداول/تريث فهي مفتوحة لهما دائمًا.
   const partial = isPartialExecSubStatus(doc.execSubStatus);
   const targets = filterTargetsByPartial(
-    allowedTargetsOf(state, isTarget, partial, doc.generalEntitySide === 'intervener'),
+    allowedTargetsOf(
+      state,
+      isTarget,
+      partial,
+      doc.generalEntitySide === 'intervener',
+      isPrecautionaryContract(doc.contractTypeSelector),
+    ),
     state,
     partial,
   );
@@ -77,7 +85,12 @@ export default function StatusChangeModal({
 
   const buildPayload = (): Record<string, string> => {
     const payload: Record<string, string> = {};
-    if (target === EXEC_STATUS_DEFERRED) {
+    if (target === EXEC_STATUS_PRECAUTIONARY_EXECUTED) {
+      if (!fields.precautionaryExecutionDate.trim()) {
+        throw new Error('يجب إدخال تاريخ التنفيذ');
+      }
+      payload.precautionaryExecutionDate = normalize(fields.precautionaryExecutionDate);
+    } else if (target === EXEC_STATUS_DEFERRED) {
       if (!fields.tarithNumber.trim() || !fields.tarithDate.trim()) {
         throw new Error('يجب إدخال رقم وتاريخ كتاب التريث على الأقل');
       }

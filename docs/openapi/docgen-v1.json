@@ -1452,6 +1452,10 @@
             "nullable": true,
             "type": "string"
           },
+          "contractTypeSelector": {
+            "nullable": true,
+            "type": "string"
+          },
           "court": {
             "nullable": true,
             "type": "string"
@@ -1589,6 +1593,19 @@
           },
           "needsRotation": {
             "type": "boolean"
+          },
+          "precautionaryExecutionDate": {
+            "nullable": true,
+            "type": "string"
+          },
+          "precautionaryType": {
+            "nullable": true,
+            "type": "string"
+          },
+          "registrationDate": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
           },
           "sourceDelegationId": {
             "format": "int32",
@@ -2325,6 +2342,14 @@
             },
             "type": "array"
           },
+          "precautionaryExecutionDate": {
+            "nullable": true,
+            "type": "string"
+          },
+          "precautionaryType": {
+            "nullable": true,
+            "type": "string"
+          },
           "printCount": {
             "format": "int32",
             "type": "integer"
@@ -2924,6 +2949,10 @@
             "type": "string"
           },
           "notes": {
+            "nullable": true,
+            "type": "string"
+          },
+          "precautionaryType": {
             "nullable": true,
             "type": "string"
           },
@@ -3867,6 +3896,42 @@
         ],
         "type": "object"
       },
+      "ManagerPrecautionaryStatsDto": {
+        "additionalProperties": false,
+        "properties": {
+          "circulatingCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "draftCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "executedCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "registeredBanking": {
+            "$ref": "#/components/schemas/PrecautionaryTypeStatsDto"
+          },
+          "registeredCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "registeredOrdinary": {
+            "$ref": "#/components/schemas/PrecautionaryTypeStatsDto"
+          }
+        },
+        "required": [
+          "circulatingCount",
+          "draftCount",
+          "executedCount",
+          "registeredBanking",
+          "registeredCount",
+          "registeredOrdinary"
+        ],
+        "type": "object"
+      },
       "ManagerRegisteredSideDto": {
         "additionalProperties": false,
         "properties": {
@@ -4042,6 +4107,9 @@
           "periodYear": {
             "format": "int32",
             "type": "integer"
+          },
+          "precautionary": {
+            "$ref": "#/components/schemas/ManagerPrecautionaryStatsDto"
           },
           "referredSplit": {
             "$ref": "#/components/schemas/ManagerContractSplitDto"
@@ -4361,6 +4429,26 @@
         },
         "required": [
           "body"
+        ],
+        "type": "object"
+      },
+      "PrecautionaryTypeStatsDto": {
+        "additionalProperties": false,
+        "properties": {
+          "amounts": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyAmountDto"
+            },
+            "type": "array"
+          },
+          "count": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amounts",
+          "count"
         ],
         "type": "object"
       },
@@ -8426,6 +8514,13 @@
               "format": "int32",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "contractTypeSelector",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8903,6 +8998,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "contractTypeSelector",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8976,6 +9078,13 @@
           {
             "in": "query",
             "name": "publicEntityBranch",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "contractTypeSelector",
             "schema": {
               "type": "string"
             }
@@ -9091,6 +9200,13 @@
           {
             "in": "query",
             "name": "generalEntitySide",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "contractTypeSelector",
             "schema": {
               "type": "string"
             }

@@ -10,6 +10,7 @@ import {
   EXEC_STATUS_DELEGATION_EXECUTED,
 } from '../utils/documentStatus';
 import { isExecutedLike } from '../utils/documentDisplay';
+import { isPrecautionaryContract } from '../utils/contractType';
 import {
   DELEGATION_STATUS_ASSIGNED,
   DELEGATION_STATUS_REGISTERED,
@@ -175,6 +176,7 @@ export default function DocumentView() {
   const fileIdentity = identityFileParts(doc);
   const fileType = (doc.fileType ?? '').trim();
   const courtDisplay = withCourtPrefix(doc.court);
+  const isPrecautionary = isPrecautionaryContract(doc.contractTypeSelector);
   // الإنابة: يعرض الملف المناب بطاقة «معلومات الملف المنيب» (إنابته الخاصة)، والملف المنيب
   // بطاقة «تشعبات الملف» (إناباته الصادرة) — وكلتاهما من نقطة الإنابات نفسها.
   const delegationOfThisFile = delegations.find((d) => d.targetDocumentId === doc.id);
@@ -264,6 +266,14 @@ export default function DocumentView() {
   );
   const delegationsPanel = (
     <>
+      {isPrecautionary && (
+        <p
+          role="note"
+          className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-600"
+        >
+          لا تجوز الإنابة على قرار الحجز الاحتياطي.
+        </p>
+      )}
       {delegationOfThisFile ? (
         <SourceFileInfoCard
           delegation={delegationOfThisFile}

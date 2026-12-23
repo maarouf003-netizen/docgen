@@ -3,7 +3,11 @@ import { api, getApiErrorMessage } from '../../api/client';
 import { normalizeDocumentResponse } from '../../utils/apiNormalization';
 import { toUpsert } from '../../components/form/documentFormConstants';
 import { EXEC_STATUS_STRUCK_OFF } from '../../utils/documentStatus';
-import { CONTRACT_TYPE_BANKING, CONTRACT_TYPE_ORDINARY } from '../../utils/contractType';
+import {
+  CONTRACT_TYPE_BANKING,
+  CONTRACT_TYPE_ORDINARY,
+  isPrecautionaryContract,
+} from '../../utils/contractType';
 import { newIdempotencyKey } from '../../utils/idempotency';
 import { createEmptyUpsertForm } from './documentFormPayload';
 import type { useDocumentParties } from './useDocumentParties';
@@ -155,12 +159,23 @@ export function useDocumentFormState({
 
   // صفة الملف تُثبَّت عند الإنشاء ولا تُغيَّر عند التعديل. عند اختيار «الجهة العامة منفذ عليها»
   // أو «عرض وايداع» يُفرض نوع السند «عادي» فورًا (المصرفي محظور في هذا الوضع).
+  // «احتياطي» لصفة «طالبة تنفيذ» فقط؛ عند مغادرتها يُصفَّر نوع الحجز ويُعاد النوع إلى مصرفي.
   const setSide = (side: GeneralEntitySide) =>
-    setForm((f) => ({
-      ...f,
-      generalEntitySide: side,
-      contractTypeSelector: side === 'executed' || side === 'deposit' ? CONTRACT_TYPE_ORDINARY : f.contractTypeSelector ?? CONTRACT_TYPE_BANKING,
-    }));
+    setForm((f) => {
+      const currentSelector = f.contractTypeSelector ?? CONTRACT_TYPE_BANKING;
+      const nextSelector =
+        side === 'executed' || side === 'deposit'
+          ? CONTRACT_TYPE_ORDINARY
+          : side === 'applicant'
+            ? currentSelector
+            : (isPrecautionaryContract(currentSelector) ? CONTRACT_TYPE_BANKING : currentSelector);
+      return {
+        ...f,
+        generalEntitySide: side,
+        contractTypeSelector: nextSelector,
+        precautionaryType: side === 'applicant' ? (f.precautionaryType ?? '') : '',
+      };
+    });
 
   const resetForm = () => {
     clearFormState();

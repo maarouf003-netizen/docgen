@@ -36,7 +36,7 @@ public class ExecutionStatusCatalogTests
     public void ValidStatuses_IncludeEmptyAndAllExecutionStatuses()
     {
         Assert.Equal(
-            new[] { "", "تريث", "محال الى البداية", "مسترد", "منفذ إنابة", "منفذ بالتسوية", "منفذ جبريا" },
+            new[] { "", "تريث", "محال الى البداية", "مسترد", "منفذ", "منفذ إنابة", "منفذ بالتسوية", "منفذ جبريا" },
             ExecutionStatusCatalog.ValidStatuses.OrderBy(s => s, StringComparer.Ordinal).ToArray());
     }
 
@@ -107,11 +107,12 @@ public class ExecutionStatusCatalogTests
                 ExecutionStatusCatalog.IsAllowedStatusChange(state, ExecutionStatusCatalog.StateStruckOff));
     }
 
-    /// <summary>تثبيت مصفوفة التراجع: التراجع إلى متداول من تريث/المنفذين فقط (مسار Revert المستقل).</summary>
+    /// <summary>تثبيت مصفوفة التراجع: التراجع إلى متداول من تريث/المنفذين فقط (مسار Revert المستقل) — ومن «منفذ» الاحتياطي.</summary>
     [Theory]
     [InlineData("تريث", true)]
     [InlineData("منفذ بالتسوية", true)]
     [InlineData("منفذ جبريا", true)]
+    [InlineData("منفذ", true)]
     [InlineData("متداول", false)]
     [InlineData("مشطوب", false)]
     [InlineData("مسترد", false)]

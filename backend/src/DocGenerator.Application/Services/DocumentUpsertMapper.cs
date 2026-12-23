@@ -89,6 +89,9 @@ internal static class DocumentUpsertMapper
         // دفاع مزدوج مع ValidateContractType: القيمة المخزَّنة مطبَّعة دائمًا (تشذيب الفراغ،
         // مع حفظ null) فلا تتباعد دلالة «عادي/مصرفي» بين SQL/C#/الواجهة.
         doc.ContractTypeSelector = ContractTypeCatalog.Normalize(r.ContractTypeSelector);
+        doc.PrecautionaryType = ContractTypeCatalog.IsPrecautionary(doc.ContractTypeSelector)
+            ? PrecautionaryTypeCatalog.Normalize(r.PrecautionaryType)
+            : null;
         doc.ContractNumber = r.ContractNumber;
         doc.ContractDate = r.ContractDate;
         // الملاحق: الجدول الفرعي هو المصدر. الأعمدة المفردة القديمة تبقى كما هي

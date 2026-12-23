@@ -16,6 +16,8 @@ internal static class DocumentInterventionRules
     /// </summary>
     internal static void EnsureSupportedSide(Document doc)
     {
+        if (!PrecautionarySeizurePolicy.AllowsInterventions(doc.ContractTypeSelector))
+            throw new ArgumentException("لا يمكن إضافة متدخل على قرار حجز احتياطي");
         if (!GeneralEntitySideProfiles.Of(doc.GeneralEntitySide).AllowsInterventions)
             throw new ArgumentException("لا يمكن إضافة متدخل في ملف صفة «عرض وايداع»");
     }

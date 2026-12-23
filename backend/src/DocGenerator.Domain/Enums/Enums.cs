@@ -34,7 +34,8 @@ public enum ExecutionStatus
     Deferred = 3,
     DelegationExecuted = 4,
     Recovered = 5,
-    ReferredToStart = 6
+    ReferredToStart = 6,
+    PrecautionaryExecuted = 7
 }
 
 /// <summary>

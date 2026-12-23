@@ -1,5 +1,6 @@
 using System.Globalization;
 using DocGenerator.Application.DTOs;
+using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
 
 namespace DocGenerator.Application.Common;
@@ -37,6 +38,70 @@ public static class DocumentValidator
         => request.ContractTypeSelector = ContractTypeCatalog.Normalize(request.ContractTypeSelector);
 
     /// <summary>
+    /// قواعد نوع السند «احتياطي» ونوع الحجز الاحتياطي:
+    /// - «احتياطي» لصفة «الجهة العامة طالبة التنفيذ» فقط، ويُنشأ احتياطيًا في الأصل (لا تحويل).
+    /// - نوع الحجز (عادي/مصرفي) إلزامي مع الاحتياطي وممنوع مع غيره، ويبقى قابلًا للتصحيح بالتعديل.
+    /// </summary>
+    public static void ValidatePrecautionary(DocumentUpsertRequest request, Document? existing)
+    {
+        var requestedIsPrecautionary = ContractTypeCatalog.IsPrecautionary(request.ContractTypeSelector);
+        var requestedType = PrecautionaryTypeCatalog.Normalize(request.PrecautionaryType);
+        request.PrecautionaryType = requestedType;
+
+        if (existing is null)
+        {
+            if (requestedIsPrecautionary)
+            {
+                if (!string.Equals(request.GeneralEntitySide, GeneralEntitySideCatalog.Applicant, StringComparison.Ordinal))
+                    throw new ArgumentException("نوع السند «احتياطي» متاح فقط لملف «الجهة العامة طالبة التنفيذ»");
+                if (!PrecautionaryTypeCatalog.IsValid(requestedType))
+                    throw new ArgumentException("اختر نوع الحجز الاحتياطي: عادي أو مصرفي");
+            }
+            else if (requestedType is not null)
+            {
+                throw new ArgumentException("نوع الحجز الاحتياطي يُحدَّد فقط عند اختيار نوع السند «احتياطي»");
+            }
+            return;
+        }
+
+        var storedIsPrecautionary = ContractTypeCatalog.IsPrecautionary(existing.ContractTypeSelector);
+        if (storedIsPrecautionary != requestedIsPrecautionary)
+        {
+            throw new ArgumentException(requestedIsPrecautionary
+                ? "لا يمكن تحويل ملف قائم إلى نوع السند «احتياطي» — يُنشأ الملف احتياطيًا منذ الإدخال"
+                : "لا يمكن تغيير نوع السند لملف «احتياطي» بعد إنشائه");
+        }
+
+        if (requestedIsPrecautionary)
+        {
+            if (!PrecautionaryTypeCatalog.IsValid(requestedType))
+                throw new ArgumentException("اختر نوع الحجز الاحتياطي: عادي أو مصرفي");
+        }
+        else if (requestedType is not null)
+        {
+            throw new ArgumentException("نوع الحجز الاحتياطي يُحدَّد فقط عند اختيار نوع السند «احتياطي»");
+        }
+    }
+
+    /// <summary>
+    /// حارس «منفذ» الاحتياطي: هل يفرّغ طلب التعديل رقمًا أو سنة ملف سبق أن حمل أحدهما؟
+    /// يُستخدم قبل تطبيق الطلب فلا يتغير الكيان عند الرفض، والملف الذي لم يُقيد أصلًا
+    /// (فارغ الهوية منذ البداية) لا يُمنع تعديله لأنه لم يُفرَّغ شيء؛ والأرقام العربية
+    /// تُطبَّع بنفس `DigitNormalizer` المستخدم في `DocumentUpsertMapper`.
+    /// </summary>
+    public static bool ClearsExecutedPrecautionaryIdentity(Document existing, DocumentUpsertRequest request)
+    {
+        if (!ContractTypeCatalog.IsPrecautionary(existing.ContractTypeSelector)
+            || existing.ExecStatus != ExecutionStatusCatalog.PrecautionaryExecuted)
+            return false;
+        var clearsNumber = !string.IsNullOrWhiteSpace(existing.FileNumber)
+            && string.IsNullOrWhiteSpace(DigitNormalizer.NormalizeDigitsOrNull(request.FileNumber));
+        var clearsYear = !string.IsNullOrWhiteSpace(existing.FileYear)
+            && string.IsNullOrWhiteSpace(DigitNormalizer.NormalizeDigitsOrNull(request.FileYear));
+        return clearsNumber || clearsYear;
+    }
+
+    /// <summary>
     /// قيود عائلة وضع «الجهة العامة منفذ عليها» (Executed + Deposit): عادي فقط (لا مصرفي)،
     /// مقيد (لا مسودة)، وبلا مقترض/كفلاء/أموال. وتُطبق أيضًا على الملفات الحالية التي
     /// تُحرَّر بوضعها الجديد.
@@ -53,8 +118,9 @@ public static class DocumentValidator
 
         // «مصرفي» صريحًا فقط يُرفض؛ الفارغ يُعامل «عادي» (كما كان) والقيم الخارجة عن الكتالوج
         // تبقى مسموحة هنا (تُعامل مصرفية في القراءة حسب `ContractTypeCatalog`).
-        if (ContractTypeCatalog.IsExplicitBanking(request.ContractTypeSelector))
-            throw new ArgumentException($"ملف «{sideLabel}» يكون بعقد عادي فقط (لا مصرفي)");
+        if (ContractTypeCatalog.IsExplicitBanking(request.ContractTypeSelector)
+            || ContractTypeCatalog.IsPrecautionary(request.ContractTypeSelector))
+            throw new ArgumentException($"ملف «{sideLabel}» يكون بعقد عادي فقط (لا مصرفي ولا احتياطي)");
 
         if (!string.IsNullOrWhiteSpace(request.BorrowerName)
             || request.Guarantors.Count > 0

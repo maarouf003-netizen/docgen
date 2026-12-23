@@ -40,6 +40,7 @@ public interface IDocumentSheetFields : IDocumentExecutionState
 {
     string? AdministrativeBranchName { get; }
     string? BranchName { get; }
+    string? ContractTypeSelector { get; }
     string? Court { get; }
     string? SectionName { get; }
     string? FileNumber { get; }
@@ -74,6 +75,7 @@ public sealed class DocumentExportRow : IDocumentSheetFields
 {
     public string? AdministrativeBranchName { get; set; }
     public string? BranchName { get; set; }
+    public string? ContractTypeSelector { get; set; }
     public string? Court { get; set; }
     public int? ExecutionCircuitId { get; set; }
     public string? SectionName { get; set; }

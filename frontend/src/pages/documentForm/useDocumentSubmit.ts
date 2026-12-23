@@ -2,7 +2,7 @@ import { api } from '../../api/client';
 import { queryClient } from '../../queryClient';
 import { getNumberReuseWarning } from '../../api/numberWarning';
 import { idempotencyHeaders } from '../../utils/idempotency';
-import { isOrdinaryContract } from '../../utils/contractType';
+import { isOrdinaryLikeContract } from '../../utils/contractType';
 import { buildDocumentPayload } from './documentFormPayload';
 import { validateDocumentForm } from './documentFormValidation';
 import type { FormEvent } from 'react';
@@ -67,6 +67,8 @@ export function useDocumentSubmit({
     if (validation) {
       setError(validation.message);
       if (validation.focusCircuit) references.circuitPickerButtonRef.current?.focus();
+      else if ('focusField' in validation && validation.focusField)
+        document.getElementById(validation.focusField)?.focus();
       return;
     }
 
@@ -75,7 +77,7 @@ export function useDocumentSubmit({
       const payload = buildDocumentPayload({
         form,
         isEdit,
-        isOrdinary: isOrdinaryContract(form.contractTypeSelector),
+        isOrdinary: isOrdinaryLikeContract(form.contractTypeSelector),
         currentYear,
         guarantors,
         borrowerHeirs,

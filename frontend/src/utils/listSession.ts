@@ -42,7 +42,7 @@ export function loadDocumentsListPosition(): DocumentsListPosition | null {
       administrativeBranch: typeof parsed.administrativeBranch === 'string' ? parsed.administrativeBranch : '',
       executedEntity: typeof parsed.executedEntity === 'string' ? parsed.executedEntity : '',
       publicEntityBranch: typeof parsed.publicEntityBranch === 'string' ? parsed.publicEntityBranch : '',
-      side: typeof parsed.side === 'string' ? parsed.side : '',
+      side: parsed.side === 'restoration' || parsed.side === 'precautionary' ? parsed.side : '',
       page: typeof parsed.page === 'number' && parsed.page > 0 ? parsed.page : 1,
       ...(Array.isArray(parsed.cursors)
         ? { cursors: parsed.cursors.filter((c): c is string => typeof c === 'string' && c.length > 0) }

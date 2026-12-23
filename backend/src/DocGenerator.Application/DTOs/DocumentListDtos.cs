@@ -25,6 +25,9 @@ public sealed class DocumentListRow : IDocumentExecutionState
     public string? Court { get; set; }
     public int? ExecutionCircuitId { get; set; }
     public string? GeneralEntitySide { get; set; }
+    public string? ContractTypeSelector { get; set; }
+    public string? PrecautionaryType { get; set; }
+    public DateTime? PrecautionaryExecutionDate { get; set; }
     public string? ExecStatus { get; set; }
     public string? ExecSubStatus { get; set; }
     public string? ExecutedStatus { get; set; }
@@ -76,6 +79,9 @@ public sealed class DocumentListRow : IDocumentExecutionState
         Court = Court,
         ExecutionCircuitId = ExecutionCircuitId,
         GeneralEntitySide = GeneralEntitySide ?? GeneralEntitySideCatalog.Applicant,
+        ContractTypeSelector = ContractTypeSelector,
+        PrecautionaryType = PrecautionaryType,
+        PrecautionaryExecutionDate = PrecautionaryExecutionDate,
         ExecStatus = ExecStatus,
         ExecSubStatus = ExecSubStatus,
         ExecutedStatus = ExecutedStatus,
@@ -133,6 +139,10 @@ public sealed class DocumentListItemDto
     /// <summary>اسم المنفذ عليه الأصلي لصفة «الجهة العامة متدخلة» (فارغ لغيرها) — يُعرض في عمود «المنفذ عليه».</summary>
     public string? IntervenerExecutedName { get; set; }
     public string? GeneralEntitySide { get; set; }
+    public string? ContractTypeSelector { get; set; }
+    public string? PrecautionaryType { get; set; }
+    public string? PrecautionaryExecutionDate { get; set; }
+    public DateTime? RegistrationDate { get; set; }
     public string? FileNumber { get; set; }
     public string? DisplayFileNumber { get; set; }
     public string? DisplayFileYear { get; set; }
@@ -193,6 +203,10 @@ public sealed class DocumentListItemDto
                 ? IntervenerExecutedNameOf(full.IntervenerParties)
                 : null,
             GeneralEntitySide = full.GeneralEntitySide,
+            ContractTypeSelector = full.ContractTypeSelector,
+            PrecautionaryType = full.PrecautionaryType,
+            PrecautionaryExecutionDate = full.PrecautionaryExecutionDate,
+            RegistrationDate = row.RegistrationDate,
             FileNumber = full.FileNumber,
             DisplayFileNumber = full.DisplayFileNumber,
             DisplayFileYear = full.DisplayFileYear,

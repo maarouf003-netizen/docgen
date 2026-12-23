@@ -19,6 +19,14 @@ public static class ExecutionStatusCatalog
     /// </summary>
     public const string DelegationExecuted = "منفذ إنابة";
 
+    /// <summary>
+    /// حالة الإجراء «منفذ» للاحتياطي — تشترك لفظًا مع قيمة فلتر البحث «منفذ» وتُحدَّد بالسياق.
+    /// حالة مخزَّنة تُختار عبر آلة الحالات الخاصة بالاحتياطي فقط، ويُعوَّض عنها بالتراجع.
+    /// </summary>
+    public const string PrecautionaryExecuted = "منفذ";
+
+    // ── قرار حجز احتياطي ──────────────────────────────────────────────
+
     public const string SubPartiallyExecuted = "منفذ جزئيا";
     public const string SubFullyExecuted = "منفذ كاملا";
 
@@ -57,7 +65,7 @@ public static class ExecutionStatusCatalog
     public static readonly IReadOnlyList<string> OrderedStatuses = new[]
     {
         None, ExecutedForcibly, ExecutedBySettlement, Deferred, DelegationExecuted, Recovered,
-        ReferredToStart,
+        ReferredToStart, PrecautionaryExecuted,
     };
 
     /// <summary>
@@ -66,7 +74,7 @@ public static class ExecutionStatusCatalog
     public static readonly IReadOnlyList<string> OrderedStatusesWithStruckOff = new[]
     {
         None, ExecutedForcibly, ExecutedBySettlement, Deferred, DelegationExecuted, Recovered,
-        ReferredToStart, StateStruckOff,
+        ReferredToStart, PrecautionaryExecuted, StateStruckOff,
     };
 
     public static readonly IReadOnlySet<string> ValidStatuses = new HashSet<string>(OrderedStatuses);
@@ -114,6 +122,7 @@ public static class ExecutionStatusCatalog
         DelegationExecuted => ExecutionStatus.DelegationExecuted,
         Recovered => ExecutionStatus.Recovered,
         ReferredToStart => ExecutionStatus.ReferredToStart,
+        PrecautionaryExecuted => ExecutionStatus.PrecautionaryExecuted,
         _ => ExecutionStatus.None,
     };
 
@@ -129,6 +138,7 @@ public static class ExecutionStatusCatalog
         status == ExecutedBySettlement
         || status == DelegationExecuted
         || status == Recovered
+        || status == PrecautionaryExecuted
         || (status == ExecutedForcibly && subStatus != SubPartiallyExecuted);
 
     public static string ToLabel(ExecutionStatus status) => status switch
@@ -139,6 +149,7 @@ public static class ExecutionStatusCatalog
         ExecutionStatus.DelegationExecuted => DelegationExecuted,
         ExecutionStatus.Recovered => Recovered,
         ExecutionStatus.ReferredToStart => ReferredToStart,
+        ExecutionStatus.PrecautionaryExecuted => PrecautionaryExecuted,
         _ => None,
     };
 
@@ -153,6 +164,7 @@ public static class ExecutionStatusCatalog
         if (status == ExecutedBySettlement) return ExecutedBySettlement;
         if (status == ExecutedForcibly) return ExecutedForcibly;
         if (status == ReferredToStart) return ReferredToStart;
+        if (status == PrecautionaryExecuted) return PrecautionaryExecuted;
         return isDraft ? DraftFilter : StateCirculating;
     }
 
@@ -210,7 +222,10 @@ public static class ExecutionStatusCatalog
 
     /// <summary>هل يجوز «التراجع» (إعادة إلى متداول بحقوقه) من الحالة الحالية؟</summary>
     public static bool CanRevert(string currentState) =>
-        currentState == Deferred || currentState == ExecutedBySettlement || currentState == ExecutedForcibly;
+        currentState == Deferred
+        || currentState == ExecutedBySettlement
+        || currentState == ExecutedForcibly
+        || currentState == PrecautionaryExecuted;
 
     /// <summary>
     /// تسمية الحالة الحالية في رسائل التحقق (تُقرأ من قيم آلة الحالات) — المجهول يُعرض
@@ -226,6 +241,7 @@ public static class ExecutionStatusCatalog
         ReferredToStart => ReferredToStart,
         DelegationExecuted => DelegationExecuted,
         Recovered => Recovered,
+        PrecautionaryExecuted => PrecautionaryExecuted,
         StateStruckOff => StateStruckOff,
         _ => state,
     };
@@ -239,6 +255,7 @@ public static class ExecutionStatusCatalog
         ReferredToStart => ReferredToStart,
         DelegationExecuted => DelegationExecuted,
         Recovered => Recovered,
+        PrecautionaryExecuted => PrecautionaryExecuted,
         StateStruckOff => StateStruckOff,
         _ => status,
     };

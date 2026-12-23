@@ -110,6 +110,8 @@ public sealed partial class DocumentDelegationService
         // قديمة ملوَّثة إلى المناب فانقلب تصنيفه في الإحصاءات (`W8b-F3-R2`).
         changed |= CopyField(source.ContractTypeSelector, target.ContractTypeSelector,
             v => target.ContractTypeSelector = v, NormalizedSelector);
+        // دفاع مزدوج: الإنابة محجوبة عن الاحتياطي أصلًا فلا يُنقل نوع حجزه إلى المناب.
+        changed |= CopyField(source.PrecautionaryType, target.PrecautionaryType, v => target.PrecautionaryType = v);
         changed |= CopyField(source.ContractNumber, target.ContractNumber, v => target.ContractNumber = v);
         changed |= CopyField(source.ContractDate, target.ContractDate, v => target.ContractDate = v);
         var sourceAnnexes = source.Annexes.OrderBy(a => a.Sequence).ToList();

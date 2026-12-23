@@ -210,6 +210,9 @@ function StatusChangeOccurrenceDetails({ occurrence }: { occurrence: DocumentOcc
   const d = occurrence.details ?? {};
   const pairs: Array<[string, string]> = [];
   switch (occurrence.occurrenceType) {
+    case 'executed':
+      pushIf(pairs, 'تاريخ التنفيذ', d.precautionaryExecutionDate);
+      break;
     case 'deferred':
       pushIf(pairs, 'رقم كتاب التريث', d.tarithNumber);
       pushIf(pairs, 'تاريخ كتاب التريث', d.tarithDate);

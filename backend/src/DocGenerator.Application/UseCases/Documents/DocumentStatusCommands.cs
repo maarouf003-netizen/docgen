@@ -113,7 +113,10 @@ public sealed class UpdateDocumentStatusCommandHandler
         // صفة «الجهة العامة متدخلة» تستخدم مجموعة فرعية (بلا تريث/محال الى البداية)،
         // و«طالبة ترميم» تأخذ آلة الطالبة الكاملة (`AllowedStatusChangesForSide`).
         var current = ExecutionStatusCatalog.CurrentState(doc.IsDraft, doc.ExecStatus, doc.ExecutedStatus);
-        var allowed = ExecutionStatusCatalog.AllowedStatusChangesForSide(doc.GeneralEntitySide, current);
+        var isPrecautionary = ContractTypeCatalog.IsPrecautionary(doc.ContractTypeSelector);
+        var allowed = isPrecautionary
+            ? PrecautionarySeizurePolicy.AllowedStatusChanges(current)
+            : ExecutionStatusCatalog.AllowedStatusChangesForSide(doc.GeneralEntitySide, current);
         if (!allowed.Contains(status))
             throw new ArgumentException(
                 $"لا يمكن الانتقال من الحالة «{ExecutionStatusCatalog.ToStateLabel(current)}» إلى «{ExecutionStatusCatalog.ToStatusLabel(status)}»");
@@ -224,6 +227,25 @@ public sealed class UpdateDocumentStatusCommandHandler
                     doc.SoldAssetIds = null;
                 }
                 break;
+            case ExecutionStatusCatalog.PrecautionaryExecuted:
+                if (!isPrecautionary)
+                    throw new ArgumentException("حالة «منفذ» هذه تخص قرار الحجز الاحتياطي فقط");
+                // الاحتياطي بلا تسوية/تنفيذ جبري/جزئي: يُرفض أي حقل من عائلاتها مع حالة «منفذ».
+                RejectUnexpectedPrecautionaryFields(fields);
+                DocumentValidator.RequireField(fields, "precautionaryExecutionDate", "تاريخ التنفيذ");
+                doc.PrecautionaryExecutionDate = DocumentValidator.ParseDateTime(
+                    fields.GetValueOrDefault("precautionaryExecutionDate"), "تاريخ التنفيذ");
+                doc.ExecSubStatus = null;
+                DocumentStatusRules.ClearBaraetFields(doc);
+                DocumentStatusRules.ClearTarithFields(doc);
+                DocumentStatusRules.ClearSayerFields(doc);
+                DocumentStatusRules.ClearForcedExecutionField(doc);
+                DocumentStatusRules.ClearForcibleTransferFields(doc);
+                DocumentStatusRules.ClearCollectedFields(doc);
+                doc.SoldAssetIds = null;
+                DocumentStatusRules.CopyDetail(details, "precautionaryExecutionDate",
+                    doc.PrecautionaryExecutionDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                break;
             default: // مشطوب (نظام «طالبة تنفيذ»): يُخفى من القوائم ويظهر في صفحة «الملفات المشطوبة».
                 var struckOffDateRaw = fields.GetValueOrDefault("struckOffDate");
                 if (string.IsNullOrWhiteSpace(struckOffDateRaw))
@@ -250,6 +272,7 @@ public sealed class UpdateDocumentStatusCommandHandler
                 ExecutionStatus.ExecutedBySettlement => OccurrenceTypeCatalog.Settled,
                 ExecutionStatus.Deferred => OccurrenceTypeCatalog.Deferred,
                 ExecutionStatus.ReferredToStart => OccurrenceTypeCatalog.ReferredToStart,
+                ExecutionStatus.PrecautionaryExecuted => OccurrenceTypeCatalog.Executed,
                 _ => throw new ArgumentException("حالة غير صالحة"),
             };
 
@@ -282,7 +305,11 @@ public sealed class UpdateDocumentStatusCommandHandler
                 DocumentId = doc.Id,
                 Source = OccurrenceSourceCatalog.System,
                 OccurrenceType = occurrenceType,
-                EventDate = status == ExecutionStatusCatalog.StateStruckOff ? doc.StruckOffDate : DateTime.UtcNow,
+                EventDate = status == ExecutionStatusCatalog.StateStruckOff
+                    ? doc.StruckOffDate
+                    : status == ExecutionStatusCatalog.PrecautionaryExecuted
+                        ? doc.PrecautionaryExecutionDate
+                        : DateTime.UtcNow,
                 FileNumber = status == ExecutionStatusCatalog.StateStruckOff
                     ? EffectiveFileIdentity.Number(doc, doc.StruckOffDate?.Year ?? ServerClock.CurrentYear(_clock, _timeZone))
                     : null,
@@ -323,6 +350,32 @@ public sealed class UpdateDocumentStatusCommandHandler
             return true;
         }, ct));
         return statusUpdated;
+    }
+
+    /// <summary>
+    /// حقول عائلات التسوية/الجبري مع حالة «منفذ» الاحتياطية غير مقبولة (لا تسوية ولا تنفيذ جبري
+    /// للاحتياطي) — رفض 400 صريح بدل تجاهل صامت.
+    /// </summary>
+    private static void RejectUnexpectedPrecautionaryFields(Dictionary<string, string?> fields)
+    {
+        string[] rejected =
+        {
+            "execSubStatus", "forcedExecutionDate",
+            "baraetNumber", "baraetDate", "baraetRegNumber", "baraetRegDate",
+            "tarithNumber", "tarithDate", "tarithRegNumber", "tarithRegDate",
+            "sayerNumber", "sayerDate", "sayerRegNumber", "sayerRegDate",
+            "struckOffDate", "noFundsDemandNumber", "noFundsDemandDate",
+            "startReferralNumber", "startReferralDate",
+            "renewalFileNumber", "renewalFileType", "renewalDate", "renewalYear",
+            "forcedTransferDate", "forcedTransferNoticeNumber",
+            "soldAssetIds",
+            "collectedAmount", "collectedAmount2", "collectedAmount3",
+            "collectedCurrency", "collectedCurrency2", "collectedCurrency3",
+            "executedPaidAmount", "executedPaidAmount2", "executedPaidAmount3",
+            "executedPaidCurrency", "executedPaidCurrency2", "executedPaidCurrency3",
+        };
+        if (rejected.Any(key => !string.IsNullOrWhiteSpace(fields.GetValueOrDefault(key))))
+            throw new ArgumentException("حالة «منفذ» الاحتياطية تقبل تاريخ التنفيذ فقط — لا حقول تسوية أو تنفيذ جبري");
     }
 }
 
@@ -392,7 +445,10 @@ public sealed class RevertDocumentStatusCommandHandler
             throw new ArgumentException("حالة الملف المناب تلحق حالة الملف المنيب في اعتباره منفذ أو تريث");
 
         var current = ExecutionStatusCatalog.CurrentState(doc.IsDraft, doc.ExecStatus, doc.ExecutedStatus);
-        if (!ExecutionStatusCatalog.CanRevert(current))
+        var isPrecautionary = ContractTypeCatalog.IsPrecautionary(doc.ContractTypeSelector);
+        if (!ExecutionStatusCatalog.CanRevert(current)
+            || (isPrecautionary && !PrecautionarySeizurePolicy.AllowsRevert(current))
+            || (!isPrecautionary && current == ExecutionStatusCatalog.PrecautionaryExecuted))
             throw new ArgumentException(
                 $"لا يمكن التراجع عن الحالة الحالية «{ExecutionStatusCatalog.ToStateLabel(current)}»");
 
@@ -423,6 +479,7 @@ public sealed class RevertDocumentStatusCommandHandler
         // محفوظةً لتبقى ظاهرة في «وقوعات الملف» (لقطة الحقوق في الوقعة أسفل).
         doc.ExecStatus = ExecutionStatusCatalog.None;
         doc.ExecSubStatus = null;
+        doc.PrecautionaryExecutionDate = null;
         DocumentStatusRules.ClearCollectedFields(doc);
         DocumentStatusRules.ClearBaraetFields(doc);
         DocumentStatusRules.ClearTarithFields(doc);

@@ -291,7 +291,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
                     && !(d.ExecStatus == ExecutionStatusCatalog.ExecutedForcibly
                         && (d.ExecSubStatus == null
                             || d.ExecSubStatus != ExecutionStatusCatalog.SubPartiallyExecuted))
-                    && d.ExecStatus != ExecutionStatusCatalog.StateStruckOff)
+                    && d.ExecStatus != ExecutionStatusCatalog.StateStruckOff
+                    && d.ExecStatus != ExecutionStatusCatalog.PrecautionaryExecuted)
             .Where(d => !d.BaseNumbers.Any(b => b.VoidedAt == null
                 && b.ExecutionCircuitId == d.ExecutionCircuitId
                 && b.Year == currentYear))

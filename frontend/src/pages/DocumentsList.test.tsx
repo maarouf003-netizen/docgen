@@ -1144,7 +1144,7 @@ describe('DocumentsList', () => {
 
     renderList();
 
-    const select = await screen.findByRole('combobox', { name: 'فلترة مرمم' });
+    const select = await screen.findByRole('combobox', { name: 'فلترة الملفات' });
     await user.selectOptions(select, 'مرمم');
 
     await waitFor(() => {
@@ -1152,6 +1152,50 @@ describe('DocumentsList', () => {
       const params = new URLSearchParams(url.split('?')[1] ?? '');
       expect(params.get('generalEntitySide')).toBe('restoration');
     });
+  });
+
+  it('يُفلتر «حجوز احتياطية» ويرسل contractTypeSelector=احتياطي في القائمة والخيارات والتصدير', async () => {
+    const user = userEvent.setup();
+    mockPageWithExport([makeDocument({ id: 1, contractTypeSelector: 'احتياطي', precautionaryType: 'عادي' })]);
+    renderList();
+
+    const select = await screen.findByRole('combobox', { name: 'فلترة الملفات' });
+    const options = Array.from((select as HTMLSelectElement).options).map((o) => o.textContent);
+    expect(options).toEqual(['كل الملفات', 'مرمم', 'حجوز احتياطية']);
+
+    await user.selectOptions(select, 'حجوز احتياطية');
+    await waitFor(() => {
+      const listCalls = vi.mocked(api.get).mock.calls
+        .map(([url]) => String(url))
+        .filter((url) => url.startsWith('/documents/list'));
+      const params = new URLSearchParams(listCalls.at(-1)!.split('?')[1] ?? '');
+      expect(params.get('contractTypeSelector')).toBe('احتياطي');
+      expect(params.get('generalEntitySide')).toBeNull();
+    });
+
+    URL.createObjectURL = vi.fn(() => 'blob:fake');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await user.click(screen.getByRole('button', { name: 'المزيد' }));
+    await user.click(within(screen.getByRole('menu', { name: 'المزيد' })).getByRole('menuitem', { name: 'تصدير إكسل' }));
+    expect(api.get).toHaveBeenCalledWith(
+      '/documents/export',
+      expect.objectContaining({
+        params: expect.objectContaining({ contractTypeSelector: 'احتياطي' }),
+        responseType: 'blob',
+      }),
+    );
+  });
+
+  it('رابط «الحجوز الاحتياطية» موجود في قائمة «المزيد»', async () => {
+    const user = userEvent.setup();
+    mockPage([makeDocument({ id: 1 })]);
+    renderList();
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'المزيد' }));
+    const link = within(screen.getByRole('menu', { name: 'المزيد' }))
+      .getByRole('menuitem', { name: 'الحجوز الاحتياطية' });
+    expect(link).toHaveAttribute('href', '/documents/precautionary');
   });
 
   it('يعقّم فلتر الصفة المستعاد من الجلسة: البائد يُهمل وrestoration يُرسل', async () => {

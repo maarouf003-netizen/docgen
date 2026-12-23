@@ -4,6 +4,70 @@ import { CurrencyAmountList } from './CurrencyAmountList';
 import { currencyAmountsOrFallback, deltaPercent, formatNumber } from './dashboardFormat';
 import { LawyerStatCard } from './LawyerStatCard';
 
+/** بطاقة «حجوز احتياطية» المستقلة: المسجل خلال الفترة + الحالة عند نهايتها + تفصيل النوعين. */
+function PrecautionaryCard({
+  stats,
+  prevStats,
+  drill,
+}: {
+  stats: ManagerStatsDto;
+  prevStats: ManagerStatsDto | null;
+  drill: (to: string) => string | undefined;
+}) {
+  const precautionary = stats.precautionary;
+  if (!precautionary) return null;
+  const prevCount = prevStats?.precautionary?.registeredCount ?? null;
+  const registered = Number(precautionary.registeredCount ?? 0);
+  const statusRows = [
+    { key: 'draft', label: 'تحت رفع', count: Number(precautionary.draftCount ?? 0) },
+    { key: 'circulating', label: 'متداول', count: Number(precautionary.circulatingCount ?? 0) },
+    { key: 'executed', label: 'منفذ', count: Number(precautionary.executedCount ?? 0) },
+  ];
+  const types = [
+    { key: 'banking', label: 'مصرفي', data: precautionary.registeredBanking },
+    { key: 'ordinary', label: 'عادي', data: precautionary.registeredOrdinary },
+  ];
+  return (
+    <LawyerStatCard
+      headingAs="h4"
+      title="حجوز احتياطية"
+      value={registered}
+      delta={deltaPercent(registered, prevCount)}
+      drillTo={drill('/documents/precautionary')}
+      alwaysShowDetails
+    >
+      <div className="space-y-2.5">
+        <div aria-label="الحالة عند نهاية الفترة" className="min-w-0">
+          <p className="font-medium text-gray-700 mb-1">الحالة عند نهاية الفترة</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {statusRows.map((row) => (
+              <div key={row.key} className="flex items-center gap-x-1.5 min-w-0">
+                <span className="text-gray-600">{row.label}</span>
+                <span className="font-bold text-gray-900 tabular-nums" dir="ltr">
+                  {formatNumber(row.count)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="pt-2 border-t border-gray-100 space-y-2">
+          {types.map(({ key, label, data }) => (
+            <div key={key} className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="font-medium text-gray-700">{label}</span>
+                <span className="text-gray-500 tabular-nums" dir="ltr">
+                  ({formatNumber(Number(data?.count ?? 0))})
+                </span>
+              </div>
+              {data?.amounts?.length ? <CurrencyAmountList amounts={data.amounts} /> : null}
+            </div>
+          ))}
+        </div>
+      </div>
+    </LawyerStatCard>
+  );
+}
+
 export interface StatsFlowCardsProps {
   stats: ManagerStatsDto;
   prevStats: ManagerStatsDto | null;
@@ -72,6 +136,7 @@ export function StatsFlowCards({ stats, prevStats, showDrillLinks, appealsStats 
   );
 
   const registeredSplit = stats.registeredSplit;
+  const precautionary = stats.precautionary;
   const registeredSides = registeredSplit
     ? [
         { key: 'applicant', label: 'طالبة تنفيذ', side: registeredSplit.applicant },
@@ -179,8 +244,28 @@ export function StatsFlowCards({ stats, prevStats, showDrillLinks, appealsStats 
                 ))}
               </ul>
             ) : null}
+            {precautionary && Number(precautionary.registeredCount ?? 0) > 0 ? (
+              <div
+                aria-label="منها حجوز احتياطية"
+                className="pt-2 border-t border-gray-100 space-y-1.5"
+              >
+                <p className="font-medium text-gray-700">منها حجوز احتياطية</p>
+                <AmountRow
+                  label="مصرفي"
+                  count={Number(precautionary.registeredBanking?.count ?? 0)}
+                  amounts={precautionary.registeredBanking?.amounts ?? []}
+                />
+                <AmountRow
+                  label="عادي"
+                  count={Number(precautionary.registeredOrdinary?.count ?? 0)}
+                  amounts={precautionary.registeredOrdinary?.amounts ?? []}
+                />
+              </div>
+            ) : null}
           </div>
         </LawyerStatCard>
+
+        <PrecautionaryCard stats={stats} prevStats={prevStats} drill={drill} />
       </div>
 
       {appealsStats ? (

@@ -52,6 +52,29 @@ describe('getDocumentStatus', () => {
     );
   });
 
+  it('قرار الحجز الاحتياطي: انتقالات محدودة ومنع الإنابة', () => {
+    const base = doc({ execStatus: '' });
+    expect(
+      allowedTargetsOf(STATE_DRAFT, false, false, false, true),
+    ).toEqual(['منفذ']);
+    expect(
+      allowedTargetsOf(STATE_CIRCULATING, false, false, false, true),
+    ).toEqual(['منفذ']);
+    expect(
+      allowedTargetsOf('منفذ', false, false, false, true),
+    ).toEqual([STATUS_ACTION_REVERT]);
+    expect(
+      allowedTargetsOf('تريث', false, false, false, true),
+    ).toEqual([]);
+    expect(
+      allowedTargetsOf(STATE_DRAFT, false, false, false, false),
+    ).not.toContain('منفذ');
+    expect(canDelegateSource({ ...base, contractTypeSelector: 'احتياطي' })).toBe(false);
+    expect(canDelegateSource({ ...base, contractTypeSelector: 'عادي' })).toBe(true);
+    expect(getDocumentStatus(doc({ execStatus: 'منفذ' }))).toBe('منفذ');
+    expect(currentStateOf({ ...base, execStatus: 'منفذ' })).toBe('منفذ');
+  });
+
   it('يرجّع «مسترد» كحالة عرض مستقلة للمناب المسترد (بشارة محايدة)', () => {
     expect(getDocumentStatus(doc({ execStatus: EXEC_STATUS_RECOVERED }))).toBe(EXEC_STATUS_RECOVERED);
     expect(getDocumentStatus(doc({ execStatus: EXEC_STATUS_RECOVERED, isDraft: true }))).toBe(

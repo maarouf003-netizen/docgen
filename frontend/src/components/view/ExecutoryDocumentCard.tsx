@@ -1,7 +1,12 @@
 import type { DocumentResponse } from '../../types';
 import { isExecutedLike } from '../../utils/documentDisplay';
-import { normalizeContractType } from '../../utils/contractType';
-import { isOrdinaryContract } from '../../utils/contractType';
+import {
+  contractTypeDisplayLabel,
+  isOrdinaryLikeContract,
+  isPrecautionaryContract,
+  normalizePrecautionaryType,
+} from '../../utils/contractType';
+import { EXEC_STATUS_PRECAUTIONARY_EXECUTED } from '../../utils/documentStatus';
 import { FieldCell } from './FieldCell';
 import { SectionCard } from './SectionCard';
 import { formatClaimedAmounts, formatRequiredAmounts } from './viewFormat';
@@ -10,7 +15,8 @@ import { formatClaimedAmounts, formatRequiredAmounts } from './viewFormat';
 export function ExecutoryDocumentCard({ doc, isMirror }: { doc: DocumentResponse; isMirror?: boolean }) {
   const isExecuted = isExecutedLike(doc.generalEntitySide);
   const isDeposit = doc.generalEntitySide === 'deposit';
-  const isOrdinary = isOrdinaryContract(doc.contractTypeSelector);
+  const isOrdinary = isOrdinaryLikeContract(doc.contractTypeSelector);
+  const isPrecautionary = isPrecautionaryContract(doc.contractTypeSelector);
   const typeLabel = isOrdinary ? 'المحكمة مصدرة القرار' : 'نوع العقد';
   const numberLabel = isOrdinary ? 'رقم القرار' : 'رقم العقد';
   const dateLabel = isOrdinary ? 'تاريخ القرار' : 'تاريخ العقد';
@@ -30,7 +36,17 @@ export function ExecutoryDocumentCard({ doc, isMirror }: { doc: DocumentResponse
   return (
     <SectionCard title="بيانات السند التنفيذي">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
-        <FieldCell label="نوع السند" value={normalizeContractType(doc.contractTypeSelector)} />
+        <FieldCell label="نوع السند" value={contractTypeDisplayLabel(doc.contractTypeSelector)} />
+        {isPrecautionary && (
+          <FieldCell
+            label="نوع الحجز الاحتياطي"
+            value={normalizePrecautionaryType(doc.precautionaryType)}
+            showEmpty
+          />
+        )}
+        {isPrecautionary && doc.execStatus === EXEC_STATUS_PRECAUTIONARY_EXECUTED && (
+          <FieldCell label="تاريخ التنفيذ" value={doc.precautionaryExecutionDate} showEmpty />
+        )}
         <FieldCell label={typeLabel} value={doc.contractType} />
         <FieldCell label={numberLabel} value={doc.contractNumber} />
         <FieldCell label={dateLabel} value={doc.contractDate} />

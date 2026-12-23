@@ -262,6 +262,14 @@ export function MoreMenu({
               الملفات المنفذة
             </Link>
             <Link
+              to="/documents/precautionary"
+              role="menuitem"
+              onClick={close}
+              className="block w-full text-right px-4 py-2 min-h-11 text-sm text-gray-800 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset"
+            >
+              الحجوز الاحتياطية
+            </Link>
+            <Link
               to="/documents/referred-to-start"
               role="menuitem"
               onClick={close}

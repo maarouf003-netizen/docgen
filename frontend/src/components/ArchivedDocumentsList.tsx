@@ -53,6 +53,12 @@ export interface ArchivedDocumentsListConfig {
   restorationFilter?: boolean;
   /** هل تُعرض شارة «مرمم» في الصفوف؟ (المنفذة/المشطوبة/المحال — لا المحذوفة، وفق نطاق الخطة). */
   restorationBadge?: boolean;
+  /** معاملات استعلام ثابتة تُضاف لكل طلبات القائمة (مثل contractTypeSelector=احتياطي). */
+  extraQueryParams?: Record<string, string>;
+  /** عنصر إضافي بجانب اسم الملف في الجدول/البطاقة (مثل نوع الحجز الاحتياطي). */
+  rowMeta?: (d: DocumentListItemDto) => ReactNode;
+  /** عنصر إضافي خاص بجدول المكتب (حالة/تاريخ) دون تكراره في بطاقة الجوال. */
+  tableRowMeta?: (d: DocumentListItemDto) => ReactNode;
 }
 
 export default function ArchivedDocumentsList({ config }: { config: ArchivedDocumentsListConfig }) {
@@ -65,6 +71,7 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [renewalDoc, setRenewalDoc] = useState<DocumentListItemDto | null>(null);
   const queryClient = useQueryClient();
+  const extraQueryParamsKey = new URLSearchParams(config.extraQueryParams ?? {}).toString();
 
   const beginRestore = (d: DocumentListItemDto) => {
     // طفرة واحدة في الوقت نفسه: لا نفتح تأكيدًا جديدًا أثناء POST جارٍ.
@@ -78,9 +85,9 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
   };
 
   const listQuery = useQuery({
-    queryKey: ['archived-documents', config.fetchEndpoint, query, side, page],
+    queryKey: ['archived-documents', config.fetchEndpoint, query, side, page, extraQueryParamsKey],
     queryFn: async ({ signal }) => {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams(config.extraQueryParams ?? {});
       if (query) params.set('q', query);
       if (side) params.set('generalEntitySide', side);
       params.set('page', String(page));
@@ -206,6 +213,7 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
           value={query}
           onChange={(e) => { setQuery(e.target.value); setPage(1); }}
           placeholder={config.searchPlaceholder}
+          aria-label={`بحث في ${config.title}`}
           className="flex-1 min-w-64 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-11"
         />
         {config.restorationFilter && (
@@ -235,6 +243,7 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
                     <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       {nameOnCard(d)}
                       {config.restorationBadge && <RestorationBadge side={d.generalEntitySide} />}
+                      {config.rowMeta?.(d)}
                     </div>
                     {config.cardTopRight(d)}
                   </div>
@@ -278,6 +287,8 @@ export default function ArchivedDocumentsList({ config }: { config: ArchivedDocu
                         <span className="inline-flex flex-wrap items-center gap-1.5">
                           {nameOnTable(d)}
                           {config.restorationBadge && <RestorationBadge side={d.generalEntitySide} />}
+                          {config.rowMeta?.(d)}
+                          {config.tableRowMeta?.(d)}
                         </span>
                       </td>
                       <td className="px-4 py-3">{applicantName(d) || '—'}</td>

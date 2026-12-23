@@ -10,7 +10,7 @@ public sealed record SearchDocumentsQuery(
     string? Query, string? Status, string? Applicant, string? Court, string? Lawyer,
     string? Branch, string? AdministrativeBranch, string? ExecutedEntity, string? PublicEntityBranch,
     int Page, int PerPage, int? VisibleBranchId = null, int? VisibleUserId = null,
-    int? OwnerSectionId = null) : IQuery<PagedResult<DocumentResponse>>;
+    int? OwnerSectionId = null, string? ContractTypeSelector = null) : IQuery<PagedResult<DocumentResponse>>;
 
 internal sealed class SearchDocumentsQueryHandler
     : QueryHandlerBase<SearchDocumentsQuery, PagedResult<DocumentResponse>>
@@ -40,7 +40,7 @@ internal sealed class SearchDocumentsQueryHandler
         var (page, perPage) = PageRequest.Normalize(query.Page, query.PerPage);
 
         var (total, items) = await _documents.SearchAsync(
-            query.Query, query.Status, query.Applicant, query.Court, query.Lawyer, query.Branch, query.AdministrativeBranch, query.ExecutedEntity, query.PublicEntityBranch, query.VisibleBranchId, query.VisibleUserId, page, perPage, ct, query.OwnerSectionId);
+            query.Query, query.Status, query.Applicant, query.Court, query.Lawyer, query.Branch, query.AdministrativeBranch, query.ExecutedEntity, query.PublicEntityBranch, query.VisibleBranchId, query.VisibleUserId, page, perPage, ct, query.OwnerSectionId, query.ContractTypeSelector);
 
         var result = new PagedResult<DocumentResponse>
         {
