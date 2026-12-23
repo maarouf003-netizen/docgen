@@ -138,18 +138,24 @@
     و`pg_restore`، وبأمر `dotnet ef database update --context DocGeneratorPostgresDbContext`
     **فقط** ⇒ 15 صفًّا، 0 معلّقة. الدليل والتفاصيل:
     `docs/audit/478-statistics-migration-applied-supabase-20261215.md`.
-- **الحالة (2026-12-15):** بيئة `Supabase` الحية على **15 صفًّا، 0 معلّقة** (آخرها
-  `AddDocumentStatusHistory`)، وجدول `DocumentStatusHistory` موجود بفهارسه و0 صفوف، و`Documents`
-  بقي 29 صفًّا. النسخة الاحتياطية المشفّرة خارج المستودع: 351,325 بايت و
-  `SHA-256 = a1225cdfd3812dd5ee6621d334828080a6a5bd2b22cb8a93e8b5f806a15da6a8`.
-  سبب فشل نشر `Render` (الهجرة المعلّقة مع `Database:AutoMigrate=false`) أُزيل؛ يلزم إعادة النشر
-  ثم تحقق الدخان. **لا هجرة معلّقة الآن على أي بيئة حية معروفة.**
+  - **`20261223091804_AddPrecautionarySeizureFields` (نوع السند «احتياطي» — معلّقة 2026-12-23):**
+    عمودان قابلان للفراغ على `Documents` (`PrecautionaryType` varchar(20)،
+    `PrecautionaryExecutionDate` timestamp with time zone) + خمسة قيود `CHECK` جديدة +
+    إعادة إنشاء `CK_Documents_ExecStatus` ليشمل `'منفذ'`. تُطبّق قبل النشر بـ
+    `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط**.
+- **الحالة (2026-12-23):** بيئة `Supabase` الحية على **15 صفًّا مطبّقًا** (آخرها
+  `AddDocumentStatusHistory`)، وهناك **هجرة جديدة معلّقة واحدة**:
+  `20261223091804_AddPrecautionarySeizureFields` (نوع السند «احتياطي»: عمودا
+  `PrecautionaryType`/`PrecautionaryExecutionDate` + قيود `CHECK` + توسيع
+  `CK_Documents_ExecStatus` ليشمل «منفذ»). تُطبَّق قبل نشر النسخة الجديدة بـ
+  `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط** ⇒
+  `__EFMigrationsHistory` = **16 صفًّا، 0 معلّقة**.
 - **لأي بيئة جديدة (staging/إنتاج فعلي):** ابدأ من الصفر وطبّق القائمة بالترتيب عبر
   `dotnet ef database update --context DocGeneratorPostgresDbContext`، بعد نسخة احتياطية
   مُتحقَّقة وفحص `p0-07b` إن كانت البيانات قائمة.
-- **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 وتأكد أن البيئة المستهدفة على **15 صفًّا مطبّقًا** ولا
-  هجرة معلّقة (`dotnet ef migrations list` بلا `Pending`). أي بيئة لم تُطبّق السطر الخامس عشر
-  (`AddDocumentStatusHistory`) يجب أن تُطبّقه قبل تشغيل النسخة الجديدة.
+- **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 وتأكد أن البيئة المستهدفة على **16 صفًّا مطبّقًا**
+  ولا هجرة معلّقة (`dotnet ef migrations list` بلا `Pending`). أي بيئة لم تُطبّق الهجرة
+  السادسة عشرة (`AddPrecautionarySeizureFields`) يجب أن تُطبّقها قبل تشغيل النسخة الجديدة.
 - **عند إنشاء هجرة جديدة:** أضِف سطرها إلى القائمة **في نفس التغيير**.
 - **⚠️生产工艺:** `Database:AutoMigrate=false` في الإنتاج ⇒ التطبيق **يرفض الإقلاع** إن كانت
   الهجرات غير مطبّقة. **طبّق قبل نشر النسخة، وإلا انقطاع إقلاع مقصود.**

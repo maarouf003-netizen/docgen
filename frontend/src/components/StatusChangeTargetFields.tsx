@@ -3,6 +3,7 @@ import { FieldInput, SelectInput } from './form/FormInputs';
 import { assetDisplayName } from '../utils/assetDisplay';
 import { isAuctionableKind } from './form/documentFormConstants';
 import {
+  EXEC_STATUS_PRECAUTIONARY_EXECUTED,
   EXEC_STATUS_DEFERRED,
   EXEC_STATUS_FORCIBLY,
   EXEC_STATUS_REFERRED_TO_START,
@@ -41,6 +42,17 @@ export function StatusChangeTargetFields({
 }: StatusChangeTargetFieldsProps) {
   return (
     <>
+      {target === EXEC_STATUS_PRECAUTIONARY_EXECUTED && (
+        <FieldInput
+          id="precautionaryExecutionDate"
+          label="تاريخ التنفيذ"
+          value={fields.precautionaryExecutionDate}
+          onChange={(v) => set('precautionaryExecutionDate', v)}
+          placeholder={DATE_PLACEHOLDER}
+          required
+        />
+      )}
+
       {target === EXEC_STATUS_DEFERRED && (
         <div className="grid sm:grid-cols-2 gap-3">
           <FieldInput id="tarithNumber" label="رقم كتاب التريث" value={fields.tarithNumber} onChange={(v) => set('tarithNumber', v)} />

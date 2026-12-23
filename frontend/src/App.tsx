@@ -22,6 +22,7 @@ const DeletedDocuments = lazy(() => import('./pages/DeletedDocuments'));
 const StruckOffDocuments = lazy(() => import('./pages/StruckOffDocuments'));
 const StrikeOffRemindersPage = lazy(() => import('./pages/StrikeOffRemindersPage'));
 const ExecutedDocuments = lazy(() => import('./pages/ExecutedDocuments'));
+const PrecautionaryDocuments = lazy(() => import('./pages/PrecautionaryDocuments'));
 const ReferredToStartDocuments = lazy(() => import('./pages/ReferredToStartDocuments'));
 const Rotation = lazy(() => import('./pages/Rotation'));
 const DocumentForm = lazy(() => import('./pages/DocumentForm'));
@@ -259,6 +260,14 @@ export default function App() {
               element={
                 <RequireRole allowed={allowInternal}>
                   <ExecutedDocuments />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/documents/precautionary"
+              element={
+                <RequireRole allowed={allowInternal}>
+                  <PrecautionaryDocuments />
                 </RequireRole>
               }
             />

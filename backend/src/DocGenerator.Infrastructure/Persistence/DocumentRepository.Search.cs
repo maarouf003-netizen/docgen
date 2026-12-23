@@ -26,10 +26,11 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         int page,
         int perPage,
         CancellationToken ct = default,
-        int? ownerSectionId = null)
+        int? ownerSectionId = null,
+        string? contractTypeSelector = null)
     {
         IQueryable<Document> q = ApplySearchFilters(
-            Db.Documents.AsNoTracking(), query, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch, visibleBranchId, visibleUserId, ownerSectionId);
+            Db.Documents.AsNoTracking(), query, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch, visibleBranchId, visibleUserId, ownerSectionId, contractTypeSelector);
 
         var total = await q.CountAsync(ct);
 
@@ -68,10 +69,11 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         CancellationToken ct = default,
         int? ownerSectionId = null,
         KeysetCursor? cursor = null,
-        string? generalEntitySide = null)
+        string? generalEntitySide = null,
+        string? contractTypeSelector = null)
     {
         IQueryable<Document> q = ApplySearchFilters(
-            Db.Documents.AsNoTracking(), query, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch, visibleBranchId, visibleUserId, ownerSectionId);
+            Db.Documents.AsNoTracking(), query, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch, visibleBranchId, visibleUserId, ownerSectionId, contractTypeSelector);
         // فلتر صفة الجهة العامة (اختياري — فلتر «مرمم»): ثابت لا يمس الترقيم المفاتيحي.
         q = ApplyGeneralEntitySideFilter(q, generalEntitySide);
 
@@ -132,7 +134,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         int? visibleUserId,
         CancellationToken ct = default,
         int? ownerSectionId = null,
-        string? generalEntitySide = null)
+        string? generalEntitySide = null,
+        string? contractTypeSelector = null)
     {
         // الإسقاط العمودي للتصدير الكبير: نفس فلاتر البحث وترتيب القوائم، لكن
         // بإسقاط أعمدة الورقة فقط (بلا `WithStandardIncludes` للشجرة الكاملة
@@ -142,7 +145,7 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         // (سنة/زمن/رقم) ينتخب `LatestFrom` منها الرقم الفعّال في الخدمة.
         // `AsSplitQuery` يُبقيها حفنة استعلامات ثابتة العدد مهما بلغت الصفوف.
         IQueryable<Document> q = ApplySearchFilters(
-            Db.Documents.AsNoTracking(), query, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch, visibleBranchId, visibleUserId, ownerSectionId);
+            Db.Documents.AsNoTracking(), query, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch, visibleBranchId, visibleUserId, ownerSectionId, contractTypeSelector);
         q = ApplyGeneralEntitySideFilter(q, generalEntitySide);
 
         return await q.OrderByDescending(d => d.CreatedAt)
@@ -151,6 +154,7 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
             {
                 AdministrativeBranchName = d.Branch != null ? d.Branch.Name : null,
                 BranchName = d.BranchName,
+                ContractTypeSelector = d.ContractTypeSelector,
                 Court = d.Court,
                 ExecutionCircuitId = d.ExecutionCircuitId,
                 // FR-013: فحص صريح للقيم الفارغة بدل تحذير `CS8602` — الدلالة مطابقة في `SQL`
@@ -228,10 +232,11 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         int? visibleUserId,
         CancellationToken ct = default,
         int? ownerSectionId = null,
-        string? generalEntitySide = null)
+        string? generalEntitySide = null,
+        string? contractTypeSelector = null)
     {
         IQueryable<Document> q = ApplySearchFilters(
-            Db.Documents.AsNoTracking(), query, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch, visibleBranchId, visibleUserId, ownerSectionId);
+            Db.Documents.AsNoTracking(), query, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch, visibleBranchId, visibleUserId, ownerSectionId, contractTypeSelector);
         q = ApplyGeneralEntitySideFilter(q, generalEntitySide);
 
         return await q.CountAsync(ct);
@@ -276,6 +281,16 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         return side is null ? q : q.Where(d => d.GeneralEntitySide == side);
     }
 
+    private static string? NormalizeContractTypeFilter(string? contractTypeSelector)
+    {
+        var value = ContractTypeCatalog.Normalize(contractTypeSelector);
+        if (string.IsNullOrEmpty(value))
+            return null;
+        if (!ContractTypeCatalog.ValidSelectors.Contains(value))
+            throw new ArgumentException("قيمة فلتر نوع السند غير صالحة");
+        return value;
+    }
+
     private IQueryable<Document> ApplySearchFilters(
         IQueryable<Document> q,
         string? query,
@@ -289,7 +304,8 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         string? publicEntityBranch,
         int? visibleBranchId,
         int? visibleUserId,
-        int? ownerSectionId = null)
+        int? ownerSectionId = null,
+        string? contractTypeSelector = null)
     {
         // صرامة فلتر «الحالة»: أي قيمة خارج الكتالوج تُرفض (400 عبر المعالج العام) بدل
         // السقوط الصامت في فرع «متداول» — وتُقلَّم القيمة أولًا فيُقبل المبطَّن بدلالته.
@@ -298,7 +314,15 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         status = string.IsNullOrWhiteSpace(status) ? null : status.Trim();
         if (!ExecutionStatusCatalog.IsValidSearchFilter(status))
             throw new ArgumentException("قيمة فلتر الحالة غير صالح");
+        contractTypeSelector = NormalizeContractTypeFilter(contractTypeSelector);
         q = ApplyOwnerScope(q, visibleBranchId, visibleUserId, ownerSectionId);
+        // فلتر نوع السند الصريح: تصفية مساوية على القيمة المطبَّعة؛ «احتياطي» يعرض كل حالاته.
+        if (contractTypeSelector == ContractTypeCatalog.Precautionary)
+            q = q.Where(d => d.ContractTypeSelector != null
+                && d.ContractTypeSelector.Trim() == ContractTypeCatalog.Precautionary);
+        else if (contractTypeSelector is not null)
+            q = q.Where(d => d.ContractTypeSelector != null
+                && d.ContractTypeSelector.Trim() == contractTypeSelector);
         // الملفات «المنفذة» (عائلة «منفذ عليه»/«عرض وايداع» بحالة «منفذ»، وملفات «طالبة تنفيذ/ترميم»
         // المنفذة بالتسوية أو الجبري الكامل)، وملفات «طالبة تنفيذ/ترميم» المشطوبة («مشطوب») أو
         // «محال الى البداية» تُخفى من القائمة والتصدير العام إلا عند البحث النصي عنها
@@ -306,25 +330,35 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         // التعريفات مطابقة تمامًا لصفحات «الملفات المنفذة» (SearchExecutedAsync) و«الملفات
         // المشطوبة» (SearchStruckOffAsync) و«محال الى البداية» (SearchReferredToStartAsync)
         // فلا يتسرب أي ملف منها إلى القائمة في غير ذلك.
+        // حجوز «احتياطية»: لا تظهر في القائمة العامة/التصدير افتراضيًا بلا بحث/فلتر، وتظهر عند
+        // البحث النصي أو عند اختيار فلتر نوع السند «احتياطي» (الذي يعطّل الاستبعاد الافتراضي كي
+        // تظهر جميع حالاتها المسموحة بما فيها «منفذ»).
         if (string.IsNullOrWhiteSpace(query))
         {
-            q = q.Where(d =>
-                d.ExecutedStatus != ExecutedStatusCatalog.StruckOff
-                && d.ExecStatus != ExecutionStatusCatalog.StateStruckOff
-                && d.ExecStatus != ExecutionStatusCatalog.ReferredToStart
-                && !((d.GeneralEntitySide == GeneralEntitySideCatalog.Executed
-                    || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit)
-                    && d.ExecutedStatus == ExecutedStatusCatalog.Executed)
-                && !(DocumentSidePredicates.ApplicantFamily.Contains(d.GeneralEntitySide)
-                    && (d.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement
-                        || d.ExecStatus == ExecutionStatusCatalog.DelegationExecuted
-                        || d.ExecStatus == ExecutionStatusCatalog.Recovered
-                        // صيغة صريحة آمنة لـ NULL (H4): الجزئي مطابقة تامة فقط —
-                        // NULL منفذ كامل. (سلوكيًا مكافئ لمنطق SQL الثلاثي هنا،
-                        // لكن القصد مقروء ولا يعتمد على مصادفة التقييم.)
-                        || (d.ExecStatus == ExecutionStatusCatalog.ExecutedForcibly
-                            && (d.ExecSubStatus == null
-                                || d.ExecSubStatus != ExecutionStatusCatalog.SubPartiallyExecuted)))));
+            if (contractTypeSelector is null)
+                q = q.Where(d => d.ContractTypeSelector == null
+                    || d.ContractTypeSelector.Trim() != ContractTypeCatalog.Precautionary);
+            if (contractTypeSelector != ContractTypeCatalog.Precautionary)
+            {
+                q = q.Where(d =>
+                    d.ExecutedStatus != ExecutedStatusCatalog.StruckOff
+                    && d.ExecStatus != ExecutionStatusCatalog.StateStruckOff
+                    && d.ExecStatus != ExecutionStatusCatalog.ReferredToStart
+                    && !((d.GeneralEntitySide == GeneralEntitySideCatalog.Executed
+                        || d.GeneralEntitySide == GeneralEntitySideCatalog.Deposit)
+                        && d.ExecutedStatus == ExecutedStatusCatalog.Executed)
+                    && !(DocumentSidePredicates.ApplicantFamily.Contains(d.GeneralEntitySide)
+                        && (d.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement
+                            || d.ExecStatus == ExecutionStatusCatalog.DelegationExecuted
+                            || d.ExecStatus == ExecutionStatusCatalog.Recovered
+                            // صيغة صريحة آمنة لـ NULL (H4): الجزئي مطابقة تامة فقط —
+                            // NULL منفذ كامل. (سلوكيًا مكافئ لمنطق SQL الثلاثي هنا،
+                            // لكن القصد مقروء ولا يعتمد على مصادفة التقييم.)
+                            || (d.ExecStatus == ExecutionStatusCatalog.ExecutedForcibly
+                                && (d.ExecSubStatus == null
+                                    || d.ExecSubStatus != ExecutionStatusCatalog.SubPartiallyExecuted))
+                            || d.ExecStatus == ExecutionStatusCatalog.PrecautionaryExecuted)));
+            }
         }
         if (!string.IsNullOrWhiteSpace(status))
         {
@@ -337,6 +371,7 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
                 q = q.Where(d => d.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement
                     || d.ExecStatus == ExecutionStatusCatalog.DelegationExecuted
                     || d.ExecStatus == ExecutionStatusCatalog.Recovered
+                    || d.ExecStatus == ExecutionStatusCatalog.PrecautionaryExecuted
                     || (d.ExecStatus == ExecutionStatusCatalog.ExecutedForcibly
                         && (d.ExecSubStatus == null
                             || d.ExecSubStatus != ExecutionStatusCatalog.SubPartiallyExecuted)));
@@ -482,12 +517,13 @@ public partial class DocumentRepository : Repository<Document>, IDocumentReposit
         int? visibleBranchId,
         int? visibleUserId,
         CancellationToken ct = default,
-        int? ownerSectionId = null)
+        int? ownerSectionId = null,
+        string? contractTypeSelector = null)
     {
         // كل قائمة تُقيَّد بباقي الفلاتر النشطة ما عدا فلتر الحقل نفسه،
         // فيلتزم الاختيار اللاحق بنتائج الفلتر السابق بأسلوب إكسل.
         IQueryable<Document> Base(string? st, string? ap, string? co, string? lw, string? br, string? ab, string? ee, string? peb) =>
-            ApplySearchFilters(Db.Documents.AsNoTracking(), null, st, ap, co, lw, br, ab, ee, peb, visibleBranchId, visibleUserId, ownerSectionId);
+            ApplySearchFilters(Db.Documents.AsNoTracking(), null, st, ap, co, lw, br, ab, ee, peb, visibleBranchId, visibleUserId, ownerSectionId, contractTypeSelector);
 
         var applicants = await Base(status, null, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch)
             .Where(d => d.Applicant != null && d.Applicant != string.Empty)

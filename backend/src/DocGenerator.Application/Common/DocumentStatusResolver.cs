@@ -33,7 +33,8 @@ public static class DocumentStatusResolver
             && doc.ExecSubStatus == ExecutionStatusCatalog.SubPartiallyExecuted) return "متداول / منفذ جزئيا";
         if (doc.ExecStatus == ExecutionStatusCatalog.ExecutedForcibly
             || doc.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement
-            || doc.ExecStatus == ExecutionStatusCatalog.DelegationExecuted) return "منفذ";
+            || doc.ExecStatus == ExecutionStatusCatalog.DelegationExecuted
+            || doc.ExecStatus == ExecutionStatusCatalog.PrecautionaryExecuted) return "منفذ";
         return doc.IsDraft ? "تحت رفع" : "متداول";
     }
 }

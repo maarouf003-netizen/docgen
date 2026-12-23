@@ -399,15 +399,17 @@ public class PortalFileDetailTests : PostgresDbTest
         var sheetXml = XlsxReader.FirstSheetXml(stream);
         var headers = XlsxReader.RowTexts(sheetXml);
         Assert.DoesNotContain("ملحق العقد", headers);
+        Assert.Contains("نوع السند", headers);
         Assert.Contains("الإجراءات والملاحظات", headers);
         // أحدث إجراء علني في العمود، والملاحظة الأحدث زمنًا لا تتسرب إليه.
         Assert.Contains("نص إجراء تنفيذي علني", sheetXml);
         Assert.DoesNotContain("ملاحظة داخلية سرية لا تُصدَّر", sheetXml);
         Assert.DoesNotContain("ملحق-٩٩٩-سري", sheetXml);
-        // والخلية الثامنة (عمود «الإجراءات والملاحظات») هي نصّ الإجراء العلني حرفيًا.
+        // والخلية التاسعة (عمود «الإجراءات والملاحظات») هي نصّ الإجراء العلني حرفيًا.
         var dataRow = XlsxReader.RowTexts(sheetXml, 1);
-        Assert.Equal(8, dataRow.Count);
-        Assert.Equal("نص إجراء تنفيذي علني", dataRow[7]);
+        Assert.Equal(9, dataRow.Count);
+        Assert.Equal("نص إجراء تنفيذي علني", dataRow[8]);
+        Assert.Equal("مصرفي", dataRow[7]);
     }
 
     [PostgresFact]
@@ -453,7 +455,7 @@ public class PortalFileDetailTests : PostgresDbTest
         // في `PortalRepository`) — أي أنه ترتيب قائمة الفرع الذي يراه المندوب،
         // فتبقى الخلية مطابقة للقائمة على كل محرك قاعدة.
         var dataRow = XlsxReader.RowTexts(XlsxReader.FirstSheetXml(stream), 1);
-        Assert.Equal(8, dataRow.Count);
+        Assert.Equal(9, dataRow.Count);
         Assert.Equal(
             "حلب/فرع حلب · حمص/فرع حمص · دمشق/الفرع الرئيسي · طرطوس/فرع طرطوس",
             dataRow[2]);
@@ -525,7 +527,7 @@ public class PortalFileDetailTests : PostgresDbTest
             new[]
             {
                 "الحالة", "طالب التنفيذ", "فرع الجهة", "المنفذ عليه", "دائرة التنفيذ",
-                "رقم الملف", "لعام", "الإجراءات والملاحظات",
+                "رقم الملف", "لعام", "نوع السند", "الإجراءات والملاحظات",
             },
             headers);
     }

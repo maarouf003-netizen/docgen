@@ -267,7 +267,7 @@ describe('DocumentView', () => {
     const heading = await screen.findByText('بيانات السند التنفيذي');
     const card = heading.closest('div') as HTMLElement;
     expect(within(card).getByText('نوع السند')).toBeInTheDocument();
-    expect(within(card).getByText('تسليف')).toBeInTheDocument();
+    expect(within(card).getByText('مصرفي')).toBeInTheDocument();
     expect(within(card).getByText('نوع العقد')).toBeInTheDocument();
     expect(within(card).getByText('قرض')).toBeInTheDocument();
     expect(within(card).getByText('رقم العقد')).toBeInTheDocument();

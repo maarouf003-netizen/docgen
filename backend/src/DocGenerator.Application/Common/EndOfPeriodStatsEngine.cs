@@ -107,6 +107,16 @@ public static class EndOfPeriodStatsEngine
         var registeredExecutedCount = 0;
         var registeredDepositCount = 0;
 
+        // إحصاء «حجوز احتياطية» المستقل: المسجلة خلال الفترة (نوعان ومبالغ) + الحالة عند نهاية الفترة.
+        var precautionaryRegistered = 0;
+        var precautionaryBankingCount = 0;
+        var precautionaryOrdinaryCount = 0;
+        var precautionaryBankingBuckets = new Dictionary<string, decimal>();
+        var precautionaryOrdinaryBuckets = new Dictionary<string, decimal>();
+        var precautionaryDraftCount = 0;
+        var precautionaryCirculatingCount = 0;
+        var precautionaryExecutedCount = 0;
+
         foreach (var bundle in bundles)
         {
             var document = bundle.Document;
@@ -124,6 +134,23 @@ public static class EndOfPeriodStatsEngine
 
             var endRow = FindLastRow(rows, endDate);
             var endBucket = ResolveEndBucket(endRow, document);
+            var endSelector = ReadContractTypeSelector(document, endRow);
+            if (ContractTypeCatalog.IsPrecautionary(endSelector)
+                && entryDate <= endDate)
+            {
+                switch (ResolvePrecautionaryEndBucket(endRow, document, endBucket))
+                {
+                    case DocumentStatsBucket.Draft:
+                        precautionaryDraftCount++;
+                        break;
+                    case DocumentStatsBucket.Circulating:
+                        precautionaryCirculatingCount++;
+                        break;
+                    case DocumentStatsBucket.Executed:
+                        precautionaryExecutedCount++;
+                        break;
+                }
+            }
             var endApproximate = endRow is null
                 || !string.Equals(
                     endRow.Confidence, DocumentStatusHistoryConfidenceCatalog.Exact, StringComparison.Ordinal);
@@ -286,10 +313,16 @@ public static class EndOfPeriodStatsEngine
                     referredCount++;
                     if (GeneralEntitySideCatalog.IsApplicantLike(rowSide))
                     {
-                        var banking = ContractTypeCatalog.IsBanking(document.ContractTypeSelector);
-                        if (banking) referredBanking++; else referredOrdinary++;
-                        var triple = ResolveAmountTriple(document, row, rowSide, AmountSource.DebtForContract);
-                        AddTripleToBuckets(banking ? referredBankingBuckets : referredOrdinaryBuckets, triple);
+                        var selector = ReadContractTypeSelector(document, row);
+                        // الاحتياطي يُستبعد من التفصيل الثنائي لبطاقة «محال» (كالمسار الحي
+                        // `AggregateManagerStats.AccumulateContract`) فلا يظهر في مصرفي/عادي.
+                        if (!ContractTypeCatalog.IsPrecautionary(selector))
+                        {
+                            var banking = ContractTypeCatalog.IsBanking(selector);
+                            if (banking) referredBanking++; else referredOrdinary++;
+                            var triple = ResolveAmountTriple(document, row, rowSide, AmountSource.DebtForContract);
+                            AddTripleToBuckets(banking ? referredBankingBuckets : referredOrdinaryBuckets, triple);
+                        }
                     }
                 }
             }
@@ -333,6 +366,23 @@ public static class EndOfPeriodStatsEngine
                 var registeredTriple = ResolveAmountTriple(document, entryRow, side, source);
                 AddTripleToBuckets(sideBuckets, registeredTriple);
                 AddTripleToBuckets(registeredTotalBuckets, registeredTriple);
+                if (ContractTypeCatalog.IsPrecautionary(ReadContractTypeSelector(document, entryRow)))
+                {
+                    precautionaryRegistered++;
+                    var precautionaryKind = PrecautionaryTypeCatalog.Normalize(
+                        ReadPrecautionaryType(document, entryRow));
+                    if (precautionaryKind == PrecautionaryTypeCatalog.Banking)
+                    {
+                        precautionaryBankingCount++;
+                        AddTripleToBuckets(precautionaryBankingBuckets, registeredTriple);
+                    }
+                    else
+                    {
+                        // القيم الغائبة/القديمة تُعامل «عادي» (قرار التصنيف).
+                        precautionaryOrdinaryCount++;
+                        AddTripleToBuckets(precautionaryOrdinaryBuckets, registeredTriple);
+                    }
+                }
             }
         }
 
@@ -400,7 +450,14 @@ public static class EndOfPeriodStatsEngine
                 new ManagerRegisteredSideDto(circSideRestorationCount, ToCurrencyAmounts(circSideRestorationAmounts)),
                 new ManagerRegisteredSideDto(circSideIntervenerCount, ToCurrencyAmounts(circSideIntervenerAmounts)),
                 new ManagerRegisteredSideDto(circSideExecutedCount, ToCurrencyAmounts(circSideExecutedAmounts)),
-                new ManagerRegisteredSideDto(circSideDepositCount, ToCurrencyAmounts(circSideDepositAmounts))));
+                new ManagerRegisteredSideDto(circSideDepositCount, ToCurrencyAmounts(circSideDepositAmounts))),
+            Precautionary: new ManagerPrecautionaryStatsDto(
+                precautionaryRegistered,
+                new PrecautionaryTypeStatsDto(precautionaryBankingCount, ToCurrencyAmounts(precautionaryBankingBuckets)),
+                new PrecautionaryTypeStatsDto(precautionaryOrdinaryCount, ToCurrencyAmounts(precautionaryOrdinaryBuckets)),
+                precautionaryDraftCount,
+                precautionaryCirculatingCount,
+                precautionaryExecutedCount));
     }
 
     /// <summary>حالة الملف عند نهاية لحظة معيّنة (كما في إحصائية نهاية الفترة).</summary>
@@ -468,6 +525,9 @@ public static class EndOfPeriodStatsEngine
 
         if (metric == StatsTrendMetric.Executed)
         {
+            // رسم «المنفذ» يشمل انتقالات الاحتياطية المنفذة (كما في المسار الاحتياطي
+            // `ResolveLegacyExecutionDate`) بينما تبقي بطاقة `ExecutedTotal` الرئيسية مستبعدة
+            // وتفصيل الاحتياطية في بطاقتها المستقلة (خطة §6.3).
             foreach (var bundle in bundles)
             {
                 if (bundle.Document.IsDeleted || bundle.Document.SourceDelegationId is not null)
@@ -611,7 +671,56 @@ public static class EndOfPeriodStatsEngine
     {
         if (endRow is not null && Enum.TryParse<DocumentStatsBucket>(endRow.ToBucket, out var bucket))
             return bucket;
+        if (document.ExecStatus == ExecutionStatusCatalog.PrecautionaryExecuted)
+            return DocumentStatsBucket.Executed;
         return document.IsDraft ? DocumentStatsBucket.Draft : DocumentStatsBucket.Circulating;
+    }
+
+    /// <summary>
+    /// سلّة نهاية الفترة للاحتياطي: «منفذ» تعني الحالة المخزَّنة `منفذ` فقط (لا تسوية/جبري)؛
+    /// سواها خارج الثلاث المعتمدة يُستبعد.
+    /// </summary>
+    private static DocumentStatsBucket ResolvePrecautionaryEndBucket(
+        DocumentStatusHistory? endRow, Document document, DocumentStatsBucket bucket)
+    {
+        if (bucket == DocumentStatsBucket.Executed)
+        {
+            var execStatus = endRow is not null ? endRow.ToExecStatus : document.ExecStatus;
+            return execStatus == ExecutionStatusCatalog.PrecautionaryExecuted
+                ? DocumentStatsBucket.Executed
+                : DocumentStatsBucket.Unknown;
+        }
+        return bucket is DocumentStatsBucket.Draft or DocumentStatsBucket.Circulating
+            ? bucket
+            : DocumentStatsBucket.Unknown;
+    }
+
+    /// <summary>
+    /// نوع السند الفعّال لصف/ملف من لقطة التفاصيل (للقطات الجديدة) مع رجوع للمستند للقطات القديمة.
+    /// </summary>
+    internal static string? ReadContractTypeSelector(Document document, DocumentStatusHistory? row)
+    {
+        if (row is not null
+            && TryParseDetails(row.Details, out var details)
+            && details.TryGetValue("contractTypeSelector", out var raw)
+            && !string.IsNullOrWhiteSpace(raw))
+            return ContractTypeCatalog.Normalize(raw);
+        return ContractTypeCatalog.Normalize(document.ContractTypeSelector);
+    }
+
+    /// <summary>
+    /// نوع الحجز الاحتياطي من لقطة التفاصيل مع رجوع للمستند (قد يكون null للقديم).
+    /// قيد موثّق (خطة §12.2-6): تعديل نوع الحجز لاحقًا لا يُنشئ صف لقطة جديدًا، فالقراءة
+    /// التاريخية تعتمد آخر قيمة وقت الحدث/القيد المحفوظة في اللقطة.
+    /// </summary>
+    internal static string? ReadPrecautionaryType(Document document, DocumentStatusHistory? row)
+    {
+        if (row is not null
+            && TryParseDetails(row.Details, out var details)
+            && details.TryGetValue("precautionaryType", out var raw)
+            && !string.IsNullOrWhiteSpace(raw))
+            return PrecautionaryTypeCatalog.Normalize(raw);
+        return PrecautionaryTypeCatalog.Normalize(document.PrecautionaryType);
     }
 
     private static DocumentStatsBucket? ParseBucket(string? value)
@@ -671,11 +780,12 @@ public static class EndOfPeriodStatsEngine
         string side,
         AmountSource source)
     {
+        var selector = ReadContractTypeSelector(document, row);
         if (row is not null && TryParseDetails(row.Details, out var details))
         {
             var fromSnapshot = source switch
             {
-                AmountSource.DebtForContract => SnapshotDebt(details, document),
+                AmountSource.DebtForContract => SnapshotDebt(details, selector),
                 AmountSource.ExecutedRequired => SnapshotTriple(
                     details, "executedRequiredAmount", "executedRequiredAmount2", "executedRequiredAmount3"),
                 AmountSource.Collected => SnapshotTriple(details, "collectedAmount", "collectedAmount2", "collectedAmount3"),
@@ -689,7 +799,7 @@ public static class EndOfPeriodStatsEngine
         _ = side;
         return source switch
         {
-            AmountSource.DebtForContract => ContractTypeCatalog.IsBanking(document.ContractTypeSelector)
+            AmountSource.DebtForContract => ContractTypeCatalog.IsBanking(selector)
                 ? new AmountTriple(
                     document.AmountNumeric, document.Currency,
                     document.Amount2Numeric, document.Currency2,
@@ -715,9 +825,9 @@ public static class EndOfPeriodStatsEngine
     }
 
     private static AmountTriple? SnapshotDebt(
-        Dictionary<string, string> details, Document document)
+        Dictionary<string, string> details, string? selector)
     {
-        return ContractTypeCatalog.IsBanking(document.ContractTypeSelector)
+        return ContractTypeCatalog.IsBanking(selector)
             ? SnapshotTriple(details, "amount", "amount2", "amount3")
             : SnapshotTriple(details, "inclusionAmount", "inclusionAmount2", "inclusionAmount3");
     }
@@ -788,14 +898,25 @@ public static class EndOfPeriodStatsEngine
         Dictionary<string, decimal> totalBuckets)
     {
         _ = side;
-        var banking = ContractTypeCatalog.IsBanking(document.ContractTypeSelector);
-        if (banking) bankingCount++;
-        else ordinaryCount++;
+        var selector = ReadContractTypeSelector(document, row);
+        var banking = ContractTypeCatalog.IsBanking(selector);
+        var precautionary = ContractTypeCatalog.IsPrecautionary(selector);
+        // الاحتياطي يُستبعد من التفصيل الثنائي (مصرفي/عادي) ويبقى في الإجماليات العامة فقط.
+        if (!precautionary)
+        {
+            if (banking) bankingCount++;
+            else ordinaryCount++;
+        }
 
         if (delegated)
             return;
 
         var triple = ResolveAmountTriple(document, row, side, AmountSource.DebtForContract);
+        if (precautionary)
+        {
+            AddTripleToBuckets(totalBuckets, triple);
+            return;
+        }
         AddTripleToBuckets(banking ? bankingBuckets : ordinaryBuckets, triple);
         AddTripleToBuckets(totalBuckets, triple);
     }

@@ -183,6 +183,9 @@ public static class DocumentStatsBucketClassifier
             return DocumentStatsBucket.Unknown;
         }
 
+        if (execStatus == ExecutionStatusCatalog.PrecautionaryExecuted)
+            return DocumentStatsBucket.Executed;
+
         // «منفذ إنابة»/«مسترد» على غير المناب = شذوذ بيانات (لا سقوط إلى منفذ أو متداول).
         return DocumentStatsBucket.Unknown;
     }

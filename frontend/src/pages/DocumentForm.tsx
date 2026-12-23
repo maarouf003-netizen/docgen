@@ -16,7 +16,7 @@ import { PublicEntityPickerModal } from '../components/entity/PublicEntityPicker
 import CircuitPickerModal from '../components/circuit/CircuitPickerModal';
 import type { ExecutionCircuitDto, PublicEntityEntryDto } from '../types';
 import { normalizeArabicDigits } from '../utils/arabicDigits';
-import { isOrdinaryContract } from '../utils/contractType';
+import { isOrdinaryLikeContract, isPrecautionaryContract } from '../utils/contractType';
 import { tripleName, isExecutedLike } from '../utils/documentDisplay';
 import { sideConfig } from '../utils/sideConfig';
 import { governorateFromBranch } from '../utils/governorate';
@@ -92,14 +92,16 @@ export default function DocumentForm() {
   // الهوية الثلاثية (رقم/سنة/نوع الملف وتاريخ قيده) تبقى قابلة للتحرير (قرار 5).
   const { field: lockField } = makeFieldHelpers(form, set, parties.isMirror);
 
-  const isOrdinary = isOrdinaryContract(form.contractTypeSelector);
+  const isOrdinary = isOrdinaryLikeContract(form.contractTypeSelector);
+  const isPrecautionary = isPrecautionaryContract(form.contractTypeSelector);
   const isExecuted = isExecutedLike(form.generalEntitySide);
   const isIntervener = form.generalEntitySide === 'intervener';
   // المتدخلون متاحون لصفات «طالبة التنفيذ» و«منفذ عليها» و«الجهة العامة متدخلة» (لا «عرض وايداع»)،
-  // للمحامي المالك في وضع التعديل — في أي حالة للملف غير المحذوف.
+  // للمحامي المالك في وضع التعديل — في أي حالة للملف غير المحذوف — ولا يوجد تدخل في الحجوز الاحتياطية.
   const canManageInterventions =
     isEdit
     && user?.role === 'lawyer'
+    && !isPrecautionary
     && (sideConfig(form.generalEntitySide)?.allowsInterventions ?? false);
   const executedSide = form.generalEntitySide === 'deposit' ? 'deposit' : 'executed';
   const sideLabel = sideConfig(form.generalEntitySide)?.label ?? 'الجهة العامة طالبة التنفيذ';
@@ -331,6 +333,7 @@ export default function DocumentForm() {
             form={form}
             set={set}
             isOrdinary={isOrdinary}
+            isEdit={isEdit}
             isMirror={parties.isMirror}
             partyRepLocked={parties.partyRepLocked}
             guarantorLabel={guarantorLabel}

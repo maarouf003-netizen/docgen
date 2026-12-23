@@ -2,9 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   CONTRACT_TYPE_BANKING,
   CONTRACT_TYPE_ORDINARY,
+  CONTRACT_TYPE_PRECAUTIONARY,
+  PRECAUTIONARY_TYPE_BANKING,
+  PRECAUTIONARY_TYPE_ORDINARY,
+  contractTypeDisplayLabel,
   isBankingContract,
   isOrdinaryContract,
+  isOrdinaryLikeContract,
+  isPrecautionaryContract,
   normalizeContractType,
+  normalizePrecautionaryType,
 } from './contractType';
 
 describe('contractType', () => {
@@ -63,5 +70,70 @@ describe('contractType', () => {
     [undefined, CONTRACT_TYPE_BANKING],
   ])('normalizeContractType(%p) = %p', (selector, expected) => {
     expect(normalizeContractType(selector)).toBe(expected);
+  });
+
+  it('يعرّف القيمة الجديدة «احتياطي» وقيمتي نوع الحجز', () => {
+    expect(CONTRACT_TYPE_PRECAUTIONARY).toBe('احتياطي');
+    expect(PRECAUTIONARY_TYPE_ORDINARY).toBe('عادي');
+    expect(PRECAUTIONARY_TYPE_BANKING).toBe('مصرفي');
+  });
+
+  it.each([
+    ['احتياطي', true],
+    [' احتياطي ', true],
+    ['احتياطي\u00A0', true],
+    ['\uFEFFاحتياطي', true],
+    ['احتياطي\u0085', true],
+    ['عادي', false],
+    ['مصرفي', false],
+    ['', false],
+    [null, false],
+    [undefined, false],
+  ])('isPrecautionaryContract(%p) = %p', (selector, expected) => {
+    expect(isPrecautionaryContract(selector)).toBe(expected);
+  });
+
+  it.each([
+    ['احتياطي', true],
+    ['عادي', true],
+    ['مصرفي', false],
+    ['', false],
+    [null, false],
+  ])('isOrdinaryLikeContract(%p) = %p', (selector, expected) => {
+    expect(isOrdinaryLikeContract(selector)).toBe(expected);
+  });
+
+  it.each([
+    ['احتياطي', false],
+    [' احتياطي ', false],
+    ['مصرفي', true],
+    ['', true],
+    [null, true],
+  ])('isBankingContract يعامل الاحتياطي غير مصرفي (%p) = %p', (selector, expected) => {
+    expect(isBankingContract(selector)).toBe(expected);
+  });
+
+  it.each([
+    ['احتياطي', 'قرار حجز احتياطي'],
+    [' احتياطي ', 'قرار حجز احتياطي'],
+    ['عادي', 'عادي'],
+    ['مصرفي', 'مصرفي'],
+    ['مجهول', 'مصرفي'],
+    ['', 'مصرفي'],
+    [null, 'مصرفي'],
+  ])('contractTypeDisplayLabel(%p) = %p', (selector, expected) => {
+    expect(contractTypeDisplayLabel(selector)).toBe(expected);
+  });
+
+  it.each([
+    ['عادي', 'عادي'],
+    [' مصرفي ', 'مصرفي'],
+    ['\uFEFFعادي', 'عادي'],
+    ['\u0085', ''],
+    ['', ''],
+    [null, ''],
+    [undefined, ''],
+  ])('normalizePrecautionaryType(%p) = %p', (value, expected) => {
+    expect(normalizePrecautionaryType(value)).toBe(expected);
   });
 });

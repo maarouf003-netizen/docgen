@@ -23,6 +23,8 @@ public static class DocumentStatusEffectiveDates
             => document.StartReferralDate ?? document.NoFundsDemandDate,
         ExecutionStatusCatalog.StateStruckOff
             => document.StruckOffDate,
+        ExecutionStatusCatalog.PrecautionaryExecuted
+            => document.PrecautionaryExecutionDate,
         ExecutionStatusCatalog.None
             => DocumentTemporal.TryParseFreeDate(document.SayerDate),
         _ => null,

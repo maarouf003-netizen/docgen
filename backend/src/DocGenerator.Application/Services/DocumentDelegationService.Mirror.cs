@@ -101,6 +101,8 @@ public sealed partial class DocumentDelegationService
         // السند التنفيذي كاملًا.
         RequireSame(errors, "نوع العقد", r.ContractType, doc.ContractType);
         RequireSame(errors, "نوع العقد (المفصل)", r.ContractTypeSelector, doc.ContractTypeSelector, SelectorForComparison);
+        // دفاع مزدوج: الملف المناب لا يصبح احتياطيًا ولا يتغير نوع حجزه.
+        RequireSame(errors, "نوع الحجز الاحتياطي", r.PrecautionaryType, doc.PrecautionaryType);
         RequireSame(errors, "رقم العقد", r.ContractNumber, doc.ContractNumber);
         RequireSame(errors, "تاريخ العقد", r.ContractDate, doc.ContractDate);
         if (!DocumentAnnexText.ListsEqual(

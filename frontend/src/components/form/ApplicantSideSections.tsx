@@ -10,6 +10,7 @@ export interface ApplicantSideSectionsProps {
   form: DocumentUpsertRequest;
   set: FormSet;
   isOrdinary: boolean;
+  isEdit?: boolean;
   /** الملف المناب (قرار 7): تُقفل السند/المقترض/الكفلاء/الجهات وتُخفى أزرارها وأقسام الأصول،
    * مع بقاء ورثة/ممثل الملف المحليين (والممثل/الورثة الجدد) قابلين للتحرير. */
   isMirror?: boolean;
@@ -57,6 +58,7 @@ export function ApplicantSideSections({
   form,
   set,
   isOrdinary,
+  isEdit = false,
   isMirror = false,
   partyRepLocked,
   guarantorLabel,
@@ -101,6 +103,7 @@ export function ApplicantSideSections({
         set={set}
         isOrdinary={isOrdinary}
         isBanking={isBanking}
+        isEdit={isEdit}
         lock={lock}
         field={field}
         selectField={selectField}

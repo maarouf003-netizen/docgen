@@ -5,9 +5,10 @@ import type {
   HeirDto,
 } from '../../types';
 import { RepresentationType, isEstateRepresentation } from '../form/representationTypes';
-import { isOrdinaryContract } from '../../utils/contractType';
+import { isOrdinaryLikeContract } from '../../utils/contractType';
 import {
   EXECUTED_STATUS_EXECUTED,
+  EXEC_STATUS_PRECAUTIONARY_EXECUTED,
   EXEC_STATUS_DEFERRED,
   EXEC_STATUS_FORCIBLY,
   EXEC_STATUS_RECOVERED,
@@ -55,7 +56,7 @@ export function formatRequiredAmounts(doc: DocumentResponse): string {
  * عمدًا في بطاقة «بيانات السند التنفيذي»؛ التفقيط يبقى للتوليد والطباعة.
  */
 export function formatClaimedAmounts(doc: DocumentResponse): string {
-  return isOrdinaryContract(doc.contractTypeSelector)
+  return isOrdinaryLikeContract(doc.contractTypeSelector)
     ? combineAmountSlots([
         [doc.inclusionAmountNumeric, doc.inclusionCurrency],
         [doc.inclusionAmount2Numeric, doc.inclusionCurrency2],
@@ -344,6 +345,11 @@ export function buildStatusSummary(doc: DocumentResponse, context?: { sourceLabe
         .join(' ');
     }
   }
+  if (doc.execStatus === EXEC_STATUS_PRECAUTIONARY_EXECUTED) {
+    const parts = ['منفذ'];
+    if (doc.precautionaryExecutionDate) parts.push(`بتاريخ ${formatDate(doc.precautionaryExecutionDate)}`);
+    return parts.join(' ');
+  }
   if (doc.execStatus === EXEC_STATUS_SETTLED) {
     const parts = ['منفذ بموجب كتاب براءة الذمة'];
     if (doc.baraetNumber) parts.push(`رقم ${doc.baraetNumber}`);
@@ -451,6 +457,8 @@ export function occurrenceLine(occurrence: DocumentOccurrenceDto): string {
   // وقوعات تغيير الحالة (نظام «طالبة تنفيذ»): سرد مختصر بحقولها المسجّلة.
   const d = occurrence.details ?? {};
   switch (occurrence.occurrenceType) {
+    case 'executed':
+      return ['منفذ', d.precautionaryExecutionDate ? `بتاريخ ${formatDate(d.precautionaryExecutionDate)}` : ''].filter(Boolean).join(' ');
     case 'deferred':
       return ['تريث بموجب كتاب التريث', d.tarithNumber ? `رقم ${d.tarithNumber}` : '', d.tarithDate ? `بتاريخ ${d.tarithDate}` : ''].filter(Boolean).join(' ');
     case 'settled':

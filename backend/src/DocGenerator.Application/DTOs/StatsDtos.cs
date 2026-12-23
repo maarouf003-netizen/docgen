@@ -180,7 +180,24 @@ public record ManagerStatsDto(
     /// تفصيل «المتداول» حسب الصفات الخمس (طالبة تنفيذ/طالبة ترميم/متدخلة/منفذ عليها/عرض وايداع)
     /// مع عدد كل صفة ومبالغها حسب العملة (خطة §2.1/§5.1؛ المناب بلا مبالغ).
     /// </summary>
-    ManagerCirculatingSplitDto? CirculatingSideSplit = null);
+    ManagerCirculatingSplitDto? CirculatingSideSplit = null,
+    /// <summary>إحصاء «حجوز احتياطية» المستقل (null من خادم أقدم — توافق).</summary>
+    ManagerPrecautionaryStatsDto? Precautionary = null);
+
+/// <summary>عدد + مبالغ بعملاتها لنوع حجز احتياطي واحد (مصرفي/عادي).</summary>
+public record PrecautionaryTypeStatsDto(int Count, List<CurrencyAmountDto> Amounts);
+
+/// <summary>
+/// إحصاء الحجوز الاحتياطية: المسجلة خلال الفترة (الرقم الكبير + تفصيل النوعين والمبالغ)،
+/// وحالة الرصيد عند نهاية الفترة (تحت رفع/متداول/منفذ).
+/// </summary>
+public record ManagerPrecautionaryStatsDto(
+    int RegisteredCount,
+    PrecautionaryTypeStatsDto RegisteredBanking,
+    PrecautionaryTypeStatsDto RegisteredOrdinary,
+    int DraftCount,
+    int CirculatingCount,
+    int ExecutedCount);
 
 /// <summary>عدادات بطاقة «الاستئنافات» في لوحة المحامي وفق فلاتر الفترة.</summary>
 public record AppealsStatsDto(

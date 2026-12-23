@@ -10,6 +10,7 @@ import { useIsMobile } from '../../hooks/useMediaQuery';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { downloadBlob } from '../../utils/download';
 import { isStatusOption } from '../../utils/documentStatus';
+import { CONTRACT_TYPE_PRECAUTIONARY } from '../../utils/contractType';
 import { displayFileNumber, identityName } from '../../utils/documentDisplay';
 import { todayLocalKey } from '../../utils/dates';
 import {
@@ -104,7 +105,9 @@ export function useDocumentsList() {
   const [publicEntityBranch, setPublicEntityBranch] = useState(saved?.publicEntityBranch ?? '');
   // فلتر «مرمم» (صفة الجهة العامة): قيمة واحدة معتمدة — القيمة المستعادة غير الصالحة تُهمل
   // (تعقيم الجلسة) كي لا يعلق المستخدم في فلتر بائد أو مكتوب يدويًا.
-  const [side, setSide] = useState(() => (saved?.side === 'restoration' ? 'restoration' : ''));
+  const [side, setSide] = useState(() =>
+    saved?.side === 'restoration' || saved?.side === 'precautionary' ? saved.side : '',
+  );
   const [extraItems, setExtraItems] = useState<DocumentListItemDto[]>([]);
   const [extraCursors, setExtraCursors] = useState<string[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -149,7 +152,8 @@ export function useDocumentsList() {
     if (administrativeBranch) params.set('administrativeBranch', administrativeBranch);
     if (executedEntity) params.set('executedEntity', executedEntity);
     if (publicEntityBranch) params.set('publicEntityBranch', publicEntityBranch);
-    if (side) params.set('generalEntitySide', side);
+    if (side === 'restoration') params.set('generalEntitySide', 'restoration');
+    if (side === 'precautionary') params.set('contractTypeSelector', CONTRACT_TYPE_PRECAUTIONARY);
     params.set('perPage', '20');
     if (cursor) params.set('cursor', cursor);
     else params.set('page', '1');
@@ -379,6 +383,8 @@ export function useDocumentsList() {
   if (administrativeBranch) filterParams.set('administrativeBranch', administrativeBranch);
   if (executedEntity) filterParams.set('executedEntity', executedEntity);
   if (publicEntityBranch) filterParams.set('publicEntityBranch', publicEntityBranch);
+  if (side === 'restoration') filterParams.set('generalEntitySide', 'restoration');
+  if (side === 'precautionary') filterParams.set('contractTypeSelector', CONTRACT_TYPE_PRECAUTIONARY);
   const filterQueryString = filterParams.toString();
   const filterOptionsQuery = useQuery({
     queryKey: ['documents', 'filter-options', filterQueryString, hasFullAccess],
@@ -466,7 +472,18 @@ export function useDocumentsList() {
     // ولا يكرر قراءة مفتاح التوكن يدويًا.
     api
       .get('/documents/export', {
-        params: { q: query, status, applicant, court, lawyer, administrativeBranch, executedEntity, publicEntityBranch, generalEntitySide: side },
+        params: {
+          q: query,
+          status,
+          applicant,
+          court,
+          lawyer,
+          administrativeBranch,
+          executedEntity,
+          publicEntityBranch,
+          ...(side === 'restoration' ? { generalEntitySide: 'restoration' } : {}),
+          ...(side === 'precautionary' ? { contractTypeSelector: CONTRACT_TYPE_PRECAUTIONARY } : {}),
+        },
         responseType: 'blob',
       })
       .then((res) => {

@@ -40,6 +40,18 @@ describe('listSession', () => {
     });
   });
 
+  it('يعيد قيمة فلتر «حجوز احتياطية» المحفوظة ويعقّم القيم غير الصالحة', () => {
+    saveDocumentsListPosition({
+      query: '', status: '', applicant: '', court: '', lawyer: '',
+      administrativeBranch: '', executedEntity: '', publicEntityBranch: '',
+      side: 'precautionary', page: 1,
+    });
+    expect(loadDocumentsListPosition()?.side).toBe('precautionary');
+
+    sessionStorage.setItem('documentsListPosition', JSON.stringify({ side: 'bogus' }));
+    expect(loadDocumentsListPosition()?.side).toBe('');
+  });
+
   it('يُعيد null عند غياب موضع محفوظ أو تلفه أو صفحة غير صالحة', () => {
     expect(loadDocumentsListPosition()).toBeNull();
     sessionStorage.setItem('documentsListPosition', '{not-json');

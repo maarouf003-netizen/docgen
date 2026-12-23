@@ -9,6 +9,9 @@ namespace DocGenerator.Infrastructure.Persistence;
 
 public partial class StatisticsRepository
 {
+    /// <summary>عدّادات حالة الرصيد لحجوز «احتياطية» عند نهاية الفترة (تحت رفع/متداول/منفذ).</summary>
+    private readonly record struct PrecautionaryStatusCounts(int Draft, int Circulating, int Executed);
+
     public async Task<DashboardStatsDto> GetDashboardStatsAsync(int? branchId, CancellationToken ct = default,
         int? ownerSectionId = null, bool fullAccess = true)
     {
@@ -31,6 +34,10 @@ public partial class StatisticsRepository
                 Executed = g.Count(d => d.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement
                     || d.ExecStatus == ExecutionStatusCatalog.DelegationExecuted
                     || d.ExecStatus == ExecutionStatusCatalog.Recovered
+                    // «منفذ» الاحتياطية حالة ختامية: تدخل «المنفذ» هنا كي يبقى تفريق اللوحة
+                    // (المجموع = تحت رفع + منفذ + تريث + متداول) تامًّا؛ وتفصيل بطاقتها في
+                    // إحصاءات نهاية الفترة (ManagerStatsDto) مستقل.
+                    || d.ExecStatus == ExecutionStatusCatalog.PrecautionaryExecuted
                     || (d.ExecStatus == ExecutionStatusCatalog.ExecutedForcibly
                         // FR-004: صيغة صريحة آمنة لـ NULL (مرآة القوائم H4) — الجزئي مطابقة
                         // تامة فقط، وNULL منفذ كامل؛ بلا اعتماد على منطق SQL الثلاثي المتفاوت بين المزودين.
@@ -42,7 +49,8 @@ public partial class StatisticsRepository
                         && d.ExecSubStatus == ExecutionStatusCatalog.SubPartiallyExecuted)),
                 TotalAmount = g.Sum(d => d.IsDraft || d.SourceDelegationId != null
                     ? 0m
-                    : d.ContractTypeSelector != null && d.ContractTypeSelector.Trim() == ContractTypeCatalog.Ordinary
+                    : d.ContractTypeSelector != null && (d.ContractTypeSelector.Trim() == ContractTypeCatalog.Ordinary
+                            || d.ContractTypeSelector.Trim() == ContractTypeCatalog.Precautionary)
                         ? d.InclusionAmountNumeric
                         : d.AmountNumeric),
                 TotalCollectedAmount = g.Sum(d => d.SourceDelegationId != null
@@ -107,7 +115,8 @@ public partial class StatisticsRepository
                 Drafts = g.Count(d => d.IsDraft),
                 Amount = g.Sum(d => d.IsDraft || d.SourceDelegationId != null
                     ? 0m
-                    : d.ContractTypeSelector != null && d.ContractTypeSelector.Trim() == ContractTypeCatalog.Ordinary
+                    : d.ContractTypeSelector != null && (d.ContractTypeSelector.Trim() == ContractTypeCatalog.Ordinary
+                            || d.ContractTypeSelector.Trim() == ContractTypeCatalog.Precautionary)
                         ? d.InclusionAmountNumeric
                         : d.AmountNumeric),
             })
@@ -170,6 +179,8 @@ public partial class StatisticsRepository
         public string? ExecutedStatus { get; set; }
         public bool WasDepositExecuted { get; set; }
         public string? ContractTypeSelector { get; set; }
+        /// <summary>نوع الحجز الاحتياطي (عادي/مصرفي) لتصنيف بطاقة «حجوز احتياطية».</summary>
+        public string? PrecautionaryType { get; set; }
         public decimal AmountNumeric { get; set; }
         public string? Currency { get; set; }
         public decimal Amount2Numeric { get; set; }

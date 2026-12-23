@@ -6,6 +6,12 @@ import {
   representativeHeirConflictMessage,
 } from '../../components/form/documentFormConstants';
 import { isEstateRepresentation } from '../../components/form/representationTypes';
+import {
+  PRECAUTIONARY_TYPE_BANKING,
+  PRECAUTIONARY_TYPE_ORDINARY,
+  isPrecautionaryContract,
+  normalizePrecautionaryType,
+} from '../../utils/contractType';
 import type {
   ApplicantPublicEntityDto,
   DocumentUpsertRequest,
@@ -35,7 +41,7 @@ export interface DocumentFormValidationInput {
 
 export type DocumentFormValidationResult =
   | { message: string; focusCircuit: true }
-  | { message: string; focusCircuit?: false }
+  | { message: string; focusCircuit?: false; focusField?: string }
   | null;
 
 /** هل الحفظ في وضع «منفذ عليه/عرض وايداع» (تُقيَّد فيه الأطراف الأخرى)؟ */
@@ -64,6 +70,21 @@ export function validateDocumentForm(input: DocumentFormValidationInput): Docume
   const registryEnforced = (branchCircuits?.length ?? 0) > 0 || form.executionCircuitId != null;
   if (form.executionCircuitId == null && !isMirror && registryEnforced) {
     return { message: 'دائرة التنفيذ مطلوبة — اختر من السجل', focusCircuit: true };
+  }
+
+  // قرار الحجز الاحتياطي: «قرار حجز احتياطي» لصفة «طالبة تنفيذ» فقط، ونوع الحجز إلزامي
+  // («عادي»/«مصرفي») عند اختياره.
+  if (isPrecautionaryContract(form.contractTypeSelector)) {
+    if (form.generalEntitySide !== 'applicant') {
+      return {
+        message: 'نوع السند «احتياطي» متاح فقط لملف «الجهة العامة طالبة التنفيذ»',
+        focusField: 'contractTypeSelector',
+      };
+    }
+    const kind = normalizePrecautionaryType(form.precautionaryType);
+    if (kind !== PRECAUTIONARY_TYPE_ORDINARY && kind !== PRECAUTIONARY_TYPE_BANKING) {
+      return { message: 'اختر نوع الحجز الاحتياطي', focusField: 'precautionaryType' };
+    }
   }
 
   if ((executedSubmit || intervenerSubmit) && (!(form.fileNumber ?? '').trim() || !(form.fileYear ?? '').trim())) {

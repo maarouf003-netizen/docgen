@@ -36,7 +36,7 @@ public sealed class PostgresBaselineTests
             var migrations = await db.Database
                 .SqlQueryRaw<string>("SELECT \"MigrationId\" AS \"Value\" FROM \"__EFMigrationsHistory\"")
                 .ToListAsync();
-            Assert.Equal(15, migrations.Count);
+            Assert.Equal(16, migrations.Count);
             Assert.Contains(migrations, m => m.Contains("InitialPostgresBaseline", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("AddIdempotencyResponseMetadata", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("P0_06_OptimisticConcurrency", StringComparison.Ordinal));
@@ -52,6 +52,7 @@ public sealed class PostgresBaselineTests
             Assert.Contains(migrations, m => m.Contains("AddPublicEntityRestoration", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("AddRestorationSourceFields", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("AddDocumentStatusHistory", StringComparison.Ordinal));
+            Assert.Contains(migrations, m => m.Contains("AddPrecautionarySeizureFields", StringComparison.Ordinal));
 
             // سجل حالات الملف (إحصاءات نهاية الفترة): الجدول وفهارسه موجودة بعد الهجرة.
             var statusHistoryTables = await db.Database

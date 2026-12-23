@@ -31,6 +31,7 @@ public partial class StatisticsRepository
                 ExecutedStatus = d.ExecutedStatus,
                 WasDepositExecuted = d.WasDepositExecuted,
                 ContractTypeSelector = d.ContractTypeSelector,
+                PrecautionaryType = d.PrecautionaryType,
                 AmountNumeric = d.AmountNumeric,
                 Currency = d.Currency,
                 Amount2Numeric = d.Amount2Numeric,
@@ -94,7 +95,9 @@ public partial class StatisticsRepository
             .Where(d => branchId == null || d.BranchId == branchId)
             .Where(d => d.ExecutedStatus != ExecutedStatusCatalog.StruckOff && d.ExecStatus != ExecutionStatusCatalog.StateStruckOff)
             .CountAsync(ct);
-        var result = AggregateManagerStats(rows, period, window, inventoryFiles);
+        var precautionaryCounts = await LoadPrecautionaryStatusCountsAsync(
+            branchId, createdById: null, ownerSectionId, fullAccess, ct);
+        var result = AggregateManagerStats(rows, period, window, inventoryFiles, precautionaryCounts);
         var appealsRows = await LoadManagerAppealsAsync(branchId, ownerSectionId, fullAccess, ct);
         return appealsRows.Count == 0
             ? result
@@ -125,6 +128,7 @@ public partial class StatisticsRepository
                 ExecutedStatus = d.ExecutedStatus,
                 WasDepositExecuted = d.WasDepositExecuted,
                 ContractTypeSelector = d.ContractTypeSelector,
+                PrecautionaryType = d.PrecautionaryType,
                 AmountNumeric = d.AmountNumeric,
                 Currency = d.Currency,
                 Amount2Numeric = d.Amount2Numeric,
@@ -185,7 +189,9 @@ public partial class StatisticsRepository
             .Where(d => d.CreatedById == userId)
             .Where(d => d.ExecutedStatus != ExecutedStatusCatalog.StruckOff && d.ExecStatus != ExecutionStatusCatalog.StateStruckOff)
             .CountAsync(ct);
-        return AggregateManagerStats(rows, period, window, inventoryFiles)
+        var precautionaryCounts = await LoadPrecautionaryStatusCountsAsync(
+            branchId: null, createdById: userId, ownerSectionId: null, fullAccess: true, ct);
+        return AggregateManagerStats(rows, period, window, inventoryFiles, precautionaryCounts)
             with
         { Appeals = await GetPersonalAppealsStatsAsync(userId, window.Start, window.End, ct) };
     }
@@ -294,6 +300,7 @@ public partial class StatisticsRepository
                 d.ExecutedStatus,
                 d.GeneralEntitySide,
                 d.SourceDelegationId,
+                d.ContractTypeSelector,
             })
             .ToListAsync(ct);
 
@@ -334,7 +341,8 @@ public partial class StatisticsRepository
                     classification.CountsInMainStats && classification.Bucket == DocumentStatsBucket.Deferred,
                 ManagerLawyerMetric.Executed =>
                     classification.Bucket == DocumentStatsBucket.Executed
-                    && classification.Delegation == DelegationStatsState.NotDelegated,
+                    && classification.Delegation == DelegationStatsState.NotDelegated
+                    && !ContractTypeCatalog.IsPrecautionary(r.ContractTypeSelector),
                 ManagerLawyerMetric.Appeals => false,
                 _ => true,
             };
@@ -381,5 +389,60 @@ public partial class StatisticsRepository
             .OrderByDescending(l => l.TotalCount)
             .ThenBy(l => l.LawyerName)
             .ToList();
+    }
+
+    /// <summary>
+    /// حالة الرصيد الحالي لحجوز «احتياطية» في النطاق (للحي/الحالي — الوضع التاريخي الدقيق
+    /// يُحسب من اللقطات في `EndOfPeriodStatsEngine`): عدّادات تحت رفع/متداول/منفذ.
+    /// يُستبعد المحذوف تلقائيًا (Query Filter)؛ والتصنيف عبر مصنّف السلّات الموحد.
+    /// </summary>
+    private async Task<PrecautionaryStatusCounts> LoadPrecautionaryStatusCountsAsync(
+        int? branchId,
+        int? createdById,
+        int? ownerSectionId,
+        bool fullAccess,
+        CancellationToken ct)
+    {
+        var query = InOwnerScope(_db.Documents.AsNoTracking(), ownerSectionId, fullAccess);
+        if (branchId is not null)
+            query = query.Where(d => d.BranchId == branchId);
+        if (createdById is not null)
+            query = query.Where(d => d.CreatedById == createdById);
+
+        var rows = await query
+            .Where(d => d.ContractTypeSelector != null
+                && d.ContractTypeSelector.Trim() == ContractTypeCatalog.Precautionary)
+            .Select(d => new
+            {
+                d.IsDraft,
+                d.ExecStatus,
+                d.ExecSubStatus,
+                d.GeneralEntitySide,
+                d.ExecutedStatus,
+                d.SourceDelegationId,
+            })
+            .ToListAsync(ct);
+
+        int draft = 0, circulating = 0, executed = 0;
+        foreach (var row in rows)
+        {
+            var classification = DocumentStatsBucketClassifier.Classify(
+                row.IsDraft, row.ExecStatus, row.ExecSubStatus,
+                row.GeneralEntitySide, row.ExecutedStatus, row.SourceDelegationId);
+            switch (classification.Bucket)
+            {
+                case DocumentStatsBucket.Draft:
+                    draft++;
+                    break;
+                case DocumentStatsBucket.Circulating:
+                    circulating++;
+                    break;
+                case DocumentStatsBucket.Executed
+                    when row.ExecStatus == ExecutionStatusCatalog.PrecautionaryExecuted:
+                    executed++;
+                    break;
+            }
+        }
+        return new PrecautionaryStatusCounts(draft, circulating, executed);
     }
 }

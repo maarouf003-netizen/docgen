@@ -369,4 +369,68 @@ describe('StatusChangeModal', () => {
 
     expect(await screen.findByText(/تغيّر الملف أثناء التحرير/)).toBeInTheDocument();
   });
+
+  it('الاحتياطي تحت الرفع: خيار «منفذ» فقط وحقل تاريخ التنفيذ الإلزامي وتطبيع الأرقام', async () => {
+    const user = userEvent.setup();
+    renderModal({
+      isDraft: true,
+      execStatus: '',
+      contractTypeSelector: 'احتياطي',
+      precautionaryType: 'عادي',
+    });
+
+    const select = screen.getByLabelText('الإجراء') as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['منفذ']);
+    expect(screen.queryByLabelText(/رقم كتاب التريث/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/قرار الإحالة القطعية/)).not.toBeInTheDocument();
+    const dateInput = screen.getByLabelText(/تاريخ التنفيذ/);
+    expect(dateInput).toHaveAttribute('placeholder', 'مثال: 1/8/2026');
+    expect(dateInput).toHaveAttribute('aria-required', 'true');
+    expect(screen.queryByText('المبلغ المحصل')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'حفظ الحالة' }));
+    expect(screen.getByText('يجب إدخال تاريخ التنفيذ')).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+
+    await user.type(dateInput, '٢/٨/٢٠٢٦');
+    await user.click(screen.getByRole('button', { name: 'حفظ الحالة' }));
+    expect(api.post).toHaveBeenCalledWith('/documents/1/status', {
+      status: 'منفذ',
+      fields: { precautionaryExecutionDate: '2/8/2026' },
+      version: 0,
+    });
+  });
+
+  it('الاحتياطي المتداول: «منفذ» فقط؛ والمنفذ: «تراجع» فقط', () => {
+    const { unmount } = render(
+      <StatusChangeModal
+        doc={makeDocument({
+          isDraft: false,
+          execStatus: '',
+          contractTypeSelector: 'احتياطي',
+          precautionaryType: 'مصرفي',
+        })}
+        onClose={() => {}}
+        onChanged={() => {}}
+      />,
+    );
+    const circulatingSelect = screen.getByLabelText('الإجراء') as HTMLSelectElement;
+    expect(Array.from(circulatingSelect.options).map((o) => o.textContent)).toEqual(['منفذ']);
+    unmount();
+
+    render(
+      <StatusChangeModal
+        doc={makeDocument({
+          isDraft: false,
+          execStatus: 'منفذ',
+          contractTypeSelector: 'احتياطي',
+          precautionaryType: 'عادي',
+        })}
+        onClose={() => {}}
+        onChanged={() => {}}
+      />,
+    );
+    const executedSelect = screen.getByLabelText('الإجراء') as HTMLSelectElement;
+    expect(Array.from(executedSelect.options).map((o) => o.textContent)).toEqual(['تراجع']);
+  });
 });

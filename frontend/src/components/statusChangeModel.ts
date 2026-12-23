@@ -20,6 +20,7 @@ export type StatusFields = {
   sayerRegNumber: string;
   sayerRegDate: string;
   execSubStatus: string;
+  precautionaryExecutionDate: string;
   forcedExecutionDate: string;
   forcedTransferDate: string;
   forcedTransferNoticeNumber: string;
@@ -56,6 +57,7 @@ export function emptyFields(): StatusFields {
     sayerRegNumber: '',
     sayerRegDate: '',
     execSubStatus: SUB_STATUS_FULL,
+    precautionaryExecutionDate: '',
     forcedExecutionDate: '',
     forcedTransferDate: '',
     forcedTransferNoticeNumber: '',

@@ -87,6 +87,9 @@ public static class OccurrenceTypeCatalog
     /// </summary>
     public const string Intervention = "intervention";
 
+    /// <summary>إجراء «منفذ» لقرار الحجز الاحتياطي: حالة مخزَّنة بقيمة `منفذ` وتاريخ تنفيذ واحد.</summary>
+    public const string Executed = "executed";
+
     /// <summary>
     /// مرآة عقدية للاختبارات (لا مستهلك إنتاجي): تضم ثوابت الكتالوج — الأنواع الصالحة —
     /// كلها دون سواها. أي نوع جديد يُدخل الكتالوج يُضاف إليها مع ثابته و<see cref="ToLabel"/>،
@@ -97,7 +100,7 @@ public static class OccurrenceTypeCatalog
     {
         StruckOff, Renewal, Deferred, Settled, Forcible, Revert, EntityChange, Recovered,
         ReferredToStart, CircuitReferred, CircuitReregistered, CircuitRenamed,
-        SourceFileMoved, MirrorFileMoved, Intervention,
+        SourceFileMoved, MirrorFileMoved, Intervention, Executed,
     };
 
     /// <summary>
@@ -121,6 +124,7 @@ public static class OccurrenceTypeCatalog
         SourceFileMoved => "نقل الملف المنيب",
         MirrorFileMoved => "نقل الملف المناب",
         Intervention => "طلب تدخل",
+        Executed => "منفذ",
         _ => type,
     };
 
@@ -129,5 +133,5 @@ public static class OccurrenceTypeCatalog
     public static bool IsRecovered(string? type) => type == Recovered;
     public static bool IsStatusChange(string? type) =>
         type == Deferred || type == Settled || type == Forcible || type == Revert
-        || type == ReferredToStart;
+        || type == ReferredToStart || type == Executed;
 }

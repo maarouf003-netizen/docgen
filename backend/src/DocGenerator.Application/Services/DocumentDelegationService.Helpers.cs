@@ -14,6 +14,8 @@ public sealed partial class DocumentDelegationService : IDocumentDelegationServi
 
     internal static void ValidateSourceForDelegation(Document source)
     {
+        if (!PrecautionarySeizurePolicy.AllowsDelegation(source.ContractTypeSelector))
+            throw new ArgumentException("لا تجوز الإنابة على قرار حجز احتياطي");
         // حراس NeedsRegistration الصريحة: تُمنع على المعلق — تسطير/اعتماد إنابة حيث تلزم الهوية.
         if (source.NeedsRegistration)
             throw new ArgumentException("لا يمكن تسطير إنابة على ملف بانتظار إعادة القيد — أدخل رقمه الجديد أولًا");
@@ -140,6 +142,8 @@ public sealed partial class DocumentDelegationService : IDocumentDelegationServi
         // المستند المناب، فتبقى دلالة «عادي/مصرفي» موحّدة في مساري SQL و C#. الفارغ يُخزَّن
         // `null` كسائر حقول النص (متسق مع مزامنة المرآة).
         target.ContractTypeSelector = NormalizedSelector(source.ContractTypeSelector);
+        // دفاع مزدوج: الإنابة محجوبة عن الاحتياطي أصلًا (ValidateSourceForDelegation) فلا يُنسخ نوع حجزه.
+        target.PrecautionaryType = source.PrecautionaryType;
         target.ContractNumber = source.ContractNumber;
         target.ContractDate = source.ContractDate;
         target.Annexes.Clear();

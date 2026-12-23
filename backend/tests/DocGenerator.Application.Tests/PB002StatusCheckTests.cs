@@ -86,11 +86,20 @@ public class PB002StatusCheckTests : PostgresDbTest
             .ToDictionary(c => c.Name!, c => c.Sql, StringComparer.Ordinal);
 
         Assert.Equal(
-            "\"ExecStatus\" IN ('', 'منفذ جبريا', 'منفذ بالتسوية', 'تريث', 'منفذ إنابة', 'مسترد', 'محال الى البداية', 'مشطوب')",
+            "\"ExecStatus\" IN ('', 'منفذ جبريا', 'منفذ بالتسوية', 'تريث', 'منفذ إنابة', 'مسترد', 'محال الى البداية', 'منفذ', 'مشطوب')",
             constraints["CK_Documents_ExecStatus"]);
         Assert.Equal(
             "\"ExecSubStatus\" IN ('منفذ جزئيا', 'منفذ كاملا')",
             constraints["CK_Documents_ExecSubStatus"]);
+        Assert.Equal(
+            "\"PrecautionaryType\" IS NULL OR (\"ContractTypeSelector\" IS NOT NULL AND btrim(\"ContractTypeSelector\") = 'احتياطي')",
+            constraints["CK_Documents_PrecautionaryType_RequiresPrecautionarySelector"]);
+        Assert.Equal(
+            "\"PrecautionaryExecutionDate\" IS NULL OR (\"ContractTypeSelector\" IS NOT NULL AND btrim(\"ContractTypeSelector\") = 'احتياطي')",
+            constraints["CK_Documents_PrecautionaryExecutionDate_RequiresPrecSel"]);
+        Assert.Equal(
+            "\"PrecautionaryExecutionDate\" IS NULL OR COALESCE(\"ExecStatus\", '') = 'منفذ'",
+            constraints["CK_Documents_PrecautionaryExecutionDate_RequiresExecuted"]);
         Assert.Equal(
             "\"ExecutedStatus\" IN ('', 'منفذ', 'مشطوب')",
             constraints["CK_Documents_ExecutedStatus"]);
@@ -113,7 +122,7 @@ public class PB002StatusCheckTests : PostgresDbTest
             constraints["CK_HeadSuccessions_Event"]);
 
         Assert.Equal(
-            new[] { "", "منفذ جبريا", "منفذ بالتسوية", "تريث", "منفذ إنابة", "مسترد", "محال الى البداية", "مشطوب" },
+            new[] { "", "منفذ جبريا", "منفذ بالتسوية", "تريث", "منفذ إنابة", "مسترد", "محال الى البداية", "منفذ", "مشطوب" },
             ExecutionStatusCatalog.OrderedStatusesWithStruckOff);
         Assert.Equal(
             new[] { "منفذ جزئيا", "منفذ كاملا" },

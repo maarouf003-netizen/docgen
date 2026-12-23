@@ -103,6 +103,7 @@ public sealed class UpdateDocumentCommandHandler
         request.GeneralEntitySide = doc.GeneralEntitySide;
         DocumentValidator.ValidateSide(request);
         DocumentValidator.ValidateContractType(request);
+        DocumentValidator.ValidatePrecautionary(request, existing: doc);
         DocumentValidator.ValidatePartiesPresent(request);
         DocumentValidator.ValidateExecutedRequest(request);
         DocumentValidator.ValidateIntervenerRequest(request);
@@ -153,6 +154,11 @@ public sealed class UpdateDocumentCommandHandler
         var oldCourtNorm = doc.CourtNorm;
         var wasPending = doc.NeedsRegistration;
 
+        // حارس «منفذ» الاحتياطي: لا يتحول إلى «تحت رفع» بتفريغ رقم/سنة الملف عبر التعديل
+        // (الحالة تُدار فقط عبر مساري الحالة والتراجع؛ تاريخ التنفيذ لا يمسّه نموذج التعديل).
+        // يُفحص قبل تطبيق الطلب فلا يتغير الكيان المتتبع عند الرفض.
+        if (DocumentValidator.ClearsExecutedPrecautionaryIdentity(doc, request))
+            throw new ArgumentException("لا يمكن تفريغ رقم أو سنة ملف «احتياطي» حالته «منفذ» عبر التعديل");
         DocumentUpsertMapper.ApplyRequest(doc, request);
         // سجل الدوائر: تبديل الدائرة من التعديل مسموح (فحص 409) — يُحفظ القديم للوقوعتين.
         // القواعد: (1) بلا معرف ولا نص → إبقاء الحالي (توافق الطلبات الجزئية)؛

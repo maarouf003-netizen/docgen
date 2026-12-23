@@ -1,3 +1,4 @@
+using System.Text.Json;
 using DocGenerator.Application.Common;
 using DocGenerator.Application.Common.Interfaces;
 using DocGenerator.Domain.Entities;
@@ -201,6 +202,74 @@ public class DocumentStatusHistoryWriterTests
         Assert.Equal(string.Empty, row.FromExecStatus);
         Assert.Equal(string.Empty, row.ToExecStatus);
         Assert.Single(repository.Items);
+    }
+
+    [Fact]
+    public async Task Precautionary_TransitionSnapshotsClassificationKeysAndLegalDate()
+    {
+        var writer = NewWriter(out var repository);
+        var doc = Applicant(new DateTime(2026, 6, 1));
+        doc.ContractTypeSelector = "احتياطي";
+        doc.PrecautionaryType = "مصرفي";
+        doc.PrecautionaryExecutionDate = new DateTime(2026, 8, 15, 0, 0, 0, DateTimeKind.Utc);
+        doc.ExecStatus = ExecutionStatusCatalog.PrecautionaryExecuted;
+        var before = DocumentStatusSnapshot.Capture(doc) with { ExecStatus = "" };
+
+        var row = await writer.RecordTransitionAsync(
+            doc, before,
+            DocumentStatusHistoryWrite.Manual(
+                DocumentStatusEffectiveDates.ForApplicantStatus(doc, doc.ExecStatus)));
+
+        Assert.NotNull(row);
+        Assert.Equal(new DateOnly(2026, 8, 15), row!.EffectiveDate);
+        Assert.Equal(DocumentStatsBucketCatalog.Key(DocumentStatsBucket.Executed), row.ToBucket);
+        Assert.NotNull(row.Details);
+        using var details = JsonDocument.Parse(row.Details!);
+        Assert.Equal("احتياطي", details.RootElement.GetProperty("contractTypeSelector").GetString());
+        Assert.Equal("مصرفي", details.RootElement.GetProperty("precautionaryType").GetString());
+        Assert.Equal("2026-08-15", details.RootElement.GetProperty("precautionaryExecutionDate").GetString());
+    }
+
+    [Fact]
+    public async Task NormalContract_Details_DoNotGainPrecautionaryKeys()
+    {
+        var writer = NewWriter(out var repository);
+        var doc = Applicant(new DateTime(2026, 6, 1));
+        doc.ContractTypeSelector = "عادي";
+        doc.InclusionAmountNumeric = 100m;
+        doc.ExecStatus = ExecutionStatusCatalog.Deferred;
+        var before = DocumentStatusSnapshot.Capture(doc) with { ExecStatus = "" };
+
+        var row = await writer.RecordTransitionAsync(
+            doc, before,
+            DocumentStatusHistoryWrite.Manual(new DateTime(2026, 8, 1)));
+
+        Assert.NotNull(row);
+        Assert.NotNull(row!.Details);
+        using var details = JsonDocument.Parse(row.Details!);
+        Assert.False(details.RootElement.TryGetProperty("contractTypeSelector", out _));
+        Assert.False(details.RootElement.TryGetProperty("precautionaryType", out _));
+        Assert.False(details.RootElement.TryGetProperty("precautionaryExecutionDate", out _));
+        Assert.Equal("100", details.RootElement.GetProperty("inclusionAmount").GetString());
+    }
+
+    [Fact]
+    public async Task Precautionary_InitialTimeline_ResolvesPrecautionaryExecutionDate()
+    {
+        var writer = NewWriter(out var repository);
+        var doc = Applicant(new DateTime(2026, 6, 1));
+        doc.ContractTypeSelector = "احتياطي";
+        doc.PrecautionaryType = "عادي";
+        doc.ExecStatus = ExecutionStatusCatalog.PrecautionaryExecuted;
+        doc.PrecautionaryExecutionDate = new DateTime(2026, 8, 20, 0, 0, 0, DateTimeKind.Utc);
+
+        await writer.RecordInitialTimelineAsync(doc);
+
+        var row = Assert.Single(repository.Items,
+            r => r.ToBucket == DocumentStatsBucketCatalog.Key(DocumentStatsBucket.Executed));
+        Assert.Equal(new DateOnly(2026, 8, 20), row.EffectiveDate);
+        Assert.Equal(DocumentStatusHistoryConfidenceCatalog.Exact, row.Confidence);
+        Assert.Contains("precautionaryExecutionDate", row.Details);
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider

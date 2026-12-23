@@ -280,7 +280,8 @@ public class DocumentsController : ControllerBase
         [FromQuery] string? lawyer, [FromQuery] string? branch,
         [FromQuery] string? administrativeBranch, [FromQuery] string? executedEntity,
         [FromQuery] string? publicEntityBranch,
-        [FromQuery] int page = 1, [FromQuery] int perPage = 20, CancellationToken ct = default)
+        [FromQuery] int page = 1, [FromQuery] int perPage = 20,
+        [FromQuery] string? contractTypeSelector = null, CancellationToken ct = default)
     {
         if (RejectUnsupportedGeneralListStatus(status) is { } statusRejected)
             return statusRejected;
@@ -295,7 +296,7 @@ public class DocumentsController : ControllerBase
 
         var result = await _searchDocuments.HandleAsync(new SearchDocumentsQuery(
             q, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch,
-            page, perPage, scope.VisibleBranchId, scope.VisibleUserId, scope.OwnerSectionId), ct);
+            page, perPage, scope.VisibleBranchId, scope.VisibleUserId, scope.OwnerSectionId, contractTypeSelector), ct);
         return OkSanitized(result);
     }
 
@@ -313,6 +314,7 @@ public class DocumentsController : ControllerBase
         [FromQuery] string? publicEntityBranch,
         [FromQuery] int page = 1, [FromQuery] int perPage = 20,
         [FromQuery] string? cursor = null, [FromQuery] string? generalEntitySide = null,
+        [FromQuery] string? contractTypeSelector = null,
         CancellationToken ct = default)
     {
         if (RejectUnsupportedGeneralListStatus(status) is { } statusRejected)
@@ -327,7 +329,7 @@ public class DocumentsController : ControllerBase
 
         var result = await _searchDocumentList.HandleAsync(new SearchDocumentListQuery(
             q, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch,
-            page, perPage, scope.VisibleBranchId, scope.VisibleUserId, scope.OwnerSectionId, cursor, generalEntitySide), ct);
+            page, perPage, scope.VisibleBranchId, scope.VisibleUserId, scope.OwnerSectionId, cursor, generalEntitySide, contractTypeSelector), ct);
         return Ok(result);
     }
 
@@ -337,14 +339,15 @@ public class DocumentsController : ControllerBase
         [FromQuery] string? court, [FromQuery] string? lawyer,
         [FromQuery] string? branch, [FromQuery] string? administrativeBranch,
         [FromQuery] string? executedEntity, [FromQuery] string? publicEntityBranch,
-        CancellationToken ct)
+        [FromQuery] string? contractTypeSelector = null,
+        CancellationToken ct = default)
     {
         var scope = _authorization.ResolveListScope(User);
         if (scope is null) return Forbid();
         var options = await _documentFilterOptions.HandleAsync(new GetDocumentFilterOptionsQuery(
             status, applicant, court, lawyer, branch,
             administrativeBranch, executedEntity, publicEntityBranch,
-            scope.VisibleBranchId, scope.VisibleUserId, scope.OwnerSectionId), ct);
+            scope.VisibleBranchId, scope.VisibleUserId, scope.OwnerSectionId, contractTypeSelector), ct);
         return Ok(new
         {
             applicants = options.Applicants,
@@ -368,6 +371,7 @@ public class DocumentsController : ControllerBase
         [FromQuery] string? lawyer, [FromQuery] string? branch,
         [FromQuery] string? administrativeBranch, [FromQuery] string? executedEntity,
         [FromQuery] string? publicEntityBranch, [FromQuery] string? generalEntitySide = null,
+        [FromQuery] string? contractTypeSelector = null,
         CancellationToken ct = default)
     {
         if (RejectUnsupportedGeneralListStatus(status) is { } statusRejected)
@@ -388,7 +392,8 @@ public class DocumentsController : ControllerBase
             && string.IsNullOrWhiteSpace(administrativeBranch)
             && string.IsNullOrWhiteSpace(executedEntity)
             && string.IsNullOrWhiteSpace(publicEntityBranch)
-            && string.IsNullOrWhiteSpace(generalEntitySide))
+            && string.IsNullOrWhiteSpace(generalEntitySide)
+            && string.IsNullOrWhiteSpace(contractTypeSelector))
         {
             return ApiProblem.Result(
                 HttpContext,
@@ -402,7 +407,7 @@ public class DocumentsController : ControllerBase
 
         var items = await _exportDocuments.HandleAsync(new ExportDocumentsQuery(
             q, status, applicant, court, lawyer, branch, administrativeBranch, executedEntity, publicEntityBranch,
-            scope.VisibleBranchId, scope.VisibleUserId, ActorName, scope.OwnerSectionId, generalEntitySide), ct);
+            scope.VisibleBranchId, scope.VisibleUserId, ActorName, scope.OwnerSectionId, generalEntitySide, contractTypeSelector), ct);
         // بلا Sanitize هنا: ورقة التصدير لا تحمل أي عدّاد (لا مشاهدة ولا طباعة) — فلا شيء يُعقَّم.
 
         var stream = _excel.BuildDocumentsWorkbook(

@@ -330,6 +330,10 @@ public partial class StatisticsRepository
                 ? document.ExecutedDepositDate
                 : document.ExecutedExecutionDate;
         }
+        else if (document.ExecStatus == ExecutionStatusCatalog.PrecautionaryExecuted)
+        {
+            value = document.PrecautionaryExecutionDate;
+        }
         else if (document.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement)
         {
             value = DocumentTemporal.TryParseFreeDate(document.BaraetDate);

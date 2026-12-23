@@ -164,6 +164,10 @@ documentType?: string;
   borrowerRepresentedBy?: string;
   contractType?: string;
   contractTypeSelector?: string;
+  /** نوع الحجز الاحتياطي (عادي/مصرفي) — للاحتياطي فقط. */
+  precautionaryType?: string;
+  /** تاريخ التنفيذ الوحيد لحالة «منفذ» للاحتياطي (yyyy-MM-dd). */
+  precautionaryExecutionDate?: string;
   contractNumber?: string;
   contractDate?: string;
   /** ملحق العقد (للعقد المصرفي فقط، اختياري): نوعه ورقمه وتاريخه — أول ملحق للتوافق. */
@@ -375,6 +379,8 @@ export type DocumentUpsertRequest = Omit<
   borrowerNature?: PartyNature;
   /** صفة الملف: تُثبَّت عند الإنشاء ولا تُغيَّر عند التعديل. */
   generalEntitySide?: GeneralEntitySide;
+  /** نوع الحجز الاحتياطي (عادي/مصرفي) — يُرسل فقط عند نوع السند «احتياطي». */
+  precautionaryType?: string;
   /** إجراءات/ملاحظات تُزرع مع الإنشاء فقط — اختيارية واجهةً (الخلفية تقبل غيابها). */
   initialActions?: InitialActionRequest[];
   // ── وضع «الجهة العامة متدخلة» ──
@@ -416,6 +422,11 @@ export type DocumentListItemDto = Omit<
   intervenerEntityName?: string | null;
   /** اسم المنفذ عليه الأصلي لصفة «الجهة العامة متدخلة» (فارغ لغيرها). */
   intervenerExecutedName?: string | null;
+  /** نوع السند/نوع الحجز الاحتياطي وتاريخ التنفيذ وتاريخ التسجيل لعرض صفحة الحجوز الاحتياطية. */
+  contractTypeSelector?: string | null;
+  precautionaryType?: string | null;
+  precautionaryExecutionDate?: string | null;
+  registrationDate?: string | null;
 };
 
 export interface DocumentFilterOptionsDto {
@@ -478,7 +489,7 @@ export type CorrectBaseNumberRequest = Omit<
  * نوع وقعة الملف: شطب/تجديد (وضع «منفذ عليه») أو إجراء تغيير حالة (نظام «طالبة تنفيذ»)
  * أو تغيير جهة آلي أو نقل دوائر (`circuit-*` ولإبلاغ الطرف المقابل `*-file-moved`).
  */
-export type OccurrenceType = 'struck-off' | 'renewal' | 'deferred' | 'settled' | 'forcible' | 'revert' | 'recovered' | 'entity-change' | 'referred-to-start' | 'intervention' | 'circuit-referred' | 'circuit-reregistered' | 'circuit-renamed' | 'source-file-moved' | 'mirror-file-moved';
+export type OccurrenceType = 'struck-off' | 'renewal' | 'deferred' | 'settled' | 'forcible' | 'revert' | 'recovered' | 'entity-change' | 'referred-to-start' | 'intervention' | 'executed' | 'circuit-referred' | 'circuit-reregistered' | 'circuit-renamed' | 'source-file-moved' | 'mirror-file-moved';
 
 /** وقعة واحدة من «وقوعات الملف»: شطب/تجديد أو إجراء تغيير حالة (تريث/منفذ/تراجع) أو تغيير جهة آلي. */
 /**

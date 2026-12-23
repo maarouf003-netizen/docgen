@@ -316,6 +316,7 @@ public class PortalRepository : IPortalRepository
                 q = q.Where(d => d.ExecStatus == ExecutionStatusCatalog.ExecutedBySettlement
                     || d.ExecStatus == ExecutionStatusCatalog.DelegationExecuted
                     || d.ExecStatus == ExecutionStatusCatalog.Recovered
+                    || d.ExecStatus == ExecutionStatusCatalog.PrecautionaryExecuted
                     || (d.ExecStatus == ExecutionStatusCatalog.ExecutedForcibly
                         && (d.ExecSubStatus == null
                             || d.ExecSubStatus != ExecutionStatusCatalog.SubPartiallyExecuted))
@@ -351,6 +352,7 @@ public class PortalRepository : IPortalRepository
                             && d.ExecStatus != ExecutionStatusCatalog.Recovered
                             && d.ExecStatus != ExecutionStatusCatalog.ExecutedForcibly
                             && d.ExecStatus != ExecutionStatusCatalog.Deferred
+                            && d.ExecStatus != ExecutionStatusCatalog.PrecautionaryExecuted
                             && d.ExecStatus != ExecutionStatusCatalog.ReferredToStart)));
         }
 

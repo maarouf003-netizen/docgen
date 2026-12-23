@@ -61,6 +61,7 @@ export function makeFieldHelpers(form: DocumentUpsertRequest, set: FormSet, read
     onChange: (v: string) => void,
     extraClass = '',
     required = false,
+    disabled = false,
   ) => (
     <div className={extraClass}>
       <label htmlFor={id} className="block text-xs font-bold text-gray-600 mb-1">
@@ -73,8 +74,9 @@ export function makeFieldHelpers(form: DocumentUpsertRequest, set: FormSet, read
         autoComplete="off"
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value)}
-        disabled={readOnly}
+        disabled={readOnly || disabled}
         aria-readonly={readOnly || undefined}
+        aria-disabled={disabled || undefined}
         aria-required={required || undefined}
         className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:cursor-not-allowed"
       >

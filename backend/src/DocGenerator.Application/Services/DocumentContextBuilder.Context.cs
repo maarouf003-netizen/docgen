@@ -26,7 +26,7 @@ public partial class DocumentContextBuilder : IDocumentContextBuilder
             : trimmedSelector;
         // دلالة «عادي» تُقرأ من المصدر الوحيد (يشذّب فراغ Unicode) فلا تتباعد عن مسار
         // الكتابة (`ValidateContractType`) ولا عن الإحصاءات (`btrim`).
-        var isOrdinary = ContractTypeCatalog.IsOrdinary(contractTypeSelector);
+        var isOrdinary = ContractTypeCatalog.IsOrdinaryLike(contractTypeSelector);
 
         var contractType = doc.ContractType ?? string.Empty;
         if (isOrdinary && !string.IsNullOrWhiteSpace(contractType) && !contractType.StartsWith("قرار "))

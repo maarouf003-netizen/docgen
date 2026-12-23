@@ -1,5 +1,6 @@
 import type { DocumentListItemDto } from '../types';
 import { isExecutedLike } from './documentDisplay';
+import { isPrecautionaryContract } from './contractType';
 
 /** قيم حقول حالة التنفيذ (execStatus/execSubStatus) الصادرة من الخلفية — الأصل الوحيد للحرفيات في الواجهة. */
 export const EXEC_STATUS_FORCIBLY = 'منفذ جبريا';
@@ -18,6 +19,8 @@ export const SUB_STATUS_PARTIAL = 'منفذ جزئيا';
 export const SUB_STATUS_FULL = 'منفذ كاملا';
 /** حالة «منفذ» في عائلة «منفذ عليه/عرض وايداع» (تُخزَّن كقيمة في `executedStatus`). */
 export const EXECUTED_STATUS_EXECUTED = 'منفذ';
+/** الحالة المخزَّنة «منفذ» لقرار الحجز الاحتياطي (تُخزَّن في `execStatus` بقيمة فلتر «منفذ» نفسها). */
+export const EXEC_STATUS_PRECAUTIONARY_EXECUTED = 'منفذ';
 /** حالات العرض الأولية لنظام «طالبة تنفيذ». */
 export const STATE_DRAFT = 'تحت رفع';
 export const STATE_CIRCULATING = 'متداول';
@@ -99,6 +102,7 @@ export function getDocumentStatus(doc: StatusSource): DocumentStatus {
   if (doc.execStatus === EXEC_STATUS_RECOVERED) return EXEC_STATUS_RECOVERED;
   if (doc.execStatus === EXEC_STATUS_DEFERRED) return EXEC_STATUS_DEFERRED;
   if (doc.execStatus === EXEC_STATUS_REFERRED_TO_START) return EXEC_STATUS_REFERRED_TO_START;
+  if (doc.execStatus === EXEC_STATUS_PRECAUTIONARY_EXECUTED) return EXECUTED_STATUS_EXECUTED;
   if (doc.execStatus === EXEC_STATUS_FORCIBLY && doc.execSubStatus === SUB_STATUS_PARTIAL) return 'متداول / منفذ جزئيا';
   if (doc.execStatus === EXEC_STATUS_FORCIBLY || doc.execStatus === EXEC_STATUS_SETTLED)
     return EXECUTED_STATUS_EXECUTED;
@@ -117,8 +121,10 @@ export function getDocumentBadge(doc: StatusSource) {
  * وغير متريث («لا يمكن تسطير انابة في ملف تريث» E4) وغير مسترد (حالة نهائية بلا تسطير) وغير
  * «محال الى البداية» («لا يمكن تسطير انابة في ملف «محال الى البداية»»).
  * «منفذ جبريا (منفذ جزئيا)» يبقى قابلًا للتسطير (قرار 9). */
-export function canDelegateSource(doc: StatusSource): boolean {
+export function canDelegateSource(doc: StatusSource & { contractTypeSelector?: string | null }): boolean {
   if (doc.isDraft) return false;
+  // قرار الحجز الاحتياطي: لا تجوز الإنابة عليه إطلاقًا (سياسة الخلفية).
+  if (isPrecautionaryContract(doc.contractTypeSelector)) return false;
   if (isExecutedLike(doc.generalEntitySide)) return false;
   // صفة «الجهة العامة متدخلة»: الإنابة لا تنطبق عليها (قرار المالك).
   if (doc.generalEntitySide === 'intervener') return false;
@@ -146,7 +152,7 @@ export function targetsOf(current: string, isDeposit: boolean): string[] {
  * لحساب نقطة انطلاق نافذة «تغيير الحالة». تختلف عن `getDocumentStatus` (حالة العرض التي
  * تفضّل `displayStatus` القادم من الخلفية): هذه تُرجع القيمة الخام للانتقال
  * (`تريث/مسترد/محال/تسوية/جبريا/مشطوب/تحت رفع/متداول`). */
-export function currentStateOf(doc: StatusSource): string {
+export function currentStateOf(doc: StatusSource & { contractTypeSelector?: string | null }): string {
   if (doc.execStatus === EXEC_STATUS_STRUCK_OFF || doc.executedStatus === EXEC_STATUS_STRUCK_OFF)
     return EXEC_STATUS_STRUCK_OFF;
   if (doc.execStatus === EXEC_STATUS_DEFERRED) return EXEC_STATUS_DEFERRED;
@@ -154,6 +160,7 @@ export function currentStateOf(doc: StatusSource): string {
   if (doc.execStatus === EXEC_STATUS_REFERRED_TO_START) return EXEC_STATUS_REFERRED_TO_START;
   if (doc.execStatus === EXEC_STATUS_SETTLED) return EXEC_STATUS_SETTLED;
   if (doc.execStatus === EXEC_STATUS_FORCIBLY) return EXEC_STATUS_FORCIBLY;
+  if (doc.execStatus === EXEC_STATUS_PRECAUTIONARY_EXECUTED) return EXEC_STATUS_PRECAUTIONARY_EXECUTED;
   return doc.isDraft ? STATE_DRAFT : STATE_CIRCULATING;
 }
 
@@ -169,7 +176,20 @@ export function allowedTargetsOf(
   isTarget: boolean,
   partial: boolean,
   isIntervener = false,
+  isPrecautionary = false,
 ): string[] {
+  // قرار الحجز الاحتياطي: تحت رفع/متداول → «منفذ» فقط، ومن «منفذ» → «تراجع» فقط
+  // (لا تسوية/جبري/تريث/شطب/إحالة، ولا خيارات أخرى).
+  if (isPrecautionary) {
+    if (isTarget) return [];
+    if (state === STATE_DRAFT || state === STATE_CIRCULATING) {
+      return [EXEC_STATUS_PRECAUTIONARY_EXECUTED];
+    }
+    if (state === EXEC_STATUS_PRECAUTIONARY_EXECUTED) {
+      return [STATUS_ACTION_REVERT];
+    }
+    return [];
+  }
   // صفة «الجهة العامة متدخلة»: لا تريث/محال الى البداية/إنابة/استرداد — الحالة الأولى
   // «متداول» (لا مسودة)، ومن المنفذين يخرج فقط بالتراجع إلى متداول.
   if (isIntervener) {

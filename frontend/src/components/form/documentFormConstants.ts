@@ -10,7 +10,7 @@ import type {
   HeirDto,
 } from '../../types';
 import { normalizeArabicDigits } from '../../utils/arabicDigits';
-import { normalizeContractType } from '../../utils/contractType';
+import { normalizeContractType, normalizePrecautionaryType } from '../../utils/contractType';
 import { legacyToAnnexes } from './documentAnnexFields';
 import type { LabelValueOption } from './formLabelTypes';
 
@@ -329,6 +329,7 @@ export function toUpsert(d: DocumentResponse): DocumentUpsertRequest {
     borrowerRepresentedBy: d.borrowerRepresentedBy ?? '',
     contractType: d.contractType ?? '',
     contractTypeSelector: normalizeContractType(d.contractTypeSelector),
+    precautionaryType: normalizePrecautionaryType(d.precautionaryType),
     contractNumber: d.contractNumber ?? '',
     contractDate: d.contractDate ?? '',
     annexType: d.annexType ?? '',

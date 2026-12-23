@@ -8,7 +8,8 @@ namespace DocGenerator.Application.UseCases.Documents;
 public sealed record GetDocumentFilterOptionsQuery(
     string? Status, string? Applicant, string? Court, string? Lawyer, string? Branch,
     string? AdministrativeBranch, string? ExecutedEntity, string? PublicEntityBranch,
-    int? VisibleBranchId = null, int? VisibleUserId = null, int? OwnerSectionId = null)
+    int? VisibleBranchId = null, int? VisibleUserId = null, int? OwnerSectionId = null,
+    string? ContractTypeSelector = null)
     : IQuery<DocumentFilterOptions>;
 
 internal sealed class GetDocumentFilterOptionsQueryHandler
@@ -27,5 +28,5 @@ internal sealed class GetDocumentFilterOptionsQueryHandler
         => _documents.GetFilterOptionsAsync(
             query.Status, query.Applicant, query.Court, query.Lawyer, query.Branch,
             query.AdministrativeBranch, query.ExecutedEntity, query.PublicEntityBranch,
-            query.VisibleBranchId, query.VisibleUserId, ct, query.OwnerSectionId);
+            query.VisibleBranchId, query.VisibleUserId, ct, query.OwnerSectionId, query.ContractTypeSelector);
 }
