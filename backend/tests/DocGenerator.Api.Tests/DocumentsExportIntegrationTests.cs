@@ -229,12 +229,13 @@ public class DocumentsExportIntegrationTests : IAsyncLifetime
 
         var rows = DataRows(await response.Content.ReadAsByteArrayAsync());
         // الأعمدة (مدير): 0 فرع الإدارة، 1 الحالة، 2 طالب التنفيذ، 3 الفرع،
-        // 4 المنفذ عليه، 5 الدائرة، 6 الشعبة، 7 رقم الملف، 8 لعام، 9 الملحق،
-        // 10 المحامي، 11 الإجراءات، 12 المشاهدات.
+        // 4 المنفذ عليه، 5 الدائرة، 6 الشعبة، 7 رقم الملف، 8 لعام، 9 نوع السند،
+        // 10 الملحق، 11 المحامي، 12 الإجراءات.
         var row = Assert.Single(rows, r => r.Count > 4 && r[4] == "مقترض تصدير غني");
         Assert.Equal("المصرف", row[2]);
         Assert.False(string.IsNullOrWhiteSpace(row[1]));
-        Assert.Equal("إجراء متابعة صريح", row[11]);
+        Assert.Equal("مصرفي", row[9]);
+        Assert.Equal("إجراء متابعة صريح", row[12]);
     }
 
     [PostgresFact]
