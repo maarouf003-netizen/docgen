@@ -657,4 +657,39 @@ public class WordTemplateRendererTests : IDisposable
             CreateRenderer("nested.docx").RenderAsync(
                 new Dictionary<string, object> { ["court"] = "دمشق" }, "nested"));
     }
+
+    [Fact]
+    public async Task Render_MarkerSplitAcrossNestedRuns_IsRejectedExplicitly()
+    {
+        // placeholder منقسم عبر ثلاثة runs داخل w:hyperlink: لا يحتوي أي run على {{ وحدها.
+        File.WriteAllBytes(
+            Path.Combine(_templateDir, "nested-split.docx"),
+            CreateDocxFromBodyXml(
+                @"<w:p><w:hyperlink>" +
+                @"<w:r><w:t>{</w:t></w:r><w:r><w:t>{court}</w:t></w:r><w:r><w:t>}</w:t></w:r>" +
+                @"</w:hyperlink></w:p>"));
+
+        await Assert.ThrowsAsync<TemplateSyntaxException>(() =>
+            CreateRenderer("nested-split.docx").RenderAsync(
+                new Dictionary<string, object> { ["court"] = "دمشق" }, "nested-split"));
+    }
+
+    [Fact]
+    public async Task Render_RichPrefixBesideDrawingRun_ThrowsTemplateSyntaxException()
+    {
+        // فقرة تحمل رسمًا لا يُعاد بناؤها؛ {{r}} في run نصي مجاور لها يُرفض صراحة بدل إفراغه.
+        File.WriteAllBytes(
+            Path.Combine(_templateDir, "drawing-rich.docx"),
+            CreateDocxFromBodyXml(
+                @"<w:p><w:r><w:drawing/></w:r>" +
+                @"<w:r><w:t>{{r execution_debtors_rich}}</w:t></w:r></w:p>"));
+
+        await Assert.ThrowsAsync<TemplateSyntaxException>(() =>
+            CreateRenderer("drawing-rich.docx").RenderAsync(
+                new Dictionary<string, object>
+                {
+                    ["execution_debtors_rich"] = "<w:r><w:t>نص</w:t></w:r>",
+                },
+                "drawing-rich"));
+    }
 }

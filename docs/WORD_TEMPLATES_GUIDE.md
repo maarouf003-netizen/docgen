@@ -149,7 +149,7 @@
 
 ---
 
-## 6) مرجع المفاتيح المتاحة في السياق (مولَّدة في `DocumentContextBuilder.cs`)
+## 6) مرجع المفاتيح المتاحة في السياق (مولَّدة في `DocumentContextBuilder.Context.cs` وملفاته الجزئية)
 
 **عامة (أي قالب):** `court`, `court_with_prefix`, `lawyer`, `borrower_name/father/family/mother/birth/register/national_id`,
 `borrower_nature/registration_number/represented_by`, `contract_type/number/date`, `annex_type/number/date`,
@@ -185,4 +185,4 @@
 - `007`/`PS`: `recipient_name`, `recipient_role`, `execution_debtor`, `property_number`, `property_district`, `Land_Registry`.
 - `PS`: `estate_seizure_date` — تاريخ إلقاء الحجز الخاص بالعقار المحدد (`Asset.SeizureDate` بصيغة `yyyy-MM-dd`). عند غياب التاريخ يُقدَّم خط تعبئة يدوي «`…………………………………………`» ليُكتب التاريخ يدويًا، فلا تُترك خانة فارغة صامتة. الصيغة عامة لكل أنواع الأصول (مركبة/متجر/…) وتُستَخدم لاحقًا عند إضافة قوالبها.
 
-> عند الحاجة لمفتاح جديد: أضفه في `DocumentContextBuilder.cs` (عبر الدوال الغنية القائمة)، ثم استخدمه في القالب بالصيغة المناسبة (§2).
+> عند الحاجة لمفتاح جديد: أضفه في `DocumentContextBuilder.Context.cs` (عبر الدوال الغنية القائمة)، ثم استخدمه في القالب بالصيغة المناسبة (§2).

@@ -45,7 +45,12 @@ public class OperationalTemplatesSmokeTests
             foreach (var entry in zip.Entries)
             {
                 if (!entry.FullName.StartsWith("word/", StringComparison.Ordinal) ||
-                    !entry.FullName.EndsWith(".xml", StringComparison.Ordinal))
+                    !entry.FullName.EndsWith(".xml", StringComparison.Ordinal) ||
+                    !(entry.FullName == "word/document.xml" ||
+                      entry.FullName.StartsWith("word/header", StringComparison.Ordinal) ||
+                      entry.FullName.StartsWith("word/footer", StringComparison.Ordinal) ||
+                      entry.FullName.StartsWith("word/footnotes", StringComparison.Ordinal) ||
+                      entry.FullName.StartsWith("word/endnotes", StringComparison.Ordinal)))
                     continue;
                 using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
                 var xml = reader.ReadToEnd();

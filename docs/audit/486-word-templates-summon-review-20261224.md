@@ -32,10 +32,10 @@
 | # | البند | الإجراء المنفّذ |
 |---|---|---|
 | 1 | فحص الرموز يتخطى جزءًا لا يحتوي `{` أو `%` (مثل `}}` وحده) | صار الشرط `Contains('{') \|\| Contains('}') \|\| Contains('%')` + اختبار `Render_StrayClosingBracesOnly_ThrowsEvenWithoutAnyOpenBrace` |
-| 1 | رموز داخل runs غير مباشرة (`hyperlink`/`sdt`/`ins`) تُترك صامتة | `EnsureNoUnsupportedNestedMarkers` يرفضها بـ `TemplateSyntaxException` + اختبار `Render_MarkerInsideNestedRun_IsRejectedExplicitly` |
+| 1 | رموز داخل runs غير مباشرة (`hyperlink`/`sdt`/`ins`) تُترك صامتة | `EnsureNoUnsupportedNestedMarkers` يجمع نص الـ runs المتداخلة المتصلة ويرفضها بـ `TemplateSyntaxException` + اختبارا `Render_MarkerInsideNestedRun_IsRejectedExplicitly` و`Render_MarkerSplitAcrossNestedRuns_IsRejectedExplicitly` |
 | 2 | `{{r key}}` تعتمد على الاصطلاح لا قائمة بيضاء | `AllowedRichTextKeys` صريحة في `WordTemplateRenderer.cs` + رفض المفاتيح غير المسموحة + اختبار `Render_RichPrefixOnNonWhitelistedKey_ThrowsEvenForXmlValue` |
 | 2 | XML غني غير صالح يرمي `XmlException` بدل `TemplateSyntaxException` | `ParseRawXml` يلفّ الاستثناء بـ `TemplateSyntaxException` + اختبار `Render_RichPrefixWithMalformedXml_ThrowsTemplateSyntaxException` |
-| 2 | `{{r}}` داخل run نصي مجاور لرسم يُستبدل فراغًا صامتًا | رفض صريح بـ `TemplateSyntaxException` |
+| 2 | `{{r}}` داخل run نصي مجاور لرسم يُستبدل فراغًا صامتًا | رفض صريح بـ `TemplateSyntaxException` + اختبار `Render_RichPrefixBesideDrawingRun_ThrowsTemplateSyntaxException` |
 | 3 | اختبار `GetForGenerationAsync` لم يثبت تحميل `Registry` بسياق نظيف | أُضيف `GetForGenerationAsync_LoadsApplicantRegistryFromFreshContext` بسياق `NewContext()` جديد |
 | 3 | `SummonTemplateContractTests` يبني سياقًا يدويًا مكررًا | استُخدم `DocumentContextBuilder.BuildContext(doc, "001")` الحقيقي + استخراج الفقرات بمحلل XML فعلي + إضافة فرع `عادي` |
 | 3 | `OperationalTemplatesSmokeTests` يفحص runs مباشرة فقط ولا يفحص بقايا الرموز | يستخرج النص عبر `Descendants(w+t)` ويفحص كل أجزاء `word/*.xml` بعد التصيير من بقايا `{{`/`}}`/`{%`/`%}` |
@@ -62,7 +62,9 @@
 | تعطيل `IsOrdinaryLike` في صياغة السند | `Sanad_OrdinaryLike_PrefixesDecisionAndIgnoresLawsuitBaseNumber` | فشل 2 ← أُعيد |
 | تعطيل القائمة البيضاء لـ `{{r}}` | `Render_RichPrefixOnNonWhitelistedKey_ThrowsEvenForXmlValue` | فشل ← أُعيد |
 | إعادة تخطي الأجزاء التي لا تحتوي `{`/`%` | `Render_StrayClosingBracesOnly_ThrowsEvenWithoutAnyOpenBrace` | فشل ← أُعيد |
-| تعطيل رفض الرموز داخل runs غير المباشرة | `Render_MarkerInsideNestedRun_IsRejectedExplicitly` | فشل ← أُعيد |
+| تعطيل رفض الرموز داخل runs غير المباشرة (والمنقسمة عبر عدة runs) | `Render_MarkerInsideNestedRun_IsRejectedExplicitly` + `Render_MarkerSplitAcrossNestedRuns_IsRejectedExplicitly` | فشل 2 ← أُعيد |
+| إرجاع إفراغ صامت بدل رفض `{{r}}` المجاور لرسم | `Render_RichPrefixBesideDrawingRun_ThrowsTemplateSyntaxException` | فشل ← أُعيد |
+| تعطيل لفّ `XmlException` بـ `TemplateSyntaxException` | `Render_RichPrefixWithMalformedXml_ThrowsTemplateSyntaxException` | فشل ← أُعيد |
 
 ## 4) نتائج التحقق بعد الإصلاحات
 
@@ -70,8 +72,8 @@
 - `dotnet test DocGenerator.sln --no-build`:
   - `DocGenerator.Architecture.Tests`: `Passed: 44, Failed: 0`.
   - `DocGenerator.Api.Tests`: `Passed: 958, Skipped: 665, Failed: 0`.
-  - `DocGenerator.Application.Tests`: `Passed: 1227, Skipped: 1757, Failed: 0`.
-- الاختبارات المتخصصة بعد الإصلاحات: `78 passed, 0 failed, 0 skipped`.
+  - `DocGenerator.Application.Tests`: `Passed: 1229, Skipped: 1757, Failed: 0`.
+- الاختبارات المتخصصة بعد الإصلاحات: `80 passed, 0 failed, 0 skipped`.
 - `DOCGEN_TEST_POSTGRES` غير مضبوط محليًا ⇒ اختبارات `PostgreSQL` تظل غير مثبتة محليًا وتُشغَّل في بوابة CI.
 
 ## 5) الخلاصة

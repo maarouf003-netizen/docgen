@@ -322,17 +322,17 @@ public class WordTemplateRenderer : IDocumentRenderer
     /// </summary>
     private static void EnsureNoUnsupportedNestedMarkers(XElement paragraph, string partName)
     {
-        foreach (var run in paragraph.Descendants(W + "r"))
+        // نجمع نصوص كل الـ runs غير المباشرة في هذا الفقرة قبل الفحص، لأن placeholder
+        // قد ينقسم عبر عدة runs داخل hyperlink/ins/sdt فلا يظهر كاملًا في run واحد.
+        var nestedText = string.Concat(paragraph.Descendants(W + "r")
+            .Where(run => run.Parent != paragraph && run.Ancestors(W + "p").FirstOrDefault() == paragraph)
+            .SelectMany(run => run.Descendants(W + "t"))
+            .Select(t => t.Value));
+        foreach (var marker in StrayMarkers)
         {
-            if (run.Parent == paragraph || run.Ancestors(W + "p").FirstOrDefault() != paragraph)
-                continue;
-            var text = string.Concat(run.Descendants(W + "t").Select(t => t.Value));
-            foreach (var marker in StrayMarkers)
-            {
-                if (text.Contains(marker, StringComparison.Ordinal))
-                    throw new TemplateSyntaxException(
-                        $"صيغة قالب غير صالحة في {partName}: رمز قالب «{marker}» داخل بنية run غير مدعومة (hyperlink/ins/sdt).");
-            }
+            if (nestedText.Contains(marker, StringComparison.Ordinal))
+                throw new TemplateSyntaxException(
+                    $"صيغة قالب غير صالحة في {partName}: رمز قالب «{marker}» داخل بنية run غير مدعومة (hyperlink/ins/sdt).");
         }
     }
 
