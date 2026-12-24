@@ -14,13 +14,11 @@ public partial class DocumentContextBuilder : IDocumentContextBuilder
     // خط تعبئة يدوي يُستخدم عند غياب قيمة حقل مؤرّخ يُضمَن خطيًا (كتاريخ الحجز) ليبقى موضع الكتابة ظاهرًا.
     private const string HandwritingFillLine = "…………………………………………";
 
-    private readonly IRepository<Document> _documents;
     private readonly TimeProvider _clock;
     private readonly TimeZoneInfo _timeZone;
 
-    public DocumentContextBuilder(IRepository<Document> documents, TimeProvider clock, TimeZoneInfo timeZone)
+    public DocumentContextBuilder(TimeProvider clock, TimeZoneInfo timeZone)
     {
-        _documents = documents;
         _clock = clock;
         _timeZone = timeZone;
     }

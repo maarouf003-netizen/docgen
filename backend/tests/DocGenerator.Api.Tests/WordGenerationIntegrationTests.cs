@@ -444,6 +444,78 @@ public class WordGenerationIntegrationTests
         }
     }
 
+    [PostgresFact]
+    public async Task Generate_Summon_Banking_UsesStructuredKeysAndRegularBranch()
+    {
+        var token = await LoginLawyerAsync();
+        var (id, _) = await CreateFullDocumentAsync(_factory, token);
+
+        var client = _factory.CreateClient();
+        client.SetAuthCookie(token);
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=001", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var xml = await ReadDocumentXmlAsync(response);
+        Assert.DoesNotContain("{{", xml);
+        Assert.DoesNotContain("}}", xml);
+        Assert.DoesNotContain("{%", xml);
+        Assert.DoesNotContain("مثال المدير العام", xml);
+
+        Assert.Contains("المدير العام إضافة لوظيفته، تمثله إدارة قضايا الدولة", xml);
+        Assert.Contains("تعهد رقم 12/2024", xml);
+        Assert.Contains("المادة 275", xml);
+        Assert.Contains("بإلقاء الحجز التنفيذي", xml);
+        Assert.DoesNotContain("للمادة 320", xml);
+        Assert.DoesNotContain("بإلقاء الحجز الاحتياطي", xml);
+    }
+
+    [PostgresFact]
+    public async Task Generate_Summon_Precautionary_RendersArticle320Branch()
+    {
+        var token = await LoginLawyerAsync();
+        var client = _factory.CreateClient();
+        client.SetAuthCookie(token);
+        var number = $"530{System.Threading.Interlocked.Increment(ref s_numberSeq):D4}";
+        var create = await client.PostAsJsonAsync("/api/documents", new
+        {
+            borrowerName = "زيد",
+            borrowerFather = "عمر",
+            borrowerFamily = "الحموي",
+            borrowerAddress = "المزة",
+            borrowerAddressType = "عنوان",
+            court = "دمشق",
+            documentType = "قرار حجز احتياطي",
+            contractTypeSelector = "احتياطي",
+            precautionaryType = "عادي",
+            contractType = "محكمة البداية المدنية المصرفية",
+            contractNumber = "55",
+            contractDate = "2/2/2026",
+            inclusionText = "تثبيت ملكية عقار",
+            applicant = "المدير العام",
+            lawyer = "المحامي",
+            fileNumber = number,
+            fileType = "أساس",
+            fileYear = "2026",
+            fileRegistrationDate = "01/01/2026",
+        });
+        create.EnsureSuccessStatusCode();
+        using var created = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
+        var id = created.RootElement.GetProperty("id").GetInt32();
+
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=001", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var xml = await ReadDocumentXmlAsync(response);
+        Assert.DoesNotContain("{{", xml);
+        Assert.DoesNotContain("{%", xml);
+        Assert.Contains("320 أصول محاكمات", xml);
+        Assert.Contains("بإلقاء الحجز الاحتياطي", xml);
+        Assert.DoesNotContain("المادة 275", xml);
+        Assert.DoesNotContain("بإلقاء الحجز التنفيذي", xml);
+        Assert.Contains("قرار محكمة البداية المدنية المصرفية رقم 55 تاريخ 2/2/2026", xml);
+        Assert.Contains("تثبيت ملكية عقار", xml);
+    }
+
     /// <summary>
     /// يبذر ملفًا بصفة محددة لمالك الملف (`lawyer1`) مباشرة في القاعدة — لاختبار حارس التوليد
     /// بلا المرور بتحقق الإنشاء الكامل للأطراف. بلا رقم/دائرة (لا يمسّه قيد الملف المرقّم).

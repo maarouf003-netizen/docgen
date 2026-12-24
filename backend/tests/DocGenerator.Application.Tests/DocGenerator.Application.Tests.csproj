@@ -31,6 +31,10 @@
 
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- القوالب التشغيلية الحقيقية لاختبارات عقد القوالب (بلا حاجة لقاعدة بيانات). -->
+    <Content Include="..\..\src\DocGenerator.Api\WordTemplates\*.docx"
+             Link="WordTemplates\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

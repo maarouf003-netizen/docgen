@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using DocGenerator.Application.Common;
 using DocGenerator.Application.Common.Interfaces;
 using DocGenerator.Application.Common.Options;
 using Microsoft.Extensions.Options;
@@ -9,14 +10,16 @@ using Microsoft.Extensions.Options;
 namespace DocGenerator.Application.Services;
 
 /// <summary>
-/// يعرض قالب Word أصلي (docx) عبر تعبئة placeholders بصيغة {{key}} / {{ key }} / {{r key}}.
+/// يعرض قالب Word أصلي (docx) عبر تعبئة placeholders بصيغة {{key}} / {{ key }} / {{r key}}،
+/// ودعم شروط فقرية بصيغة {% if key %} / {% else %} / {% endif %}.
 /// محاكاة لسلوك docxtpl:
 ///  - معالجة على مستوى الـ runs في مكانها (لا تُهدم الفقرة أبداً)،
 ///  - تجميع نصوص الـ runs المنقسمة داخل الفقرة قبل المطابقة،
 ///  - البادئة الصريحة {{r key}} فقط تُدرج قيمة السياق كنصوص XML خام (rich text)؛
 ///    أي قيمة أخرى تُهرب نصًا حرفيًا (Text) ولا يمكنها حقن عناصر OOXML،
 ///  - القيمة العادية تُهرب نصها وتتحول الأسطر الجديدة إلى <w:br/>،
-///  - فقرات الرسوم (مربعات النصوص/الصور) لا تُمس؛ تُعالج فقراتها الداخلية فرادى.
+///  - فقرات الرسوم (مربعات النصوص/الصور) لا تُمس؛ تُعالج فقراتها الداخلية فرادى،
+///  - أي مفتاح سياق مفقود يُرفض باستثناء صريح (فشل صريح بدل فراغ صامت).
 /// </summary>
 public class WordTemplateRenderer : IDocumentRenderer
 {
@@ -27,6 +30,8 @@ public class WordTemplateRenderer : IDocumentRenderer
     private static readonly Regex TokenRegex = new(
         @"\{\s*\{\s*(r\s+)?([A-Za-z0-9_]+)((?:\s+[A-Za-z0-9_]+)*)\s*\}\s*\}",
         RegexOptions.Compiled);
+    private static readonly Regex KeyRegex = new(@"^[A-Za-z0-9_]+$", RegexOptions.Compiled);
+    private static readonly string[] StrayMarkers = { "{{", "}}", "{%", "%}" };
 
     private readonly WordTemplatesOptions _options;
 
@@ -55,8 +60,8 @@ public class WordTemplateRenderer : IDocumentRenderer
                 {
                     using var reader = new StreamReader(srcEntry, Encoding.UTF8, true);
                     var xml = await reader.ReadToEndAsync(ct);
-                    if (xml.Contains('{'))
-                        xml = ProcessXml(xml, context);
+                    if (xml.Contains('{') || xml.Contains('%'))
+                        xml = ProcessXml(xml, context, entry.FullName);
                     using var writer = new StreamWriter(dstEntry, new UTF8Encoding(false));
                     writer.Write(xml);
                     writer.Flush();
@@ -118,17 +123,149 @@ public class WordTemplateRenderer : IDocumentRenderer
             || lower.StartsWith("word/endnotes", StringComparison.Ordinal);
     }
 
-    private static string ProcessXml(string xml, Dictionary<string, object> context)
+    private static string ProcessXml(string xml, Dictionary<string, object> context, string partName)
     {
         var doc = XDocument.Parse(xml, LoadOptions.PreserveWhitespace);
 
+        ProcessConditionals(doc, context, partName);
+
         foreach (var paragraph in doc.Descendants(W + "p").ToList())
-            ProcessParagraph(paragraph, context);
+            ProcessParagraph(paragraph, context, partName);
 
         return doc.ToString(SaveOptions.DisableFormatting);
     }
 
-    private static void ProcessParagraph(XElement paragraph, Dictionary<string, object> context)
+    // ── الشروط الفقرية: {% if key %} / {% else %} / {% endif %} ─────────────
+
+    private enum DirectiveKind { None, If, Else, EndIf }
+
+    private readonly record struct ConditionFrame(bool Condition, bool InElse);
+
+    private static void ProcessConditionals(XDocument doc, Dictionary<string, object> context, string partName)
+    {
+        // كل عنصر أب يحمل أبناء w:p مباشرين هو نطاق تقييم مستقل (النص، خلية جدول،
+        // ترويسة/فوتر، حاشية، مربع نص). الترتيب pre-order يعالج الخارجي قبل الداخلي،
+        // وعند حذف فقرة تحوي مربع نص يصبح مربعه منفصلًا عن الشجرة فيُتجاهل لاحقًا.
+        foreach (var container in doc.Root!.DescendantsAndSelf().ToList())
+        {
+            if (container.Document is null)
+                continue;
+
+            var siblings = container.Elements().ToList();
+            if (!siblings.Any(e => e.Name == W + "p"))
+                continue;
+
+            var stack = new List<ConditionFrame>();
+            var toRemove = new List<XElement>();
+
+            foreach (var element in siblings)
+            {
+                if (element.Name != W + "p")
+                {
+                    if (stack.Count > 0)
+                        throw new TemplateSyntaxException(
+                            $"صيغة قالب غير صالحة في {partName}: لا يُسمح بعناصر غير الفقرات داخل كتلة الشرط.");
+                    continue;
+                }
+
+                var directive = ParseDirective(element, partName, out var directiveKey);
+                if (directive == DirectiveKind.If)
+                {
+                    var flag = ResolveCondition(context, directiveKey!, partName);
+                    stack.Add(new ConditionFrame(flag, InElse: false));
+                    toRemove.Add(element);
+                    continue;
+                }
+
+                if (directive == DirectiveKind.Else)
+                {
+                    if (stack.Count == 0 || stack[^1].InElse)
+                        throw new TemplateSyntaxException(
+                            $"صيغة قالب غير صالحة في {partName}: أمر else غير متوازن أو مكرر.");
+                    stack[^1] = stack[^1] with { InElse = true };
+                    toRemove.Add(element);
+                    continue;
+                }
+
+                if (directive == DirectiveKind.EndIf)
+                {
+                    if (stack.Count == 0)
+                        throw new TemplateSyntaxException(
+                            $"صيغة قالب غير صالحة في {partName}: أمر endif بلا if مقابل.");
+                    stack.RemoveAt(stack.Count - 1);
+                    toRemove.Add(element);
+                    continue;
+                }
+
+                var emitting = stack.All(f => f.InElse ? !f.Condition : f.Condition);
+                if (!emitting)
+                    toRemove.Add(element);
+            }
+
+            if (stack.Count > 0)
+                throw new TemplateSyntaxException(
+                    $"صيغة قالب غير صالحة في {partName}: كتلة شرط غير مغلقة بأمر endif.");
+
+            foreach (var paragraph in toRemove)
+                paragraph.Remove();
+        }
+    }
+
+    private static DirectiveKind ParseDirective(XElement paragraph, string partName, out string? key)
+    {
+        key = null;
+        var text = string.Concat(paragraph.Elements(W + "r")
+            .Select(r => string.Concat(r.Descendants(W + "t").Select(t => t.Value)))).Trim();
+        if (!text.StartsWith("{%", StringComparison.Ordinal) || !text.EndsWith("%}", StringComparison.Ordinal))
+            return DirectiveKind.None;
+
+        var inner = text[2..^2].Trim();
+        var parts = inner.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0)
+            throw new TemplateSyntaxException($"صيغة قالب غير صالحة في {partName}: أمر شرط فارغ.");
+
+        var verb = parts[0];
+        switch (verb)
+        {
+            case "if":
+                if (parts.Length != 2 || !KeyRegex.IsMatch(parts[1]))
+                    throw new TemplateSyntaxException(
+                        $"صيغة قالب غير صالحة في {partName}: أمر if يجب أن يتبع بمفتاح واحد صالح.");
+                key = parts[1];
+                return DirectiveKind.If;
+            case "else":
+                if (parts.Length != 1)
+                    throw new TemplateSyntaxException(
+                        $"صيغة قالب غير صالحة في {partName}: أمر else لا يقبل معاملات.");
+                return DirectiveKind.Else;
+            case "endif":
+                if (parts.Length != 1)
+                    throw new TemplateSyntaxException(
+                        $"صيغة قالب غير صالحة في {partName}: أمر endif لا يقبل معاملات.");
+                return DirectiveKind.EndIf;
+            default:
+                throw new TemplateSyntaxException(
+                    $"صيغة قالب غير صالحة في {partName}: أمر شرط غير معروف «{verb}».");
+        }
+    }
+
+    private static bool ResolveCondition(Dictionary<string, object> context, string key, string partName)
+    {
+        if (!context.TryGetValue(key, out var value))
+            throw new TemplateSyntaxException(
+                $"المفتاح «{key}» المستخدم في شرط القالب غير معرّف في السياق ({partName}).");
+        if (value is not bool flag)
+            throw new TemplateSyntaxException(
+                $"قيمة الشرط «{key}» في القالب يجب أن تكون منطقية (bool) ({partName}).");
+        return flag;
+    }
+
+    // ── استبدال الـ placeholders ────────────────────────────────────────────
+
+    private static void ProcessParagraph(
+        XElement paragraph,
+        Dictionary<string, object> context,
+        string partName)
     {
         var runs = paragraph.Elements(W + "r").ToList();
         if (runs.Count == 0)
@@ -138,20 +275,21 @@ public class WordTemplateRenderer : IDocumentRenderer
         // تُستبدل التوكينات داخل الـ runs النصية فقط في مكانها، بينما تُترك الـ runs الحاملة للرسوم كما هي.
         if (runs.Any(r => r.Descendants(W + "drawing").Any() || r.Descendants(W + "pict").Any()))
         {
-            ReplaceTokensInDrawingParagraphRuns(runs, context);
+            ReplaceTokensInDrawingParagraphRuns(runs, context, partName);
             return;
         }
 
         var texts = runs.Select(r => string.Concat(r.Descendants(W + "t").Select(t => t.Value))).ToList();
         var full = string.Concat(texts);
-        if (!full.Contains('{'))
+        if (!full.Contains('{') && !full.Contains('}'))
             return;
 
         var matches = TokenRegex.Matches(full);
+        EnsureNoStrayMarkers(full, partName);
         if (matches.Count == 0)
             return;
 
-        var content = BuildParagraphContent(runs, texts, full, matches, context);
+        var content = BuildParagraphContent(runs, texts, full, matches, context, partName);
         if (content is null)
             return;
 
@@ -165,7 +303,10 @@ public class WordTemplateRenderer : IDocumentRenderer
             paragraph.Add(element);
     }
 
-    private static void ReplaceTokensInDrawingParagraphRuns(List<XElement> runs, Dictionary<string, object> context)
+    private static void ReplaceTokensInDrawingParagraphRuns(
+        List<XElement> runs,
+        Dictionary<string, object> context,
+        string partName)
     {
         foreach (var run in runs)
         {
@@ -177,10 +318,11 @@ public class WordTemplateRenderer : IDocumentRenderer
                 continue;
 
             var full = string.Concat(textNodes.Select(t => t.Value));
-            if (!full.Contains('{'))
+            if (!full.Contains('{') && !full.Contains('}'))
                 continue;
 
             var matches = TokenRegex.Matches(full);
+            EnsureNoStrayMarkers(full, partName);
             if (matches.Count == 0)
                 continue;
 
@@ -194,9 +336,7 @@ public class WordTemplateRenderer : IDocumentRenderer
                 var key = match.Groups[2].Value;
                 var rest = match.Groups[3].Value;
                 var isRich = match.Groups[1].Success;
-                var raw = context.TryGetValue(key, out var value)
-                    ? value?.ToString() ?? string.Empty
-                    : string.Empty;
+                var raw = ResolveValue(context, key, partName);
 
                 // داخل الفقرات الحاملة للرسوم لا تُدرج نصوص XML خام؛
                 // {{r key}} تُعامل هنا كنص عادي (فارغ) بدل حقن عناصر تُكسر بنية مربع النص.
@@ -214,6 +354,32 @@ public class WordTemplateRenderer : IDocumentRenderer
                 t.Remove();
             foreach (var node in newNodes)
                 run.Add(node);
+        }
+    }
+
+    private static string ResolveValue(
+        Dictionary<string, object> context,
+        string key,
+        string partName)
+    {
+        if (!context.TryGetValue(key, out var value))
+            throw new TemplateSyntaxException(
+                $"المفتاح «{key}» غير معرّف في سياق القالب ({partName}).");
+        return value?.ToString() ?? string.Empty;
+    }
+
+    /// <summary>
+    /// يرفض أي رموز قالب متبقية بعد استبعاد نطاقات الـ tokens الصالحة. يُطبَّق على نص
+    /// القالب الأصلي قبل الاستبدال، فلا يتأثر ببيانات المستخدم التي قد تحوي أقواسًا.
+    /// </summary>
+    private static void EnsureNoStrayMarkers(string text, string partName)
+    {
+        var stripped = TokenRegex.Replace(text, string.Empty);
+        foreach (var marker in StrayMarkers)
+        {
+            if (stripped.Contains(marker, StringComparison.Ordinal))
+                throw new TemplateSyntaxException(
+                    $"صيغة قالب غير صالحة في {partName}: رموز قالب غير مكتملة أو تعليمات غير مُعالجة «{marker}».");
         }
     }
 
@@ -236,7 +402,8 @@ public class WordTemplateRenderer : IDocumentRenderer
         List<string> texts,
         string full,
         MatchCollection matches,
-        Dictionary<string, object> context)
+        Dictionary<string, object> context,
+        string partName)
     {
         var runEnds = new int[texts.Count];
         var acc = 0;
@@ -274,7 +441,7 @@ public class WordTemplateRenderer : IDocumentRenderer
             var isRich = match.Groups[1].Success;
             var key = match.Groups[2].Value;
             var rest = match.Groups[3].Value;
-            var raw = context.TryGetValue(key, out var value) ? value?.ToString() ?? string.Empty : string.Empty;
+            var raw = ResolveValue(context, key, partName);
 
             // الإدراج الخام محصور بالبادئة الصريحة {{r key}}، ومع قيمة XML فعلية فقط؛
             // أي قيمة أخرى (مهما بدأت بـ <w:) تُهرب كنص حرفي فلا يمكن حقن عناصر OOXML.

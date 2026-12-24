@@ -57,9 +57,14 @@
 | الصيغة | السلوك |
 |--------|--------|
 | `{{key}}` / `{{ key }}` | يُدرج القيمة **نصًا مُهرَّبًا**؛ الأسطر الجديدة `\n` تتحوّل إلى `<w:br/>`. لا يمكن حقن OOXML. |
-| `{{r key}}` | يُدرج القيمة **خامًا** (RichText) **فقط** إذا كانت القيمة تبدأ بـ `<w:`. أي قيمة أخرى تُهرَّب نصًا. محصورة بالمفاتيح الغنية التي تبنيها الخلفية (مثل `execution_debtors_and_its_adresses`). |
+| `{{r key}}` | يُدرج القيمة **خامًا** (RichText) **فقط** إذا كانت القيمة تبدأ بـ `<w:`. أي قيمة أخرى تُهرَّب نصًا. محصورة بالمفاتيح الغنية التي تبنيها الخلفية (مثل `execution_debtors_rich`). |
 | `{{ key extra1 extra2 }}` | يستبدل `key` بالقيمة ثم يلحق `extra1 extra2` نصوصًا (مثال: `{{contain 1}}` → القيمة + `" 1"`). |
-| مفتاح غير موجود في السياق | يُستبدل بـ **فراغ صامت**. خطأ إملائي في اسم المفتاح لا يُكتشف إلا بصريًا في المخرجات. |
+| مفتاح غير موجود في السياق | **خطأ صريح** (`TemplateSyntaxException`) يُلغي التوليد ويذكر اسم المفتاح والجزء — لا فراغ صامت. القيمة **الموجودة** بفراغ `""` تُعرض فراغًا مشروعًا. |
+| `{% if key %}` … `{% else %}` … `{% endif %}` | شروط على **مستوى الفقرات**: كل أمر في فقرة مستقلة نصها الكامل هو الأمر. تُحذف فقرة الأمر دائمًا، وتُبقى/تُحذف الفقرات بينهما كفقرات كاملة. الشرط `bool` في السياق (مفقود/غير بولي ⇒ استثناء). يقبل التداخل و`else` اختياري، ولا يُسمح بعنصر غير فقرة داخل الكتلة. |
+
+**فحص سلامة الصياغة قبل التصيير:** أي `{{` أو `}}` أو `{%` أو `%}` في نص القالب الأصلي لا ينتمي إلى
+صيغة صالحة ⇒ `TemplateSyntaxException` (يمنع تسرّب تعليمات أو أخطاء إملائية إلى المستند). الفحص على
+**القالب** لا على المخرج، فلا يتأثر ببيانات المستخدم التي قد تحوي أقواسًا.
 
 **قيود صارمة:**
 - أسماء المفاتيح **ASCII فقط** (`[A-Za-z0-9_]`)، لا عربية كاسم مفتاح (النمط `TokenRegex`).
@@ -147,13 +152,28 @@
 `file_number/type/year/full`, `immediate_actions`, `immediate_actions_prefix`, `execution_debtor_and_its_adress`,
 `borrower_address`, `borrower_address_type`, `applicant`, `raw_applicant`, `contain`, `contain_notice`, `contain1`,
 `amount_words_record`, `amount_words_record_execution`, `amount_words_notice`,
-`guarantor_{1..5}_name/father/family/mother/birth/register/national_id/address/address_type/nature/registration_number/represented_by`,
+`guarantor_{1..49}_name/father/family/mother/birth/register/national_id/address/address_type/nature/registration_number/represented_by`,
 `real_estates`, `property`, `property_owner`, `execution_debtors_and_its_adresses` (RichText — عبر `{{r …}}`),
 `execution_debtors`, `branch`.
 
+**مفاتيح قالب `001` (الاستدعاء التنفيذي) الجديدة — بعد إعادة الهيكلة:**
+
+- `applicant_parties`: الجهة/الجهات الطالبة من `ApplicantPublicEntities` (الاسم من السجل + صيغة المناداة
+  `إضافة لوظيفته`/`إضافة لمنصبه` من `Registry.CitationFormula` + `تمثله إدارة قضايا الدولة`)، بلا فرع/محافظة،
+  سطر لكل جهة.
+- `execution_debtors_rich`: RichText (`{{r execution_debtors_rich}}`) — المقترض ثم الكفلاء بأرقامهم والورثة في
+  موضع مورثهم بالصيغة الفردية، مع الممثل الشرعي وأنواع العناوين، واسم كل منفذ عليه عريض.
+- `sanad_statement`: نص السند كاملًا (نوع العقد/رقمه/تاريخه للمصرفي، أو قرار المحكمة/رقمه/تاريخه للعادي
+  والاحتياطي)، بلا رقم أساس الدعوى.
+- `is_precautionary`: قيمة منطقية (`bool`) تختار فرع الطلب (المادة 320 للحجز الاحتياطي، أو المواد
+  275/276/289 للتنفيذ العادي).
+
+> المفاتيح القديمة `applicant` و`execution_debtors_and_its_adresses` تبقى مُعبّأة للقوالب غير المنقولة بعد،
+> وتُحذف في مرحلة التنظيف النهائية. **التاريخ في قالب `001` يبقى خطًا يدويًا** ولا يُستخدم له `current_date`.
+
 **خاصة بقالب محدد:**
 
-- `001`/`002`: `borrower_address` يُبنى كمحتوى RichText (ورثة المتوفَّى).
+- `001`/`002` (المفاتيح القديمة): `borrower_address` يُبنى كمحتوى RichText (ورثة المتوفَّى).
 - `004`: `seizure_date{n}` و`court_with_prefix{n}` لـ `n = 1..5` حسب عدد المدينين؛ `seizure_date`.
 - `005`: `property`, `property_owner`, وتفكيك اسم المالك إلى `borrower_name/father/family`.
 - `006`: `property`, `property_owner`, `execution_debtor`.

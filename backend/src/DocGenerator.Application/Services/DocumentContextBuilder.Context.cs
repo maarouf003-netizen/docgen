@@ -1,6 +1,7 @@
 using System.Text;
 using DocGenerator.Application.Common;
 using DocGenerator.Application.Common.Interfaces;
+using DocGenerator.Application.Rendering;
 using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
 
@@ -8,17 +9,13 @@ namespace DocGenerator.Application.Services;
 
 public partial class DocumentContextBuilder : IDocumentContextBuilder
 {
-    public async Task<Dictionary<string, object>> BuildContextAsync(
-        int documentId,
+    public Dictionary<string, object> BuildContext(
+        Document doc,
         string templateCode,
         int recipient = 0,
         int[]? estateIds = null,
-        int heirId = 0,
-        CancellationToken ct = default)
+        int heirId = 0)
     {
-        var doc = await _documents.GetByIdAsync(documentId, ct)
-            ?? throw new KeyNotFoundException($"المستند غير موجود: {documentId}");
-
         var context = new Dictionary<string, object>(StringComparer.Ordinal);
         var trimmedSelector = ContractTypeCatalog.Normalize(doc.ContractTypeSelector);
         var contractTypeSelector = string.IsNullOrWhiteSpace(trimmedSelector)
@@ -352,6 +349,16 @@ public partial class DocumentContextBuilder : IDocumentContextBuilder
                     context[$"court_with_prefix{n}"] = string.Empty;
                 }
             }
+        }
+
+        if (templateCode == "001")
+        {
+            context[DocumentTemplateKeys.ApplicantParties] =
+                DocumentPartyFormatter.FormatApplicantParties(doc.ApplicantPublicEntities, doc.Applicant);
+            context[DocumentTemplateKeys.ExecutionDebtorsRich] =
+                RichTextDocumentBuilder.BuildLines(DocumentPartyFormatter.BuildDebtorLines(doc, guarantors, heirs));
+            context[DocumentTemplateKeys.SanadStatement] = DocumentStatementFormatter.BuildSanadStatement(doc);
+            context[DocumentTemplateKeys.IsPrecautionary] = ContractTypeCatalog.IsPrecautionary(doc.ContractTypeSelector);
         }
 
         return context;

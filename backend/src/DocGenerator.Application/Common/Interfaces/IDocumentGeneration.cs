@@ -1,3 +1,5 @@
+using DocGenerator.Domain.Entities;
+
 namespace DocGenerator.Application.Common.Interfaces;
 
 /// <summary>
@@ -5,13 +7,12 @@ namespace DocGenerator.Application.Common.Interfaces;
 /// </summary>
 public interface IDocumentContextBuilder
 {
-    Task<Dictionary<string, object>> BuildContextAsync(
-        int documentId,
+    Dictionary<string, object> BuildContext(
+        Document document,
         string templateCode,
         int recipient = 0,
         int[]? estateIds = null,
-        int heirId = 0,
-        CancellationToken ct = default);
+        int heirId = 0);
 }
 
 /// <summary>

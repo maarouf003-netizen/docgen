@@ -98,8 +98,21 @@ public static class CitationFormulaCatalog
     public const string AddToJob = "add-to-job";
     public const string AddToPosition = "add-to-position";
 
+    /// <summary>صيغة المناداة عربيًا عند إضافة لوظيفته (الافتراضية).</summary>
+    public const string AddToJobLabel = "إضافة لوظيفته";
+
+    /// <summary>صيغة المناداة عربيًا عند إضافة لمنصبه.</summary>
+    public const string AddToPositionLabel = "إضافة لمنصبه";
+
     public static bool IsValid(string? value)
         => value is AddToJob or AddToPosition;
+
+    /// <summary>
+    /// التسمية العربية لصيغة المناداة المستخدمة في المستندات. أي قيمة فارغة/غير معروفة
+    /// تُعامل كالافتراضية «إضافة لوظيفته» توافقًا مع القيمة الافتراضية في السجل.
+    /// </summary>
+    public static string DisplayLabel(string? value)
+        => (value ?? string.Empty).Trim() == AddToPosition ? AddToPositionLabel : AddToJobLabel;
 }
 
 /// <summary>

@@ -7,11 +7,25 @@ namespace DocGenerator.Application.Tests;
 
 public class DocumentContextBuilderTests : PostgresDbTest
 {
+    private readonly DocumentRepository _repository;
     private readonly DocumentContextBuilder _builder;
 
     public DocumentContextBuilderTests()
     {
-        _builder = new DocumentContextBuilder(new DocumentRepository(_db), TestClock.Provider, TestClock.TimeZone);
+        _repository = new DocumentRepository(_db);
+        _builder = new DocumentContextBuilder(TestClock.Provider, TestClock.TimeZone);
+    }
+
+    private async Task<Dictionary<string, object>> BuildContextAsync(
+        int id,
+        string templateCode,
+        int recipient = 0,
+        int[]? estateIds = null,
+        int heirId = 0)
+    {
+        var doc = await _repository.GetForGenerationAsync(id)
+            ?? throw new KeyNotFoundException($"المستند غير موجود: {id}");
+        return _builder.BuildContext(doc, templateCode, recipient, estateIds, heirId);
     }
 
 
@@ -63,7 +77,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             },
         });
 
-        var ctx = await _builder.BuildContextAsync(id, "001");
+        var ctx = await BuildContextAsync(id, "001");
 
         Assert.Equal("دمشق", ctx["court"]);
         Assert.Equal("دائرة تنفيذ دمشق", ctx["court_with_prefix"]);
@@ -106,7 +120,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             InclusionAmountWords = "مئة ألف ليرة",
         });
 
-        var ctx = await _builder.BuildContextAsync(id, "002");
+        var ctx = await BuildContextAsync(id, "002");
 
         Assert.Equal("قرار تنفيذ محرر", ctx["contract_type"]);
         Assert.Equal("بتنفيذ السند و دفع مبلغ مئة ألف ليرة مع فوائده القانونية", ctx["contain"]);
@@ -126,7 +140,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             InclusionAmountWords = "مئة ألف ليرة",
         });
 
-        var ctx = await _builder.BuildContextAsync(id, "002");
+        var ctx = await BuildContextAsync(id, "002");
 
         // دلالة القراءة موحّدة مع مسار الكتابة: الفراغ غير المرئي لا يقلب السند مصرفيًا،
         // والقيمة المعروضة للقالب مطبَّعة (بلا الفراغ العالق).
@@ -148,7 +162,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             ContractType = "تعهد",
         });
 
-        var ctx = await _builder.BuildContextAsync(id, "003");
+        var ctx = await BuildContextAsync(id, "003");
 
         Assert.Contains("الزامك بدفع مبلغ مليون ليرة", (string)ctx["contain"]);
     }
@@ -181,7 +195,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             },
         });
 
-        var ctx = await _builder.BuildContextAsync(id, "004");
+        var ctx = await BuildContextAsync(id, "004");
 
         Assert.Equal("520 أساس\nتاريخ القرار: 15/03/2025", ctx["seizure_date1"]);
         Assert.Equal("520 أساس\nتاريخ القرار: 15/03/2025", ctx["seizure_date2"]);
@@ -231,7 +245,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             },
         });
 
-        var ctx = await _builder.BuildContextAsync(id, "004");
+        var ctx = await BuildContextAsync(id, "004");
 
         Assert.Equal("520 أساس\nتاريخ القرار: 15/03/2025", ctx["seizure_date1"]);
         Assert.Equal("520 أساس\nتاريخ القرار: 15/03/2025", ctx["seizure_date2"]);
@@ -247,7 +261,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
     [PostgresFact]
     public async Task BuildContext_NotFound_ThrowsKeyNotFound()
     {
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => _builder.BuildContextAsync(999, "001"));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => BuildContextAsync(999, "001"));
     }
 
     [PostgresFact]
@@ -279,7 +293,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             Guarantors = guarantors,
         });
 
-        var ctx = await _builder.BuildContextAsync(id, "004");
+        var ctx = await BuildContextAsync(id, "004");
 
         Assert.Equal("كفيل6", ctx["guarantor_6_name"]);
         Assert.Equal("520 أساس\nتاريخ القرار: 15/03/2025", ctx["seizure_date7"]);
@@ -312,7 +326,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         });
         await _db.SaveChangesAsync();
 
-        var ctx = await _builder.BuildContextAsync(id, "001");
+        var ctx = await BuildContextAsync(id, "001");
 
         Assert.Equal("1500", ctx["file_number"]);
         Assert.Equal("1500/2026", ctx["file_number_full"]);
@@ -343,7 +357,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         });
         await _db.SaveChangesAsync();
 
-        var ctx = await _builder.BuildContextAsync(id, "001");
+        var ctx = await BuildContextAsync(id, "001");
 
         Assert.Equal("900", ctx["file_number"]);
         Assert.Equal($"900/{previousYear}", ctx["file_number_full"]);
@@ -375,7 +389,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         });
         await _db.SaveChangesAsync();
 
-        var ctx = await _builder.BuildContextAsync(id, "001");
+        var ctx = await BuildContextAsync(id, "001");
 
         Assert.Equal("520", ctx["file_number"]);
         Assert.Equal("520/2026", ctx["file_number_full"]);
@@ -409,7 +423,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             },
         });
 
-        var ctx = await _builder.BuildContextAsync(id, "003", recipient: 1);
+        var ctx = await BuildContextAsync(id, "003", recipient: 1);
 
         Assert.Equal("سمير", ctx["borrower_name"]);
         Assert.Equal("حسن", ctx["borrower_father"]);
@@ -432,7 +446,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             ContractType = "تعهد",
         });
 
-        await Assert.ThrowsAsync<ArgumentException>(() => _builder.BuildContextAsync(id, "003", recipient: 9));
+        await Assert.ThrowsAsync<ArgumentException>(() => BuildContextAsync(id, "003", recipient: 9));
     }
 
     [PostgresFact]
@@ -460,7 +474,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             },
         });
 
-        await Assert.ThrowsAsync<ArgumentException>(() => _builder.BuildContextAsync(id, "005"));
+        await Assert.ThrowsAsync<ArgumentException>(() => BuildContextAsync(id, "005"));
     }
 
     [PostgresFact]
@@ -489,7 +503,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         });
 
         var estateId = _db.Assets.Single().Id;
-        var ctx = await _builder.BuildContextAsync(id, "005", estateIds: new[] { estateId });
+        var ctx = await BuildContextAsync(id, "005", estateIds: new[] { estateId });
 
         Assert.Equal("تمام عقارك رقم 12 من المنطقة العقارية المزة", ctx["property"]);
         Assert.Equal("أحمد محمد خالد", ctx["property_owner"]);
@@ -529,7 +543,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         });
 
         var estateId = _db.Assets.Single().Id;
-        var ctx = await _builder.BuildContextAsync(id, "005", estateIds: new[] { estateId });
+        var ctx = await BuildContextAsync(id, "005", estateIds: new[] { estateId });
 
         Assert.Equal("أحمد محمد خالد و سمير حسن علي", ctx["property_owner"]);
         Assert.Equal("أحمد محمد خالد و سمير حسن علي", ctx["borrower_name"]);
@@ -573,7 +587,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         });
 
         var estateId = _db.Assets.Single().Id;
-        var ctx = await _builder.BuildContextAsync(id, "006", estateIds: new[] { estateId });
+        var ctx = await BuildContextAsync(id, "006", estateIds: new[] { estateId });
 
         Assert.Equal("سمير حسن علي و أحمد محمد خالد", ctx["execution_debtor"]);
         Assert.Equal("سمير حسن علي و أحمد محمد خالد", ctx["property_owner"]);
@@ -610,7 +624,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         });
 
         var estateId = _db.Assets.Single().Id;
-        var ctx = await _builder.BuildContextAsync(id, "PS", estateIds: new[] { estateId });
+        var ctx = await BuildContextAsync(id, "PS", estateIds: new[] { estateId });
 
         Assert.Equal("المالك الأول و المالك الثاني", ctx["execution_debtor"]);
     }
@@ -643,7 +657,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         });
 
         var estateId = _db.Assets.Single().Id;
-        var ctx = await _builder.BuildContextAsync(id, "006", estateIds: new[] { estateId });
+        var ctx = await BuildContextAsync(id, "006", estateIds: new[] { estateId });
 
         Assert.Equal("أحمد محمد خالد", ctx["execution_debtor"]);
         Assert.Equal("أحمد محمد خالد", ctx["property_owner"]);
@@ -667,7 +681,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             ContractType = "تعهد",
         });
 
-        var ctx = await _builder.BuildContextAsync(id, "007");
+        var ctx = await BuildContextAsync(id, "007");
 
         Assert.Equal("أحمد محمد خالد", ctx["recipient_name"]);
         Assert.Equal("المقترض", ctx["recipient_role"]);
@@ -700,7 +714,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             },
         });
 
-        var ctx = await _builder.BuildContextAsync(id, "007", recipient: 1);
+        var ctx = await BuildContextAsync(id, "007", recipient: 1);
 
         Assert.Equal("سمير حسن علي", ctx["recipient_name"]);
         Assert.Equal("الكفيل 1", ctx["recipient_role"]);
@@ -736,7 +750,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         });
 
         var estateId = _db.Assets.Single().Id;
-        var ctx = await _builder.BuildContextAsync(id, "PS", estateIds: new[] { estateId });
+        var ctx = await BuildContextAsync(id, "PS", estateIds: new[] { estateId });
 
         Assert.Equal("سجل 3", ctx["Land_Registry"]);
         Assert.Equal("أحمد محمد خالد", ctx["execution_debtor"]);
@@ -774,7 +788,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         });
 
         var estateId = _db.Assets.Single().Id;
-        var ctx = await _builder.BuildContextAsync(id, "PS", estateIds: new[] { estateId });
+        var ctx = await BuildContextAsync(id, "PS", estateIds: new[] { estateId });
 
         Assert.Equal("…………………………………………", ctx["estate_seizure_date"]);
     }
@@ -808,7 +822,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             },
         });
 
-        var ctx = await _builder.BuildContextAsync(id, "001");
+        var ctx = await BuildContextAsync(id, "001");
 
         // المنفذ عليه: «يمثله» ثم نص الوكيل.
         var singular = (string)ctx["execution_debtor_and_its_adress"];
@@ -846,7 +860,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             Applicant = "المدير العام",
         });
 
-        var ctx = await _builder.BuildContextAsync(id, "001");
+        var ctx = await BuildContextAsync(id, "001");
 
         var singular = (string)ctx["execution_debtor_and_its_adress"];
         Assert.Contains("عنوانه المزة", singular);
@@ -883,14 +897,14 @@ public class DocumentContextBuilderTests : PostgresDbTest
         });
 
         // قالب 003: حقول العناوين المجردة فارغة تمامًا دون أي سابقة، حتى لموطن مختار/يمثله.
-        var plainCtx = await _builder.BuildContextAsync(id, "003");
+        var plainCtx = await BuildContextAsync(id, "003");
 
         Assert.Equal(string.Empty, plainCtx["borrower_address"]);
         Assert.Equal(string.Empty, plainCtx["guarantor_1_address"]);
         Assert.Equal("أحمد خالد الخطيب", plainCtx["execution_debtor_and_its_adress"]);
 
         // قالب 001: الحقل الغني يحمل الاسم فقط دون أي سابقة عنوان.
-        var richCtx = await _builder.BuildContextAsync(id, "001");
+        var richCtx = await BuildContextAsync(id, "001");
 
         Assert.Contains("أحمد خالد الخطيب", (string)richCtx["borrower_address"]);
         Assert.DoesNotContain("موطناً مختاراً", (string)richCtx["borrower_address"]);
@@ -919,7 +933,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
     {
         var id = await AddAsync(DeceasedBorrowerDoc());
 
-        var ctx = await _builder.BuildContextAsync(id, "001");
+        var ctx = await BuildContextAsync(id, "001");
 
         Assert.Equal(string.Empty, ctx["borrower_name"]);
         var rich = (string)ctx["borrower_address"];
@@ -938,7 +952,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
     {
         var id = await AddAsync(DeceasedBorrowerDoc(heirAddress: "", heirAddressType: "وكيل"));
 
-        var ctx = await _builder.BuildContextAsync(id, "001");
+        var ctx = await BuildContextAsync(id, "001");
 
         var rich = (string)ctx["borrower_address"];
         Assert.Contains("محمود الحلبي", rich);
@@ -968,7 +982,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             },
         });
 
-        var ctx = await _builder.BuildContextAsync(id, "001");
+        var ctx = await BuildContextAsync(id, "001");
 
         var debtors = (string)ctx["execution_debtors_and_its_adresses"];
         Assert.Contains("ورثة المتوفى سمير حسن علي", debtors);
@@ -998,7 +1012,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             },
         });
 
-        var ctx = await _builder.BuildContextAsync(id, "001");
+        var ctx = await BuildContextAsync(id, "001");
 
         var debtors = (string)ctx["execution_debtors_and_its_adresses"];
         Assert.Contains("فارس الخالد، يمثله المحامي سامر", debtors);
@@ -1012,7 +1026,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         var id = await AddAsync(DeceasedBorrowerDoc());
 
         var heirId = _db.Heirs.Single().Id;
-        var ctx = await _builder.BuildContextAsync(id, "003", heirId: heirId);
+        var ctx = await BuildContextAsync(id, "003", heirId: heirId);
 
         Assert.Equal("محمود الحلبي", ctx["borrower_name"]);
         Assert.Equal(
@@ -1026,7 +1040,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         var id = await AddAsync(DeceasedBorrowerDoc(heirAddress: "", heirAddressType: "وكيل"));
 
         var heirId = _db.Heirs.Single().Id;
-        var ctx = await _builder.BuildContextAsync(id, "003", heirId: heirId);
+        var ctx = await BuildContextAsync(id, "003", heirId: heirId);
 
         Assert.Equal(
             "محمود الحلبي إضافة لتركة المتوفى (أحمد خالد الخطيب)",
@@ -1068,7 +1082,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         var id = await AddAsync(DeceasedBorrowerWithHeirRepresentativeDoc());
         var heirId = _db.Heirs.Single().Id;
 
-        var ctx = await _builder.BuildContextAsync(id, "003", heirId: heirId);
+        var ctx = await BuildContextAsync(id, "003", heirId: heirId);
 
         Assert.Equal(
             "محمود سامي الحلبي إضافة لتركة المتوفى (أحمد خالد الخطيب)\nممثله الشرعي الولي سمير حسن علي، موطنه المختار المزة",
@@ -1081,7 +1095,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         var id = await AddAsync(DeceasedBorrowerWithHeirRepresentativeDoc());
         var heirId = _db.Heirs.Single().Id;
 
-        var ctx = await _builder.BuildContextAsync(id, "007", heirId: heirId);
+        var ctx = await BuildContextAsync(id, "007", heirId: heirId);
 
         Assert.Equal(
             "محمود سامي الحلبي إضافة لتركة المتوفى (أحمد خالد الخطيب)\nممثله الشرعي الولي سمير حسن علي",
@@ -1094,7 +1108,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
     {
         var id = await AddAsync(DeceasedBorrowerWithHeirRepresentativeDoc());
 
-        var ctx = await _builder.BuildContextAsync(id, "001");
+        var ctx = await BuildContextAsync(id, "001");
 
         var rich = (string)ctx["borrower_address"];
         Assert.Contains(
@@ -1123,7 +1137,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
         });
 
         var heirId = _db.Heirs.Single().Id;
-        var ctx = await _builder.BuildContextAsync(id, "003", heirId: heirId);
+        var ctx = await BuildContextAsync(id, "003", heirId: heirId);
 
         Assert.Contains("فارس الخالد إضافة لتركة المتوفى (سمير حسن علي)", (string)ctx["execution_debtor_and_its_adress"]);
         Assert.Contains("عنوانه حلب الجديدة", (string)ctx["execution_debtor_and_its_adress"]);
@@ -1134,7 +1148,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
     {
         var id = await AddAsync(DeceasedBorrowerDoc());
 
-        await Assert.ThrowsAsync<ArgumentException>(() => _builder.BuildContextAsync(id, "003", heirId: 999));
+        await Assert.ThrowsAsync<ArgumentException>(() => BuildContextAsync(id, "003", heirId: 999));
     }
 
     [PostgresFact]
@@ -1170,7 +1184,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
 
         var estateId = _db.Assets.Single().Id;
         var heirId = _db.Heirs.Single().Id;
-        var ctx = await _builder.BuildContextAsync(id, "005", estateIds: new[] { estateId }, heirId: heirId);
+        var ctx = await BuildContextAsync(id, "005", estateIds: new[] { estateId }, heirId: heirId);
 
         Assert.Equal(
             "محمود الحلبي إضافة لتركة المتوفى (أحمد محمد خالد)\nعنوانه المزة",
@@ -1210,7 +1224,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
 
         var estateId = _db.Assets.Single().Id;
         var heirId = _db.Heirs.Single().Id;
-        var ctx = await _builder.BuildContextAsync(id, "006", estateIds: new[] { estateId }, heirId: heirId);
+        var ctx = await BuildContextAsync(id, "006", estateIds: new[] { estateId }, heirId: heirId);
 
         Assert.Equal("محمود الحلبي إضافة لتركة المتوفى (أحمد محمد خالد)", ctx["execution_debtor"]);
     }
@@ -1221,9 +1235,130 @@ public class DocumentContextBuilderTests : PostgresDbTest
         var id = await AddAsync(DeceasedBorrowerDoc());
 
         var heirId = _db.Heirs.Single().Id;
-        var ctx = await _builder.BuildContextAsync(id, "007", heirId: heirId);
+        var ctx = await BuildContextAsync(id, "007", heirId: heirId);
 
         Assert.Equal("محمود الحلبي", ctx["recipient_name"]);
         Assert.Equal("محمود الحلبي إضافة لتركة المتوفى (أحمد خالد الخطيب)", ctx["execution_debtor"]);
+    }
+
+    // ── قالب الاستدعاء 001: مفاتيح البناء الجديدة ─────────────────────────
+
+    [PostgresFact]
+    public async Task BuildContext_001_StructuredApplicant_UsesRegistryCitationFormulaWithoutBranch()
+    {
+        var id = await AddAsync(new Document
+        {
+            Court = "دائرة تنفيذ دمشق",
+            BorrowerName = "أحمد",
+            BorrowerFather = "خالد",
+            BorrowerFamily = "الخطيب",
+            AmountWords = "خمسمئة ألف ليرة سورية",
+            ContractTypeSelector = "مصرفي",
+            ContractType = "تعهد",
+            ContractNumber = "12/2024",
+            ContractDate = "1/8/2026",
+            Applicant = "نص قديم لا يُعتمد",
+            Lawyer = "المحامي",
+        });
+
+        var group = new PublicEntityGroup
+        {
+            CanonicalName = "المدير العام للمصرف التجاري السوري",
+            EntityType = PublicEntityTypeCatalog.Foundation,
+        };
+        _db.PublicEntityGroups.Add(group);
+        await _db.SaveChangesAsync();
+
+        var entry = new PublicEntity
+        {
+            GroupId = group.Id,
+            Governorate = "دمشق",
+            BranchName = "فرع المزة",
+            CitationFormula = CitationFormulaCatalog.AddToPosition,
+            CreatedById = 1,
+        };
+        _db.PublicEntities.Add(entry);
+        await _db.SaveChangesAsync();
+
+        var doc = await _db.Documents.FindAsync(id);
+        doc!.ApplicantPublicEntities.Add(new ApplicantPublicEntity
+        {
+            Name = "المدير العام للمصرف التجاري السوري",
+            Branch = "فرع المزة",
+            Governorate = "دمشق",
+            RegistryId = entry.Id,
+        });
+        await _db.SaveChangesAsync();
+
+        var ctx = await BuildContextAsync(id, "001");
+
+        Assert.Equal("دائرة تنفيذ دمشق", ctx["court"]);
+        Assert.Equal(
+            "المدير العام للمصرف التجاري السوري إضافة لمنصبه، تمثله إدارة قضايا الدولة",
+            ctx["applicant_parties"]);
+        Assert.DoesNotContain("دمشق", (string)ctx["applicant_parties"]);
+        Assert.DoesNotContain("فرع المزة", (string)ctx["applicant_parties"]);
+        Assert.Equal("تعهد رقم 12/2024 تاريخ 1/8/2026", ctx["sanad_statement"]);
+        Assert.False((bool)ctx["is_precautionary"]);
+        Assert.Contains("تمثله إدارة قضايا الدولة", (string)ctx["applicant_parties"]);
+    }
+
+    [PostgresFact]
+    public async Task BuildContext_001_Precautionary_SetsFlagAndDecisionSanadWithoutLawsuitBase()
+    {
+        var id = await AddAsync(new Document
+        {
+            Court = "دائرة تنفيذ حلب",
+            BorrowerName = "زيد",
+            BorrowerFather = "عمر",
+            BorrowerFamily = "الحموي",
+            ContractTypeSelector = "احتياطي",
+            ContractType = "محكمة البداية المدنية المصرفية",
+            ContractNumber = "55",
+            ContractDate = "2/2/2026",
+            LawsuitBaseNumber = "777",
+            InclusionText = "تثبيت ملكية",
+        });
+
+        var ctx = await BuildContextAsync(id, "001");
+
+        Assert.True((bool)ctx["is_precautionary"]);
+        Assert.Equal(
+            "قرار محكمة البداية المدنية المصرفية رقم 55 تاريخ 2/2/2026",
+            ctx["sanad_statement"]);
+        Assert.DoesNotContain("777", (string)ctx["sanad_statement"]);
+        Assert.DoesNotContain("أساس", (string)ctx["sanad_statement"]);
+    }
+
+    [PostgresFact]
+    public async Task BuildContext_001_LegacyApplicantFallback_WhenNoEntities()
+    {
+        var id = await AddAsync(new Document
+        {
+            Court = "دائرة تنفيذ دمشق",
+            BorrowerName = "أحمد",
+            Applicant = "المدير العام",
+        });
+
+        var ctx = await BuildContextAsync(id, "001");
+
+        Assert.Equal(
+            "المدير العام إضافة لوظيفته، تمثله إدارة قضايا الدولة",
+            ctx["applicant_parties"]);
+    }
+
+    [PostgresFact]
+    public async Task BuildContext_001_ExecutionDebtorsRich_UsesIndividualHeirLines()
+    {
+        var id = await AddAsync(DeceasedBorrowerDoc());
+
+        var ctx = await BuildContextAsync(id, "001");
+
+        var rich = (string)ctx["execution_debtors_rich"];
+        Assert.Contains("<w:b", rich);
+        Assert.Contains("محمود الحلبي", rich);
+        Assert.Contains("إضافة لتركة مورثه أحمد خالد الخطيب", rich);
+        Assert.Contains("عنوانه المزة", rich);
+        Assert.DoesNotContain("ورثة المتوفى", rich);
     }
 }
