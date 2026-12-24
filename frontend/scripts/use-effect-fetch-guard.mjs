@@ -38,7 +38,8 @@ const ALLOWED = new Set([
  * (2026-12-08: السطر 147 ← 148 بعد إضافة سطر `import` لـ`utils/contractType` في `F3-B`.)
  */
 const ALLOWED_EFFECT_LINES = new Map([
-  ['pages/documentForm/useDocumentFormState.ts', new Set([152])],
+  // (2026-12-24: السطر 152 ← 156 بعد إضافة `formEpoch` لحالة نموذج المستند.)
+  ['pages/documentForm/useDocumentFormState.ts', new Set([156])],
 ]);
 const EFFECT_NAMES = new Set(['useEffect', 'useLayoutEffect']);
 
