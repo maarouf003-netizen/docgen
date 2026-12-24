@@ -108,7 +108,7 @@ public class DocumentsPrecautionaryIntegrationTests : IAsyncLifetime
             generalEntitySide = "applicant",
             contractTypeSelector = "احتياطي",
             precautionaryType = "مصرفي",
-            lawsuitBaseNumber = " 123/2026 ",
+            lawsuitBaseNumber = " ١٢٣/٢٠٢٦ ",
             documentType = "قرار حجز احتياطي",
             borrowerName = "مقترض تجريبي",
             court = "دمشق",

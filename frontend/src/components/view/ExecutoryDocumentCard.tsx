@@ -72,7 +72,7 @@ export function ExecutoryDocumentCard({ doc, isMirror }: { doc: DocumentResponse
           <FieldCell label="خلاصة الحكم" value={doc.inclusionText} showEmpty />
         </div>
       )}
-      {!isPrecautionary && (doc.inclusionNotes ?? '').trim() && (
+      {(doc.inclusionNotes ?? '').trim() && (
         <div className="mt-2.5">
           <FieldCell label="ملاحظات" value={doc.inclusionNotes} />
         </div>

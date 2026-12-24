@@ -93,7 +93,7 @@ internal static class DocumentUpsertMapper
             ? PrecautionaryTypeCatalog.Normalize(r.PrecautionaryType)
             : null;
         doc.LawsuitBaseNumber = ContractTypeCatalog.IsPrecautionary(doc.ContractTypeSelector)
-            ? NormalizeOptionalText(r.LawsuitBaseNumber)
+            ? DigitNormalizer.NormalizeDigitsOrNull(r.LawsuitBaseNumber)
             : null;
         doc.ContractNumber = r.ContractNumber;
         doc.ContractDate = r.ContractDate;
@@ -103,10 +103,7 @@ internal static class DocumentUpsertMapper
         foreach (var annex in DocumentAnnexText.Build(r))
             doc.Annexes.Add(annex);
         doc.InclusionText = r.InclusionText;
-        // «الملاحظات» أُزيلت من نوع السند «احتياطي» (قرار المالك) فلا تُكتب له.
-        doc.InclusionNotes = ContractTypeCatalog.IsPrecautionary(doc.ContractTypeSelector)
-            ? null
-            : r.InclusionNotes;
+        doc.InclusionNotes = r.InclusionNotes;
         // المبالغ: الأرقام والعملات من الطلب، والتفقيط مشتقّ خادميًا من الرقم الجديد
         // (`DocumentText.DeriveAmountWords`) — لا يُقبل نص العميل أصلًا.
         doc.AmountWords = DocumentText.DeriveAmountWords(doc.AmountNumeric, r.AmountNumeric ?? 0, r.Currency, doc.AmountWords);

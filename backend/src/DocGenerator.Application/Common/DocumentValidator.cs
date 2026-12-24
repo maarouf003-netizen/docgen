@@ -47,9 +47,8 @@ public static class DocumentValidator
         var requestedIsPrecautionary = ContractTypeCatalog.IsPrecautionary(request.ContractTypeSelector);
         var requestedType = PrecautionaryTypeCatalog.Normalize(request.PrecautionaryType);
         request.PrecautionaryType = requestedType;
-        var requestedLawsuitBaseNumber = string.IsNullOrWhiteSpace(request.LawsuitBaseNumber)
-            ? null
-            : request.LawsuitBaseNumber.Trim();
+        // رقم أساس الدعوى: أرقام عربية/فارسية تُطبَّع إلى ASCII، والفراغ/الأبيض → null.
+        var requestedLawsuitBaseNumber = DigitNormalizer.NormalizeDigitsOrNull(request.LawsuitBaseNumber);
         request.LawsuitBaseNumber = requestedLawsuitBaseNumber;
 
         if (existing is null)

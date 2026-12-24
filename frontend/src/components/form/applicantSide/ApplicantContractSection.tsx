@@ -225,22 +225,20 @@ export function ApplicantContractSection({
               {showInclusionAmount ? '− إخفاء المبلغ' : '+ إضافة مبلغ'}
             </button>
           </div>
-          {!isPrecautionary && (
-            <div className="mt-3">
-              <label htmlFor="inclusionNotes" className="block text-xs font-bold text-gray-600 mb-1">
-                ملاحظات
-              </label>
-              <AutoResizeTextarea
-                id="inclusionNotes"
-                value={form.inclusionNotes ?? ''}
-                onChange={(v) => set('inclusionNotes', v)}
-                placeholder="اكتب القرارات الأخرى هنا..."
-                minRows={1}
-                maxHeight={200}
-                className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-              />
-            </div>
-          )}
+          <div className="mt-3">
+            <label htmlFor="inclusionNotes" className="block text-xs font-bold text-gray-600 mb-1">
+              ملاحظات
+            </label>
+            <AutoResizeTextarea
+              id="inclusionNotes"
+              value={form.inclusionNotes ?? ''}
+              onChange={(v) => set('inclusionNotes', v)}
+              placeholder={isPrecautionary ? undefined : 'اكتب القرارات الأخرى هنا...'}
+              minRows={1}
+              maxHeight={200}
+              className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+          </div>
           {showInclusionAmount && (
             <div className="mt-4 rounded-lg bg-white border border-gray-200 p-4">
               <MultiAmountEditor

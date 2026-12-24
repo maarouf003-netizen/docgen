@@ -223,7 +223,7 @@ public sealed class PrecautionarySeizureTests
         Assert.Equal("نوع الحجز الاحتياطي يُحدَّد فقط عند اختيار نوع السند «احتياطي»", exExtra.Message);
 
         var valid = CreateRequest(" احتياطي ", " مصرفي ", "applicant");
-        valid.LawsuitBaseNumber = " 123/2026 ";
+        valid.LawsuitBaseNumber = " ١٢٣/٢٠٢٦ ";
         DocumentValidator.ValidatePrecautionary(valid, existing: null);
         Assert.Equal("مصرفي", valid.PrecautionaryType);
         Assert.Equal("123/2026", valid.LawsuitBaseNumber);
@@ -287,8 +287,8 @@ public sealed class PrecautionarySeizureTests
     {
         var doc = new Document { GeneralEntitySide = GeneralEntitySideCatalog.Applicant };
         var request = CreateRequest(" احتياطي ", " عادي ", "applicant");
-        request.LawsuitBaseNumber = " 123/2026 ";
-        request.InclusionNotes = "ملاحظة يجب ألا تُحفظ للاحتياطي";
+        request.LawsuitBaseNumber = " ١٢٣/٢٠٢٦ ";
+        request.InclusionNotes = "ملاحظة تُحفظ للاحتياطي";
         request.InclusionAmountNumeric = 500m;
         request.InclusionCurrency = "ليرة سورية";
         request.AmountNumeric = 999m;
@@ -307,7 +307,7 @@ public sealed class PrecautionarySeizureTests
         Assert.Equal("احتياطي", doc.ContractTypeSelector);
         Assert.Equal("عادي", doc.PrecautionaryType);
         Assert.Equal("123/2026", doc.LawsuitBaseNumber);
-        Assert.Null(doc.InclusionNotes);
+        Assert.Equal("ملاحظة تُحفظ للاحتياطي", doc.InclusionNotes);
         Assert.Equal(500m, doc.InclusionAmountNumeric);
         Assert.Equal(999m, doc.AmountNumeric);
     }

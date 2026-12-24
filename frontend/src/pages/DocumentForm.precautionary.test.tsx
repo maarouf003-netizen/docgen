@@ -64,19 +64,20 @@ describe('DocumentForm · قرار الحجز الاحتياطي', () => {
     const dateField = screen.getByLabelText('تاريخ القرار');
     const baseField = screen.getByLabelText('رقم أساس الدعوى');
     expect(dateField.compareDocumentPosition(baseField) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByLabelText('ملاحظات')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('ملاحظات')).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('اكتب القرارات الأخرى هنا...')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'إضافة ملحق' })).not.toBeInTheDocument();
 
     await user.selectOptions(kind, 'مصرفي');
     await user.type(baseField, '١٢٣/٢٠٢٦');
+    await user.type(screen.getByLabelText('ملاحظات'), 'ملاحظة احتياطي');
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     const [, payload] = vi.mocked(api.post).mock.calls[0] as [string, Record<string, unknown>];
     expect(payload.contractTypeSelector).toBe('احتياطي');
     expect(payload.precautionaryType).toBe('مصرفي');
     expect(payload.lawsuitBaseNumber).toBe('123/2026');
-    expect(payload.inclusionNotes).toBe('');
+    expect(payload.inclusionNotes).toBe('ملاحظة احتياطي');
   });
 
   it('عند اختيار «احتياطي» ثم تبديل الصفة يُصفَّر نوع الحجز ويعود النوع الافتراضي', async () => {
@@ -104,6 +105,7 @@ describe('DocumentForm · قرار الحجز الاحتياطي', () => {
       contractTypeSelector: 'احتياطي',
       precautionaryType: 'مصرفي',
       lawsuitBaseNumber: '55/2026',
+      inclusionNotes: 'ملاحظة قائمة',
     });
 
     const typeSelect = screen.getByLabelText('نوع السند') as HTMLSelectElement;
@@ -115,7 +117,8 @@ describe('DocumentForm · قرار الحجز الاحتياطي', () => {
     expect(kind).toHaveValue('مصرفي');
     const baseField = screen.getByLabelText('رقم أساس الدعوى') as HTMLInputElement;
     expect(baseField).toHaveValue('55/2026');
-    expect(screen.queryByLabelText('ملاحظات')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('ملاحظات')).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('اكتب القرارات الأخرى هنا...')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /إضافة متدخل/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /إضافة متدخل/ })).not.toBeInTheDocument();
 
@@ -128,6 +131,7 @@ describe('DocumentForm · قرار الحجز الاحتياطي', () => {
     expect(payload.contractTypeSelector).toBe('احتياطي');
     expect(payload.precautionaryType).toBe('عادي');
     expect(payload.lawsuitBaseNumber).toBe('77/2026');
+    expect(payload.inclusionNotes).toBe('ملاحظة قائمة');
   });
 
   it('في إنشاء ملف غير احتياطي لا يُظهر خيار «احتياطي» لبقية الصفات', async () => {
