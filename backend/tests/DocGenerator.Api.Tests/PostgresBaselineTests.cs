@@ -13,7 +13,7 @@ namespace DocGenerator.Api.Tests;
 /// </summary>
 public sealed class PostgresBaselineTests
 {
-    [Fact]
+    [PostgresFact]
     public async Task Migrations_ApplyToEmptyDatabase_AndCreateFinalSchema()
     {
         var baseConnectionString = PostgresTestEnvironment.RequireOrSkip();
