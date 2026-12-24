@@ -401,13 +401,13 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 
 ### تطبيق هجرات قاعدة البيانات عند النشر (إلزامي)
 
-- **حالة البيئة الحيّة (2026-12-24):** migrations `Supabase` المطبّقة = **17 صفًّا**
-  (آخرها `20261224075634_AddLawsuitBaseNumber`)، وتوجد **هجرة واحدة معلّقة** على حزمة
-  النسخة القادمة (`20261224095817_AddAssetMovableDescription`) ⇒ طبّقها قبل النشر ليصبح
-  المجموع **18 صفًّا** (`dotnet ef migrations list` بلا `Pending`؛ `migration-history-check`:
-  الملفات 18، المطبَّق 18، المعلّق 0). أمر التطبيق (لأي بيئة أخرى): `dotnet ef database
-  update --context DocGeneratorPostgresDbContext` فقط.
-  الدليل التاريخي: `docs/audit/484-migration17-applied-supabase-20261224.md`.
+- **حالة البيئة الحيّة (2026-12-24):** migrations `Supabase` المطبّقة = **18 صفًّا**
+  (آخرها `20261224095817_AddAssetMovableDescription`)، و**0 هجرة معلّقة**
+  (`dotnet ef migrations list` بلا `Pending`؛ `migration-history-check`: الملفات 18،
+  المطبَّق 18، المعلّق 0). أمر التطبيق (لأي بيئة أخرى): `dotnet ef database update
+  --context DocGeneratorPostgresDbContext` فقط.
+  الدليل: `docs/audit/485-migration18-applied-supabase-20261224.md` (والدليل التاريخي
+  للهجرة 17: `docs/audit/484-migration17-applied-supabase-20261224.md`).
   حالة بيئة `Render` التجريبية المؤرخة 2026-11-30 (10 صفوف) وملاحظة 14 صفًّا المؤرخة
   2026-12-07 **تاريخيتان** ولا تُستخدمان معيارًا حاليًا.
 - **تحديث 2026-12-23 (مطبَّق):** `AddPrecautionarySeizureFields` (نوع السند «احتياطي»
@@ -422,17 +422,18 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   `dotnet ef database update --context DocGeneratorPostgresDbContext` فقط ⇒
   `__EFMigrationsHistory` = **17 صفًّا، 0 معلّقة** (تحقق `migration-history-check`:
   الملفات 17، المطبَّق 17، المعلّق 0).
-- **تحديث 2026-12-24 (قيد الانتظار — هجرة 18):** هجرة `AddAssetMovableDescription` (عمود
+- **تحديث 2026-12-24 (مطبَّق — هجرة 18):** هجرة `AddAssetMovableDescription` (عمود
   `MovableDescription` varchar(1000) قابل للفراغ على `Assets` لنوع «منقولات أخرى»؛ إضافية
-  وآمنة). **لم تُطبَّق بعد على البيئة الحية** — تُطبَّق قبل نشر النسخة الجديدة بأمر
-  `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط** ⇒ تصبح
-  `__EFMigrationsHistory` = **18 صفًّا، 0 معلّقة**.
+  وآمنة). **طُبّقت على بيئة `Supabase` الحية 2026-12-24** بأمر
+  `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط** ⇒
+  `__EFMigrationsHistory` = **18 صفًّا، 0 معلّقة** (`migration-history-check`: الملفات 18،
+  المطبَّق 18، المعلّق 0).
 - **تحديث 2026-12-14/15:** أُضيفت هجرة `AddDocumentStatusHistory` (جدول سجل حالات الملف) ثم
   طُبّقت على `Supabase` الحية **2026-12-15** بأمر
   `dotnet ef database update --context DocGeneratorPostgresDbContext` فقط ⇒ الحد المطلوب
   وقتها **15 صفًّا، 0 معلّقة**. جدول `DocumentStatusHistory` موجود (0 صفوف) و`Documents` بقي 29 صفًّا.
 - **قائمة التحقق التشغيلية:** استخدم خطوات «أثناء نافذة نشر خاضعة للتحكم» أدناه
-  (النسخة الاحتياطية ← `database update` ← التحقق: **18 صفًّا** بعد تطبيق هجرة `AddAssetMovableDescription` المعلّقة؛ بيئة Supabase الحية على 17 قبلها — بلا تثبيت عدد جداول قديم).
+  (النسخة الاحتياطية ← `database update` ← التحقق: **18 صفًّا** بعد هجرة `AddAssetMovableDescription` المطبّقة على بيئة Supabase الحية 2026-12-24 — بلا تثبيت عدد جداول قديم).
   ملف `docs/runbooks/release-window-pending-migrations.md` **لقطة تاريخية** لنافذة
   `P0-04 → W8b`؛ أرقامه (10 صفوف/52 جدولًا) تخصّ تلك النافذة ولا تصلح معيار تحقق حاليًا.
 - بعد `P0-02` يوجد **Baseline واحد** (`20261114101737_InitialPostgresBaseline`). أي
@@ -745,10 +746,11 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   `Supabase` الحية 2026-12-24 بأمر
   `dotnet ef database update --context DocGeneratorPostgresDbContext` — **فقط** ⇒ 17 صفًّا،
   0 معلّقة. الدليل: `docs/audit/484-migration17-applied-supabase-20261224.md`.
-- [ ] **2026-12-24 — `AddAssetMovableDescription` (وصف «منقولات أخرى» — قيد الانتظار):**
+- [x] **2026-12-24 — `AddAssetMovableDescription` (وصف «منقولات أخرى» — مطبّقة 2026-12-24):**
   عمود نصي قابل للفراغ على `Assets` (`MovableDescription` varchar(1000)) لنوع «منقولات أخرى»؛
-  إضافي وآمن. تُطبَّق قبل النشر بأمر `dotnet ef database update --context DocGeneratorPostgresDbContext`
-  **فقط**، ثم تُشطب ويُحدَّث العدّ إلى **18 صفًّا**.
+  إضافي وآمن. طُبّقت على بيئة `Supabase` الحية 2026-12-24 بأمر
+  `dotnet ef database update --context DocGeneratorPostgresDbContext` — **فقط** ⇒ 18 صفًّا،
+  0 معلّقة. الدليل: `docs/audit/485-migration18-applied-supabase-20261224.md`.
 - [ ] **أي هجرة جديدة بعد Baseline** — تُضاف هنا فور إنشائها، وتُطبَّق قبل نشر النسخة،
   ثم تُشطب بعد `dotnet ef database update --context DocGeneratorPostgresDbContext`.
 
