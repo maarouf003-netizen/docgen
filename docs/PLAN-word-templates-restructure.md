@@ -2,7 +2,7 @@
 
 - **التاريخ:** 2026-12-24
 - **الفرع:** `feature/word-templates-restructure`
-- **الحالة:** مسودة تصميم للمراجعة — لا تنفيذ بعد
+- **الحالة:** المرحلة 3 (`summon` / `001`) منفّذة على `feature/word-templates-restructure` (التزام `8ce055f1` ثم إصلاحات المتابعة) — بانتظار مراجع بقية القوالب في `word templeats/` لبدء المرحلة 4
 - **المراجع:** `AGENTS.md`، `docs/WORD_TEMPLATES_GUIDE.md`، `word templeats/summon.docx`
 - **سياق حاكم:** توليد المستندات **معطّل حاليًا** في الطرفين:
   - الخلفية: `DocumentGeneration:Enabled = false` في `backend/src/DocGenerator.Api/appsettings.json`

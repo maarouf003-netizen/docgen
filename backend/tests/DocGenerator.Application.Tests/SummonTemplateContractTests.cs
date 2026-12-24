@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
-using DocGenerator.Application.Common;
+using System.Xml.Linq;
 using DocGenerator.Application.Common.Options;
 using DocGenerator.Application.Rendering;
 using DocGenerator.Application.Services;
@@ -35,9 +35,13 @@ public class SummonTemplateContractTests
             Path = Path.Combine(AppContext.BaseDirectory, "WordTemplates"),
         }));
 
-    private static Dictionary<string, object> BuildContext(bool isPrecautionary)
+    /// <summary>
+    /// يبني السياق عبر <see cref="DocumentContextBuilder"/> الحقيقي (لا سياق يدوي) ليتحقق
+    /// اختبار العقد من ربط المفاتيح في الباني والقالب معًا.
+    /// </summary>
+    private static Dictionary<string, object> BuildContext(string contractTypeSelector)
     {
-        var doc = new Document
+        var document = new Document
         {
             Court = "دائرة تنفيذ دمشق",
             Lawyer = "المحامي أحمد",
@@ -46,41 +50,32 @@ public class SummonTemplateContractTests
             BorrowerFamily = "الخطيب",
             BorrowerAddressType = "موطن مختار",
             BorrowerAddress = "المزة",
-            ContractTypeSelector = isPrecautionary ? ContractTypeCatalog.Precautionary : ContractTypeCatalog.Banking,
-            ContractType = isPrecautionary ? "محكمة البداية المدنية المصرفية" : "تعهد",
+            ContractTypeSelector = contractTypeSelector,
+            ContractType = contractTypeSelector switch
+            {
+                ContractTypeCatalog.Precautionary => "محكمة البداية المدنية المصرفية",
+                ContractTypeCatalog.Ordinary => "محكمة البداية المدنية",
+                _ => "تعهد",
+            },
             ContractNumber = "12/2024",
             ContractDate = "1/8/2026",
             AmountWords = "خمسمئة ألف ليرة سورية",
         };
-        var applicants = new[]
+        document.ApplicantPublicEntities.Add(new ApplicantPublicEntity
         {
-            new ApplicantPublicEntity
-            {
-                Id = 1,
-                Name = "المدير العام للمصرف التجاري السوري",
-                Branch = "فرع المزة",
-                Governorate = "دمشق",
-                Registry = new PublicEntity { CitationFormula = CitationFormulaCatalog.AddToJob },
-            },
-        };
-        var context = new Dictionary<string, object>
-        {
-            [DocumentTemplateKeys.Court] = doc.Court!,
-            [DocumentTemplateKeys.Lawyer] = doc.Lawyer!,
-            [DocumentTemplateKeys.ApplicantParties] =
-                DocumentPartyFormatter.FormatApplicantParties(applicants, doc.Applicant),
-            [DocumentTemplateKeys.ExecutionDebtorsRich] =
-                RichTextDocumentBuilder.BuildLines(DocumentPartyFormatter.BuildDebtorLines(doc, null, null)),
-            [DocumentTemplateKeys.SanadStatement] = DocumentStatementFormatter.BuildSanadStatement(doc),
-            [DocumentTemplateKeys.Contain] = "التزام الجهة المنفذ عليها بدفع مبلغ خمسمئة ألف ليرة سورية مع توابعه القانونية",
-            [DocumentTemplateKeys.IsPrecautionary] = isPrecautionary,
-        };
-        return context;
+            Id = 1,
+            Name = "المدير العام للمصرف التجاري السوري",
+            Branch = "فرع المزة",
+            Governorate = "دمشق",
+            Registry = new PublicEntity { CitationFormula = CitationFormulaCatalog.AddToJob },
+        });
+        var builder = new DocumentContextBuilder(TestClock.Provider, TestClock.TimeZone);
+        return builder.BuildContext(document, "001");
     }
 
-    private static async Task<(string Xml, string Text, string DocumentXml)> RenderAsync(bool isPrecautionary)
+    private static async Task<(string Xml, string Text, string DocumentXml)> RenderAsync(string contractTypeSelector)
     {
-        var bytes = await CreateRenderer().RenderAsync(BuildContext(isPrecautionary), "001");
+        var bytes = await CreateRenderer().RenderAsync(BuildContext(contractTypeSelector), "001");
         using var ms = new MemoryStream(bytes);
         using var zip = new ZipArchive(ms, ZipArchiveMode.Read);
         var parts = new StringBuilder();
@@ -111,13 +106,14 @@ public class SummonTemplateContractTests
         using var zip = ZipFile.OpenRead(TemplatePath);
         var entry = zip.GetEntry("word/document.xml");
         Assert.NotNull(entry);
-        using var reader = new StreamReader(entry!.Open(), Encoding.UTF8);
-        var xml = reader.ReadToEnd();
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        XDocument document;
+        using (var reader = new StreamReader(entry!.Open(), Encoding.UTF8))
+            document = XDocument.Parse(reader.ReadToEnd(), LoadOptions.PreserveWhitespace);
 
-        // اجمع نص كل فقرة (بعد إزالة الوسوم) لاستخراج المفاتيح والأوامر.
-        var paragraphs = Regex.Matches(xml, "<w:p[ >].*?</w:p>", RegexOptions.Singleline)
-            .Select(m => string.Concat(Regex.Matches(m.Value, "<w:t(?: [^>]*)?>([^<]*)</w:t>")
-                .Select(t => System.Net.WebUtility.HtmlDecode(t.Groups[1].Value))))
+        // اجمع نص كل فقرة عبر محلل XML فعلي (لا regex يتعثر بالفقرات المتداخلة/مربعات النص).
+        var paragraphs = document.Descendants(w + "p")
+            .Select(p => string.Concat(p.Descendants(w + "t").Select(t => t.Value)))
             .ToList();
 
         var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -158,7 +154,7 @@ public class SummonTemplateContractTests
     [Fact]
     public async Task SummonTemplate_Banking_RendersOnlyRegularBranchAndAllContent()
     {
-        var (_, text, documentXml) = await RenderAsync(isPrecautionary: false);
+        var (_, text, documentXml) = await RenderAsync(ContractTypeCatalog.Banking);
 
         Assert.DoesNotContain("{{", text);
         Assert.DoesNotContain("}}", text);
@@ -200,7 +196,7 @@ public class SummonTemplateContractTests
     [Fact]
     public async Task SummonTemplate_Precautionary_RendersOnlyPrecautionaryBranch()
     {
-        var (_, text, _) = await RenderAsync(isPrecautionary: true);
+        var (_, text, _) = await RenderAsync(ContractTypeCatalog.Precautionary);
 
         Assert.Contains("للمادة 320 أصول محاكمات", text);
         Assert.Contains("بإلقاء الحجز الاحتياطي", text);
@@ -211,9 +207,22 @@ public class SummonTemplateContractTests
     }
 
     [Fact]
+    public async Task SummonTemplate_Ordinary_RendersRegularBranchAndDecisionSanad()
+    {
+        var (_, text, _) = await RenderAsync(ContractTypeCatalog.Ordinary);
+
+        Assert.Contains("المادة 275", text);
+        Assert.Contains("بإلقاء الحجز التنفيذي", text);
+        Assert.DoesNotContain("للمادة 320", text);
+        Assert.DoesNotContain("بإلقاء الحجز الاحتياطي", text);
+        Assert.Contains("قرار محكمة البداية المدنية رقم 12/2024 تاريخ 1/8/2026", text);
+        Assert.Contains("المدير العام للمصرف التجاري السوري إضافة لوظيفته، تمثله إدارة قضايا الدولة", text);
+    }
+
+    [Fact]
     public async Task SummonTemplate_OutputIsReadableByOpenXml()
     {
-        var bytes = await CreateRenderer().RenderAsync(BuildContext(false), "001");
+        var bytes = await CreateRenderer().RenderAsync(BuildContext(ContractTypeCatalog.Banking), "001");
         using var ms = new MemoryStream(bytes);
         using var doc = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ms, false);
         Assert.NotNull(doc.MainDocumentPart);

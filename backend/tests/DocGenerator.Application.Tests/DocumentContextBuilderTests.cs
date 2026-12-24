@@ -1361,4 +1361,58 @@ public class DocumentContextBuilderTests : PostgresDbTest
         Assert.Contains("عنوانه المزة", rich);
         Assert.DoesNotContain("ورثة المتوفى", rich);
     }
+
+    [PostgresFact]
+    public async Task GetForGenerationAsync_LoadsApplicantRegistryFromFreshContext()
+    {
+        // سياق جديد تمامًا (بلا relationship fixup من سياق البذر) يثبت أن GetForGenerationAsync
+        // يحمّل Registry فعليًا عبر ThenInclude، لا أن الاختبار يمر بفضل تتبّع _db.
+        var id = await AddAsync(new Document
+        {
+            Court = "دائرة تنفيذ دمشق",
+            BorrowerName = "أحمد",
+            Applicant = "نص قديم لا يُعتمد",
+        });
+
+        var group = new PublicEntityGroup
+        {
+            CanonicalName = "المدير العام للمصرف التجاري السوري",
+            EntityType = PublicEntityTypeCatalog.Foundation,
+        };
+        _db.PublicEntityGroups.Add(group);
+        await _db.SaveChangesAsync();
+
+        var entry = new PublicEntity
+        {
+            GroupId = group.Id,
+            Governorate = "دمشق",
+            BranchName = "فرع المزة",
+            CitationFormula = CitationFormulaCatalog.AddToPosition,
+            CreatedById = 1,
+        };
+        _db.PublicEntities.Add(entry);
+        await _db.SaveChangesAsync();
+
+        var doc = await _db.Documents.FindAsync(id);
+        doc!.ApplicantPublicEntities.Add(new ApplicantPublicEntity
+        {
+            Name = "المدير العام للمصرف التجاري السوري",
+            RegistryId = entry.Id,
+        });
+        await _db.SaveChangesAsync();
+
+        await using var freshDb = NewContext();
+        var freshRepo = new DocumentRepository(freshDb);
+        var loaded = await freshRepo.GetForGenerationAsync(id);
+
+        Assert.NotNull(loaded);
+        var party = Assert.Single(loaded!.ApplicantPublicEntities);
+        Assert.NotNull(party.Registry);
+        Assert.Equal(CitationFormulaCatalog.AddToPosition, party.Registry!.CitationFormula);
+
+        var ctx = _builder.BuildContext(loaded, "001");
+        Assert.Equal(
+            "المدير العام للمصرف التجاري السوري إضافة لمنصبه، تمثله إدارة قضايا الدولة",
+            ctx["applicant_parties"]);
+    }
 }

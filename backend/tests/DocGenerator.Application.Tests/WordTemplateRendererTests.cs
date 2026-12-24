@@ -188,6 +188,38 @@ public class WordTemplateRendererTests : IDisposable
     }
 
     [Fact]
+    public async Task Render_RichPrefixOnNonWhitelistedKey_ThrowsEvenForXmlValue()
+    {
+        // قائمة بيضاء صريحة: حتى لو كانت القيمة XML صالحًا، مفتاح مستخدم مثل court لا يُدرج خامًا.
+        WriteTemplate("a.docx", new[] { "{{r court}}" });
+        var renderer = CreateRenderer("a.docx");
+
+        var ex = await Assert.ThrowsAsync<TemplateSyntaxException>(() =>
+            renderer.RenderAsync(
+                new Dictionary<string, object>
+                {
+                    ["court"] = "<w:r><w:t>خطر</w:t></w:r>",
+                },
+                "a"));
+        Assert.Contains("court", ex.Message);
+    }
+
+    [Fact]
+    public async Task Render_RichPrefixWithMalformedXml_ThrowsTemplateSyntaxException()
+    {
+        WriteTemplate("a.docx", new[] { "{{r execution_debtors_and_its_adresses}}" });
+        var renderer = CreateRenderer("a.docx");
+
+        await Assert.ThrowsAsync<TemplateSyntaxException>(() =>
+            renderer.RenderAsync(
+                new Dictionary<string, object>
+                {
+                    ["execution_debtors_and_its_adresses"] = "<w:r><w:t>غير مغلق",
+                },
+                "a"));
+    }
+
+    [Fact]
     public async Task Render_NewlinesBecomeBreaks()
     {
         WriteTemplate("a.docx", new[] { "{{amount_words}}" });
@@ -599,5 +631,30 @@ public class WordTemplateRendererTests : IDisposable
 
         await Assert.ThrowsAsync<TemplateSyntaxException>(() =>
             CreateRenderer("a.docx").RenderAsync(new Dictionary<string, object> { ["court"] = "حلب" }, "a"));
+    }
+
+    [Fact]
+    public async Task Render_StrayClosingBracesOnly_ThrowsEvenWithoutAnyOpenBrace()
+    {
+        // لا يوجد أي `{` ولا `%` في الجزء؛ يجب ألا يُتخطى فحص الرموز المتبقية.
+        WriteTemplate("stray2.docx", new[] { "نص فيه }} زائدة فقط" });
+
+        var ex = await Assert.ThrowsAsync<TemplateSyntaxException>(() =>
+            CreateRenderer("stray2.docx").RenderAsync(new Dictionary<string, object>(), "stray2"));
+        Assert.Contains("}}", ex.Message);
+    }
+
+    [Fact]
+    public async Task Render_MarkerInsideNestedRun_IsRejectedExplicitly()
+    {
+        // placeholder داخل w:hyperlink (run غير مباشر) لا يُترك صامتًا ولا يُعالج؛ يُرفض صراحة.
+        File.WriteAllBytes(
+            Path.Combine(_templateDir, "nested.docx"),
+            CreateDocxFromBodyXml(
+                @"<w:p><w:hyperlink><w:r><w:t>{{court}}</w:t></w:r></w:hyperlink></w:p>"));
+
+        await Assert.ThrowsAsync<TemplateSyntaxException>(() =>
+            CreateRenderer("nested.docx").RenderAsync(
+                new Dictionary<string, object> { ["court"] = "دمشق" }, "nested"));
     }
 }

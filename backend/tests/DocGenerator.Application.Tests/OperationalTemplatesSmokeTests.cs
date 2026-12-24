@@ -42,6 +42,18 @@ public class OperationalTemplatesSmokeTests
             using var ms = new MemoryStream(bytes);
             using var zip = new ZipArchive(ms, ZipArchiveMode.Read);
             Assert.NotNull(zip.GetEntry("word/document.xml"));
+            foreach (var entry in zip.Entries)
+            {
+                if (!entry.FullName.StartsWith("word/", StringComparison.Ordinal) ||
+                    !entry.FullName.EndsWith(".xml", StringComparison.Ordinal))
+                    continue;
+                using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
+                var xml = reader.ReadToEnd();
+                Assert.DoesNotContain("{{", xml);
+                Assert.DoesNotContain("}}", xml);
+                Assert.DoesNotContain("{%", xml);
+                Assert.DoesNotContain("%}", xml);
+            }
         }
     }
 
@@ -64,9 +76,7 @@ public class OperationalTemplatesSmokeTests
             var doc = XDocument.Parse(reader.ReadToEnd(), LoadOptions.PreserveWhitespace);
             foreach (var paragraph in doc.Descendants(W + "p"))
             {
-                var text = string.Concat(paragraph.Elements(W + "r")
-                    .SelectMany(r => r.Descendants(W + "t"))
-                    .Select(t => t.Value));
+                var text = string.Concat(paragraph.Descendants(W + "t").Select(t => t.Value));
                 foreach (Match m in TokenRegex.Matches(text))
                     context[m.Groups[2].Value] = string.Empty;
                 var trimmed = text.Trim();

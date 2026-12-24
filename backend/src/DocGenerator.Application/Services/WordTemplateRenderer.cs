@@ -33,6 +33,17 @@ public class WordTemplateRenderer : IDocumentRenderer
     private static readonly Regex KeyRegex = new(@"^[A-Za-z0-9_]+$", RegexOptions.Compiled);
     private static readonly string[] StrayMarkers = { "{{", "}}", "{%", "%}" };
 
+    /// <summary>
+    /// المفاتيح الخادمية المسموح لها بالإدراج الخام عبر {{r key}}. قائمة بيضاء صريحة
+    /// تمنع تحويل أي مفتاح مستخدم (مثل court/lawyer) إلى مصدر XML حتى لو ابتدأت قيمته بـ &lt;w:.
+    /// عند إضافة RichText جديد يُضاف مفتاحه هنا مع اختبار.
+    /// </summary>
+    private static readonly HashSet<string> AllowedRichTextKeys = new(StringComparer.Ordinal)
+    {
+        "execution_debtors_rich",
+        "execution_debtors_and_its_adresses",
+    };
+
     private readonly WordTemplatesOptions _options;
 
     public WordTemplateRenderer(IOptions<WordTemplatesOptions> options) => _options = options.Value;
@@ -60,7 +71,7 @@ public class WordTemplateRenderer : IDocumentRenderer
                 {
                     using var reader = new StreamReader(srcEntry, Encoding.UTF8, true);
                     var xml = await reader.ReadToEndAsync(ct);
-                    if (xml.Contains('{') || xml.Contains('%'))
+                    if (xml.Contains('{') || xml.Contains('}') || xml.Contains('%'))
                         xml = ProcessXml(xml, context, entry.FullName);
                     using var writer = new StreamWriter(dstEntry, new UTF8Encoding(false));
                     writer.Write(xml);
@@ -267,6 +278,8 @@ public class WordTemplateRenderer : IDocumentRenderer
         Dictionary<string, object> context,
         string partName)
     {
+        EnsureNoUnsupportedNestedMarkers(paragraph, partName);
+
         var runs = paragraph.Elements(W + "r").ToList();
         if (runs.Count == 0)
             return;
@@ -301,6 +314,26 @@ public class WordTemplateRenderer : IDocumentRenderer
         paragraph.Add(content);
         foreach (var element in tail)
             paragraph.Add(element);
+    }
+
+    /// <summary>
+    /// يرفض وجود أي رمز قالب داخل runs غير مباشرة (hyperlink/sdt/ins…) لأن المحرك
+    /// يعالج الـ runs المباشرة فقط، فيمنع تسرّب التعليمة إلى المستند بصمت.
+    /// </summary>
+    private static void EnsureNoUnsupportedNestedMarkers(XElement paragraph, string partName)
+    {
+        foreach (var run in paragraph.Descendants(W + "r"))
+        {
+            if (run.Parent == paragraph || run.Ancestors(W + "p").FirstOrDefault() != paragraph)
+                continue;
+            var text = string.Concat(run.Descendants(W + "t").Select(t => t.Value));
+            foreach (var marker in StrayMarkers)
+            {
+                if (text.Contains(marker, StringComparison.Ordinal))
+                    throw new TemplateSyntaxException(
+                        $"صيغة قالب غير صالحة في {partName}: رمز قالب «{marker}» داخل بنية run غير مدعومة (hyperlink/ins/sdt).");
+            }
+        }
     }
 
     private static void ReplaceTokensInDrawingParagraphRuns(
@@ -338,10 +371,11 @@ public class WordTemplateRenderer : IDocumentRenderer
                 var isRich = match.Groups[1].Success;
                 var raw = ResolveValue(context, key, partName);
 
-                // داخل الفقرات الحاملة للرسوم لا تُدرج نصوص XML خام؛
-                // {{r key}} تُعامل هنا كنص عادي (فارغ) بدل حقن عناصر تُكسر بنية مربع النص.
+                // داخل الفقرات الحاملة للرسوم لا يُسمح بـ {{r key}} لأن إعادة بناء العناصر
+                // قد تكسر مربع النص؛ الرفض صريح بدل فراغ صامت.
                 if (isRich)
-                    raw = string.Empty;
+                    throw new TemplateSyntaxException(
+                        $"صيغة قالب غير صالحة في {partName}: لا يُسمح بالمفتاح الغني «{key}» داخل فقرة رسوم.");
 
                 newNodes.AddRange(CreateTextNodesForValue(raw + rest));
                 position = match.Index + match.Length;
@@ -443,11 +477,15 @@ public class WordTemplateRenderer : IDocumentRenderer
             var rest = match.Groups[3].Value;
             var raw = ResolveValue(context, key, partName);
 
-            // الإدراج الخام محصور بالبادئة الصريحة {{r key}}، ومع قيمة XML فعلية فقط؛
-            // أي قيمة أخرى (مهما بدأت بـ <w:) تُهرب كنص حرفي فلا يمكن حقن عناصر OOXML.
+            if (isRich && !AllowedRichTextKeys.Contains(key))
+                throw new TemplateSyntaxException(
+                    $"المفتاح «{key}» غير مسموح به للاستبدال الغني {{r}} ({partName}).");
+
+            // الإدراج الخام محصور بالبادئة الصريحة {{r key}} وبمفاتيح خادمية من القائمة البيضاء،
+            // ومع قيمة XML فعلية فقط؛ أي قيمة أخرى (مهما بدأت بـ <w:) تُهرب كنص حرفي فلا يمكن حقن عناصر OOXML.
             if (isRich && raw.StartsWith("<w:", StringComparison.Ordinal))
             {
-                content.AddRange(ParseRawXml(raw));
+                content.AddRange(ParseRawXml(raw, key, partName));
                 if (rest.Length > 0)
                     content.Add(CloneRunWithText(runs[RunIndexAt(match.Index)], rest));
                 return;
@@ -498,9 +536,17 @@ public class WordTemplateRenderer : IDocumentRenderer
         return clone;
     }
 
-    private static IEnumerable<XElement> ParseRawXml(string value)
+    private static IEnumerable<XElement> ParseRawXml(string value, string key, string partName)
     {
         var wrapped = $"<root xmlns:w=\"{WordNs}\">{value}</root>";
-        return XElement.Parse(wrapped).Elements().ToList();
+        try
+        {
+            return XElement.Parse(wrapped).Elements().ToList();
+        }
+        catch (System.Xml.XmlException ex)
+        {
+            throw new TemplateSyntaxException(
+                $"قيمة المفتاح الغني «{key}» ليست XML صالحًا ({partName}).", ex);
+        }
     }
 }

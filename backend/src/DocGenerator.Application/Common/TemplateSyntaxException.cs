@@ -9,4 +9,8 @@ public sealed class TemplateSyntaxException : Exception
     public TemplateSyntaxException(string message) : base(message)
     {
     }
+
+    public TemplateSyntaxException(string message, Exception innerException) : base(message, innerException)
+    {
+    }
 }
