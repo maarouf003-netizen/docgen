@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FieldInput, SelectInput } from './FormInputs';
 import { FormSectionTitle } from './FormSectionTitle';
+import { NaturalPersonIdentityDetails } from './NaturalPersonIdentityDetails';
+import { hasNaturalPersonIdentityDetails } from './naturalPersonIdentity';
 import { PublicEntityPickerModal } from '../entity/PublicEntityPickerModal';
 import { RepresentativeEditor } from './RepresentativeEditor';
 import MultiAmountEditor from '../MultiAmountEditor';
@@ -66,6 +68,13 @@ export function IntervenerSideSections({
   const parties = form.intervenerParties ?? [];
   const [pickTarget, setPickTarget] = useState<PickTarget | null>(null);
   const [amountSlots, setAmountSlots] = useState(1);
+  // مفاتيح React مستقرة للأطراف: المحفوظ يأخذ معرّفه، والجديد مفتاحًا محليًا لا يُرسل
+  // في الحمولة — كي لا تنتقل حالة فتح/طي تفاصيل الهوية إلى طرف آخر بعد الحذف.
+  const localKeySeq = useRef(0);
+  const newLocalKey = () => `local-${++localKeySeq.current}`;
+  const [partyKeys, setPartyKeys] = useState<string[]>(() =>
+    parties.map((p, i) => (p.id != null ? `id-${p.id}` : `initial-${i}`)),
+  );
 
   const isBanking = isBankingContract(form.contractTypeSelector);
   // عند التعديل نُظهر كل خانة مبلغ محفوظة (لا نخفي الثانية/الثالثة خلف زر الإضافة).
@@ -80,17 +89,22 @@ export function IntervenerSideSections({
   const setEntities = (next: typeof entities) => set('intervenerPublicEntities', next);
   const setParties = (next: IntervenerPartyDto[]) => set('intervenerParties', next);
 
-  const addParty = (role: IntervenerPartyRole) =>
+  const addParty = (role: IntervenerPartyRole) => {
+    const key = newLocalKey();
     setParties([
       ...parties,
       { role, nature: 'natural', representationType: 'أصالة', addressType: 'عنوان' },
     ]);
+    setPartyKeys((keys) => [...keys, key]);
+  };
 
   const updateParty = (index: number, patch: Partial<IntervenerPartyDto>) =>
     setParties(parties.map((p, i) => (i === index ? { ...p, ...patch } : p)));
 
-  const removeParty = (index: number) =>
+  const removeParty = (index: number) => {
     setParties(parties.filter((_, i) => i !== index));
+    setPartyKeys((keys) => keys.filter((_, i) => i !== index));
+  };
 
   const removeRepresentative = (index: number) =>
     updateParty(index, {
@@ -129,8 +143,9 @@ export function IntervenerSideSections({
     const nature = party.nature ?? 'natural';
     const isEstate = isEstateRepresentation(party.representationType);
     const repPresent = hasRepresentative(party);
+    const partyKey = partyKeys[index] ?? (party.id != null ? `id-${party.id}` : `fallback-${index}`);
     return (
-      <div key={index} className="rounded-lg border border-gray-200 p-3 mb-3 space-y-2">
+      <div key={partyKey} className="rounded-lg border border-gray-200 p-3 mb-3 space-y-2">
         <div className="flex flex-wrap items-end gap-2">
           <SelectInput
             id={`intervener-party-${index}-nature`}
@@ -178,10 +193,19 @@ export function IntervenerSideSections({
                 <>
                   <FieldInput id={`intervener-party-${index}-father`} label="الأب" value={party.father ?? ''} onChange={(v) => updateParty(index, { father: v })} />
                   <FieldInput id={`intervener-party-${index}-family`} label="العائلة" value={party.family ?? ''} onChange={(v) => updateParty(index, { family: v })} />
-                  <FieldInput id={`intervener-party-${index}-mother`} label="الأم" value={party.mother ?? ''} onChange={(v) => updateParty(index, { mother: v })} />
-                  <FieldInput id={`intervener-party-${index}-birth`} label="مكان وتاريخ الولادة" value={party.birth ?? ''} onChange={(v) => updateParty(index, { birth: v })} />
-                  <FieldInput id={`intervener-party-${index}-register`} label="مكان ورقم القيد" value={party.register ?? ''} onChange={(v) => updateParty(index, { register: v })} />
-                  <FieldInput id={`intervener-party-${index}-national`} label="الرقم الوطني" value={party.nationalId ?? ''} onChange={(v) => updateParty(index, { nationalId: v })} />
+                  <div className="w-full">
+                    <NaturalPersonIdentityDetails
+                      idPrefix={`intervener-party-${index}`}
+                      hasStoredDetails={hasNaturalPersonIdentityDetails(party)}
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                        <FieldInput id={`intervener-party-${index}-mother`} label="اسم الأم" value={party.mother ?? ''} onChange={(v) => updateParty(index, { mother: v })} />
+                        <FieldInput id={`intervener-party-${index}-birth`} label="مكان وتاريخ الولادة" value={party.birth ?? ''} onChange={(v) => updateParty(index, { birth: v })} />
+                        <FieldInput id={`intervener-party-${index}-register`} label="مكان ورقم القيد" value={party.register ?? ''} onChange={(v) => updateParty(index, { register: v })} />
+                        <FieldInput id={`intervener-party-${index}-national`} label="الرقم الوطني" value={party.nationalId ?? ''} onChange={(v) => updateParty(index, { nationalId: v })} />
+                      </div>
+                    </NaturalPersonIdentityDetails>
+                  </div>
                   <div>
                     <label htmlFor={`intervener-party-${index}-address-type`} className="block text-xs font-bold text-gray-600 mb-1">
                       نوع العنوان

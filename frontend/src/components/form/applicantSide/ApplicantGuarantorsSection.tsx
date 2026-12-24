@@ -13,6 +13,8 @@ import {
 import { HeirsEditor } from '../HeirsEditors';
 import { RepresentativeEditor } from '../RepresentativeEditor';
 import { FormSectionTitle } from '../FormSectionTitle';
+import { NaturalPersonIdentityDetails } from '../NaturalPersonIdentityDetails';
+import { hasNaturalPersonIdentityDetails } from '../naturalPersonIdentity';
 
 interface ApplicantGuarantorsSectionProps {
   isOrdinary: boolean;
@@ -52,8 +54,9 @@ export function ApplicantGuarantorsSection({
   // حالة زر الإضافة (عددًا ورقمًا) تُحسب مرة واحدة: تُستخدم في الزرين والنص.
   const guarantorAdd = guarantorAddState(guarantors, isOrdinary);
   // طيّ بطاقات الكفلاء (أكورديون): مع حتى 49 بطاقة تُطوى الأجسام لتخفيف التخطيط
-  // على الجوال، وتبقى البيانات في حالة الأب فلا يفقد الطي أي إدخال. المفتاح كهوية البطاقة.
-  const cardKeyOf = (g: GuarantorDto, i: number) => (isOrdinary ? `o-${i}` : `b-${g.guarantorNumber ?? i + 1}`);
+  // على الجوال، وتبقى البيانات في حالة الأب فلا يفقد الطي أي إدخال. المفتاح كهوية البطاقة
+  // المستقرة (رقم الكفيل المخزَّن) لا بالموقع كي لا تنتقل حالة الطي بعد الحذف.
+  const cardKeyOf = (g: GuarantorDto, i: number) => `${isOrdinary ? 'o' : 'b'}-${g.guarantorNumber ?? i + 1}`;
   const guarantorSummary = (g: GuarantorDto) =>
     [g.name, g.father, g.family].map((s) => (s ?? '').trim()).filter(Boolean).join(' ');
   const [collapsedCards, setCollapsedCards] = useState<ReadonlySet<string>>(() => new Set());
@@ -64,11 +67,28 @@ export function ApplicantGuarantorsSection({
       else next.add(k);
       return next;
     });
+  const removeCard = (g: GuarantorDto, i: number) => {
+    const key = cardKeyOf(g, i);
+    setCollapsedCards((prev) => {
+      if (!prev.has(key)) return prev;
+      const next = new Set(prev);
+      next.delete(key);
+      return next;
+    });
+    onGuarantorRemove(i);
+  };
   const allCollapsed = guarantors.length > 0 && guarantors.every((g, i) => collapsedCards.has(cardKeyOf(g, i)));
 
   return (
     <>
       <FormSectionTitle title={isOrdinary ? 'المنفذ عليهم الآخرون' : 'الكفلاء'} />
+      {guarantors.length === 0 && (
+        <p className="text-xs text-gray-500 mb-3">
+          {isOrdinary
+            ? 'لا يوجد منفذ عليهم آخرون — أضفهم عند الحاجة عبر الزر أدناه.'
+            : 'لا يوجد كفلاء — أضفهم عند الحاجة عبر الزر أدناه.'}
+        </p>
+      )}
       {guarantors.length > 1 && (
         <div className="flex justify-end mb-2">
           <button
@@ -91,7 +111,7 @@ export function ApplicantGuarantorsSection({
         const cardKey = cardKeyOf(g, i);
         const isCollapsed = collapsedCards.has(cardKey);
         return (
-          <div key={isOrdinary ? i : g.guarantorNumber ?? i + 1} className="border border-gray-200 rounded-xl p-4 mb-4">
+          <div key={g.guarantorNumber ?? i + 1} className="border border-gray-200 rounded-xl p-4 mb-4">
             <div className="flex justify-between items-center gap-2 mb-3">
               <button
                 type="button"
@@ -108,8 +128,8 @@ export function ApplicantGuarantorsSection({
                   <span className="min-w-0 flex-1 truncate text-xs font-normal text-gray-400">— {guarantorSummary(g)}</span>
                 ) : null}
               </button>
-              {!lock && guarantors.length > 1 && (
-                <button type="button" onClick={() => onGuarantorRemove(i)} aria-label={`حذف ${guarantorLabel} ${isOrdinary ? i + 2 : g.guarantorNumber ?? i + 1}`} className="shrink-0 text-danger-500 text-xs hover:underline min-h-11 px-1 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500">
+              {!lock && (
+                <button type="button" onClick={() => removeCard(g, i)} aria-label={`حذف ${guarantorLabel} ${isOrdinary ? i + 2 : g.guarantorNumber ?? i + 1}`} className="shrink-0 text-danger-500 text-xs hover:underline min-h-11 px-1 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500">
                   ✖ حذف
                 </button>
               )}
@@ -158,15 +178,11 @@ export function ApplicantGuarantorsSection({
               </div>
             ) : (
               <>
-                <div className="grid md:grid-cols-5 gap-3">
+                <div className="grid md:grid-cols-3 gap-3">
                   {([
                     ['name', 'الاسم'],
                     ['father', 'اسم الأب'],
                     ['family', 'النسبة'],
-                    ['mother', 'اسم الأم'],
-                    ['birth', 'مكان وتاريخ الولادة'],
-                    ['register', 'مكان ورقم القيد'],
-                    ['nationalId', 'الرقم الوطني'],
                   ] as const).map(([k, label]) => (
                     <div key={k}>
                       <label htmlFor={`guarantor-${i}-${k}`} className="block text-xs font-bold text-gray-600 mb-1">{label}</label>
@@ -190,6 +206,24 @@ export function ApplicantGuarantorsSection({
                     </>
                   )}
                 </div>
+                <NaturalPersonIdentityDetails
+                  idPrefix={`guarantor-${i}`}
+                  hasStoredDetails={hasNaturalPersonIdentityDetails(g)}
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                    {([
+                      ['mother', 'اسم الأم'],
+                      ['birth', 'مكان وتاريخ الولادة'],
+                      ['register', 'مكان ورقم القيد'],
+                      ['nationalId', 'الرقم الوطني'],
+                    ] as const).map(([k, label]) => (
+                      <div key={k}>
+                        <label htmlFor={`guarantor-${i}-${k}`} className="block text-xs font-bold text-gray-600 mb-1">{label}</label>
+                        <input id={`guarantor-${i}-${k}`} value={g[k] ?? ''} readOnly={lock} aria-readonly={lock || undefined} onChange={(e) => onGuarantorSet(i, k, e.target.value)} className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                      </div>
+                    ))}
+                  </div>
+                </NaturalPersonIdentityDetails>
                 <HeirsEditor
                   idPrefix={`guarantor-${i}`}
                   heirs={g.heirs ?? []}

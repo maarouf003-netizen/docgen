@@ -4,6 +4,8 @@ import type {
 } from '../../../types';
 import { HeirsEditor } from '../HeirsEditors';
 import { RepresentativeEditor } from '../RepresentativeEditor';
+import { NaturalPersonIdentityDetails } from '../NaturalPersonIdentityDetails';
+import { hasNaturalPersonIdentityDetails } from '../naturalPersonIdentity';
 import {
   addressLabelOf,
   ADDRESS_TYPE_OPTIONS,
@@ -52,10 +54,6 @@ export function InterventionPartyFields({
             <NamedInput id="intervention-name" label="الاسم" value={form.name} onChange={(v) => setField('name', v)} />
             <NamedInput id="intervention-father" label="اسم الأب" value={form.father} onChange={(v) => setField('father', v)} />
             <NamedInput id="intervention-family" label="النسبة" value={form.family} onChange={(v) => setField('family', v)} />
-            <NamedInput id="intervention-mother" label="اسم الأم" value={form.mother} onChange={(v) => setField('mother', v)} />
-            <NamedInput id="intervention-birth" label="مكان وتاريخ الولادة" value={form.birth} onChange={(v) => setField('birth', v)} maxLength={50} />
-            <NamedInput id="intervention-register" label="مكان ورقم القيد" value={form.register} onChange={(v) => setField('register', v)} maxLength={100} />
-            <NamedInput id="intervention-national-id" label="الرقم الوطني" value={form.nationalId} onChange={(v) => setField('nationalId', v)} maxLength={50} />
             {!addressSuppressed ? (
               <>
                 <div>
@@ -102,6 +100,18 @@ export function InterventionPartyFields({
               </p>
             )}
           </div>
+
+          <NaturalPersonIdentityDetails
+            idPrefix="intervention"
+            hasStoredDetails={hasNaturalPersonIdentityDetails(form)}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <NamedInput id="intervention-mother" label="اسم الأم" value={form.mother} onChange={(v) => setField('mother', v)} />
+              <NamedInput id="intervention-birth" label="مكان وتاريخ الولادة" value={form.birth} onChange={(v) => setField('birth', v)} maxLength={50} />
+              <NamedInput id="intervention-register" label="مكان ورقم القيد" value={form.register} onChange={(v) => setField('register', v)} maxLength={100} />
+              <NamedInput id="intervention-national-id" label="الرقم الوطني" value={form.nationalId} onChange={(v) => setField('nationalId', v)} maxLength={50} />
+            </div>
+          </NaturalPersonIdentityDetails>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {!showRepresentative && (

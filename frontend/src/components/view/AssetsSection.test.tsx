@@ -132,6 +132,32 @@ describe('AssetsSection', () => {
     expect(screen.queryByText('تم القاء حجز المنظومة')).not.toBeInTheDocument();
   });
 
+  it('يعرض بطاقة «منقولات أخرى» بوصف المنقولات والملاحظات وتاريخ الحجز والملاك', () => {
+    render(
+      <AssetsSection
+        doc={doc([
+          asset(9, {
+            assetKind: 'منقولات أخرى',
+            movableDescription: 'ثلاجة كهربائية',
+            notes: 'بحالة جيدة',
+            seizureDate: '2026-08-01',
+            owners: ['أحمد الخطيب'],
+          }),
+        ])}
+      />,
+    );
+
+    expect(screen.getByText('منقولات أخرى — ثلاجة كهربائية')).toBeInTheDocument();
+    expect(screen.getByText('وصف المنقولات')).toBeInTheDocument();
+    expect(screen.getByText('ثلاجة كهربائية')).toBeInTheDocument();
+    expect(screen.getByText('ملاحظات')).toBeInTheDocument();
+    expect(screen.getByText('بحالة جيدة')).toBeInTheDocument();
+    expect(screen.getByText('تاريخ القاء الحجز')).toBeInTheDocument();
+    expect(screen.getByText('2026-08-01')).toBeInTheDocument();
+    expect(screen.getByText('الملاك')).toBeInTheDocument();
+    expect(screen.getByText('أحمد الخطيب')).toBeInTheDocument();
+  });
+
   it('عبارة حجز المنظومة تُخفى لصفة «الجهة العامة متدخلة» حتى مع وجود seizureDate', () => {
     render(
       <AssetsSection

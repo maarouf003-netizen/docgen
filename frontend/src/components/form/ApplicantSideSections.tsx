@@ -16,6 +16,8 @@ export interface ApplicantSideSectionsProps {
   isMirror?: boolean;
   /** قفل ممثل الطرف على الملف المناب: المخزَّن فقط، لا الإضافة المحلية الجارية. */
   partyRepLocked: (key: string) => boolean;
+  /** جيل النموذج: يتغيّر مع كل تصفير/تحميل فيُعاد ضبط طي تفاصيل هوية المقترض. */
+  identityResetKey?: string | number;
   guarantorLabel: string;
   showInclusionAmount: boolean;
   setShowInclusionAmount: Dispatch<SetStateAction<boolean>>;
@@ -61,6 +63,7 @@ export function ApplicantSideSections({
   isEdit = false,
   isMirror = false,
   partyRepLocked,
+  identityResetKey,
   guarantorLabel,
   showInclusionAmount,
   setShowInclusionAmount,
@@ -128,8 +131,10 @@ export function ApplicantSideSections({
         onBorrowerRepActivate={onBorrowerRepActivate}
         onBorrowerRepRemove={onBorrowerRepRemove}
         partyRepLocked={partyRepLocked}
+        identityResetKey={identityResetKey}
       />
       <ApplicantGuarantorsSection
+        key={identityResetKey ?? 'guarantors'}
         isOrdinary={isOrdinary}
         lock={lock}
         guarantorLabel={guarantorLabel}

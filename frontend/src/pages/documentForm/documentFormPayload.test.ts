@@ -129,6 +129,30 @@ describe('buildDocumentPayload · وضع طالبة التنفيذ', () => {
     expect(payload.executionApplicants).toEqual([]);
   });
 
+  it('يفلتر «منقولات أخرى» الفارغة ويحفظ وصفها وملاحظاتها وتاريخ حجزها', () => {
+    const movables: AssetDto = {
+      ...emptyAsset('منقولات أخرى'),
+      movableDescription: 'ثلاجة كهربائية',
+      notes: 'بحالة جيدة',
+      seizureDate: '١/٨/٢٠٢٦',
+      owners: ['أحمد الخطيب'],
+    };
+    const emptyMovables: AssetDto = emptyAsset('منقولات أخرى');
+    const dateOnly: AssetDto = { ...emptyAsset('منقولات أخرى'), seizureDate: '2/8/2026' };
+    const payload = buildDocumentPayload(payloadInput({ assets: [movables, emptyMovables, dateOnly] }));
+
+    expect(payload.assets).toHaveLength(2);
+    expect(payload.assets[0]).toEqual(expect.objectContaining({
+      assetKind: 'منقولات أخرى',
+      movableDescription: 'ثلاجة كهربائية',
+      notes: 'بحالة جيدة',
+      seizureDate: '1/8/2026',
+      owners: ['أحمد الخطيب'],
+    }));
+    expect(payload.assets[0].shareType).toBeUndefined();
+    expect(payload.assets[1].seizureDate).toBe('2/8/2026');
+  });
+
   it('يحتفظ برقم الكفيل المستقر في الوضع المصرفي', () => {
     const guarantor: GuarantorDto = { ...emptyGuarantor(), name: 'كفيل', guarantorNumber: 9 };
     const payload = buildDocumentPayload(payloadInput({ guarantors: [guarantor] }));

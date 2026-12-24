@@ -336,6 +336,7 @@ export default function DocumentForm() {
             isEdit={isEdit}
             isMirror={parties.isMirror}
             partyRepLocked={parties.partyRepLocked}
+            identityResetKey={state.formEpoch}
             guarantorLabel={guarantorLabel}
             showInclusionAmount={state.showInclusionAmount}
             setShowInclusionAmount={state.setShowInclusionAmount}

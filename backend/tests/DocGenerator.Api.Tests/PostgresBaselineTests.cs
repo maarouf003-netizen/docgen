@@ -13,7 +13,7 @@ namespace DocGenerator.Api.Tests;
 /// </summary>
 public sealed class PostgresBaselineTests
 {
-    [Fact]
+    [PostgresFact]
     public async Task Migrations_ApplyToEmptyDatabase_AndCreateFinalSchema()
     {
         var baseConnectionString = PostgresTestEnvironment.RequireOrSkip();
@@ -36,7 +36,7 @@ public sealed class PostgresBaselineTests
             var migrations = await db.Database
                 .SqlQueryRaw<string>("SELECT \"MigrationId\" AS \"Value\" FROM \"__EFMigrationsHistory\"")
                 .ToListAsync();
-            Assert.Equal(17, migrations.Count);
+            Assert.Equal(18, migrations.Count);
             Assert.Contains(migrations, m => m.Contains("InitialPostgresBaseline", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("AddIdempotencyResponseMetadata", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("P0_06_OptimisticConcurrency", StringComparison.Ordinal));
@@ -54,6 +54,7 @@ public sealed class PostgresBaselineTests
             Assert.Contains(migrations, m => m.Contains("AddDocumentStatusHistory", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("AddPrecautionarySeizureFields", StringComparison.Ordinal));
             Assert.Contains(migrations, m => m.Contains("AddLawsuitBaseNumber", StringComparison.Ordinal));
+            Assert.Contains(migrations, m => m.Contains("AddAssetMovableDescription", StringComparison.Ordinal));
 
             // سجل حالات الملف (إحصاءات نهاية الفترة): الجدول وفهارسه موجودة بعد الهجرة.
             var statusHistoryTables = await db.Database

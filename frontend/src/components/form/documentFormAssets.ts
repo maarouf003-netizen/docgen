@@ -7,6 +7,7 @@ export const ASSET_KINDS = {
   shop: 'متجر',
   salaryGuarantee: 'كفالة رواتب',
   unregisteredShop: 'متجر غير مسجل',
+  otherMovables: 'منقولات أخرى',
 } as const;
 
 /** الأنواع الحاملة لمقدار الحصة (تمام/حصة سهمية). */

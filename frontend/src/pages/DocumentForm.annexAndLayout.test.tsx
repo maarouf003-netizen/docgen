@@ -44,12 +44,14 @@ renderWithQueryClient(<DocumentForm />);
     return screen.findByRole('button', { name: 'حفظ التعديلات' }, { timeout: 5000 });
   }
 
-  it('يوسّع حقل عنوان المقترض والكفيل عمودين ليستغلا الخلية الفارغة المجاورة', () => {
+  it('يوسّع حقل عنوان المقترض والكفيل عمودين ليستغلا الخلية الفارغة المجاورة', async () => {
+    const user = userEvent.setup();
     const { container } = renderWithQueryClient(<DocumentForm />);
 
     const borrowerAddress = container.querySelector('#borrowerAddress') as HTMLElement;
     expect(borrowerAddress.closest('.md\\:col-span-2')).toBeTruthy();
 
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
     const guarantorCard = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     const guarantorAddress = Array.from(guarantorCard.querySelectorAll('input')).find(
       (el) => el.previousElementSibling?.textContent === 'العنوان',
@@ -70,10 +72,19 @@ renderWithQueryClient(<DocumentForm />);
   });
 
 
-  it('يعرض أسماء الحقول بخط عريض في الإدخال الجديد', () => {
+  it('يعرض أسماء الحقول بخط عريض في الإدخال الجديد', async () => {
+    const user = userEvent.setup();
     renderWithQueryClient(<DocumentForm />);
 
-    ['الاسم', 'الرقم الوطني', 'نوع العنوان', 'العنوان', 'المبلغ المطالب به'].forEach((name) => {
+    ['الاسم', 'نوع العنوان', 'العنوان', 'المبلغ المطالب به'].forEach((name) => {
+      const labels = screen.getAllByText(name);
+      expect(labels.length).toBeGreaterThan(0);
+      labels.forEach((el) => expect(el.className).toContain('font-bold'));
+    });
+
+    // تفاصيل الهوية تظهر بعد زر «أدخل باقي تفاصيل الهوية» بأسماء عريضة أيضًا.
+    await user.click(screen.getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' }));
+    ['اسم الأم', 'مكان وتاريخ الولادة', 'مكان ورقم القيد', 'الرقم الوطني'].forEach((name) => {
       const labels = screen.getAllByText(name);
       expect(labels.length).toBeGreaterThan(0);
       labels.forEach((el) => expect(el.className).toContain('font-bold'));
@@ -82,9 +93,17 @@ renderWithQueryClient(<DocumentForm />);
 
 
   it('يعرض أسماء الحقول بخط عريض عند التعديل', async () => {
+    const user = userEvent.setup();
     await renderEdit();
 
-    ['الاسم', 'الرقم الوطني', 'نوع العنوان', 'العنوان'].forEach((name) => {
+    ['الاسم', 'نوع العنوان', 'العنوان'].forEach((name) => {
+      const labels = screen.getAllByText(name);
+      expect(labels.length).toBeGreaterThan(0);
+      labels.forEach((el) => expect(el.className).toContain('font-bold'));
+    });
+
+    await user.click(screen.getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' }));
+    ['اسم الأم', 'مكان وتاريخ الولادة', 'مكان ورقم القيد', 'الرقم الوطني'].forEach((name) => {
       const labels = screen.getAllByText(name);
       expect(labels.length).toBeGreaterThan(0);
       labels.forEach((el) => expect(el.className).toContain('font-bold'));
@@ -92,13 +111,15 @@ renderWithQueryClient(<DocumentForm />);
   });
 
 
-  it('يضع «نوع العنوان» قبل «العنوان/الوكيل» في قسمي المقترض والكفيل', () => {
+  it('يضع «نوع العنوان» قبل «العنوان/الوكيل» في قسمي المقترض والكفيل', async () => {
+    const user = userEvent.setup();
     renderWithQueryClient(<DocumentForm />);
 
     const typeSelect = screen.getByLabelText('نوع العنوان', { selector: '#borrowerAddressType' });
     const addressInput = screen.getByLabelText('العنوان', { selector: '#borrowerAddress' });
     expect(typeSelect.compareDocumentPosition(addressInput) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     const gTypeSelect = card.querySelector('select') as HTMLSelectElement;
     const gAddress = Array.from(card.querySelectorAll('input')).find(
@@ -108,7 +129,8 @@ renderWithQueryClient(<DocumentForm />);
   });
 
 
-  it('يعرض افتراضيات «مصرفي» مثل تطبيق سطح المكتب', () => {
+  it('يعرض افتراضيات «مصرفي» مثل تطبيق سطح المكتب', async () => {
+    const user = userEvent.setup();
     renderWithQueryClient(<DocumentForm />);
 
     expect(screen.getByLabelText('نوع السند')).toHaveValue('مصرفي');
@@ -118,8 +140,12 @@ renderWithQueryClient(<DocumentForm />);
     expect(screen.getByText('تاريخ العقد')).toBeInTheDocument();
     expect(screen.getByText('بيانات المقترض')).toBeInTheDocument();
     expect(screen.getByText('الكفلاء')).toBeInTheDocument();
-    expect(screen.getByText('كفيل 1')).toBeInTheDocument();
+    // لا بطاقة كفيل فارغة افتراضيًا: تظهر عبر زر الإضافة فقط.
+    expect(screen.queryByText('كفيل 1')).not.toBeInTheDocument();
     expect(screen.getByText('+ إضافة كفيل (شخص طبيعي)')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
+    expect(screen.getByText('كفيل 1')).toBeInTheDocument();
 
     expect(screen.queryByText('المتضمن')).not.toBeInTheDocument();
     expect(screen.queryByText(/المبلغ كتابة/)).not.toBeInTheDocument();

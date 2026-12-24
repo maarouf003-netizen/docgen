@@ -2,15 +2,15 @@ namespace DocGenerator.Domain.Entities;
 
 /// <summary>
 /// مال مرهون (منقول أو غير منقول) ضمن الملف. النوع (AssetKind) يحدد الحقول المعنية:
-/// عقار / مركبة / متجر / كفالة رواتب / متجر غير مسجل. الملاك قائمة أسماء (واحد أو أكثر)
-/// بترتيب الاختيار، وتُستخدم في النصوص والتوليد مجمعةً.
+/// عقار / مركبة / متجر / كفالة رواتب / متجر غير مسجل / منقولات أخرى. الملاك قائمة أسماء
+/// (واحد أو أكثر) بترتيب الاختيار، وتُستخدم في النصوص والتوليد مجمعةً.
 /// </summary>
 public class Asset
 {
     public int Id { get; set; }
     public int DocumentId { get; set; }
 
-    /// <summary>نوع الأصل: عقار / مركبة / متجر / كفالة رواتب / متجر غير مسجل (AssetKindCatalog).</summary>
+    /// <summary>نوع الأصل: عقار / مركبة / متجر / كفالة رواتب / متجر غير مسجل / منقولات أخرى (AssetKindCatalog).</summary>
     public string AssetKind { get; set; } = string.Empty;
 
     /// <summary>
@@ -52,7 +52,11 @@ public class Asset
     public DateTime? LicenseDate { get; set; }
     public string? LicenseIssuer { get; set; }
 
-    /// <summary>ملاحظات (كفالة الرواتب والمتجر غير المسجل).</summary>
+    // ── حقول المنقولات الأخرى ──
+    /// <summary>وصف المنقولات (للنوع «منقولات أخرى» فقط).</summary>
+    public string? MovableDescription { get; set; }
+
+    /// <summary>ملاحظات (كفالة الرواتب والمتجر غير المسجل والمنقولات الأخرى).</summary>
     public string? Notes { get; set; }
 
     /// <summary>تاريخ القاء الحجز على الأصل — نص حر من المستخدم يُفسَّر زمنيًا ويُستبدل في قوالب الوورد.</summary>

@@ -481,7 +481,8 @@ public class DocumentResponse : IDocumentSheetFields
                 a.Notes,
                 a.SeizureDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
                 a.AssetKind == AssetKindCatalog.RealEstate ? a.CaseNumber : null,
-                RightTypeCatalog.Normalize(a.AssetKind, a.RightType)))
+                RightTypeCatalog.Normalize(a.AssetKind, a.RightType),
+                a.MovableDescription))
             .ToList(),
             BorrowerHeirs = ToHeirDtos(d.Heirs, null),
             ExecutionActions = d.ExecutionActions

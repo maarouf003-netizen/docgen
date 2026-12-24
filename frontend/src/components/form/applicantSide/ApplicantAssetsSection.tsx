@@ -101,6 +101,7 @@ const ASSET_ADD_BUTTONS: { kind: string; label: string; icon: AppIconKey }[] = [
   { kind: ASSET_KINDS.shop, label: 'إضافة متجر', icon: 'shop' },
   { kind: ASSET_KINDS.salaryGuarantee, label: 'إضافة كفالة رواتب', icon: 'salaryGuarantee' },
   { kind: ASSET_KINDS.unregisteredShop, label: 'إضافة متجر غير مسجل', icon: 'cart' },
+  { kind: ASSET_KINDS.otherMovables, label: 'منقولات أخرى', icon: 'otherMovables' },
 ];
 
 export interface ApplicantAssetsSectionProps {
@@ -148,7 +149,9 @@ export function ApplicantAssetsSection({
               ? 'مالكو المتجر'
               : kind === ASSET_KINDS.unregisteredShop
                 ? 'مالك المتجر'
-                : 'مالكو العقار';
+                : kind === ASSET_KINDS.otherMovables
+                  ? 'مالكو المنقولات'
+                  : 'مالكو العقار';
         const options = [...new Set([...ownerOptions(), ...(a.owners ?? [])])];
         return (
           <div key={i} className="border border-gray-200 rounded-xl p-4 mb-4">
@@ -297,6 +300,41 @@ export function ApplicantAssetsSection({
                     />
                   </div>
                 ))}
+              </div>
+            )}
+
+            {kind === ASSET_KINDS.otherMovables && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="md:col-span-2">
+                  <label htmlFor={`asset-movable-description-${i}`} className="block text-xs font-bold text-gray-600 mb-1">
+                    وصف المنقولات
+                  </label>
+                  <textarea
+                    id={`asset-movable-description-${i}`}
+                    name="assetMovableDescription"
+                    autoComplete="off"
+                    maxLength={1000}
+                    value={a.movableDescription ?? ''}
+                    onChange={(ev) => onEstateSet(i, 'movableDescription', ev.target.value)}
+                    placeholder="وصف المنقولات…"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label htmlFor={`asset-notes-${i}`} className="block text-xs font-bold text-gray-600 mb-1">
+                    ملاحظات
+                  </label>
+                  <textarea
+                    id={`asset-notes-${i}`}
+                    name="assetNotes"
+                    autoComplete="off"
+                    maxLength={2000}
+                    value={a.notes ?? ''}
+                    onChange={(ev) => onEstateSet(i, 'notes', ev.target.value)}
+                    placeholder="ملاحظات إضافية…"
+                    className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  />
+                </div>
               </div>
             )}
 

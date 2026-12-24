@@ -175,9 +175,10 @@ renderWithQueryClient(<DocumentForm />);
     const user = userEvent.setup();
     renderWithQueryClient(<DocumentForm />);
 
+    expect(screen.queryByText('كفيل 1')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص اعتباري)' }));
 
-    const card = screen.getByText('كفيل 2').closest('.rounded-xl') as HTMLElement;
+    const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     expect(within(card).getByText('الشخص الاعتباري')).toBeInTheDocument();
     expect(within(card).getByText('رقم تسجيله')).toBeInTheDocument();
     expect(within(card).getByText('يمثلها')).toBeInTheDocument();

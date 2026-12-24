@@ -10,6 +10,8 @@ import {
 import { HeirsEditor } from '../HeirsEditors';
 import { RepresentativeEditor } from '../RepresentativeEditor';
 import { FormSectionTitle } from '../FormSectionTitle';
+import { NaturalPersonIdentityDetails } from '../NaturalPersonIdentityDetails';
+import { hasNaturalPersonIdentityDetails } from '../naturalPersonIdentity';
 import type { FormSet, makeFieldHelpers } from '../formFields';
 
 /** مطابقة مفاتيح محرر الممثل العام (بلا بادئة) إلى مفاتيح الممثل الشرعي للمقترض (ببادئة borrower). */
@@ -39,6 +41,8 @@ interface ApplicantBorrowerSectionProps {
   onBorrowerRepActivate: () => void;
   onBorrowerRepRemove: () => void;
   partyRepLocked: (key: string) => boolean;
+  /** تغيّر القيمة (إعادة تعيين/تحميل) يعيد ضبط طي تفاصيل الهوية. */
+  identityResetKey?: string | number;
 }
 
 /**
@@ -59,6 +63,7 @@ export function ApplicantBorrowerSection({
   onBorrowerRepActivate,
   onBorrowerRepRemove,
   partyRepLocked,
+  identityResetKey,
 }: ApplicantBorrowerSectionProps) {
   // إظهار حقول العنوان يتبع المخزَّن فعليًا (كقرارات الحمولة): صف وريث فارغ
   // الاسم الثلاثي ليس وريثًا فيُبقي الحقول ظاهرة وقيمها محفوظة عند الحفظ.
@@ -107,14 +112,10 @@ export function ApplicantBorrowerSection({
         </div>
       ) : (
         <>
-          <div className="grid md:grid-cols-5 gap-4 mt-4">
+          <div className="grid md:grid-cols-3 gap-4 mt-4">
             {field('الاسم', 'borrowerName')}
             {field('اسم الأب', 'borrowerFather')}
             {field('النسبة', 'borrowerFamily')}
-            {field('اسم الأم', 'borrowerMother')}
-            {field('مكان وتاريخ الولادة', 'borrowerBirth')}
-            {field('مكان ورقم القيد', 'borrowerRegister')}
-            {field('الرقم الوطني', 'borrowerNationalId')}
             {!borrowerHasHeirs && !borrowerRepStored && (
               <>
                 {optionSelectField('نوع العنوان', 'borrowerAddressType', ADDRESS_TYPE_OPTIONS, form.borrowerAddressType ?? 'موطن مختار', (v) => set('borrowerAddressType', v))}
@@ -122,6 +123,23 @@ export function ApplicantBorrowerSection({
               </>
             )}
           </div>
+          <NaturalPersonIdentityDetails
+            key={identityResetKey ?? 'borrower-identity'}
+            idPrefix="borrower"
+            hasStoredDetails={hasNaturalPersonIdentityDetails({
+              mother: form.borrowerMother,
+              birth: form.borrowerBirth,
+              register: form.borrowerRegister,
+              nationalId: form.borrowerNationalId,
+            })}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              {field('اسم الأم', 'borrowerMother')}
+              {field('مكان وتاريخ الولادة', 'borrowerBirth')}
+              {field('مكان ورقم القيد', 'borrowerRegister')}
+              {field('الرقم الوطني', 'borrowerNationalId')}
+            </div>
+          </NaturalPersonIdentityDetails>
           <HeirsEditor
             idPrefix="borrower"
             heirs={borrowerHeirs}

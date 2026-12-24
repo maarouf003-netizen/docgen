@@ -232,6 +232,14 @@ export function buildDocumentPayload(input: BuildDocumentPayloadInput): Document
           if (kind === ASSET_KINDS.unregisteredShop) {
             return a.licenseNumber?.trim() || (a.owners ?? []).some((o) => (o ?? '').trim());
           }
+          if (kind === ASSET_KINDS.otherMovables) {
+            return (
+              a.movableDescription?.trim()
+              || a.notes?.trim()
+              || a.seizureDate?.trim()
+              || (a.owners ?? []).some((o) => (o ?? '').trim())
+            );
+          }
           return (a.owners ?? []).some((o) => (o ?? '').trim());
         })
         .map((a) => ({

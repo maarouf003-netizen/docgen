@@ -61,6 +61,8 @@ export function InterventionModal({
     hasStoredRepresentative(initialRequest),
   );
   const [registryPickerOpen, setRegistryPickerOpen] = useState(false);
+  // جيل إعادة الضبط: إعادة تعيين النافذة تُعيد طي تفاصيل هوية الشخص الطبيعي إلى حالتها الأولى.
+  const [resetCount, setResetCount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const dialogRef = useFocusTrap<HTMLDivElement>();
@@ -110,6 +112,7 @@ export function InterventionModal({
   const reset = () => {
     setForm(initialRequest);
     setShowRepresentative(hasStoredRepresentative(initialRequest));
+    setResetCount((count) => count + 1);
     setError('');
     setRegistryPickerOpen(false);
   };
@@ -272,6 +275,7 @@ export function InterventionModal({
           </fieldset>
 
           <InterventionPartyFields
+            key={resetCount}
             form={form}
             setField={setField}
             showRepresentative={showRepresentative}

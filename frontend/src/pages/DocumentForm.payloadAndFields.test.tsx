@@ -223,6 +223,9 @@ renderWithQueryClient(<DocumentForm />);
 
     expect(screen.getByText('بيانات المنفذ عليه')).toBeInTheDocument();
     expect(screen.getByText('المنفذ عليهم الآخرون')).toBeInTheDocument();
+    // لا بطاقة منفذ عليه فارغة افتراضيًا؛ تظهر عند زر الإضافة فقط.
+    expect(screen.queryByText('منفذ عليه 2')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '+ إضافة منفذ عليه (شخص طبيعي)' }));
     expect(screen.getByText('منفذ عليه 2')).toBeInTheDocument();
     expect(screen.getByText('+ إضافة منفذ عليه (شخص طبيعي)')).toBeInTheDocument();
 
@@ -287,6 +290,8 @@ renderWithQueryClient(<DocumentForm />);
     // بطاقة واحدة: لا زر طي الكل.
     expect(screen.queryByRole('button', { name: 'طي الكل' })).not.toBeInTheDocument();
 
+    await user.click(screen.getByText('+ إضافة كفيل (شخص طبيعي)'));
+    expect(screen.queryByRole('button', { name: 'طي الكل' })).not.toBeInTheDocument();
     await user.click(screen.getByText('+ إضافة كفيل (شخص طبيعي)'));
     expect(screen.getByRole('button', { name: 'طي الكل' })).toBeInTheDocument();
 
@@ -372,10 +377,11 @@ renderWithQueryClient(<DocumentForm />);
     renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     const boxes = within(card).getAllByRole('textbox');
     await user.type(boxes[0], 'سمير');
-    await user.type(boxes[7], 'حمص');
+    await user.type(within(card).getByLabelText('العنوان', { selector: '#guarantor-0-address' }), 'حمص');
     await user.click(within(card).getByText('＋ إضافة ممثل شرعي'));
     // العنوان يبقى ظاهرًا بقيمته ما دام الممثل غير مخزَّن.
     expect(within(card).getByDisplayValue('حمص')).toBeInTheDocument();
@@ -410,10 +416,11 @@ renderWithQueryClient(<DocumentForm />);
     renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     const boxes = within(card).getAllByRole('textbox');
     await user.type(boxes[0], 'سمير');
-    await user.type(boxes[7], 'حمص');
+    await user.type(within(card).getByLabelText('العنوان', { selector: '#guarantor-0-address' }), 'حمص');
     await user.click(within(card).getByRole('button', { name: '＋ إضافة وريث' }));
     await user.click(screen.getByRole('button', { name: /حفظ/ }));
 
@@ -739,6 +746,7 @@ renderWithQueryClient(<DocumentForm />);
 
 
   it('يقفل الملف المناب (قرار 7): حقول المقترض/الكفيل readOnly، وإخفاء أزرار الإضافة والأموال والإجراءات الفورية', async () => {
+    const user = userEvent.setup();
     await renderEdit({
       ...mockDoc,
       sourceDelegationId: 3,
@@ -749,6 +757,9 @@ renderWithQueryClient(<DocumentForm />);
 
     // المقترض: الحقول تمر عبر makeFieldHelpers(form, set, readOnly = true)
     expect(screen.getByLabelText('اسم الأب', { selector: '#borrowerFather' })).toHaveAttribute('readonly');
+    // تفاصيل الهوية الإضافية مخفية افتراضيًا وتُفتح من الزر المقابل ثم تكون للقراءة فقط.
+    expect(screen.queryByLabelText('الرقم الوطني', { selector: '#borrowerNationalId' })).not.toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'أدخل باقي تفاصيل الهوية' })[0]);
     expect(screen.getByLabelText('الرقم الوطني', { selector: '#borrowerNationalId' })).toHaveAttribute('readonly');
     expect(screen.getAllByLabelText('نوع الطرف')[0]).toBeDisabled();
 
@@ -918,6 +929,150 @@ renderWithQueryClient(<DocumentForm />);
 
     expect(screen.getByRole('button', { name: 'اختيار الدائرة' })).toBeInTheDocument();
     expect(screen.queryByText('مرتبطة بالسجل')).not.toBeInTheDocument();
+  });
+
+  it('يخفي تفاصيل هوية المقترض خلف زر «أدخل باقي تفاصيل الهوية» ويحفظ قيمها ولا يفقدها بالطي', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(<DocumentForm />);
+
+    expect(screen.queryByLabelText('اسم الأم', { selector: '#borrowerMother' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('مكان وتاريخ الولادة', { selector: '#borrowerBirth' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('مكان ورقم القيد', { selector: '#borrowerRegister' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('الرقم الوطني', { selector: '#borrowerNationalId' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' }));
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
+    await user.type(screen.getByLabelText('اسم الأم', { selector: '#borrowerMother' }), 'فاطمة');
+    await user.type(screen.getByLabelText('مكان وتاريخ الولادة', { selector: '#borrowerBirth' }), 'دمشق 1980');
+    await user.type(screen.getByLabelText('مكان ورقم القيد', { selector: '#borrowerRegister' }), 'دمشق 123');
+    await user.type(screen.getByLabelText('الرقم الوطني', { selector: '#borrowerNationalId' }), 'N-1');
+
+    // الطي يخفي الحقول من العرض دون فقدان القيم.
+    await user.click(screen.getByRole('button', { name: 'إخفاء تفاصيل الهوية' }));
+    expect(screen.queryByLabelText('اسم الأم', { selector: '#borrowerMother' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' }));
+    expect(screen.getByLabelText('اسم الأم', { selector: '#borrowerMother' })).toHaveValue('فاطمة');
+
+    await user.click(screen.getByRole('button', { name: /حفظ/ }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    const [, payload] = vi.mocked(api.post).mock.calls[0] as [string, Record<string, unknown>];
+    expect(payload.borrowerMother).toBe('فاطمة');
+    expect(payload.borrowerBirth).toBe('دمشق 1980');
+    expect(payload.borrowerRegister).toBe('دمشق 123');
+    expect(payload.borrowerNationalId).toBe('N-1');
+  });
+
+  it('يفتح تفاصيل هوية المقترض تلقائيًا عند التعديل إذا كانت إحدى قيمها محفوظة', async () => {
+    await renderEdit({ ...mockDoc, borrowerMother: 'فاطمة', borrowerNationalId: 'N-1' });
+
+    expect(screen.getByLabelText('اسم الأم', { selector: '#borrowerMother' })).toHaveValue('فاطمة');
+    expect(screen.getByLabelText('الرقم الوطني', { selector: '#borrowerNationalId' })).toHaveValue('N-1');
+    expect(screen.getByRole('button', { name: 'إخفاء تفاصيل الهوية' })).toBeInTheDocument();
+  });
+
+  it('يخفي تفاصيل هوية الكفيل افتراضيًا ويكشفها بزرها ويحفظ قيمها', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(<DocumentForm />);
+
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
+    const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
+
+    expect(within(card).queryByLabelText('اسم الأم', { selector: '#guarantor-0-mother' })).not.toBeInTheDocument();
+    expect(within(card).queryByLabelText('الرقم الوطني', { selector: '#guarantor-0-nationalId' })).not.toBeInTheDocument();
+
+    await user.type(within(card).getByLabelText('الاسم', { selector: '#guarantor-0-name' }), 'سمير');
+    await user.click(within(card).getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' }));
+    await user.type(within(card).getByLabelText('اسم الأم', { selector: '#guarantor-0-mother' }), 'هند');
+    await user.type(within(card).getByLabelText('الرقم الوطني', { selector: '#guarantor-0-nationalId' }), 'N-2');
+
+    await user.click(screen.getByRole('button', { name: /حفظ/ }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    const [, payload] = vi.mocked(api.post).mock.calls[0] as [string, Record<string, unknown>];
+    const guarantors = payload.guarantors as { mother?: string; nationalId?: string }[];
+    expect(guarantors[0].mother).toBe('هند');
+    expect(guarantors[0].nationalId).toBe('N-2');
+  });
+
+  it('لا يعرض بطاقة كفيل فارغة افتراضيًا ويسمح بحذف الكفيل الوحيد بعد إضافته', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(<DocumentForm />);
+
+    expect(screen.queryByText('كفيل 1')).not.toBeInTheDocument();
+    expect(screen.getByText(/لا يوجد كفلاء/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
+    const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
+    await user.click(within(card).getByRole('button', { name: 'حذف كفيل 1' }));
+
+    expect(screen.queryByText('كفيل 1')).not.toBeInTheDocument();
+    expect(screen.getByText(/لا يوجد كفلاء/)).toBeInTheDocument();
+  });
+
+  it('يعرض بطاقات الكفلاء المحفوظة فقط عند التعديل دون بطاقة فارغة زائدة', async () => {
+    await renderEdit({
+      ...mockDoc,
+      guarantors: [{ id: 5, guarantorNumber: 1, name: 'سمير', father: 'حسن', family: 'علي' }],
+    });
+
+    expect(screen.getByText('كفيل 1')).toBeInTheDocument();
+    expect(screen.queryByText('كفيل 2')).not.toBeInTheDocument();
+  });
+
+  it('لا يعرض بطاقة كفيل فارغة عند تعديل ملف بلا كفلاء', async () => {
+    await renderEdit({ ...mockDoc, guarantors: [] });
+
+    expect(screen.queryByText('كفيل 1')).not.toBeInTheDocument();
+    expect(screen.getByText(/لا يوجد كفلاء/)).toBeInTheDocument();
+  });
+
+  it('يفتح تفاصيل هوية الكفيل المحفوظ تلقائيًا عند التعديل', async () => {
+    await renderEdit({
+      ...mockDoc,
+      guarantors: [{
+        id: 5,
+        guarantorNumber: 1,
+        name: 'سمير',
+        father: 'حسن',
+        family: 'علي',
+        mother: 'هند',
+        birth: 'دمشق 1980',
+        register: 'دمشق 123',
+        nationalId: 'N-3',
+      }],
+    });
+
+    const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
+    expect(within(card).getByLabelText('اسم الأم', { selector: '#guarantor-0-mother' })).toHaveValue('هند');
+    expect(within(card).getByLabelText('الرقم الوطني', { selector: '#guarantor-0-nationalId' })).toHaveValue('N-3');
+    expect(within(card).getByRole('button', { name: 'إخفاء تفاصيل الهوية' })).toBeInTheDocument();
+  });
+
+  it('إعادة تعيين النموذج تعيد طي تفاصيل الهوية وتخفي بطاقات الكفلاء', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(<DocumentForm />);
+
+    await user.click(screen.getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' }));
+    expect(screen.getByLabelText('اسم الأم', { selector: '#borrowerMother' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
+    const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
+    await user.click(within(card).getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' }));
+    expect(within(card).getByLabelText('اسم الأم', { selector: '#guarantor-0-mother' })).toBeInTheDocument();
+    // اطوِ بطاقة الكفيل أيضًا للتحقق من مسح حالة الطي المحلية عند إعادة التعيين.
+    await user.click(within(card).getByRole('button', { name: /^كفيل 1/ }));
+
+    await user.click(screen.getByRole('button', { name: /إعادة تعيين/ }));
+
+    expect(screen.queryByLabelText('اسم الأم', { selector: '#borrowerMother' })).not.toBeInTheDocument();
+    expect(screen.queryByText('كفيل 1')).not.toBeInTheDocument();
+
+    // بطاقة كفيل جديدة بعد إعادة التعيين تعود مفتوحة الأكورديون وافتراضية الطي.
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
+    const newCard = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
+    expect(within(newCard).getByLabelText('الاسم', { selector: '#guarantor-0-name' })).toBeInTheDocument();
+    expect(within(newCard).getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' })).toBeInTheDocument();
+    expect(within(newCard).queryByLabelText('اسم الأم', { selector: '#guarantor-0-mother' })).not.toBeInTheDocument();
   });
 
 });

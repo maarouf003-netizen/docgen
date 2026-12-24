@@ -290,6 +290,10 @@
             "nullable": true,
             "type": "string"
           },
+          "movableDescription": {
+            "nullable": true,
+            "type": "string"
+          },
           "notes": {
             "nullable": true,
             "type": "string"

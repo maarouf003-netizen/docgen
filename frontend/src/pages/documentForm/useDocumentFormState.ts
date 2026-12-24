@@ -51,6 +51,9 @@ export function useDocumentFormState({
   // تُهيَّأ مفعّلة في التعديل لئلا يومض نموذج فارغ قبل أول جلب.
   const [loading, setLoading] = useState(isEdit);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  // عدّاد جيل النموذج: يتغيّر مع كل تصفير/تحميل فيُعاد ضبط الحالات المحلية المرتبطة به
+  // (مثل طي تفاصيل هوية الشخص الطبيعي) بلا كسر الحالة أثناء الكتابة.
+  const [formEpoch, setFormEpoch] = useState(0);
   const [form, setForm] = useState<DocumentUpsertRequest>(() =>
     createEmptyUpsertForm(currentYear, branchName),
   );
@@ -75,6 +78,7 @@ export function useDocumentFormState({
   // اليدوي — سلوك واحد موحد يمنع أي تسرب بين ملفين.
   const clearFormState = useCallback(() => {
     setForm(createEmptyUpsertForm(currentYear, branchName));
+    setFormEpoch((epoch) => epoch + 1);
     resetParties();
     setInterventions([]);
     setInterventionModalOpen(false);
@@ -227,6 +231,7 @@ export function useDocumentFormState({
   return {
     form,
     set,
+    formEpoch,
     setSide,
     error,
     setError,

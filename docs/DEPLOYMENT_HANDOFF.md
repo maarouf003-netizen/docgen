@@ -49,7 +49,7 @@ dotnet ef database update --context DocGeneratorPostgresDbContext `
   --startup-project backend/src/DocGenerator.Api
 ```
 
-- المتوقع: **17 هجرة** في `__EFMigrationsHistory` (آخرها `AddLawsuitBaseNumber`).
+- المتوقع: **18 هجرة** في `__EFMigrationsHistory` (آخرها `AddAssetMovableDescription`).
   القائمة التراكمية المحدّثة في `RUN_GUIDE.md` §9 و`AGENTS.md` هي المرجع؛ هذا السطر لا يُغني عنها.
 - الهجرة `20261128201441_W8b_DocumentsCreatedAtIdIndex` تُنشئ فهرسًا مركّبًا بـ`CONCURRENTLY`
   (إضافي وآمن) وتُطبَّق ضمن `dotnet ef database update` أعلاه؛ **لا** تُطبَّق عبر سكربت
@@ -119,7 +119,7 @@ dropdb docgen_restore_check
 
 ## 9. قائمة قبول `W3b` (يوقّعها المهندس)
 
-- [ ] `__EFMigrationsHistory` = **17**، و`AutoMigrate=false` يُقلع بنجاح.
+- [ ] `__EFMigrationsHistory` = **18**، و`AutoMigrate=false` يُقلع بنجاح.
 - [ ] `/readyz` = 200 و`/healthz/outbox` سليم.
 - [ ] `DataProtectionKeys` تبقى بعد إعادة التشغيل.
 - [ ] دخان وظيفي (ملف/قائمة/إحصاءات/بوابة/تنبيه).

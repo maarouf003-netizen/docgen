@@ -151,16 +151,23 @@
     `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط** ⇒
     `__EFMigrationsHistory` = **17 صفًّا، 0 معلّقة** (`migration-history-check`: الملفات 17،
     المطبَّق 17، المعلّق 0). الدليل: `docs/audit/484-migration17-applied-supabase-20261224.md`.
-- **الحالة (2026-12-24):** بيئة `Supabase` الحية على **17 صفًّا مطبّقًا** (آخرها
-  `AddLawsuitBaseNumber`)، و**0 هجرة معلّقة** (`dotnet ef migrations list` بلا `Pending`).
+  - **`20261224095817_AddAssetMovableDescription` (وصف «منقولات أخرى» — مطبّقة 2026-12-24):**
+    عمود نصي قابل للفراغ على `Assets` (`MovableDescription` varchar(1000)) لنوع «منقولات أخرى».
+    **طُبّقت على بيئة `Supabase` الحية 2026-12-24** بأمر
+    `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط** ⇒
+    `__EFMigrationsHistory` = **18 صفًّا، 0 معلّقة** (`migration-history-check`: الملفات 18،
+    المطبَّق 18، المعلّق 0). إضافية وآمنة. الدليل:
+    `docs/audit/485-migration18-applied-supabase-20261224.md`.
+- **الحالة (2026-12-24):** بيئة `Supabase` الحية على **18 صفًّا مطبّقًا** (آخرها
+  `AddAssetMovableDescription`)، و**0 هجرة معلّقة** (`dotnet ef migrations list` بلا `Pending`).
   لا توجد هجرة تحتاج تطبيقًا قبل نشر النسخة الجديدة.
 - **لأي بيئة جديدة (staging/إنتاج فعلي):** ابدأ من الصفر وطبّق القائمة بالترتيب عبر
   `dotnet ef database update --context DocGeneratorPostgresDbContext`، بعد نسخة احتياطية
   مُتحقَّقة وفحص `p0-07b` إن كانت البيانات قائمة.
-- **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 وتأكد أن البيئة المستهدفة على **17 صفًّا مطبّقًا**
-  ولا هجرة معلّقة (`dotnet ef migrations list` بلا `Pending`). أي بيئة لم تُطبّق الهجرة
-  السابعة عشرة (`AddLawsuitBaseNumber`) يجب أن تُطبّقها قبل تشغيل النسخة الجديدة
-  (بيئة `Supabase` الحية مطبّقة بالفعل).
+- **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 وتأكد أن البيئة المستهدفة على **18 صفًّا مطبّقًا**
+  ولا هجرة معلّقة (`dotnet ef migrations list` بلا `Pending`). أي بيئة لم تُطبّق الهجرتين
+  السابعة عشرة (`AddLawsuitBaseNumber`) والثامنة عشرة (`AddAssetMovableDescription`) يجب أن
+  تُطبّقهما قبل تشغيل النسخة الجديدة (بيئة `Supabase` الحية مطبّقة للاثنتين).
 - **عند إنشاء هجرة جديدة:** أضِف سطرها إلى القائمة **في نفس التغيير**.
 - **⚠️生产工艺:** `Database:AutoMigrate=false` في الإنتاج ⇒ التطبيق **يرفض الإقلاع** إن كانت
   الهجرات غير مطبّقة. **طبّق قبل نشر النسخة، وإلا انقطاع إقلاع مقصود.**

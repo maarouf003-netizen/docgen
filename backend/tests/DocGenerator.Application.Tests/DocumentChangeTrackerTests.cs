@@ -165,6 +165,25 @@ public class DocumentChangeTrackerTests
     }
 
     [Fact]
+    public void Diff_ReportsOtherMovablesDescriptionChange()
+    {
+        var doc = NewDocument();
+        doc.Assets.Add(new Asset
+        {
+            AssetKind = AssetKindCatalog.OtherMovables,
+            MovableDescription = "ثلاجة كهربائية",
+        });
+        var before = DocumentChangeTracker.Capture(doc);
+
+        doc.Assets.First().MovableDescription = "غسالة";
+
+        var row = Assert.Single(DocumentChangeTracker.Diff(before, doc));
+        Assert.Equal("__Col_Assets", row.FieldKey);
+        Assert.Contains("ثلاجة كهربائية", row.OldValue);
+        Assert.Contains("غسالة", row.NewValue);
+    }
+
+    [Fact]
     public void Capture_FormatsBooleans_AndDatesWithTime()
     {
         var doc = NewDocument();

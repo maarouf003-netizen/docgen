@@ -70,9 +70,9 @@ function AssetRow({ asset: r, delegated }: { asset: AssetDto; delegated: boolean
 
 function Row({ label, value }: { label: string; value: string | null | undefined }) {
   return (
-    <span className="inline-flex items-center gap-1">
-      <span className="text-gray-500">{label}</span>
-      <span className="text-gray-800">{value || '—'}</span>
+    <span className="inline-flex items-center gap-1 min-w-0 max-w-full">
+      <span className="text-gray-500 shrink-0">{label}</span>
+      <span className="text-gray-800 break-words">{value || '—'}</span>
     </span>
   );
 }
@@ -135,6 +135,15 @@ function Rows({ kind, asset: r }: { kind: string | null | undefined; asset: Asse
          <Row label="الجهة مصدرة الترخيص" value={r.licenseIssuer} />
          <Row label="تاريخ القاء الحجز" value={r.seizureDate?.slice(0, 10)} />
          {r.notes ? <Row label="ملاحظات" value={r.notes} /> : null}
+       </>
+     );
+   }
+   if (kind === ASSET_KINDS.otherMovables) {
+     return (
+       <>
+         <Row label="وصف المنقولات" value={r.movableDescription} />
+         <Row label="ملاحظات" value={r.notes} />
+         <Row label="تاريخ القاء الحجز" value={r.seizureDate?.slice(0, 10)} />
        </>
      );
    }
