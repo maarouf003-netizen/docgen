@@ -1019,6 +1019,13 @@ renderWithQueryClient(<DocumentForm />);
     expect(screen.queryByText('كفيل 2')).not.toBeInTheDocument();
   });
 
+  it('لا يعرض بطاقة كفيل فارغة عند تعديل ملف بلا كفلاء', async () => {
+    await renderEdit({ ...mockDoc, guarantors: [] });
+
+    expect(screen.queryByText('كفيل 1')).not.toBeInTheDocument();
+    expect(screen.getByText(/لا يوجد كفلاء/)).toBeInTheDocument();
+  });
+
   it('يفتح تفاصيل هوية الكفيل المحفوظ تلقائيًا عند التعديل', async () => {
     await renderEdit({
       ...mockDoc,
@@ -1052,15 +1059,18 @@ renderWithQueryClient(<DocumentForm />);
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     await user.click(within(card).getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' }));
     expect(within(card).getByLabelText('اسم الأم', { selector: '#guarantor-0-mother' })).toBeInTheDocument();
+    // اطوِ بطاقة الكفيل أيضًا للتحقق من مسح حالة الطي المحلية عند إعادة التعيين.
+    await user.click(within(card).getByRole('button', { name: /^كفيل 1/ }));
 
     await user.click(screen.getByRole('button', { name: /إعادة تعيين/ }));
 
     expect(screen.queryByLabelText('اسم الأم', { selector: '#borrowerMother' })).not.toBeInTheDocument();
     expect(screen.queryByText('كفيل 1')).not.toBeInTheDocument();
 
-    // بطاقة كفيل جديدة بعد إعادة التعيين تعود افتراضية الطي.
+    // بطاقة كفيل جديدة بعد إعادة التعيين تعود مفتوحة الأكورديون وافتراضية الطي.
     await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
     const newCard = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
+    expect(within(newCard).getByLabelText('الاسم', { selector: '#guarantor-0-name' })).toBeInTheDocument();
     expect(within(newCard).getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' })).toBeInTheDocument();
     expect(within(newCard).queryByLabelText('اسم الأم', { selector: '#guarantor-0-mother' })).not.toBeInTheDocument();
   });
