@@ -332,6 +332,7 @@ export function toUpsert(d: DocumentResponse): DocumentUpsertRequest {
     precautionaryType: normalizePrecautionaryType(d.precautionaryType),
     contractNumber: d.contractNumber ?? '',
     contractDate: d.contractDate ?? '',
+    lawsuitBaseNumber: d.lawsuitBaseNumber ?? '',
     annexType: d.annexType ?? '',
     annexNumber: d.annexNumber ?? '',
     annexDate: d.annexDate ?? '',

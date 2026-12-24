@@ -401,25 +401,30 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 
 ### تطبيق هجرات قاعدة البيانات عند النشر (إلزامي)
 
-- **حالة البيئة الحيّة (2026-12-23):** migrations `Supabase` المطبّقة = **15 صفًّا**
-  (آخرها `20261214092444_AddDocumentStatusHistory`)، وتوجد **هجرة جديدة واحدة معلّقة**
-  (`20261223091804_AddPrecautionarySeizureFields`) يجب تطبيقها قبل نشر نسخة «احتياطي»
-  فيقتضي `__EFMigrationsHistory` = **16 صفًّا** بعد التطبيق. أمر التطبيق:
+- **حالة البيئة الحيّة (2026-12-24):** migrations `Supabase` المطبّقة = **16 صفًّا**
+  (آخرها `20261223091804_AddPrecautionarySeizureFields`)، وتوجد **هجرة جديدة واحدة معلّقة**
+  (`20261224075634_AddLawsuitBaseNumber`) يجب تطبيقها قبل نشر نسخة «رقم أساس الدعوى»
+  فيقتضي `__EFMigrationsHistory` = **17 صفًّا** بعد التطبيق. أمر التطبيق:
   `dotnet ef database update --context DocGeneratorPostgresDbContext` فقط.
   الدليل التاريخي للتطبيقات السابقة: `docs/audit/478-statistics-migration-applied-supabase-20261215.md`.
   حالة بيئة `Render` التجريبية المؤرخة 2026-11-30 (10 صفوف) وملاحظة 14 صفًّا المؤرخة
   2026-12-07 **تاريخيتان** ولا تُستخدمان معيارًا حاليًا.
-- **تحديث 2026-12-23:** أُضيفت هجرة `AddPrecautionarySeizureFields` (نوع السند «احتياطي»
+- **تحديث 2026-12-23 (مطبَّق):** `AddPrecautionarySeizureFields` (نوع السند «احتياطي»
   وقرار الحجز الاحتياطي: عمودان `PrecautionaryType`/`PrecautionaryExecutionDate` على
   `Documents` + قيود `CHECK` + إعادة إنشاء `CK_Documents_ExecStatus` ليشمل «منفذ»).
-  **لم تُطبَّق بعد على أي بيئة** — طبّقها بنافذة النشر ثم تحقق: `__EFMigrationsHistory` =
-  **16 صفًّا** بلا هجرة معلّقة (`dotnet ef migrations list`).
+  **طُبّقت على بيئة `Supabase` الحية 2026-12-23** بأمر
+  `dotnet ef database update --context DocGeneratorPostgresDbContext` فقط ⇒
+  `__EFMigrationsHistory` = **16 صفًّا، 0 معلّقة**.
+- **تحديث 2026-12-24 (معلّقة):** أُضيفت هجرة `AddLawsuitBaseNumber` (عمود
+  `LawsuitBaseNumber` varchar(100) قابل للفراغ على `Documents` + قيد `CHECK` يربطه
+  بنوع السند «احتياطي»). **لم تُطبَّق بعد** — طبّقها بنافذة النشر ثم تحقق:
+  `__EFMigrationsHistory` = **17 صفًّا** بلا هجرة معلّقة (`dotnet ef migrations list`).
 - **تحديث 2026-12-14/15:** أُضيفت هجرة `AddDocumentStatusHistory` (جدول سجل حالات الملف) ثم
   طُبّقت على `Supabase` الحية **2026-12-15** بأمر
   `dotnet ef database update --context DocGeneratorPostgresDbContext` فقط ⇒ الحد المطلوب
   وقتها **15 صفًّا، 0 معلّقة**. جدول `DocumentStatusHistory` موجود (0 صفوف) و`Documents` بقي 29 صفًّا.
 - **قائمة التحقق التشغيلية:** استخدم خطوات «أثناء نافذة نشر خاضعة للتحكم» أدناه
-  (النسخة الاحتياطية ← `database update` ← التحقق: **16 صفًّا** بعد هجرة 2026-12-23 بلا تثبيت عدد جداول قديم).
+  (النسخة الاحتياطية ← `database update` ← التحقق: **17 صفًّا** بعد هجرة 2026-12-24 بلا تثبيت عدد جداول قديم).
   ملف `docs/runbooks/release-window-pending-migrations.md` **لقطة تاريخية** لنافذة
   `P0-04 → W8b`؛ أرقامه (10 صفوف/52 جدولًا) تخصّ تلك النافذة ولا تصلح معيار تحقق حاليًا.
 - بعد `P0-02` يوجد **Baseline واحد** (`20261114101737_InitialPostgresBaseline`). أي
@@ -428,7 +433,7 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 - أثناء نافذة نشر خاضعة للتحكم (من مجلد `backend\`):
   1. نسخة احتياطية + استعادة مجرَّبة.
   2. `dotnet ef database update --context DocGeneratorPostgresDbContext`.
-  3. تحقق: `__EFMigrationsHistory` = **16 صفًّا** (آخرها `AddPrecautionarySeizureFields` بعد تطبيق هجرة 2026-12-23)،
+  3. تحقق: `__EFMigrationsHistory` = **17 صفًّا** (آخرها `AddLawsuitBaseNumber` بعد تطبيق هجرة 2026-12-24)،
      والجداول/المشغّلات وفق آخر هجرة (لا تُثبّت عددًا قديمًا)، والمشغّلات الأربعة على
      `AuditLogs`/`DocumentFieldChanges` موجودة، والفهرس `IX_Documents_CreatedAt_Id` موجود.
   4. **ثم** شغّل النسخة الجديدة (`Database:AutoMigrate=false` يرفض الإقلاع إن كان
@@ -720,12 +725,15 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   الدليل: `docs/audit/478-statistics-migration-applied-supabase-20261215.md`.
   التعبئة الرجعية أداة لاحقة (المرحلة 2)، والبيانات القديمة تُوسم تقديرية.
   المرجع: `docs/PLAN-statistics-end-of-period.md` و`docs/audit/470-statistics-history-readiness-phase0-20261214.md`.
-- [ ] **2026-12-23 — `AddPrecautionarySeizureFields` (نوع السند «احتياطي» — معلّقة، تُطبّق قبل نشر النسخة):**
+- [x] **2026-12-23 — `AddPrecautionarySeizureFields` (نوع السند «احتياطي» — مطبّقة 2026-12-23):**
   عمودان قابلان للفراغ على `Documents` (`PrecautionaryType` varchar(20)،
   `PrecautionaryExecutionDate` timestamp with time zone) + خمسة قيود `CHECK` جديدة
   (`PrecautionaryType`/`PrecautionaryExecutionDate`相关性 مع `ContractTypeSelector`/`ExecStatus`)
-  + إعادة إنشاء `CK_Documents_ExecStatus` ليشمل `'منفذ'` (قفل `ACCESS EXCLUSIVE` لحظي على
-  `Documents`، بلا إعادة كتابة جدول وبلا هدم بيانات). تُطبّق بـ:
+  + إعادة إنشاء `CK_Documents_ExecStatus` ليشمل `'منفذ'`. طُبّقت على بيئة `Supabase` الحية
+  2026-12-23 بأمر `dotnet ef database update --context DocGeneratorPostgresDbContext` — **فقط**.
+- [ ] **2026-12-24 — `AddLawsuitBaseNumber` (رقم أساس الدعوى للاحتياطي — معلّقة، تُطبّق قبل نشر النسخة):**
+  عمود نصي قابل للفراغ على `Documents` (`LawsuitBaseNumber` varchar(100)) + قيد `CHECK` واحد
+  (`CK_Documents_LawsuitBaseNumber_RequiresPrecSel`) يربطه بنوع السند «احتياطي». تُطبّق بـ:
   `dotnet ef database update --context DocGeneratorPostgresDbContext` — **فقط**، بعد نسخة احتياطية.
   التطبيق يرفض الإقلاع إن بقيت معلّقة (`Database:AutoMigrate=false`).
 - [ ] **أي هجرة جديدة بعد Baseline** — تُضاف هنا فور إنشائها، وتُطبَّق قبل نشر النسخة،

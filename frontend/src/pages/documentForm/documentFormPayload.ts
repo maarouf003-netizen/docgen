@@ -184,6 +184,13 @@ export function buildDocumentPayload(input: BuildDocumentPayloadInput): Document
       contractTypeSelector === CONTRACT_TYPE_PRECAUTIONARY
         ? (normalizePrecautionaryType(form.precautionaryType) || PRECAUTIONARY_TYPE_ORDINARY)
         : undefined,
+    // رقم أساس الدعوى خاص بالاحتياطي فقط؛ يُطبَّع رقميًا (عربية/فارسية → ASCII).
+    lawsuitBaseNumber:
+      contractTypeSelector === CONTRACT_TYPE_PRECAUTIONARY
+        ? normalizeArabicDigits(form.lawsuitBaseNumber ?? '').trim()
+        : undefined,
+    // حقل «ملاحظات/اكتب القرارات الأخرى هنا» أُزيل من نوع السند «احتياطي».
+    inclusionNotes: contractTypeSelector === CONTRACT_TYPE_PRECAUTIONARY ? '' : form.inclusionNotes,
     // عنوان المقترض يُصفَّر عند وجود وريث أو ممثل شرعي (الوريث/الممثل هو الحامل الفعلي للعنوان).
     borrowerAddressType: executedSubmit || borrowerHasHeirs || borrowerHasRep ? '' : form.borrowerAddressType,
     borrowerAddress: executedSubmit || borrowerHasHeirs || borrowerHasRep ? '' : form.borrowerAddress,

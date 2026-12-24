@@ -101,6 +101,9 @@ public class PB002StatusCheckTests : PostgresDbTest
             "\"PrecautionaryExecutionDate\" IS NULL OR COALESCE(\"ExecStatus\", '') = 'منفذ'",
             constraints["CK_Documents_PrecautionaryExecutionDate_RequiresExecuted"]);
         Assert.Equal(
+            "\"LawsuitBaseNumber\" IS NULL OR (\"ContractTypeSelector\" IS NOT NULL AND btrim(\"ContractTypeSelector\") = 'احتياطي')",
+            constraints["CK_Documents_LawsuitBaseNumber_RequiresPrecSel"]);
+        Assert.Equal(
             "\"ExecutedStatus\" IN ('', 'منفذ', 'مشطوب')",
             constraints["CK_Documents_ExecutedStatus"]);
         Assert.Equal(

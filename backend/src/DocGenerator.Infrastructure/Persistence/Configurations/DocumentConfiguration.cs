@@ -32,6 +32,8 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
                 "\"PrecautionaryExecutionDate\" IS NULL OR (\"ContractTypeSelector\" IS NOT NULL AND btrim(\"ContractTypeSelector\") = 'احتياطي')");
             table.HasCheckConstraint("CK_Documents_PrecautionaryExecutionDate_RequiresExecuted",
                 "\"PrecautionaryExecutionDate\" IS NULL OR COALESCE(\"ExecStatus\", '') = 'منفذ'");
+            table.HasCheckConstraint("CK_Documents_LawsuitBaseNumber_RequiresPrecSel",
+                "\"LawsuitBaseNumber\" IS NULL OR (\"ContractTypeSelector\" IS NOT NULL AND btrim(\"ContractTypeSelector\") = 'احتياطي')");
             // P0-07b: المبالغ لا تكون سالبة (فُحصت القاعدة الإنتاجية: صفر قيم سالبة).
             // NULL يجتاز الفحص تلقائيًا (PostgreSQL/SQLite) — القيود على القيمة لا على الحضور.
             table.HasCheckConstraint("CK_Documents_AmountNumeric_NonNegative", "\"AmountNumeric\" >= 0");
@@ -86,6 +88,7 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(d => d.PrecautionaryExecutionDate);
         builder.Property(d => d.ContractNumber).HasMaxLength(100);
         builder.Property(d => d.ContractDate).HasMaxLength(50);
+        builder.Property(d => d.LawsuitBaseNumber).HasMaxLength(100);
         builder.Property(d => d.AnnexType).HasMaxLength(100);
         builder.Property(d => d.AnnexNumber).HasMaxLength(100);
         builder.Property(d => d.AnnexDate).HasMaxLength(50);

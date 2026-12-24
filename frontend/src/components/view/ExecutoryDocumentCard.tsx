@@ -50,6 +50,9 @@ export function ExecutoryDocumentCard({ doc, isMirror }: { doc: DocumentResponse
         <FieldCell label={typeLabel} value={doc.contractType} />
         <FieldCell label={numberLabel} value={doc.contractNumber} />
         <FieldCell label={dateLabel} value={doc.contractDate} />
+        {isPrecautionary && (
+          <FieldCell label="رقم أساس الدعوى" value={doc.lawsuitBaseNumber} showEmpty />
+        )}
       </div>
       {annexRows.length > 0 && (
         <div className="mt-2.5 space-y-1.5">
@@ -69,7 +72,7 @@ export function ExecutoryDocumentCard({ doc, isMirror }: { doc: DocumentResponse
           <FieldCell label="خلاصة الحكم" value={doc.inclusionText} showEmpty />
         </div>
       )}
-      {(doc.inclusionNotes ?? '').trim() && (
+      {!isPrecautionary && (doc.inclusionNotes ?? '').trim() && (
         <div className="mt-2.5">
           <FieldCell label="ملاحظات" value={doc.inclusionNotes} />
         </div>

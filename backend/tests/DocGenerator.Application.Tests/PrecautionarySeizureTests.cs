@@ -223,8 +223,16 @@ public sealed class PrecautionarySeizureTests
         Assert.Equal("نوع الحجز الاحتياطي يُحدَّد فقط عند اختيار نوع السند «احتياطي»", exExtra.Message);
 
         var valid = CreateRequest(" احتياطي ", " مصرفي ", "applicant");
+        valid.LawsuitBaseNumber = " 123/2026 ";
         DocumentValidator.ValidatePrecautionary(valid, existing: null);
         Assert.Equal("مصرفي", valid.PrecautionaryType);
+        Assert.Equal("123/2026", valid.LawsuitBaseNumber);
+
+        var nonPrecautionaryWithLawsuitBase = CreateRequest("مصرفي", null, "applicant");
+        nonPrecautionaryWithLawsuitBase.LawsuitBaseNumber = "123/2026";
+        var exLawsuitBase = Assert.Throws<ArgumentException>(() =>
+            DocumentValidator.ValidatePrecautionary(nonPrecautionaryWithLawsuitBase, existing: null));
+        Assert.Equal("رقم أساس الدعوى يُحدَّد فقط عند اختيار نوع السند «احتياطي»", exLawsuitBase.Message);
     }
 
     [Fact]
@@ -246,13 +254,22 @@ public sealed class PrecautionarySeizureTests
 
         // تعديل نوع الحجز بين عادي/مصرفي مسموح لملف احتياطي.
         var changeKind = CreateRequest("احتياطي", "مصرفي", "applicant");
+        changeKind.LawsuitBaseNumber = " 45 ";
         DocumentValidator.ValidatePrecautionary(changeKind, storedPrecautionary);
         Assert.Equal("مصرفي", changeKind.PrecautionaryType);
+        Assert.Equal("45", changeKind.LawsuitBaseNumber);
 
-        // ملف عادي يغيّر بين عادي/مصرفي كما كان.
+        // ملف عادي لا يقبل رقم أساس الدعوى، ويغيّر بين عادي/مصرفي كما كان.
         var ordinaryToBanking = CreateRequest("مصرفي", null, "applicant");
-        DocumentValidator.ValidatePrecautionary(ordinaryToBanking, storedOrdinary);
-        Assert.Null(ordinaryToBanking.PrecautionaryType);
+        ordinaryToBanking.LawsuitBaseNumber = "45";
+        var exOrdinaryLawsuitBase = Assert.Throws<ArgumentException>(() =>
+            DocumentValidator.ValidatePrecautionary(ordinaryToBanking, storedOrdinary));
+        Assert.Equal("رقم أساس الدعوى يُحدَّد فقط عند اختيار نوع السند «احتياطي»", exOrdinaryLawsuitBase.Message);
+
+        var ordinaryPlain = CreateRequest("مصرفي", null, "applicant");
+        DocumentValidator.ValidatePrecautionary(ordinaryPlain, storedOrdinary);
+        Assert.Null(ordinaryPlain.PrecautionaryType);
+        Assert.Null(ordinaryPlain.LawsuitBaseNumber);
     }
 
     [Fact]
@@ -270,6 +287,8 @@ public sealed class PrecautionarySeizureTests
     {
         var doc = new Document { GeneralEntitySide = GeneralEntitySideCatalog.Applicant };
         var request = CreateRequest(" احتياطي ", " عادي ", "applicant");
+        request.LawsuitBaseNumber = " 123/2026 ";
+        request.InclusionNotes = "ملاحظة يجب ألا تُحفظ للاحتياطي";
         request.InclusionAmountNumeric = 500m;
         request.InclusionCurrency = "ليرة سورية";
         request.AmountNumeric = 999m;
@@ -287,6 +306,8 @@ public sealed class PrecautionarySeizureTests
 
         Assert.Equal("احتياطي", doc.ContractTypeSelector);
         Assert.Equal("عادي", doc.PrecautionaryType);
+        Assert.Equal("123/2026", doc.LawsuitBaseNumber);
+        Assert.Null(doc.InclusionNotes);
         Assert.Equal(500m, doc.InclusionAmountNumeric);
         Assert.Equal(999m, doc.AmountNumeric);
     }

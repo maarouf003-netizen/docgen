@@ -56,6 +56,8 @@ public class DocumentResponse : IDocumentSheetFields
     public string? PrecautionaryType { get; set; }
     /// <summary>تاريخ التنفيذ الوحيد لحالة «منفذ» للاحتياطي — نص yyyy-MM-dd.</summary>
     public string? PrecautionaryExecutionDate { get; set; }
+    /// <summary>رقم أساس الدعوى — خاص بنوع السند «احتياطي» (اختياري).</summary>
+    public string? LawsuitBaseNumber { get; set; }
     public string? ContractNumber { get; set; }
     public string? ContractDate { get; set; }
     /// <summary>أول ملحق (توافق خلفي للعرض) — المصدر الحقيقي هو <see cref="Annexes"/>.</summary>
@@ -328,6 +330,7 @@ public class DocumentResponse : IDocumentSheetFields
             ContractTypeSelector = d.ContractTypeSelector,
             PrecautionaryType = d.PrecautionaryType,
             PrecautionaryExecutionDate = FreeDateParser.ToResponse(d.PrecautionaryExecutionDate),
+            LawsuitBaseNumber = d.LawsuitBaseNumber,
             ContractNumber = d.ContractNumber,
             ContractDate = d.ContractDate,
             AnnexType = firstAnnex?.AnnexType ?? d.AnnexType,

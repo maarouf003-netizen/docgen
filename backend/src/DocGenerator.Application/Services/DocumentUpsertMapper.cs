@@ -92,6 +92,9 @@ internal static class DocumentUpsertMapper
         doc.PrecautionaryType = ContractTypeCatalog.IsPrecautionary(doc.ContractTypeSelector)
             ? PrecautionaryTypeCatalog.Normalize(r.PrecautionaryType)
             : null;
+        doc.LawsuitBaseNumber = ContractTypeCatalog.IsPrecautionary(doc.ContractTypeSelector)
+            ? NormalizeOptionalText(r.LawsuitBaseNumber)
+            : null;
         doc.ContractNumber = r.ContractNumber;
         doc.ContractDate = r.ContractDate;
         // الملاحق: الجدول الفرعي هو المصدر. الأعمدة المفردة القديمة تبقى كما هي
@@ -100,7 +103,10 @@ internal static class DocumentUpsertMapper
         foreach (var annex in DocumentAnnexText.Build(r))
             doc.Annexes.Add(annex);
         doc.InclusionText = r.InclusionText;
-        doc.InclusionNotes = r.InclusionNotes;
+        // «الملاحظات» أُزيلت من نوع السند «احتياطي» (قرار المالك) فلا تُكتب له.
+        doc.InclusionNotes = ContractTypeCatalog.IsPrecautionary(doc.ContractTypeSelector)
+            ? null
+            : r.InclusionNotes;
         // المبالغ: الأرقام والعملات من الطلب، والتفقيط مشتقّ خادميًا من الرقم الجديد
         // (`DocumentText.DeriveAmountWords`) — لا يُقبل نص العميل أصلًا.
         doc.AmountWords = DocumentText.DeriveAmountWords(doc.AmountNumeric, r.AmountNumeric ?? 0, r.Currency, doc.AmountWords);

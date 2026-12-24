@@ -47,6 +47,10 @@ public static class DocumentValidator
         var requestedIsPrecautionary = ContractTypeCatalog.IsPrecautionary(request.ContractTypeSelector);
         var requestedType = PrecautionaryTypeCatalog.Normalize(request.PrecautionaryType);
         request.PrecautionaryType = requestedType;
+        var requestedLawsuitBaseNumber = string.IsNullOrWhiteSpace(request.LawsuitBaseNumber)
+            ? null
+            : request.LawsuitBaseNumber.Trim();
+        request.LawsuitBaseNumber = requestedLawsuitBaseNumber;
 
         if (existing is null)
         {
@@ -57,9 +61,12 @@ public static class DocumentValidator
                 if (!PrecautionaryTypeCatalog.IsValid(requestedType))
                     throw new ArgumentException("اختر نوع الحجز الاحتياطي: عادي أو مصرفي");
             }
-            else if (requestedType is not null)
+            else
             {
-                throw new ArgumentException("نوع الحجز الاحتياطي يُحدَّد فقط عند اختيار نوع السند «احتياطي»");
+                if (requestedType is not null)
+                    throw new ArgumentException("نوع الحجز الاحتياطي يُحدَّد فقط عند اختيار نوع السند «احتياطي»");
+                if (requestedLawsuitBaseNumber is not null)
+                    throw new ArgumentException("رقم أساس الدعوى يُحدَّد فقط عند اختيار نوع السند «احتياطي»");
             }
             return;
         }
@@ -77,9 +84,12 @@ public static class DocumentValidator
             if (!PrecautionaryTypeCatalog.IsValid(requestedType))
                 throw new ArgumentException("اختر نوع الحجز الاحتياطي: عادي أو مصرفي");
         }
-        else if (requestedType is not null)
+        else
         {
-            throw new ArgumentException("نوع الحجز الاحتياطي يُحدَّد فقط عند اختيار نوع السند «احتياطي»");
+            if (requestedType is not null)
+                throw new ArgumentException("نوع الحجز الاحتياطي يُحدَّد فقط عند اختيار نوع السند «احتياطي»");
+            if (requestedLawsuitBaseNumber is not null)
+                throw new ArgumentException("رقم أساس الدعوى يُحدَّد فقط عند اختيار نوع السند «احتياطي»");
         }
     }
 

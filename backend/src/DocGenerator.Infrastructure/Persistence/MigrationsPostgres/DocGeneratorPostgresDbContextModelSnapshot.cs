@@ -1032,6 +1032,10 @@ namespace DocGenerator.Infrastructure.Persistence.MigrationsPostgres
                     b.Property<bool>("IsDraft")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("LawsuitBaseNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("Lawyer")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -1253,6 +1257,8 @@ namespace DocGenerator.Infrastructure.Persistence.MigrationsPostgres
                             t.HasCheckConstraint("CK_Documents_InclusionAmount3Numeric_NonNegative", "\"InclusionAmount3Numeric\" >= 0");
 
                             t.HasCheckConstraint("CK_Documents_InclusionAmountNumeric_NonNegative", "\"InclusionAmountNumeric\" >= 0");
+
+                            t.HasCheckConstraint("CK_Documents_LawsuitBaseNumber_RequiresPrecSel", "\"LawsuitBaseNumber\" IS NULL OR (\"ContractTypeSelector\" IS NOT NULL AND btrim(\"ContractTypeSelector\") = 'احتياطي')");
 
                             t.HasCheckConstraint("CK_Documents_PrecautionaryExecutionDate_RequiresExecuted", "\"PrecautionaryExecutionDate\" IS NULL OR COALESCE(\"ExecStatus\", '') = 'منفذ'");
 
