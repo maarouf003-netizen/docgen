@@ -90,6 +90,15 @@ describe('assetDisplayName — parity with backend AssetDisplay.Label', () => {
     expect(assetDisplayName(asset({ assetKind: ASSET_KINDS.salaryGuarantee }))).toBe('كفالة رواتب');
   });
 
+  it('منقولات أخرى: الوصف ثم المعرف (مرآة AssetDisplay.Label)', () => {
+    expect(
+      assetDisplayName(asset({ assetKind: ASSET_KINDS.otherMovables, movableDescription: ' آلة خياطة ' })),
+    ).toBe('منقولات أخرى — آلة خياطة');
+    expect(
+      assetDisplayName(asset({ assetKind: ASSET_KINDS.otherMovables, movableDescription: '   ' })),
+    ).toBe('منقولات أخرى 5');
+  });
+
   it('حدّ موثق: غياب id يسقط الرقم (لا يقع في مسارات الإنابة)', () => {
     const noId = { assetKind: ASSET_KINDS.vehicle } as AssetDto;
     expect(assetDisplayName(noId)).toBe('مركبة');

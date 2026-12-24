@@ -160,6 +160,7 @@ public static class DocumentText
             LicenseNumber = re.LicenseNumber,
             LicenseDate = DocumentValidator.ParseDateTime(re.LicenseDate, "تاريخ الترخيص"),
             LicenseIssuer = re.LicenseIssuer,
+            MovableDescription = re.MovableDescription,
             Notes = re.Notes,
             SeizureDate = DocumentValidator.ParseDateTime(re.SeizureDate, "تاريخ القاء الحجز"),
         };

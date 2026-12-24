@@ -112,4 +112,29 @@ describe('IntervenerSideSections · نوع العنوان والممثل الش�
     expect(screen.getByText('المبلغ الثالث')).toBeTruthy();
     expect((screen.getByLabelText('المبلغ الثالث') as HTMLInputElement).value).toBe('300');
   });
+
+  it('يخفي تفاصيل هوية الشخص الطبيعي خلف زر ويُظهرها بالضغط ويُبقي القيمة', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={buildForm([naturalApplicant()])} />);
+
+    expect(screen.queryByLabelText('اسم الأم')).toBeNull();
+    expect(screen.queryByLabelText('مكان وتاريخ الولادة')).toBeNull();
+    expect(screen.queryByLabelText('مكان ورقم القيد')).toBeNull();
+    expect(screen.queryByLabelText('الرقم الوطني')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' }));
+    await user.type(screen.getByLabelText('اسم الأم'), 'ليلى');
+
+    await user.click(screen.getByRole('button', { name: 'إخفاء تفاصيل الهوية' }));
+    expect(screen.queryByLabelText('اسم الأم')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' }));
+    expect((screen.getByLabelText('اسم الأم') as HTMLInputElement).value).toBe('ليلى');
+  });
+
+  it('يفتح تفاصيل هوية الشخص الطبيعي تلقائيًا إذا كانت محفوظة', () => {
+    render(<Harness initial={buildForm([naturalApplicant({ mother: 'ليلى', nationalId: 'N-9' })])} />);
+
+    expect((screen.getByLabelText('اسم الأم') as HTMLInputElement).value).toBe('ليلى');
+    expect((screen.getByLabelText('الرقم الوطني') as HTMLInputElement).value).toBe('N-9');
+  });
 });

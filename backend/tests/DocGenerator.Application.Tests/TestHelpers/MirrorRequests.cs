@@ -132,7 +132,8 @@ internal static class MirrorRequests
                 a.Notes,
                 a.SeizureDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
                 a.CaseNumber,
-                a.RightType))
+                a.RightType,
+                a.MovableDescription))
             .ToList();
 
     /// <summary>طلب تعديل يعيد بناء كل حقول المستند بما فيها الأطراف (الكفلاء وورثتهم وورثة المقترض).</summary>

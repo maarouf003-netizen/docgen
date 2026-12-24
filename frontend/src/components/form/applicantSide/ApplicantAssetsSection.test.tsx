@@ -25,10 +25,10 @@ describe('ApplicantAssetsSection', () => {
     expect(screen.queryByText('الأموال المنقولة وغير المنقولة')).not.toBeInTheDocument();
   });
 
-  it('يعرض القسم وأزرار الأنواع الخمسة عند التحرير', () => {
+  it('يعرض القسم وأزرار الأنواع الستة عند التحرير', () => {
     render(<ApplicantAssetsSection {...props()} />);
     expect(screen.getByText('الأموال المنقولة وغير المنقولة')).toBeInTheDocument();
-    for (const name of [/إضافة عقار/, /إضافة مركبة/, /إضافة متجر$/, /إضافة كفالة رواتب/, /إضافة متجر غير مسجل/]) {
+    for (const name of [/إضافة عقار/, /إضافة مركبة/, /إضافة متجر$/, /إضافة كفالة رواتب/, /إضافة متجر غير مسجل/, /منقولات أخرى/]) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
   });
@@ -36,7 +36,7 @@ describe('ApplicantAssetsSection', () => {
   it('أزرار الإضافة بهوية brand وحالة hover مجتازة للتباين بلا إيموجي ولا لون ساكن', () => {
     const { container } = render(<ApplicantAssetsSection {...props()} />);
     const buttons = Array.from(container.querySelectorAll('button'));
-    expect(buttons.length).toBe(5);
+    expect(buttons.length).toBe(6);
     for (const button of buttons) {
       expect(button.className).toContain('bg-brand-700');
       expect(button.className).toContain('hover:bg-brand-800');

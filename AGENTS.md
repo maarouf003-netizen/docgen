@@ -151,16 +151,22 @@
     `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط** ⇒
     `__EFMigrationsHistory` = **17 صفًّا، 0 معلّقة** (`migration-history-check`: الملفات 17،
     المطبَّق 17، المعلّق 0). الدليل: `docs/audit/484-migration17-applied-supabase-20261224.md`.
+  - **`20261224095817_AddAssetMovableDescription` (وصف «منقولات أخرى» — قيد الانتظار):**
+    عمود نصي قابل للفراغ على `Assets` (`MovableDescription` varchar(1000)) لنوع «منقولات أخرى».
+    **لم تُطبَّق بعد على أي بيئة حيّة** — تُطبَّق قبل نشر النسخة الجديدة بأمر
+    `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط**.
 - **الحالة (2026-12-24):** بيئة `Supabase` الحية على **17 صفًّا مطبّقًا** (آخرها
-  `AddLawsuitBaseNumber`)، و**0 هجرة معلّقة** (`dotnet ef migrations list` بلا `Pending`).
-  لا توجد هجرة تحتاج تطبيقًا قبل نشر النسخة الجديدة.
+  `AddLawsuitBaseNumber`)، وتوجد **هجرة معلّقة واحدة** (`AddAssetMovableDescription`) على
+  حزمة النسخة القادمة ⇒ المجموع بعد تطبيقها **18 صفًّا**. طبّقها قبل نشر النسخة الجديدة.
 - **لأي بيئة جديدة (staging/إنتاج فعلي):** ابدأ من الصفر وطبّق القائمة بالترتيب عبر
   `dotnet ef database update --context DocGeneratorPostgresDbContext`، بعد نسخة احتياطية
   مُتحقَّقة وفحص `p0-07b` إن كانت البيانات قائمة.
 - **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 وتأكد أن البيئة المستهدفة على **17 صفًّا مطبّقًا**
-  ولا هجرة معلّقة (`dotnet ef migrations list` بلا `Pending`). أي بيئة لم تُطبّق الهجرة
-  السابعة عشرة (`AddLawsuitBaseNumber`) يجب أن تُطبّقها قبل تشغيل النسخة الجديدة
-  (بيئة `Supabase` الحية مطبّقة بالفعل).
+  في بيئة `Supabase` الحية، وطبّق الهجرة المعلّقة الثامنة عشرة (`AddAssetMovableDescription`)
+  قبل تشغيل النسخة الجديدة ⇒ يصبح المجموع **18 صفًّا** بلا `Pending`
+  (`dotnet ef migrations list`). أي بيئة لم تُطبّق الهجرتين السابعة عشرة
+  (`AddLawsuitBaseNumber`) والثامنة عشرة (`AddAssetMovableDescription`) يجب أن تُطبّقهما
+  قبل تشغيل النسخة الجديدة (بيئة `Supabase` الحية طبّقت السابعة عشرة فقط حتى الآن).
 - **عند إنشاء هجرة جديدة:** أضِف سطرها إلى القائمة **في نفس التغيير**.
 - **⚠️生产工艺:** `Database:AutoMigrate=false` في الإنتاج ⇒ التطبيق **يرفض الإقلاع** إن كانت
   الهجرات غير مطبّقة. **طبّق قبل نشر النسخة، وإلا انقطاع إقلاع مقصود.**

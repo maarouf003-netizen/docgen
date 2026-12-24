@@ -118,6 +118,38 @@ describe('InterventionModal', () => {
     expect(onSaved).toHaveBeenCalledWith(saved);
   });
 
+  it('يخفي تفاصيل هوية المتدخل الطبيعي خلف زر ويُرسل قيمها عند التعبئة', async () => {
+    const user = userEvent.setup();
+    (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ data: saved });
+    setup();
+
+    expect(screen.queryByLabelText('اسم الأم')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('مكان وتاريخ الولادة')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('مكان ورقم القيد')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('الرقم الوطني')).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/الاسم$/), 'سامر');
+    await user.type(screen.getByLabelText('رقم ورود طلب التدخل'), '١٢٣');
+    await user.type(screen.getByLabelText(/تاريخ ورود طلب التدخل/), '1/8/2026');
+    await user.click(screen.getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' }));
+    await user.type(screen.getByLabelText('اسم الأم'), 'فاطمة');
+    await user.type(screen.getByLabelText('الرقم الوطني'), 'N-7');
+    await user.click(screen.getByRole('button', { name: 'حفظ' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    expect(api.post).toHaveBeenCalledWith(
+      '/documents/1/interventions',
+      expect.objectContaining({ mother: 'فاطمة', nationalId: 'N-7' }),
+    );
+  });
+
+  it('يفتح تفاصيل هوية المتدخل المحفوظة تلقائيًا عند التعديل', () => {
+    setup({ ...saved, mother: 'فاطمة', nationalId: 'N-7' });
+
+    expect(screen.getByLabelText('اسم الأم')).toHaveValue('فاطمة');
+    expect(screen.getByLabelText('الرقم الوطني')).toHaveValue('N-7');
+  });
+
   it('يمنع الحفظ دون تاريخ ورود ويعرض رسالة واضحة', async () => {
     const user = userEvent.setup();
     setup();

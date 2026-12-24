@@ -3382,6 +3382,7 @@ export interface components {
             licenseDate?: string | null;
             licenseIssuer?: string | null;
             licenseNumber?: string | null;
+            movableDescription?: string | null;
             notes?: string | null;
             owners?: string[] | null;
             plateNumber?: string | null;

@@ -45,7 +45,9 @@ export function useDocumentParties(defaultGovernorate: string) {
     [defaultGovernorate],
   );
 
-  const [guarantors, setGuarantors] = useState<GuarantorDto[]>([emptyGuarantor()]);
+  // لا بطاقة كفيل/منفذ عليه فارغة افتراضيًا: الملف قد يكون بمقترض واحد فقط،
+  // وتُضاف البطاقات عند الضغط على زر الإضافة (أو تظهر المحفوظة عند التعديل).
+  const [guarantors, setGuarantors] = useState<GuarantorDto[]>([]);
   const [borrowerHeirs, setBorrowerHeirs] = useState<HeirDto[]>([]);
   const [assets, setAssets] = useState<AssetDto[]>([]);
   const [executionApplicants, setExecutionApplicants] = useState<ExecutionApplicantDto[]>([emptyExecutionApplicant()]);
@@ -60,7 +62,7 @@ export function useDocumentParties(defaultGovernorate: string) {
   const [draftPartyReps, setDraftPartyReps] = useState<ReadonlySet<string>>(() => new Set());
 
   const resetParties = useCallback(() => {
-    setGuarantors([emptyGuarantor()]);
+    setGuarantors([]);
     setBorrowerHeirs([]);
     setAssets([]);
     setExecutionApplicants([emptyExecutionApplicant()]);
@@ -72,7 +74,7 @@ export function useDocumentParties(defaultGovernorate: string) {
   }, [freshApplicantEntity, freshExecutedEntity]);
 
   const applyLoadedDocument = useCallback((d: NormalizedDocumentResponse) => {
-    setGuarantors(d.guarantors.length ? d.guarantors : [emptyGuarantor()]);
+    setGuarantors(d.guarantors);
     setBorrowerHeirs(d.borrowerHeirs);
     // تصحيح أي بيانات قديمة متناقضة عند التحميل: تمام الأصل لا يكون إلا لمالك واحد،
     // والأنواع غير الحصصية (كفالة الرواتب والمتجر غير المسجل) لا تحمل مقدار حصة أصلًا.
@@ -362,7 +364,6 @@ export function useDocumentParties(defaultGovernorate: string) {
   };
 
   const removeGuarantor = (i: number) => {
-    if (guarantors.length <= 1) return;
     setGuarantors((gs) => gs.filter((_, idx) => idx !== i));
   };
 

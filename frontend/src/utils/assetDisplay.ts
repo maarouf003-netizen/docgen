@@ -12,6 +12,8 @@ export function assetKindLabel(kind: string | null | undefined): string {
       return 'كفالة رواتب';
     case ASSET_KINDS.unregisteredShop:
       return 'متجر غير مسجل';
+    case ASSET_KINDS.otherMovables:
+      return 'منقولات أخرى';
     default:
       return 'عقار';
   }
@@ -43,6 +45,10 @@ export function assetDisplayName(a: AssetDto): string {
   if (a.assetKind === ASSET_KINDS.unregisteredShop) {
     const license = (a.licenseNumber ?? '').trim();
     return license ? `متجر غير مسجل ترخيص رقم ${license}` : `متجر غير مسجل ${a.id ?? ''}`.trim();
+  }
+  if (a.assetKind === ASSET_KINDS.otherMovables) {
+    const description = (a.movableDescription ?? '').trim();
+    return description ? `منقولات أخرى — ${description}` : `منقولات أخرى ${a.id ?? ''}`.trim();
   }
   // العقار: الهوية بترتيب «الأساس» — المحضر ← رقم العقار ← المنطقة العقارية (بلا أجزاء فارغة).
   const parts: string[] = [];

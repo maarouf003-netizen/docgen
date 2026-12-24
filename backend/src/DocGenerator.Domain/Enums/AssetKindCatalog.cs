@@ -22,9 +22,12 @@ public static class AssetKindCatalog
     /// <summary>متجر غير مسجل (منقول): رقم الترخيص وتاريخه والجهة المصدرة والمالك والملاحظات.</summary>
     public const string UnregisteredShop = "متجر غير مسجل";
 
+    /// <summary>منقولات أخرى (منقول): وصف المنقولات والملاحظات وتاريخ القاء الحجز والملاك — لا مقدار حصة.</summary>
+    public const string OtherMovables = "منقولات أخرى";
+
     public static readonly IReadOnlySet<string> ValidKinds = new HashSet<string>
     {
-        RealEstate, Vehicle, Shop, SalaryGuarantee, UnregisteredShop,
+        RealEstate, Vehicle, Shop, SalaryGuarantee, UnregisteredShop, OtherMovables,
     };
 
     /// <summary>الأنواع التي تحمل مقدار حصة («تمام …» / «حصة سهمية»): العقار والمركبة والمتجر.</summary>
@@ -36,7 +39,7 @@ public static class AssetKindCatalog
     /// <summary>الأنواع التي يجوز بيعها بالمزاد العلني في «منفذ جبريا» (كفالة الرواتب مستثناة).</summary>
     public static readonly IReadOnlySet<string> AuctionableKinds = new HashSet<string>
     {
-        RealEstate, Vehicle, Shop, UnregisteredShop,
+        RealEstate, Vehicle, Shop, UnregisteredShop, OtherMovables,
     };
 
     public static bool IsValid(string? kind) => kind is not null && ValidKinds.Contains(kind);
@@ -70,6 +73,7 @@ public static class AssetKindCatalog
         Shop => Shop,
         SalaryGuarantee => SalaryGuarantee,
         UnregisteredShop => UnregisteredShop,
+        OtherMovables => OtherMovables,
         _ => kind ?? RealEstate,
     };
 }

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { FieldInput, SelectInput } from './FormInputs';
 import { FormSectionTitle } from './FormSectionTitle';
+import { NaturalPersonIdentityDetails } from './NaturalPersonIdentityDetails';
+import { hasNaturalPersonIdentityDetails } from './naturalPersonIdentity';
 import { PublicEntityPickerModal } from '../entity/PublicEntityPickerModal';
 import { RepresentativeEditor } from './RepresentativeEditor';
 import MultiAmountEditor from '../MultiAmountEditor';
@@ -178,10 +180,19 @@ export function IntervenerSideSections({
                 <>
                   <FieldInput id={`intervener-party-${index}-father`} label="الأب" value={party.father ?? ''} onChange={(v) => updateParty(index, { father: v })} />
                   <FieldInput id={`intervener-party-${index}-family`} label="العائلة" value={party.family ?? ''} onChange={(v) => updateParty(index, { family: v })} />
-                  <FieldInput id={`intervener-party-${index}-mother`} label="الأم" value={party.mother ?? ''} onChange={(v) => updateParty(index, { mother: v })} />
-                  <FieldInput id={`intervener-party-${index}-birth`} label="مكان وتاريخ الولادة" value={party.birth ?? ''} onChange={(v) => updateParty(index, { birth: v })} />
-                  <FieldInput id={`intervener-party-${index}-register`} label="مكان ورقم القيد" value={party.register ?? ''} onChange={(v) => updateParty(index, { register: v })} />
-                  <FieldInput id={`intervener-party-${index}-national`} label="الرقم الوطني" value={party.nationalId ?? ''} onChange={(v) => updateParty(index, { nationalId: v })} />
+                  <div className="w-full">
+                    <NaturalPersonIdentityDetails
+                      idPrefix={`intervener-party-${index}`}
+                      hasStoredDetails={hasNaturalPersonIdentityDetails(party)}
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                        <FieldInput id={`intervener-party-${index}-mother`} label="اسم الأم" value={party.mother ?? ''} onChange={(v) => updateParty(index, { mother: v })} />
+                        <FieldInput id={`intervener-party-${index}-birth`} label="مكان وتاريخ الولادة" value={party.birth ?? ''} onChange={(v) => updateParty(index, { birth: v })} />
+                        <FieldInput id={`intervener-party-${index}-register`} label="مكان ورقم القيد" value={party.register ?? ''} onChange={(v) => updateParty(index, { register: v })} />
+                        <FieldInput id={`intervener-party-${index}-national`} label="الرقم الوطني" value={party.nationalId ?? ''} onChange={(v) => updateParty(index, { nationalId: v })} />
+                      </div>
+                    </NaturalPersonIdentityDetails>
+                  </div>
                   <div>
                     <label htmlFor={`intervener-party-${index}-address-type`} className="block text-xs font-bold text-gray-600 mb-1">
                       نوع العنوان

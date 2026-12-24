@@ -40,6 +40,8 @@ public class AssetConfiguration : IEntityTypeConfiguration<Asset>
         builder.Property(a => a.LicenseNumber).HasMaxLength(100);
         builder.Property(a => a.LicenseDate).HasColumnType("datetime2");
         builder.Property(a => a.LicenseIssuer).HasMaxLength(300);
+        // المنقولات الأخرى
+        builder.Property(a => a.MovableDescription).HasMaxLength(1000);
         // الملاحظات
         builder.Property(a => a.Notes).HasMaxLength(2000);
 

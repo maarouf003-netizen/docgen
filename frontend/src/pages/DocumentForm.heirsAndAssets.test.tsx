@@ -80,6 +80,7 @@ renderWithQueryClient(<DocumentForm />);
     const user = userEvent.setup();
     renderWithQueryClient(<DocumentForm />);
 
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     const gName = Array.from(card.querySelectorAll('input')).find(
       (el) => el.previousElementSibling?.textContent === 'الاسم',
@@ -225,6 +226,7 @@ renderWithQueryClient(<DocumentForm />);
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
     await user.type(screen.getByLabelText('النسبة', { selector: '#borrowerFamily' }), 'الخطيب');
 
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     const gName = Array.from(card.querySelectorAll('input')).find(
       (el) => el.previousElementSibling?.textContent === 'الاسم',
@@ -306,6 +308,35 @@ renderWithQueryClient(<DocumentForm />);
     expect(unregistered?.licenseDate).toBe('15-1-2025');
   }, 12000);
 
+
+  it('يضيف «منقولات أخرى» بوصف وملاحظات وتاريخ حجز وملاك ويُرسلها ضمن الأموال', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(<DocumentForm />);
+
+    await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'أحمد');
+    await user.type(screen.getByLabelText('النسبة', { selector: '#borrowerFamily' }), 'الخطيب');
+    await user.click(screen.getByRole('button', { name: 'منقولات أخرى' }));
+
+    const card = screen.getByText('منقولات أخرى 1').closest('.rounded-xl') as HTMLElement;
+    await user.type(within(card).getByLabelText('وصف المنقولات'), 'ثلاجة كهربائية');
+    await user.type(within(card).getByLabelText('ملاحظات'), 'بحالة جيدة');
+    await user.type(within(card).getByLabelText('تاريخ القاء الحجز'), '1/8/2026');
+    await user.click(within(card).getByRole('checkbox', { name: 'أحمد الخطيب' }));
+
+    await user.click(screen.getByRole('button', { name: /حفظ/ }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    const [, payload] = vi.mocked(api.post).mock.calls[0] as [string, Record<string, unknown>];
+    const assets = payload.assets as Record<string, unknown>[];
+    expect(assets).toHaveLength(1);
+    expect(assets[0]).toEqual(expect.objectContaining({
+      assetKind: 'منقولات أخرى',
+      movableDescription: 'ثلاجة كهربائية',
+      notes: 'بحالة جيدة',
+      seizureDate: '1/8/2026',
+      owners: ['أحمد الخطيب'],
+    }));
+    expect(assets[0].shareType).toBeUndefined();
+  });
 
   it('يرتب حقول العقار والمركبة بالترتيب المعتمد وينهيها بتاريخ الحجز', async () => {
     const user = userEvent.setup();
@@ -460,6 +491,7 @@ renderWithQueryClient(<DocumentForm />);
     renderWithQueryClient(<DocumentForm />);
 
     await user.type(screen.getByLabelText('الاسم', { selector: '#borrowerName' }), 'مقترض تجربة');
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     // عنوان الكفيل نفسه (لا عنوان الوريث): معرّف صريح بعد ربط الملصقات في `P6-03e`.
     const addrInput = () =>
@@ -500,6 +532,7 @@ renderWithQueryClient(<DocumentForm />);
     const user = userEvent.setup();
     renderWithQueryClient(<DocumentForm />);
 
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
     const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
     const gName = Array.from(card.querySelectorAll('input')).find(
       (el) => el.previousElementSibling?.textContent === 'الاسم',

@@ -377,6 +377,7 @@ public sealed partial class DocumentDelegationService
             && string.Equals(DocumentText.Trimmed(a.LicenseNumber), DocumentText.Trimmed(b.LicenseNumber), StringComparison.Ordinal)
             && a.LicenseDate == b.LicenseDate
             && string.Equals(DocumentText.Trimmed(a.LicenseIssuer), DocumentText.Trimmed(b.LicenseIssuer), StringComparison.Ordinal)
+            && string.Equals(DocumentText.Trimmed(a.MovableDescription), DocumentText.Trimmed(b.MovableDescription), StringComparison.Ordinal)
             && string.Equals(DocumentText.Trimmed(a.Notes), DocumentText.Trimmed(b.Notes), StringComparison.Ordinal)
             && a.SeizureDate == b.SeizureDate;
     }
