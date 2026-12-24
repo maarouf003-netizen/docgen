@@ -150,6 +150,19 @@ describe('InterventionModal', () => {
     expect(screen.getByLabelText('الرقم الوطني')).toHaveValue('N-7');
   });
 
+  it('إعادة تعيين نافذة المتدخل تعيد طي تفاصيل الهوية', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(screen.getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' }));
+    expect(screen.getByLabelText('اسم الأم')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'إعادة تعيين' }));
+
+    expect(screen.queryByLabelText('اسم الأم')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' })).toBeInTheDocument();
+  });
+
   it('يمنع الحفظ دون تاريخ ورود ويعرض رسالة واضحة', async () => {
     const user = userEvent.setup();
     setup();

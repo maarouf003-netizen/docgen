@@ -28,7 +28,7 @@ export function NaturalPersonIdentityDetails({
         id={buttonId}
         type="button"
         aria-expanded={expanded}
-        aria-controls={expanded ? panelId : undefined}
+        aria-controls={panelId}
         onClick={() => setExpanded((open) => !open)}
         className="inline-flex items-center gap-1.5 min-h-11 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-xs font-bold text-brand-800 hover:bg-brand-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       >

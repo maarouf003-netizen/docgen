@@ -137,4 +137,45 @@ describe('IntervenerSideSections · نوع العنوان والممثل الش�
     expect((screen.getByLabelText('اسم الأم') as HTMLInputElement).value).toBe('ليلى');
     expect((screen.getByLabelText('الرقم الوطني') as HTMLInputElement).value).toBe('N-9');
   });
+
+  it('يحافظ على حالة تفاصيل الهوية لكل طرف بعد حذف طرف آخر (مفاتيح مستقرة)', async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness
+        initial={buildForm([
+          naturalApplicant({ name: 'الأول' }),
+          naturalApplicant({ name: 'الثاني', mother: 'ليلى' }),
+        ])}
+      />,
+    );
+
+    // الطرف الثاني محفوظ له اسم الأم ⇒ لوحته مفتوحة تلقائيًا.
+    expect(screen.getByDisplayValue('ليلى')).toBeTruthy();
+    const firstCard = screen.getByDisplayValue('الأول').closest('div.rounded-lg') as HTMLElement;
+    await user.click(within(firstCard).getByRole('button', { name: '✖ حذف' }));
+
+    // بعد حذف الأول يبقى الطرف الثاني بلوحته المفتوحة وقيمته المحفوظة.
+    expect(screen.queryByDisplayValue('الأول')).toBeNull();
+    expect(screen.getByDisplayValue('ليلى')).toBeTruthy();
+  });
+
+  it('لا تنزلق حالة فتح تفاصيل الهوية من طرف محذوف إلى الطرف التالي الفارغ', async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness
+        initial={buildForm([
+          naturalApplicant({ name: 'الأول' }),
+          naturalApplicant({ name: 'الثاني' }),
+        ])}
+      />,
+    );
+
+    await user.click(screen.getAllByRole('button', { name: 'أدخل باقي تفاصيل الهوية' })[0]);
+    expect(screen.getByLabelText('اسم الأم')).toBeTruthy();
+
+    const firstCard = screen.getByDisplayValue('الأول').closest('div.rounded-lg') as HTMLElement;
+    await user.click(within(firstCard).getByRole('button', { name: '✖ حذف' }));
+    expect(screen.queryByLabelText('اسم الأم')).toBeNull();
+    expect(screen.getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' })).toBeTruthy();
+  });
 });

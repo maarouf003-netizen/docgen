@@ -1,5 +1,6 @@
 using DocGenerator.Application.Common;
 using DocGenerator.Application.DTOs;
+using DocGenerator.Application.Services;
 using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
 
@@ -63,8 +64,27 @@ public class OtherMovablesAssetTests
     {
         var asset = DocumentText.BuildAsset(OtherMovablesDto(movableDescription: "   ", shareType: null));
 
-        Assert.Equal("   ", asset.MovableDescription);
+        Assert.Null(asset.MovableDescription);
         Assert.Null(asset.ShareType);
+    }
+
+    [Fact]
+    public void BuildAsset_TrimsMovableDescription()
+    {
+        var asset = DocumentText.BuildAsset(OtherMovablesDto(movableDescription: "  ثلاجة كهربائية  "));
+
+        Assert.Equal("ثلاجة كهربائية", asset.MovableDescription);
+    }
+
+    [Fact]
+    public void MirrorAssetsEqual_ComparesTrimmedMovableDescription()
+    {
+        var a = new Asset { AssetKind = AssetKindCatalog.OtherMovables, MovableDescription = "ثلاجة" };
+        var same = new Asset { AssetKind = AssetKindCatalog.OtherMovables, MovableDescription = "  ثلاجة  " };
+        var changed = new Asset { AssetKind = AssetKindCatalog.OtherMovables, MovableDescription = "غسالة" };
+
+        Assert.True(DocumentDelegationService.AssetsEqual(a, same));
+        Assert.False(DocumentDelegationService.AssetsEqual(a, changed));
     }
 
     [Fact]

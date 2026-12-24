@@ -346,7 +346,7 @@ public sealed partial class DocumentDelegationService
         return true;
     }
 
-    private static bool AssetsEqual(Asset a, Asset b)
+    internal static bool AssetsEqual(Asset a, Asset b)
     {
         if (!string.Equals(DocumentText.Trimmed(a.AssetKind), DocumentText.Trimmed(b.AssetKind), StringComparison.Ordinal))
             return false;

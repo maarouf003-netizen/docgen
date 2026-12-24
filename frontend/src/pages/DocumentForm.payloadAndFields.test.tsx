@@ -1019,4 +1019,50 @@ renderWithQueryClient(<DocumentForm />);
     expect(screen.queryByText('كفيل 2')).not.toBeInTheDocument();
   });
 
+  it('يفتح تفاصيل هوية الكفيل المحفوظ تلقائيًا عند التعديل', async () => {
+    await renderEdit({
+      ...mockDoc,
+      guarantors: [{
+        id: 5,
+        guarantorNumber: 1,
+        name: 'سمير',
+        father: 'حسن',
+        family: 'علي',
+        mother: 'هند',
+        birth: 'دمشق 1980',
+        register: 'دمشق 123',
+        nationalId: 'N-3',
+      }],
+    });
+
+    const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
+    expect(within(card).getByLabelText('اسم الأم', { selector: '#guarantor-0-mother' })).toHaveValue('هند');
+    expect(within(card).getByLabelText('الرقم الوطني', { selector: '#guarantor-0-nationalId' })).toHaveValue('N-3');
+    expect(within(card).getByRole('button', { name: 'إخفاء تفاصيل الهوية' })).toBeInTheDocument();
+  });
+
+  it('إعادة تعيين النموذج تعيد طي تفاصيل الهوية وتخفي بطاقات الكفلاء', async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(<DocumentForm />);
+
+    await user.click(screen.getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' }));
+    expect(screen.getByLabelText('اسم الأم', { selector: '#borrowerMother' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
+    const card = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
+    await user.click(within(card).getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' }));
+    expect(within(card).getByLabelText('اسم الأم', { selector: '#guarantor-0-mother' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /إعادة تعيين/ }));
+
+    expect(screen.queryByLabelText('اسم الأم', { selector: '#borrowerMother' })).not.toBeInTheDocument();
+    expect(screen.queryByText('كفيل 1')).not.toBeInTheDocument();
+
+    // بطاقة كفيل جديدة بعد إعادة التعيين تعود افتراضية الطي.
+    await user.click(screen.getByRole('button', { name: '+ إضافة كفيل (شخص طبيعي)' }));
+    const newCard = screen.getByText('كفيل 1').closest('.rounded-xl') as HTMLElement;
+    expect(within(newCard).getByRole('button', { name: 'أدخل باقي تفاصيل الهوية' })).toBeInTheDocument();
+    expect(within(newCard).queryByLabelText('اسم الأم', { selector: '#guarantor-0-mother' })).not.toBeInTheDocument();
+  });
+
 });

@@ -1406,6 +1406,34 @@ public class DocumentUseCaseTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public async Task Create_OtherMovables_PersistsDescriptionNotesSeizureDateAndOwners()
+    {
+        var req = Sample();
+        req.Assets = new()
+        {
+            new AssetDto(null, AssetKindCatalog.OtherMovables, new List<string> { "المدعى عليه", "شريك ثانٍ" }, "تمام العقار",
+                null, null, null, null,
+                null, null, null, null,
+                null, null, null, null, null,
+                null,
+                null, null, null,
+                "ملاحظات المنقولات", "1/8/2026",
+                MovableDescription: "  ثلاجة كهربائية  "),
+        };
+
+        var doc = await _create.CreateAsync(req, 1, "lawyer1", 1);
+        var reloaded = await _service.GetAsync(doc.Id);
+
+        var asset = Assert.Single(reloaded!.Assets);
+        Assert.Equal(AssetKindCatalog.OtherMovables, asset.AssetKind);
+        Assert.Equal("ثلاجة كهربائية", asset.MovableDescription);
+        Assert.Equal("ملاحظات المنقولات", asset.Notes);
+        Assert.Equal("2026-08-01", asset.SeizureDate);
+        Assert.Equal(new[] { "المدعى عليه", "شريك ثانٍ" }, asset.Owners);
+        Assert.Null(asset.ShareType);
+    }
+
+    [PostgresFact]
     public async Task Create_UnregisteredShop_HasOwnersAndNoShare()
     {
         var req = Sample();
