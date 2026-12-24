@@ -401,12 +401,12 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
 
 ### تطبيق هجرات قاعدة البيانات عند النشر (إلزامي)
 
-- **حالة البيئة الحيّة (2026-12-24):** migrations `Supabase` المطبّقة = **16 صفًّا**
-  (آخرها `20261223091804_AddPrecautionarySeizureFields`)، وتوجد **هجرة جديدة واحدة معلّقة**
-  (`20261224075634_AddLawsuitBaseNumber`) يجب تطبيقها قبل نشر نسخة «رقم أساس الدعوى»
-  فيقتضي `__EFMigrationsHistory` = **17 صفًّا** بعد التطبيق. أمر التطبيق:
-  `dotnet ef database update --context DocGeneratorPostgresDbContext` فقط.
-  الدليل التاريخي للتطبيقات السابقة: `docs/audit/478-statistics-migration-applied-supabase-20261215.md`.
+- **حالة البيئة الحيّة (2026-12-24):** migrations `Supabase` المطبّقة = **17 صفًّا**
+  (آخرها `20261224075634_AddLawsuitBaseNumber`)، و**0 هجرة معلّقة** (`dotnet ef
+  migrations list` بلا `Pending`؛ `migration-history-check`: الملفات 17، المطبَّق 17،
+  المعلّق 0). أمر التطبيق (لأي بيئة أخرى): `dotnet ef database update --context
+  DocGeneratorPostgresDbContext` فقط.
+  الدليل التاريخي: `docs/audit/484-migration17-applied-supabase-20261224.md`.
   حالة بيئة `Render` التجريبية المؤرخة 2026-11-30 (10 صفوف) وملاحظة 14 صفًّا المؤرخة
   2026-12-07 **تاريخيتان** ولا تُستخدمان معيارًا حاليًا.
 - **تحديث 2026-12-23 (مطبَّق):** `AddPrecautionarySeizureFields` (نوع السند «احتياطي»
@@ -415,10 +415,12 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   **طُبّقت على بيئة `Supabase` الحية 2026-12-23** بأمر
   `dotnet ef database update --context DocGeneratorPostgresDbContext` فقط ⇒
   `__EFMigrationsHistory` = **16 صفًّا، 0 معلّقة**.
-- **تحديث 2026-12-24 (معلّقة):** أُضيفت هجرة `AddLawsuitBaseNumber` (عمود
-  `LawsuitBaseNumber` varchar(100) قابل للفراغ على `Documents` + قيد `CHECK` يربطه
-  بنوع السند «احتياطي»). **لم تُطبَّق بعد** — طبّقها بنافذة النشر ثم تحقق:
-  `__EFMigrationsHistory` = **17 صفًّا** بلا هجرة معلّقة (`dotnet ef migrations list`).
+- **تحديث 2026-12-24 (مطبَّق):** هجرة `AddLawsuitBaseNumber` (عمود `LawsuitBaseNumber`
+  varchar(100) قابل للفراغ على `Documents` + قيد `CHECK` يربطه بنوع السند «احتياطي»).
+  **طُبّقت على بيئة `Supabase` الحية 2026-12-24** بأمر
+  `dotnet ef database update --context DocGeneratorPostgresDbContext` فقط ⇒
+  `__EFMigrationsHistory` = **17 صفًّا، 0 معلّقة** (تحقق `migration-history-check`:
+  الملفات 17، المطبَّق 17، المعلّق 0).
 - **تحديث 2026-12-14/15:** أُضيفت هجرة `AddDocumentStatusHistory` (جدول سجل حالات الملف) ثم
   طُبّقت على `Supabase` الحية **2026-12-15** بأمر
   `dotnet ef database update --context DocGeneratorPostgresDbContext` فقط ⇒ الحد المطلوب
@@ -731,11 +733,12 @@ dotnet run -c Release --project backend/tools/DocGenerator.Benchmarks -- --self-
   (`PrecautionaryType`/`PrecautionaryExecutionDate`相关性 مع `ContractTypeSelector`/`ExecStatus`)
   + إعادة إنشاء `CK_Documents_ExecStatus` ليشمل `'منفذ'`. طُبّقت على بيئة `Supabase` الحية
   2026-12-23 بأمر `dotnet ef database update --context DocGeneratorPostgresDbContext` — **فقط**.
-- [ ] **2026-12-24 — `AddLawsuitBaseNumber` (رقم أساس الدعوى للاحتياطي — معلّقة، تُطبّق قبل نشر النسخة):**
+- [x] **2026-12-24 — `AddLawsuitBaseNumber` (رقم أساس الدعوى للاحتياطي — مطبّقة 2026-12-24):**
   عمود نصي قابل للفراغ على `Documents` (`LawsuitBaseNumber` varchar(100)) + قيد `CHECK` واحد
-  (`CK_Documents_LawsuitBaseNumber_RequiresPrecSel`) يربطه بنوع السند «احتياطي». تُطبّق بـ:
-  `dotnet ef database update --context DocGeneratorPostgresDbContext` — **فقط**، بعد نسخة احتياطية.
-  التطبيق يرفض الإقلاع إن بقيت معلّقة (`Database:AutoMigrate=false`).
+  (`CK_Documents_LawsuitBaseNumber_RequiresPrecSel`) يربطه بنوع السند «احتياطي». طُبّقت على بيئة
+  `Supabase` الحية 2026-12-24 بأمر
+  `dotnet ef database update --context DocGeneratorPostgresDbContext` — **فقط** ⇒ 17 صفًّا،
+  0 معلّقة. الدليل: `docs/audit/484-migration17-applied-supabase-20261224.md`.
 - [ ] **أي هجرة جديدة بعد Baseline** — تُضاف هنا فور إنشائها، وتُطبَّق قبل نشر النسخة،
   ثم تُشطب بعد `dotnet ef database update --context DocGeneratorPostgresDbContext`.
 

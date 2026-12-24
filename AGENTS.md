@@ -144,22 +144,23 @@
     إعادة إنشاء `CK_Documents_ExecStatus` ليشمل `'منفذ'`. **طُبّقت على بيئة `Supabase` الحية
     2026-12-23** بأمر `dotnet ef database update --context DocGeneratorPostgresDbContext`
     **فقط** ⇒ `__EFMigrationsHistory` = **16 صفًّا، 0 معلّقة**.
-  - **`20261224075634_AddLawsuitBaseNumber` (رقم أساس الدعوى للاحتياطي — معلّقة 2026-12-24):**
+  - **`20261224075634_AddLawsuitBaseNumber` (رقم أساس الدعوى للاحتياطي — مطبّقة 2026-12-24):**
     عمود نصي قابل للفراغ على `Documents` (`LawsuitBaseNumber` varchar(100)) + قيد `CHECK` واحد
-    (`CK_Documents_LawsuitBaseNumber_RequiresPrecSel`) يربطه بنوع السند «احتياطي». تُطبّق قبل النشر بـ
-    `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط**.
-- **الحالة (2026-12-24):** بيئة `Supabase` الحية على **16 صفًّا مطبّقًا** (آخرها
-  `AddPrecautionarySeizureFields`)، وهناك **هجرة جديدة معلّقة واحدة**:
-  `20261224075634_AddLawsuitBaseNumber` (رقم أساس الدعوى للاحتياطي: عمود
-  `LawsuitBaseNumber` varchar(100) + قيد `CHECK` واحد). تُطبَّق قبل نشر النسخة الجديدة بـ
-  `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط** ⇒
-  `__EFMigrationsHistory` = **17 صفًّا، 0 معلّقة**.
+    (`CK_Documents_LawsuitBaseNumber_RequiresPrecSel`) يربطه بنوع السند «احتياطي». **طُبّقت على
+    بيئة `Supabase` الحية 2026-12-24** بأمر
+    `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط** ⇒
+    `__EFMigrationsHistory` = **17 صفًّا، 0 معلّقة** (`migration-history-check`: الملفات 17،
+    المطبَّق 17، المعلّق 0). الدليل: `docs/audit/484-migration17-applied-supabase-20261224.md`.
+- **الحالة (2026-12-24):** بيئة `Supabase` الحية على **17 صفًّا مطبّقًا** (آخرها
+  `AddLawsuitBaseNumber`)، و**0 هجرة معلّقة** (`dotnet ef migrations list` بلا `Pending`).
+  لا توجد هجرة تحتاج تطبيقًا قبل نشر النسخة الجديدة.
 - **لأي بيئة جديدة (staging/إنتاج فعلي):** ابدأ من الصفر وطبّق القائمة بالترتيب عبر
   `dotnet ef database update --context DocGeneratorPostgresDbContext`، بعد نسخة احتياطية
   مُتحقَّقة وفحص `p0-07b` إن كانت البيانات قائمة.
 - **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 وتأكد أن البيئة المستهدفة على **17 صفًّا مطبّقًا**
   ولا هجرة معلّقة (`dotnet ef migrations list` بلا `Pending`). أي بيئة لم تُطبّق الهجرة
-  السابعة عشرة (`AddLawsuitBaseNumber`) يجب أن تُطبّقها قبل تشغيل النسخة الجديدة.
+  السابعة عشرة (`AddLawsuitBaseNumber`) يجب أن تُطبّقها قبل تشغيل النسخة الجديدة
+  (بيئة `Supabase` الحية مطبّقة بالفعل).
 - **عند إنشاء هجرة جديدة:** أضِف سطرها إلى القائمة **في نفس التغيير**.
 - **⚠️生产工艺:** `Database:AutoMigrate=false` في الإنتاج ⇒ التطبيق **يرفض الإقلاع** إن كانت
   الهجرات غير مطبّقة. **طبّق قبل نشر النسخة، وإلا انقطاع إقلاع مقصود.**
