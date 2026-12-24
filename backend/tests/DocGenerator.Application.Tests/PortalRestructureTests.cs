@@ -818,8 +818,9 @@ public class PortalRestructureTests : PostgresDbTest
             // صفة «الجهة العامة متدخلة»: بيانات الملف نفسها (غير حساسة)، تُعرض في التفاصيل.
             "IntervenerPublicEntities", "IntervenerParties", "IntervenerEntityName",
             "InterventionDate", "PublicEntityLetterNumber", "PublicEntityLetterDate", "InterventionSubject",
-            // نوع الحجز الاحتياطي وتاريخ التنفيذ: يعرضهما `ExecutoryDocumentCard` المشترك في تفاصيل البوابة.
-            "PrecautionaryType", "PrecautionaryExecutionDate",
+            // نوع الحجز الاحتياطي وتاريخ التنفيذ ورقم أساس الدعوى: تعرضها `ExecutoryDocumentCard`
+            // المشترك في تفاصيل البوابة، ورقم أساس الدعوى خاص بالاحتياطي.
+            "PrecautionaryType", "PrecautionaryExecutionDate", "LawsuitBaseNumber",
         };
         var accepted = new HashSet<string>(StringComparer.Ordinal)
         {

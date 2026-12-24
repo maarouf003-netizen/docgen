@@ -2309,6 +2309,10 @@
             "nullable": true,
             "type": "string"
           },
+          "lawsuitBaseNumber": {
+            "nullable": true,
+            "type": "string"
+          },
           "lawyer": {
             "nullable": true,
             "type": "string"
@@ -2945,6 +2949,10 @@
             "type": "string"
           },
           "interventionSubject": {
+            "nullable": true,
+            "type": "string"
+          },
+          "lawsuitBaseNumber": {
             "nullable": true,
             "type": "string"
           },

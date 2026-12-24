@@ -174,6 +174,7 @@ export function useDocumentFormState({
         generalEntitySide: side,
         contractTypeSelector: nextSelector,
         precautionaryType: side === 'applicant' ? (f.precautionaryType ?? '') : '',
+        lawsuitBaseNumber: side === 'applicant' ? (f.lawsuitBaseNumber ?? '') : '',
       };
     });
 

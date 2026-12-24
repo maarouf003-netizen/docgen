@@ -83,6 +83,7 @@ export function ApplicantContractSection({
       set('precautionaryType', normalizePrecautionaryType(form.precautionaryType) || PRECAUTIONARY_TYPE_ORDINARY);
     } else {
       set('precautionaryType', '');
+      set('lawsuitBaseNumber', '');
     }
   };
   const precautionaryTypeValue =
@@ -133,6 +134,7 @@ export function ApplicantContractSection({
             </button>
           )}
         </div>
+        {isPrecautionary && field('رقم أساس الدعوى', 'lawsuitBaseNumber')}
       </div>
 
       {isBanking && annexes.length > 0 && (
@@ -231,7 +233,7 @@ export function ApplicantContractSection({
               id="inclusionNotes"
               value={form.inclusionNotes ?? ''}
               onChange={(v) => set('inclusionNotes', v)}
-              placeholder="اكتب القرارات الأخرى هنا..."
+              placeholder={isPrecautionary ? undefined : 'اكتب القرارات الأخرى هنا...'}
               minRows={1}
               maxHeight={200}
               className="w-full min-h-11 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"

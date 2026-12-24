@@ -73,6 +73,8 @@ public class Document : IDocumentExecutionState, IVersionedEntity
     public DateTime? PrecautionaryExecutionDate { get; set; }
     public string? ContractNumber { get; set; }
     public string? ContractDate { get; set; }
+    /// <summary>رقم أساس الدعوى — نص اختياري خاص بنوع السند «احتياطي» بعد تاريخ القرار.</summary>
+    public string? LawsuitBaseNumber { get; set; }
     /// <summary>
     /// حقول الملحق المفرد القديمة — تبقى قراءة فقط للتواريخ القديمة؛ المصدر الجديد
     /// هو <see cref="Annexes"/> (جدول DocumentAnnexes).

@@ -168,6 +168,8 @@ documentType?: string;
   precautionaryType?: string;
   /** تاريخ التنفيذ الوحيد لحالة «منفذ» للاحتياطي (yyyy-MM-dd). */
   precautionaryExecutionDate?: string;
+  /** رقم أساس الدعوى — خاص بنوع السند «احتياطي» (اختياري). */
+  lawsuitBaseNumber?: string;
   contractNumber?: string;
   contractDate?: string;
   /** ملحق العقد (للعقد المصرفي فقط، اختياري): نوعه ورقمه وتاريخه — أول ملحق للتوافق. */
@@ -381,6 +383,8 @@ export type DocumentUpsertRequest = Omit<
   generalEntitySide?: GeneralEntitySide;
   /** نوع الحجز الاحتياطي (عادي/مصرفي) — يُرسل فقط عند نوع السند «احتياطي». */
   precautionaryType?: string;
+  /** رقم أساس الدعوى — يُرسل فقط عند نوع السند «احتياطي». */
+  lawsuitBaseNumber?: string;
   /** إجراءات/ملاحظات تُزرع مع الإنشاء فقط — اختيارية واجهةً (الخلفية تقبل غيابها). */
   initialActions?: InitialActionRequest[];
   // ── وضع «الجهة العامة متدخلة» ──

@@ -27,9 +27,6 @@ export function StatsCards({ stats, prevStats, showDrillLinks, appealsStats }: S
   const periodName = periodLabel(stats);
   const drill = (to: string) => (showDrillLinks ? to : undefined);
   const unknownCount = Number(stats.unknownStatusCount ?? 0);
-  const splitNote = stats.precautionary
-    ? 'لا يشمل تفصيل مصرفي/عادي الحجوز الاحتياطية — تُفصَّل في بطاقة «حجوز احتياطية».'
-    : undefined;
 
   return (
     <div className="space-y-4 sm:space-y-5 min-w-0">
@@ -105,7 +102,7 @@ export function StatsCards({ stats, prevStats, showDrillLinks, appealsStats }: S
             note={<p className="text-gray-500">يشمل المناب الجاري بالعدد دون مبالغ.</p>}
           >
             <p className="font-medium text-gray-700 mb-1">تفصيل نوع العقد (طالبة التنفيذ)</p>
-            <ContractSplit split={stats.circulatingSplit} note={splitNote} />
+            <ContractSplit split={stats.circulatingSplit} />
           </LawyerStatCard>
         </div>
 
@@ -117,7 +114,7 @@ export function StatsCards({ stats, prevStats, showDrillLinks, appealsStats }: S
             delta={deltaPercent(Number(stats.drafts ?? 0), prevStats?.drafts)}
             drillTo={drill(`/documents?status=${encodeURIComponent(STATE_DRAFT)}`)}
           >
-            <ContractSplit split={stats.draftsSplit} note={splitNote} />
+            <ContractSplit split={stats.draftsSplit} />
           </LawyerStatCard>
 
           <LawyerStatCard
@@ -127,7 +124,7 @@ export function StatsCards({ stats, prevStats, showDrillLinks, appealsStats }: S
             delta={deltaPercent(Number(stats.deferred ?? 0), prevStats?.deferred)}
             drillTo={drill(`/documents?status=${encodeURIComponent(EXEC_STATUS_DEFERRED)}`)}
           >
-            <ContractSplit split={stats.deferredSplit} note={splitNote} />
+            <ContractSplit split={stats.deferredSplit} />
           </LawyerStatCard>
         </div>
 

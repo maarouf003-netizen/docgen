@@ -296,7 +296,7 @@ describe('StatsCards — إحصائية نهاية الفترة وحركة ال�
     expect(screen.queryByRole('heading', { name: 'الاستئنافات' })).not.toBeInTheDocument();
   });
 
-  it('يعرض بطاقة «حجوز احتياطية» المستقلة وسطر «منها حجوز احتياطية» وملاحظة التفصيل الثنائي', async () => {
+  it('يعرض بطاقة «حجوز احتياطية» المستقلة وسطر «منها حجوز احتياطية» بلا ملاحظة التفصيل الثنائي', async () => {
     const stats = makeStats({
       registeredFiles: 5,
       registeredSplit: {
@@ -338,8 +338,9 @@ describe('StatsCards — إحصائية نهاية الفترة وحركة ال�
     const circulating = screen.getByRole('heading', { name: 'متداول' }).closest('article') as HTMLElement;
     const user = userEvent.setup();
     await user.click(within(circulating).getByRole('button', { name: 'عرض التفاصيل' }));
-    expect(within(circulating).getByRole('note')).toHaveTextContent(
-      'لا يشمل تفصيل مصرفي/عادي الحجوز الاحتياطية',
-    );
+    expect(within(circulating).queryByRole('note')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('لا يشمل تفصيل مصرفي/عادي الحجوز الاحتياطية — تُفصَّل في بطاقة «حجوز احتياطية».'),
+    ).not.toBeInTheDocument();
   });
 });

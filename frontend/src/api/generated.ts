@@ -3947,6 +3947,7 @@ export interface components {
             /** Format: date-time */
             lastActivityDate?: string | null;
             lastActivitySource?: string | null;
+            lawsuitBaseNumber?: string | null;
             lawyer?: string | null;
             /** Format: int32 */
             matchedAppealId?: number | null;
@@ -4113,6 +4114,7 @@ export interface components {
             intervenerPublicEntities: components["schemas"]["IntervenerPublicEntityDto"][];
             interventionDate?: string | null;
             interventionSubject?: string | null;
+            lawsuitBaseNumber?: string | null;
             notes?: string | null;
             precautionaryType?: string | null;
             publicEntityLetterDate?: string | null;

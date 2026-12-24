@@ -138,24 +138,29 @@
     و`pg_restore`، وبأمر `dotnet ef database update --context DocGeneratorPostgresDbContext`
     **فقط** ⇒ 15 صفًّا، 0 معلّقة. الدليل والتفاصيل:
     `docs/audit/478-statistics-migration-applied-supabase-20261215.md`.
-  - **`20261223091804_AddPrecautionarySeizureFields` (نوع السند «احتياطي» — معلّقة 2026-12-23):**
+  - **`20261223091804_AddPrecautionarySeizureFields` (نوع السند «احتياطي» — مطبّقة 2026-12-23):**
     عمودان قابلان للفراغ على `Documents` (`PrecautionaryType` varchar(20)،
     `PrecautionaryExecutionDate` timestamp with time zone) + خمسة قيود `CHECK` جديدة +
-    إعادة إنشاء `CK_Documents_ExecStatus` ليشمل `'منفذ'`. تُطبّق قبل النشر بـ
-    `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط**.
-- **الحالة (2026-12-23):** بيئة `Supabase` الحية على **15 صفًّا مطبّقًا** (آخرها
-  `AddDocumentStatusHistory`)، وهناك **هجرة جديدة معلّقة واحدة**:
-  `20261223091804_AddPrecautionarySeizureFields` (نوع السند «احتياطي»: عمودا
-  `PrecautionaryType`/`PrecautionaryExecutionDate` + قيود `CHECK` + توسيع
-  `CK_Documents_ExecStatus` ليشمل «منفذ»). تُطبَّق قبل نشر النسخة الجديدة بـ
-  `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط** ⇒
-  `__EFMigrationsHistory` = **16 صفًّا، 0 معلّقة**.
+    إعادة إنشاء `CK_Documents_ExecStatus` ليشمل `'منفذ'`. **طُبّقت على بيئة `Supabase` الحية
+    2026-12-23** بأمر `dotnet ef database update --context DocGeneratorPostgresDbContext`
+    **فقط** ⇒ `__EFMigrationsHistory` = **16 صفًّا، 0 معلّقة**.
+  - **`20261224075634_AddLawsuitBaseNumber` (رقم أساس الدعوى للاحتياطي — مطبّقة 2026-12-24):**
+    عمود نصي قابل للفراغ على `Documents` (`LawsuitBaseNumber` varchar(100)) + قيد `CHECK` واحد
+    (`CK_Documents_LawsuitBaseNumber_RequiresPrecSel`) يربطه بنوع السند «احتياطي». **طُبّقت على
+    بيئة `Supabase` الحية 2026-12-24** بأمر
+    `dotnet ef database update --context DocGeneratorPostgresDbContext` **فقط** ⇒
+    `__EFMigrationsHistory` = **17 صفًّا، 0 معلّقة** (`migration-history-check`: الملفات 17،
+    المطبَّق 17، المعلّق 0). الدليل: `docs/audit/484-migration17-applied-supabase-20261224.md`.
+- **الحالة (2026-12-24):** بيئة `Supabase` الحية على **17 صفًّا مطبّقًا** (آخرها
+  `AddLawsuitBaseNumber`)، و**0 هجرة معلّقة** (`dotnet ef migrations list` بلا `Pending`).
+  لا توجد هجرة تحتاج تطبيقًا قبل نشر النسخة الجديدة.
 - **لأي بيئة جديدة (staging/إنتاج فعلي):** ابدأ من الصفر وطبّق القائمة بالترتيب عبر
   `dotnet ef database update --context DocGeneratorPostgresDbContext`، بعد نسخة احتياطية
   مُتحقَّقة وفحص `p0-07b` إن كانت البيانات قائمة.
-- **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 وتأكد أن البيئة المستهدفة على **16 صفًّا مطبّقًا**
+- **قبل أي نشر:** افتح `RUN_GUIDE.md` §9 وتأكد أن البيئة المستهدفة على **17 صفًّا مطبّقًا**
   ولا هجرة معلّقة (`dotnet ef migrations list` بلا `Pending`). أي بيئة لم تُطبّق الهجرة
-  السادسة عشرة (`AddPrecautionarySeizureFields`) يجب أن تُطبّقها قبل تشغيل النسخة الجديدة.
+  السابعة عشرة (`AddLawsuitBaseNumber`) يجب أن تُطبّقها قبل تشغيل النسخة الجديدة
+  (بيئة `Supabase` الحية مطبّقة بالفعل).
 - **عند إنشاء هجرة جديدة:** أضِف سطرها إلى القائمة **في نفس التغيير**.
 - **⚠️生产工艺:** `Database:AutoMigrate=false` في الإنتاج ⇒ التطبيق **يرفض الإقلاع** إن كانت
   الهجرات غير مطبّقة. **طبّق قبل نشر النسخة، وإلا انقطاع إقلاع مقصود.**

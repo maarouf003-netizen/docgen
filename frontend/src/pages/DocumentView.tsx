@@ -188,10 +188,11 @@ export default function DocumentView() {
   const canCreateDelegation =
     canEdit &&
     isOwner &&
+    !isPrecautionary &&
     // مطابقة تامة للخلفية (ValidateSourceForDelegation): ليس تحت رفع، صفة «طالبة تنفيذ»،
     // غير منفذ/مشطوب — و«منفذ جبريا (منفذ جزئيا)» يبقى قابلًا للتسطير (قرار 9).
     canDelegateSource(doc);
-  const showDelegationsCard = delegations.length > 0 || canCreateDelegation;
+  const showDelegationsCard = !isPrecautionary && (delegations.length > 0 || canCreateDelegation);
   // متابعة الإنابة من محامي الملف المناب: «تسجيل أصولًا» بعد الاعتماد، ثم «إتمام الإنابة»
   // بعد التسجيل أصولًا (نفس شروط الخلفية: RegisterAsync/CompleteAsync).
   const canRegisterDelegation =
@@ -247,7 +248,7 @@ export default function DocumentView() {
   const securityPanel = (
     <>
       <ExecutoryDocumentCard doc={doc} isMirror={doc.sourceDelegationId != null} />
-      {delegationOfThisFile && (
+      {!isPrecautionary && delegationOfThisFile && (
         <DelegationStatusCard
           doc={doc}
           delegationId={delegationOfThisFile.id}
@@ -266,54 +267,50 @@ export default function DocumentView() {
   );
   const delegationsPanel = (
     <>
-      {isPrecautionary && (
-        <p
-          role="note"
-          className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-600"
-        >
-          لا تجوز الإنابة على قرار الحجز الاحتياطي.
-        </p>
+      {!isPrecautionary && (
+        <>
+          {delegationOfThisFile ? (
+            <SourceFileInfoCard
+              delegation={delegationOfThisFile}
+              canRegister={canRegisterDelegation}
+              onRegister={() => modals.setRegisterOpen(true)}
+            />
+          ) : delegationsError && delegations.length === 0 ? (
+            <div
+              role="alert"
+              className="bg-warning-50 border border-warning-200 rounded-xl px-4 py-3 text-sm text-warning-800 flex items-center justify-between gap-3 flex-wrap"
+            >
+              <span>تعذر تحميل الإنابات — تفقّد الاتصال وأعد المحاولة.</span>
+              <button
+                type="button"
+                aria-label="إعادة محاولة تحميل الإنابات"
+                onClick={loadDelegations}
+                className="min-h-11 px-4 rounded-lg border border-warning-300 hover:bg-warning-100 text-warning-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-500"
+              >
+                إعادة المحاولة
+              </button>
+            </div>
+          ) : (
+            showDelegationsCard && (
+              <DelegationsCard
+                delegations={delegations}
+                canCreate={canCreateDelegation}
+                currentUserId={user?.role === 'lawyer' ? user.id : undefined}
+                onCreate={openCreateDelegation}
+                onEdit={openEditDelegation}
+                onDelete={modals.setDeleteTarget}
+                sourceAssets={sourceAssets}
+                delegationsLoading={delegationsLoading}
+              />
+            )
+          )}
+          {delegationsError && delegations.length > 0 ? (
+            <p role="status" className="text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-lg px-2 py-1">
+              {delegationsError} — تُعرض آخر قائمة إنابات ناجحة.
+            </p>
+          ) : null}
+        </>
       )}
-      {delegationOfThisFile ? (
-        <SourceFileInfoCard
-          delegation={delegationOfThisFile}
-          canRegister={canRegisterDelegation}
-          onRegister={() => modals.setRegisterOpen(true)}
-        />
-      ) : delegationsError && delegations.length === 0 ? (
-        <div
-          role="alert"
-          className="bg-warning-50 border border-warning-200 rounded-xl px-4 py-3 text-sm text-warning-800 flex items-center justify-between gap-3 flex-wrap"
-        >
-          <span>تعذر تحميل الإنابات — تفقّد الاتصال وأعد المحاولة.</span>
-          <button
-            type="button"
-            aria-label="إعادة محاولة تحميل الإنابات"
-            onClick={loadDelegations}
-            className="min-h-11 px-4 rounded-lg border border-warning-300 hover:bg-warning-100 text-warning-900 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-warning-500"
-          >
-            إعادة المحاولة
-          </button>
-        </div>
-      ) : (
-        showDelegationsCard && (
-          <DelegationsCard
-            delegations={delegations}
-            canCreate={canCreateDelegation}
-            currentUserId={user?.role === 'lawyer' ? user.id : undefined}
-            onCreate={openCreateDelegation}
-            onEdit={openEditDelegation}
-            onDelete={modals.setDeleteTarget}
-            sourceAssets={sourceAssets}
-            delegationsLoading={delegationsLoading}
-          />
-        )
-      )}
-      {delegationsError && delegations.length > 0 ? (
-        <p role="status" className="text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-lg px-2 py-1">
-          {delegationsError} — تُعرض آخر قائمة إنابات ناجحة.
-        </p>
-      ) : null}
       {appealsError ? (
         <div
           role="alert"
@@ -350,14 +347,18 @@ export default function DocumentView() {
       onOpenStatus={() => modals.setStatusOpen(true)}
       canCompleteDelegation={canCompleteDelegation}
       onCompleteDelegation={() => modals.setCompleteOpen(true)}
-      delegationSourceLabel={delegationOfThisFile?.sourceDocumentLabel ?? null}
+      delegationSourceLabel={isPrecautionary ? null : delegationOfThisFile?.sourceDocumentLabel ?? null}
     />
   );
 
   const tabs = [
     { id: 'info', label: 'المعلومات', panel: infoPanel },
     { id: 'security', label: 'السند والأموال', panel: securityPanel },
-    { id: 'delegations', label: 'الإنابات والوقوعات', panel: delegationsPanel },
+    {
+      id: 'delegations',
+      label: isPrecautionary ? 'وقوعات الملف' : 'الإنابات والوقوعات',
+      panel: delegationsPanel,
+    },
     { id: 'status', label: 'الحالة', panel: statusPanel },
   ] as const;
 

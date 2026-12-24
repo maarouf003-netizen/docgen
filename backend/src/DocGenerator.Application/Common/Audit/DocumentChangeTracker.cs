@@ -63,6 +63,7 @@ public static class DocumentChangeTracker
         [nameof(Document.ContractTypeSelector)] = "محدد نوع العقد",
         [nameof(Document.ContractNumber)] = "رقم العقد",
         [nameof(Document.ContractDate)] = "تاريخ العقد",
+        [nameof(Document.LawsuitBaseNumber)] = "رقم أساس الدعوى",
         [nameof(Document.AnnexType)] = "نوع الملحق",
         [nameof(Document.AnnexNumber)] = "رقم الملحق",
         [nameof(Document.AnnexDate)] = "تاريخ الملحق",

@@ -92,6 +92,9 @@ internal static class DocumentUpsertMapper
         doc.PrecautionaryType = ContractTypeCatalog.IsPrecautionary(doc.ContractTypeSelector)
             ? PrecautionaryTypeCatalog.Normalize(r.PrecautionaryType)
             : null;
+        doc.LawsuitBaseNumber = ContractTypeCatalog.IsPrecautionary(doc.ContractTypeSelector)
+            ? DigitNormalizer.NormalizeDigitsOrNull(r.LawsuitBaseNumber)
+            : null;
         doc.ContractNumber = r.ContractNumber;
         doc.ContractDate = r.ContractDate;
         // الملاحق: الجدول الفرعي هو المصدر. الأعمدة المفردة القديمة تبقى كما هي

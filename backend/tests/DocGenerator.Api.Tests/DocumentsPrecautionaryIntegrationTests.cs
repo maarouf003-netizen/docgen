@@ -92,11 +92,23 @@ public class DocumentsPrecautionaryIntegrationTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, extraKind.StatusCode);
         Assert.Contains("يُحدَّد فقط", await extraKind.Content.ReadAsStringAsync());
 
+        var extraLawsuitBase = await client.PostAsJsonAsync("/api/documents", new
+        {
+            generalEntitySide = "applicant",
+            contractTypeSelector = "عادي",
+            documentType = "قرار حجز احتياطي",
+            borrowerName = "مقترض تجريبي",
+            lawsuitBaseNumber = "123/2026",
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, extraLawsuitBase.StatusCode);
+        Assert.Contains("رقم أساس الدعوى يُحدَّد فقط", await extraLawsuitBase.Content.ReadAsStringAsync());
+
         var valid = await client.PostAsJsonAsync("/api/documents", new
         {
             generalEntitySide = "applicant",
             contractTypeSelector = "احتياطي",
             precautionaryType = "مصرفي",
+            lawsuitBaseNumber = " ١٢٣/٢٠٢٦ ",
             documentType = "قرار حجز احتياطي",
             borrowerName = "مقترض تجريبي",
             court = "دمشق",
@@ -111,10 +123,12 @@ public class DocumentsPrecautionaryIntegrationTests : IAsyncLifetime
         var id = created.RootElement.GetProperty("id").GetInt32();
         Assert.Equal("احتياطي", created.RootElement.GetProperty("contractTypeSelector").GetString());
         Assert.Equal("مصرفي", created.RootElement.GetProperty("precautionaryType").GetString());
+        Assert.Equal("123/2026", created.RootElement.GetProperty("lawsuitBaseNumber").GetString());
 
         var stored = await client.GetFromJsonAsync<JsonElement>($"/api/documents/{id}");
         Assert.Equal("احتياطي", stored.GetProperty("contractTypeSelector").GetString());
         Assert.Equal("مصرفي", stored.GetProperty("precautionaryType").GetString());
+        Assert.Equal("123/2026", stored.GetProperty("lawsuitBaseNumber").GetString());
     }
 
     [PostgresFact]

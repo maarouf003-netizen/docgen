@@ -201,6 +201,8 @@ public class DocumentUpsertRequest : RenewalRequest
     public string? ContractTypeSelector { get; set; } = "مصرفي";
     /// <summary>نوع الحجز الاحتياطي (عادي/مصرفي) — إلزامي فقط عند ContractTypeSelector = «احتياطي».</summary>
     public string? PrecautionaryType { get; set; }
+    /// <summary>رقم أساس الدعوى — خاص بنوع السند «احتياطي» (اختياري).</summary>
+    public string? LawsuitBaseNumber { get; set; }
     public string? ContractNumber { get; set; }
     public string? ContractDate { get; set; }
     /// <summary>

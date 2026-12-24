@@ -5,6 +5,7 @@ import { api, getApiErrorMessage } from '../api/client';
 import { normalizeDocumentResponse } from '../utils/apiNormalization';
 import { getDocumentBadge } from '../utils/documentStatus';
 import { isExecutedLike } from '../utils/documentDisplay';
+import { isPrecautionaryContract } from '../utils/contractType';
 import RestorationBadge from '../components/RestorationBadge';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { rovingTabIndex, useTabListKeyboard } from '../hooks/useTabListKeyboard';
@@ -202,6 +203,7 @@ export default function PortalFileDetail() {
   }
 
   const isExecuted = isExecutedLike(doc.generalEntitySide);
+  const isPrecautionary = isPrecautionaryContract(doc.contractTypeSelector);
   const statusBadge = getDocumentBadge(doc);
   const debtorFullName = fullName({
     name: doc.borrowerName,
@@ -215,7 +217,7 @@ export default function PortalFileDetail() {
   // يعرض «تشعبات الملف» (إناباته الصادرة) — من نقطة الإنابات نفسها (مرآة DocumentView).
   const delegationOfThisFile = delegations.find((d) => d.targetDocumentId === doc.id);
   // «تشعبات الملف» تظهر فقط عند وجود إنابات (للمندوب canCreate=false دائمًا — ف10).
-  const showDelegationsCard = delegations.length > 0;
+  const showDelegationsCard = !isPrecautionary && delegations.length > 0;
   // ف9: OccurrencesCard تُرجع null عند الفراغ التام — نعرض بدلًا بطاقة فراغ صريحة.
   const hasOccurrencesPanel =
     (doc.occurrences?.length ?? 0) > 0 || Boolean(doc.struckOffDate) || appeals.length > 0;
@@ -239,7 +241,7 @@ export default function PortalFileDetail() {
   const securityPanel = (
     <>
       <ExecutoryDocumentCard doc={doc} isMirror={doc.sourceDelegationId != null} />
-      {delegationOfThisFile && (
+      {!isPrecautionary && delegationOfThisFile && (
         <DelegationStatusCard doc={doc} delegationId={delegationOfThisFile.id} />
       )}
       {!isExecuted && !delegationOfThisFile && (
@@ -250,32 +252,34 @@ export default function PortalFileDetail() {
 
   const delegationsPanel = (
     <>
-      <div ref={delegationsGroupRef} tabIndex={-1} role="group" aria-label="قسم الإنابات">
-        {delegationOfThisFile ? (
-          <SourceFileInfoCard delegation={delegationOfThisFile} />
-        ) : delegationsError || (retryingSection === 'delegations' && delegationsQuery.isFetching) ? (
-          <PortalRetryBar
-            message="تعذر تحميل الإنابات — تفقّد الاتصال وأعد المحاولة."
-            onRetry={() => {
-              setRetryingSection('delegations');
-              void delegationsQuery.refetch();
-            }}
-          />
-        ) : (
-          showDelegationsCard && (
-            <DelegationsCard
-              delegations={delegations}
-              canCreate={false}
-              currentUserId={undefined}
-              onCreate={() => {}}
-              onEdit={() => {}}
-              onDelete={() => {}}
-              sourceAssets={doc.assets}
-              delegationsLoading={delegationsLoading}
+      {!isPrecautionary && (
+        <div ref={delegationsGroupRef} tabIndex={-1} role="group" aria-label="قسم الإنابات">
+          {delegationOfThisFile ? (
+            <SourceFileInfoCard delegation={delegationOfThisFile} />
+          ) : delegationsError || (retryingSection === 'delegations' && delegationsQuery.isFetching) ? (
+            <PortalRetryBar
+              message="تعذر تحميل الإنابات — تفقّد الاتصال وأعد المحاولة."
+              onRetry={() => {
+                setRetryingSection('delegations');
+                void delegationsQuery.refetch();
+              }}
             />
-          )
-        )}
-      </div>
+          ) : (
+            showDelegationsCard && (
+              <DelegationsCard
+                delegations={delegations}
+                canCreate={false}
+                currentUserId={undefined}
+                onCreate={() => {}}
+                onEdit={() => {}}
+                onDelete={() => {}}
+                sourceAssets={doc.assets}
+                delegationsLoading={delegationsLoading}
+              />
+            )
+          )}
+        </div>
+      )}
       <div ref={appealsGroupRef} tabIndex={-1} role="group" aria-label="قسم الوقوعات والاستئنافات">
         {appealsError || (retryingSection === 'appeals' && appealsQuery.isFetching) ? (
           <PortalRetryBar
@@ -310,7 +314,7 @@ export default function PortalFileDetail() {
         onOpenStatus={() => {}}
         canCompleteDelegation={false}
         onCompleteDelegation={() => {}}
-        delegationSourceLabel={delegationOfThisFile?.sourceDocumentLabel ?? null}
+        delegationSourceLabel={isPrecautionary ? null : delegationOfThisFile?.sourceDocumentLabel ?? null}
       />
       <div ref={actionsGroupRef} tabIndex={-1} role="group" aria-label="قسم الإجراءات التنفيذية">
         {actionsError || (retryingSection === 'actions' && actionsQuery.isFetching) ? (
@@ -331,7 +335,11 @@ export default function PortalFileDetail() {
   const tabs = [
     { id: 'info', label: 'المعلومات', panel: infoPanel },
     { id: 'security', label: 'السند والأموال', panel: securityPanel },
-    { id: 'delegations', label: 'الإنابات والوقوعات', panel: delegationsPanel },
+    {
+      id: 'delegations',
+      label: isPrecautionary ? 'وقوعات الملف' : 'الإنابات والوقوعات',
+      panel: delegationsPanel,
+    },
     { id: 'status', label: 'الحالة', panel: statusPanel },
   ] as const;
 
