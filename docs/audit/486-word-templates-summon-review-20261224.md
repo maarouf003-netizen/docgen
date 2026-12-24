@@ -38,7 +38,7 @@
 | 2 | `{{r}}` داخل run نصي مجاور لرسم يُستبدل فراغًا صامتًا | رفض صريح بـ `TemplateSyntaxException` + اختبار `Render_RichPrefixBesideDrawingRun_ThrowsTemplateSyntaxException` |
 | 3 | اختبار `GetForGenerationAsync` لم يثبت تحميل `Registry` بسياق نظيف | أُضيف `GetForGenerationAsync_LoadsApplicantRegistryFromFreshContext` بسياق `NewContext()` جديد |
 | 3 | `SummonTemplateContractTests` يبني سياقًا يدويًا مكررًا | استُخدم `DocumentContextBuilder.BuildContext(doc, "001")` الحقيقي + استخراج الفقرات بمحلل XML فعلي + إضافة فرع `عادي` |
-| 3 | `OperationalTemplatesSmokeTests` يفحص runs مباشرة فقط ولا يفحص بقايا الرموز | يستخرج النص عبر `Descendants(w+t)` ويفحص كل أجزاء `word/*.xml` بعد التصيير من بقايا `{{`/`}}`/`{%`/`%}` |
+| 3 | `OperationalTemplatesSmokeTests` يفحص runs مباشرة فقط ولا يفحص بقايا الرموز | يستخرج النص عبر `Descendants(w+t)` ويفحص الأجزاء القابلة للتصيير (`document/header/footer/footnotes/endnotes`) بعد التصيير من بقايا `{{`/`}}`/`{%`/`%}` |
 | 5 | توثيق: حالة الخطة، مدى `004` (`1..50`)، مسار الباني، عبارة فحص الرموز، والقائمة البيضاء | حُدّث `docs/PLAN-word-templates-restructure.md` و`docs/WORD_TEMPLATES_GUIDE.md` |
 
 ### بنود مفتوحة (تحتاج بيئة/قرار مالك)
@@ -78,4 +78,6 @@
 
 ## 5) الخلاصة
 
-أُغلقت بنود الكود/الاختبار/التوثيق من `FOLLOW-UP`. يبقى فقط: تشغيل بوابة `PostgreSQL` قبل الدمج، وإقرار المالك للصياغات القانونية قبل تفعيل الميزة. الحالة المقترحة بعد ذلك: `APPROVE`.
+أُغلقت بنود الكود/الاختبار/التوثيق من `FOLLOW-UP`. يبقى فقط: تشغيل بوابة `PostgreSQL` قبل الدمج، وإقرار المالك للصياغات القانونية قبل تفعيل الميزة.
+
+**الحكم النهائي من المراجع المستقل بعد الالتزام `cbf9965a` وتحقق إضافي:** **`APPROVE`** (الاختبارات المستهدفة: `80 passed, 0 failed, 0 skipped`)؛ البنود المتبقية تشغيلية/قانونية موثّقة أعلاه وليست عيوب كود.
