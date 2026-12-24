@@ -39,7 +39,9 @@ public class SummonTemplateContractTests
     /// يبني السياق عبر <see cref="DocumentContextBuilder"/> الحقيقي (لا سياق يدوي) ليتحقق
     /// اختبار العقد من ربط المفاتيح في الباني والقالب معًا.
     /// </summary>
-    private static Dictionary<string, object> BuildContext(string contractTypeSelector)
+    private static Dictionary<string, object> BuildContext(
+        string contractTypeSelector,
+        Action<Document>? configure = null)
     {
         var document = new Document
         {
@@ -61,6 +63,7 @@ public class SummonTemplateContractTests
             ContractDate = "1/8/2026",
             AmountWords = "خمسمئة ألف ليرة سورية",
         };
+        configure?.Invoke(document);
         document.ApplicantPublicEntities.Add(new ApplicantPublicEntity
         {
             Id = 1,
@@ -73,9 +76,11 @@ public class SummonTemplateContractTests
         return builder.BuildContext(document, "001");
     }
 
-    private static async Task<(string Xml, string Text, string DocumentXml)> RenderAsync(string contractTypeSelector)
+    private static async Task<(string Xml, string Text, string DocumentXml)> RenderAsync(
+        string contractTypeSelector,
+        Action<Document>? configure = null)
     {
-        var bytes = await CreateRenderer().RenderAsync(BuildContext(contractTypeSelector), "001");
+        var bytes = await CreateRenderer().RenderAsync(BuildContext(contractTypeSelector, configure), "001");
         using var ms = new MemoryStream(bytes);
         using var zip = new ZipArchive(ms, ZipArchiveMode.Read);
         var parts = new StringBuilder();
@@ -217,6 +222,34 @@ public class SummonTemplateContractTests
         Assert.DoesNotContain("بإلقاء الحجز الاحتياطي", text);
         Assert.Contains("قرار محكمة البداية المدنية رقم 12/2024 تاريخ 1/8/2026", text);
         Assert.Contains("المدير العام للمصرف التجاري السوري إضافة لوظيفته، تمثله إدارة قضايا الدولة", text);
+    }
+
+    [Fact]
+    public async Task SummonTemplate_HeirCapacity_DrivesWordingForBothStates()
+    {
+        var (_, text, _) = await RenderAsync(ContractTypeCatalog.Banking, doc =>
+        {
+            doc.Heirs.Add(new Heir
+            {
+                HeirName = "محمد",
+                HeirFather = "علي",
+                HeirFamily = "مصطفى",
+                HeirCapacity = "أصالة وإضافة",
+            });
+            doc.Heirs.Add(new Heir
+            {
+                HeirName = "علي",
+                HeirFather = "محمد",
+                HeirFamily = "أحمد",
+                HeirCapacity = "أصالة",
+                AddressType = "عنوان",
+                HeirAddress = "المزة",
+            });
+        });
+
+        Assert.Contains("محمد علي مصطفى أصالة عن نفسه وإضافة لتركة مورثه أحمد خالد الخطيب", text);
+        Assert.Contains("علي محمد أحمد إضافة لتركة مورثه أحمد خالد الخطيب، عنوانه المزة", text);
+        Assert.DoesNotContain("أصالة وإضافة لتركة", text);
     }
 
     [Fact]

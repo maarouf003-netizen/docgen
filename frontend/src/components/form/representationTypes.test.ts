@@ -3,6 +3,7 @@ import {
   REPRESENTATION_TYPES,
   RepresentationType,
   isEstateRepresentation,
+  normalizeHeirCapacity,
 } from './representationTypes';
 
 describe('representationTypes (W11-F4)', () => {
@@ -22,5 +23,16 @@ describe('representationTypes (W11-F4)', () => {
     expect(isEstateRepresentation('')).toBe(false);
     expect(isEstateRepresentation(null)).toBe(false);
     expect(isEstateRepresentation('قيمة قديمة')).toBe(false);
+  });
+
+  it('normalizeHeirCapacity: حالتان فقط للوريث وأي قيمة أخرى/قديمة تُطبَّع إلى «إضافة لتركة»', () => {
+    expect(normalizeHeirCapacity('إضافة لتركة')).toBe('إضافة لتركة');
+    expect(normalizeHeirCapacity('أصالة وإضافة')).toBe('أصالة وإضافة');
+    expect(normalizeHeirCapacity(' أصالة وإضافة ')).toBe('أصالة وإضافة');
+    expect(normalizeHeirCapacity('أصالة')).toBe('إضافة لتركة');
+    expect(normalizeHeirCapacity('')).toBe('إضافة لتركة');
+    expect(normalizeHeirCapacity(null)).toBe('إضافة لتركة');
+    expect(normalizeHeirCapacity(undefined)).toBe('إضافة لتركة');
+    expect(normalizeHeirCapacity('قيمة قديمة')).toBe('إضافة لتركة');
   });
 });

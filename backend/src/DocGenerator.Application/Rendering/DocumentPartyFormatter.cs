@@ -153,13 +153,20 @@ public static class DocumentPartyFormatter
         return new PartyLine(fullName, details);
     }
 
+    /// <summary>
+    /// عبارة صفة الوريث من الحقل المخزَّن، بحالتين فقط:
+    /// «إضافة لتركة مورثه {المورث}» أو «أصالة عن نفسه وإضافة لتركة مورثه {المورث}».
+    /// أي قيمة أخرى/قديمة (بما فيها «أصالة» وحدها) تُطبَّع إلى الحالة الأولى.
+    /// </summary>
+    public static string FormatHeirCapacityPhrase(string? heirCapacity, string deceasedFull)
+        => RepresentationTypeCatalog.NormalizeHeirCapacity(heirCapacity) == RepresentationTypeCatalog.OriginalAndEstate
+            ? $"أصالة عن نفسه وإضافة لتركة مورثه {deceasedFull}"
+            : $"إضافة لتركة مورثه {deceasedFull}";
+
     private static PartyLine BuildHeirLine(Heir heir, string deceasedFull)
     {
         var name = FullName(heir.HeirName, heir.HeirFather, heir.HeirFamily);
-        var capacity = (heir.HeirCapacity ?? string.Empty).Trim();
-        var estatePhrase = capacity == RepresentationTypeCatalog.OriginalAndEstate
-            ? $"أصالة وإضافة لتركة مورثه {deceasedFull}"
-            : $"إضافة لتركة مورثه {deceasedFull}";
+        var estatePhrase = FormatHeirCapacityPhrase(heir.HeirCapacity, deceasedFull);
 
         var tail = RepresentativePhrase(
             heir.RepresentativeName,

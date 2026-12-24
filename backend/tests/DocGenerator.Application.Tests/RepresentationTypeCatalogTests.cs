@@ -36,4 +36,15 @@ public sealed class RepresentationTypeCatalogTests
     [InlineData("غير معروفة", "أصالة")]
     public void Normalize_UnknownValuesBecomeOriginal(string? value, string expected)
         => Assert.Equal(expected, RepresentationTypeCatalog.Normalize(value));
+
+    [Theory]
+    [InlineData("إضافة لتركة", "إضافة لتركة")]
+    [InlineData("أصالة وإضافة", "أصالة وإضافة")]
+    [InlineData(" أصالة وإضافة ", "أصالة وإضافة")]
+    [InlineData("أصالة", "إضافة لتركة")]
+    [InlineData("", "إضافة لتركة")]
+    [InlineData(null, "إضافة لتركة")]
+    [InlineData("غير معروفة", "إضافة لتركة")]
+    public void NormalizeHeirCapacity_TwoStatesOnly_UnknownFallsBackToEstateOnly(string? value, string expected)
+        => Assert.Equal(expected, RepresentationTypeCatalog.NormalizeHeirCapacity(value));
 }

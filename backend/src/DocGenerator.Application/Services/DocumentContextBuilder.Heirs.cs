@@ -106,13 +106,24 @@ public partial class DocumentContextBuilder : IDocumentContextBuilder
     }
 
     /// <summary>
-    /// سطر الوريث في الإخطارات: «[الوريث] إضافة لتركة المتوفى ([المتوفى])». مع
+    /// عبارة صفة الوريث في الإخطارات حسب الحقل المخزَّن بحالتين فقط:
+    /// «إضافة لتركة المتوفى» أو «أصالة عن نفسه وإضافة لتركة المتوفى»
+    /// (أي قيمة أخرى/قديمة تُطبَّع إلى الحالة الأولى).
+    /// </summary>
+    private static string HeirNoticeCapacityPhrase(string? heirCapacity) =>
+        RepresentationTypeCatalog.NormalizeHeirCapacity(heirCapacity) == RepresentationTypeCatalog.OriginalAndEstate
+            ? "أصالة عن نفسه وإضافة لتركة المتوفى"
+            : "إضافة لتركة المتوفى";
+
+    /// <summary>
+    /// سطر الوريث في الإخطارات: «[الوريث] {عبارة الصفة} ([المتوفى])». مع
     /// (withAddress) تُلحق عبارة العنوان/الوكيل أو الممثل الشرعي في سطر تالٍ إن وُجدت؛
     /// وفي إخطارات الصحف (006/007) يُذكر اسم الممثل الشرعي دون عنوان.
     /// </summary>
     private static string BuildHeirLine(Heir heir, string deceasedFull, bool withAddress)
     {
-        var line = $"{JoinNonEmpty(new[] { heir.HeirName, heir.HeirFather, heir.HeirFamily })} إضافة لتركة المتوفى ({deceasedFull})";
+        var heirName = JoinNonEmpty(new[] { heir.HeirName, heir.HeirFather, heir.HeirFamily });
+        var line = $"{heirName} {HeirNoticeCapacityPhrase(heir.HeirCapacity)} ({deceasedFull})";
         var phrase = HeirPartyPhrase(heir, withAddress);
         return string.IsNullOrWhiteSpace(phrase) ? line : $"{line}\n{phrase}";
     }

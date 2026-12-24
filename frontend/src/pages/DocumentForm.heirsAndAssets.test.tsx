@@ -71,7 +71,7 @@ renderWithQueryClient(<DocumentForm />);
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     const [, payload] = vi.mocked(api.post).mock.calls[0] as [string, Record<string, unknown>];
     expect(payload.borrowerHeirs).toEqual([
-      { name: 'محمود', father: 'خالد', family: 'الحلبي', capacity: 'أصالة', addressType: 'عنوان', address: 'المزة' },
+      { name: 'محمود', father: 'خالد', family: 'الحلبي', capacity: 'إضافة لتركة', addressType: 'عنوان', address: 'المزة' },
     ]);
   });
 
@@ -97,7 +97,7 @@ renderWithQueryClient(<DocumentForm />);
     const [, payload] = vi.mocked(api.post).mock.calls[0] as [string, Record<string, unknown>];
     const guarantors = payload.guarantors as { heirs: unknown[] }[];
     expect(guarantors[0].heirs).toEqual([
-      { name: 'فارس', father: '', family: 'الخالد', capacity: 'أصالة', addressType: 'عنوان', address: '' },
+      { name: 'فارس', father: '', family: 'الخالد', capacity: 'إضافة لتركة', addressType: 'عنوان', address: '' },
     ]);
   });
 

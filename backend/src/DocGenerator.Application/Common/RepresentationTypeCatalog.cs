@@ -18,4 +18,11 @@ public static class RepresentationTypeCatalog
     /// <summary>تطبيع صفة غير معروفة/فارغة إلى «أصالة» (مطابق لسلوك النموذج والخلفية).</summary>
     public static string Normalize(string? value)
         => value is EstateOnly or OriginalAndEstate ? value : Original;
+
+    /// <summary>
+    /// صفة الوريث المعتمدة حالتان فقط: «إضافة لتركة» و«أصالة وإضافة»؛ «أصالة» وحدها
+    /// غير صالحة للوريث (فهو دائمًا مضاف لتركة مورثه)، وأي قيمة أخرى/فارغة/قديمة تُطبَّع إلى «إضافة لتركة».
+    /// </summary>
+    public static string NormalizeHeirCapacity(string? value)
+        => (value ?? string.Empty).Trim() == OriginalAndEstate ? OriginalAndEstate : EstateOnly;
 }

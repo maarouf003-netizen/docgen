@@ -1,4 +1,4 @@
-import { RepresentationType } from './representationTypes';
+import { RepresentationType, normalizeHeirCapacity } from './representationTypes';
 import type {
   ApplicantPublicEntityDto,
   DocumentResponse,
@@ -92,8 +92,8 @@ export const REPRESENTATIVE_ADDRESS_TYPE_OPTIONS: LabelValueOption[] = [
   { value: 'وكيل قانوني', label: 'وكيل قانوني' },
 ];
 
+/** صفة الوريث حالتان فقط: الوريث دائمًا مضاف لتركة مورثه («أصالة» وحدها غير صالحة له). */
 export const HEIR_CAPACITIES = [
-  RepresentationType.Original,
   RepresentationType.EstateOnly,
   RepresentationType.OriginalAndEstate,
 ] as const;
@@ -146,7 +146,7 @@ export function emptyGuarantor(): GuarantorDto {
 
 export function emptyHeir(): HeirDto {
   return {
-    name: '', father: '', family: '', capacity: 'أصالة', addressType: 'عنوان', address: '',
+    name: '', father: '', family: '', capacity: 'إضافة لتركة', addressType: 'عنوان', address: '',
     representativeName: '', representativeFather: '', representativeFamily: '',
     representativeCapacity: '', representativeAddressType: '', representativeAddress: '',
   };
@@ -248,10 +248,15 @@ export function toHeirPayload(h: HeirDto): HeirDto {
     representativeAddress,
     ...core
   } = h;
-  if (!hasStoredRepresentative(h)) return core;
+  // الصفة المخزَّنة قد تكون قديمة («أصالة») فتُطبَّع إلى الحالتين المعتمدتين للوريث.
+  const normalizedCore =
+    core.capacity === undefined
+      ? core
+      : { ...core, capacity: normalizeHeirCapacity(core.capacity) };
+  if (!hasStoredRepresentative(h)) return normalizedCore;
 
   return {
-    ...core,
+    ...normalizedCore,
     addressType: '',
     address: '',
     representativeName,

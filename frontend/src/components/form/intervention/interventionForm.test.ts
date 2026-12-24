@@ -253,6 +253,7 @@ describe('interventionForm — انتقالات الحالة', () => {
   it('أول وريث مسمّى يصفّر عنوان المتدخل', () => {
     const added = withHeirAdded(form({ addressType: 'موطن مختار', address: 'دمشق' }));
     expect(added.heirs).toHaveLength(1);
+    expect(added.heirs?.[0].capacity).toBe('إضافة لتركة');
 
     const named = withHeirSet(added, 0, 'name', 'وليد');
     expect(named.addressType).toBe('');

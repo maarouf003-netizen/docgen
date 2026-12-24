@@ -336,7 +336,7 @@ public class DocumentPartyFormatterTests
         Assert.Equal("إضافة لتركة مورثه أحمد خالد الخطيب، عنوانه المزة", lines[0].Details);
         Assert.Equal("محمد علي مصطفى", lines[1].Name);
         Assert.Equal(
-            "أصالة وإضافة لتركة مورثه أحمد خالد الخطيب، يمثله القيم عليه سمير يحيى الخالد، وكيله القانوني المحامي سامر",
+            "أصالة عن نفسه وإضافة لتركة مورثه أحمد خالد الخطيب، يمثله القيم عليه سمير يحيى الخالد، وكيله القانوني المحامي سامر",
             lines[1].Details);
     }
 
@@ -397,6 +397,20 @@ public class DocumentPartyFormatterTests
         Assert.Equal(2, lines.Count);
         Assert.Equal("فارس سمير علي", lines[1].Name);
         Assert.Equal("إضافة لتركة مورثه سمير حسن علي، متخذا موطنا مختاراً حلب", lines[1].Details);
+    }
+
+    [Theory]
+    [InlineData("إضافة لتركة", "إضافة لتركة مورثه أحمد خالد الخطيب")]
+    [InlineData("أصالة وإضافة", "أصالة عن نفسه وإضافة لتركة مورثه أحمد خالد الخطيب")]
+    [InlineData("أصالة", "إضافة لتركة مورثه أحمد خالد الخطيب")]
+    [InlineData("", "إضافة لتركة مورثه أحمد خالد الخطيب")]
+    [InlineData(null, "إضافة لتركة مورثه أحمد خالد الخطيب")]
+    [InlineData("غير معروفة", "إضافة لتركة مورثه أحمد خالد الخطيب")]
+    public void HeirCapacityPhrase_TwoStatesOnly_LegacyNormalizesToEstateOnly(
+        string? capacity,
+        string expected)
+    {
+        Assert.Equal(expected, DocumentPartyFormatter.FormatHeirCapacityPhrase(capacity, "أحمد خالد الخطيب"));
     }
 
     [Fact]

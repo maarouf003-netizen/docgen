@@ -15,8 +15,11 @@ public class Heir
     public string? HeirFather { get; set; }
     public string? HeirFamily { get; set; }
 
-    /// <summary>صفة الوريث: أصالة / إضافة لتركة / أصالة وإضافة (Default أصالة).</summary>
-    public string? HeirCapacity { get; set; } = "أصالة";
+    /// <summary>
+    /// صفة الوريث: «إضافة لتركة» أو «أصالة وإضافة» فقط (Default إضافة لتركة)؛
+    /// الوريث دائمًا مضاف لتركة مورثه، و«أصالة» وحدها غير صالحة له.
+    /// </summary>
+    public string? HeirCapacity { get; set; } = "إضافة لتركة";
 
     public string? AddressType { get; set; } = "عنوان";
     public string? HeirAddress { get; set; }

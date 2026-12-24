@@ -1035,6 +1035,21 @@ public class DocumentContextBuilderTests : PostgresDbTest
     }
 
     [PostgresFact]
+    public async Task BuildContext_003_HeirNotice_OriginalAndEstate_UsesCapacityPhrase()
+    {
+        var doc = DeceasedBorrowerDoc();
+        doc.Heirs.Single().HeirCapacity = "أصالة وإضافة";
+        var id = await AddAsync(doc);
+
+        var heirId = _db.Heirs.Single().Id;
+        var ctx = await BuildContextAsync(id, "003", heirId: heirId);
+
+        Assert.Equal(
+            "محمود الحلبي أصالة عن نفسه وإضافة لتركة المتوفى (أحمد خالد الخطيب)\nعنوانه المزة",
+            ctx["execution_debtor_and_its_adress"]);
+    }
+
+    [PostgresFact]
     public async Task BuildContext_003_HeirNotice_EmptyAddress_OmitsPhrase()
     {
         var id = await AddAsync(DeceasedBorrowerDoc(heirAddress: "", heirAddressType: "وكيل"));

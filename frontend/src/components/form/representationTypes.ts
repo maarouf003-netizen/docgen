@@ -19,3 +19,14 @@ export const REPRESENTATION_TYPES = [
 export function isEstateRepresentation(value: string | null | undefined): boolean {
   return value === RepresentationType.EstateOnly || value === RepresentationType.OriginalAndEstate;
 }
+
+/**
+ * صفة الوريث حالتان فقط: «إضافة لتركة» أو «أصالة وإضافة»؛ «أصالة» وحدها غير صالحة
+ * للوريث، وأي قيمة أخرى/فارغة/قديمة تُطبَّع إلى «إضافة لتركة» (مطابق
+ * `RepresentationTypeCatalog.NormalizeHeirCapacity` في الخلفية).
+ */
+export function normalizeHeirCapacity(value: string | null | undefined): string {
+  return (value ?? '').trim() === RepresentationType.OriginalAndEstate
+    ? RepresentationType.OriginalAndEstate
+    : RepresentationType.EstateOnly;
+}

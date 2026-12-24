@@ -8,6 +8,7 @@ import {
   hasStoredRepresentative,
 } from './documentFormConstants';
 import { RepresentativeEditor, type RepresentativeFields } from './RepresentativeEditor';
+import { normalizeHeirCapacity } from './representationTypes';
 
 /** مفاتيح الممثل الشرعي في صف الوريث — تُفرَّغ كلها عند «حذف الممثل». */
 const REPRESENTATIVE_KEYS = [
@@ -203,7 +204,7 @@ export function HeirsEditor({
                 <select
                   id={heirFieldId(idPrefix, rowKey, 'capacity')}
                   name="heirCapacity"
-                  value={h.capacity ?? 'أصالة'}
+                  value={normalizeHeirCapacity(h.capacity)}
                   onChange={(e) => onSet(i, 'capacity', e.target.value)}
                   className={inputCls}
                 >

@@ -602,7 +602,8 @@ public class DocumentResponse : IDocumentSheetFields
     /// </summary>
     private static List<HeirDto> ToHeirDtos(IEnumerable<Heir> heirs, int? guarantorNumber) =>
         heirs.Where(h => h.GuarantorNumber == guarantorNumber)
-            .Select(h => new HeirDto(h.Id, h.HeirName, h.HeirFather, h.HeirFamily, h.HeirCapacity, h.AddressType, h.HeirAddress,
+            .Select(h => new HeirDto(h.Id, h.HeirName, h.HeirFather, h.HeirFamily,
+                DocumentText.NormalizeHeirCapacity(h.HeirCapacity), h.AddressType, h.HeirAddress,
                 h.RepresentativeName, h.RepresentativeFather, h.RepresentativeFamily,
                 h.RepresentativeCapacity, h.RepresentativeAddressType, h.RepresentativeAddress))
             .ToList();

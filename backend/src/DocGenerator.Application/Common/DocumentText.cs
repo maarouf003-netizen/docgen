@@ -306,14 +306,13 @@ public static class DocumentText
     }
 
     /// <summary>
-    /// صفة الوريث المقبولة: أصالة / إضافة لتركة / أصالة وإضافة؛ أي قيمة أخرى أو فارغة
-    /// تُعيَّر إلى «أصالة». مشتركة بين ورثة المقترض/الكفيل وورثة المتدخل.
+    /// صفة الوريث المقبولة: «إضافة لتركة» أو «أصالة وإضافة» فقط؛ أي قيمة أخرى أو فارغة
+    /// (بما فيها «أصالة» القديمة) تُطبَّع إلى «إضافة لتركة» عبر
+    /// <see cref="RepresentationTypeCatalog.NormalizeHeirCapacity"/>. مشتركة بين ورثة
+    /// المقترض/الكفيل وورثة المتدخل.
     /// </summary>
     public static string NormalizeHeirCapacity(string? capacity)
-    {
-        var value = (capacity ?? string.Empty).Trim();
-        return RepresentationTypeCatalog.Normalize(value);
-    }
+        => RepresentationTypeCatalog.NormalizeHeirCapacity(capacity);
 
     /// <summary>
     /// نوع عنوان الممثل الشرعي المقبول: موطن مختار / عنوان / وكيل قانوني؛ أي قيمة أخرى أو فارغة
