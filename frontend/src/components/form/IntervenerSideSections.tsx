@@ -73,7 +73,7 @@ export function IntervenerSideSections({
   const localKeySeq = useRef(0);
   const newLocalKey = () => `local-${++localKeySeq.current}`;
   const [partyKeys, setPartyKeys] = useState<string[]>(() =>
-    parties.map((p) => (p.id != null ? `id-${p.id}` : newLocalKey())),
+    parties.map((p, i) => (p.id != null ? `id-${p.id}` : `initial-${i}`)),
   );
 
   const isBanking = isBankingContract(form.contractTypeSelector);
