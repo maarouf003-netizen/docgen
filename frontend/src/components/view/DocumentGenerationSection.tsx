@@ -29,7 +29,7 @@ export function DocumentGenerationSection({ doc, id }: { doc: DocumentResponse; 
   const [downloadError, setDownloadError] = useState('');
   const [downloadSuccess, setDownloadSuccess] = useState('');
 
-  // تعطيل مؤقت حتى توحيد النماذج: لا تُعرض أي أزرار توليد ولا تُستدعى الـAPI.
+  // مفتاح تعطيل مؤقت: عند false لا تُعرض أي أزرار توليد ولا تُستدعى الـAPI (مطابق لمفتاح الخلفية).
   if (!DOCUMENT_GENERATION_ENABLED) {
     return (
       <div

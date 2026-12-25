@@ -939,8 +939,9 @@ public class DocumentsController : ControllerBase
         [FromQuery] int heirId = 0,
         CancellationToken ct = default)
     {
-        // مفتاح تعطيل مؤقت: يمنع توليد Word في كل البيئات حتى تفعيله صراحةً بعد
-        // توحيد النماذج المولدة. يُرجع 503 ورسالة مفهومة تعرضها الواجهة.
+        // مفتاح تشغيل/تعطيل توليد Word (مفعَّل افتراضيًا في `appsettings.json`، وقابل
+        // للتعطيل بالإعداد `DocumentGeneration__Enabled=false`). عند التعطيل يُرجع 503
+        // ورسالة مفهومة تعرضها الواجهة بدل أي فشل صامت.
         if (!_generationOptions.Value.Enabled)
             return ApiProblem.Result(
                 HttpContext,

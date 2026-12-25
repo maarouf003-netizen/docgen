@@ -69,8 +69,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         ConfigureDatabaseSettings(builder);
         // عزل ملف سجل Serilog عن المستودع: كل مصنع يكتب في مجلد مؤقت خاص به.
         builder.UseSetting("Logging:File:Path", Path.Combine(_logDir, "logs-.txt"));
-        // توليد المستندات معطَّل افتراضيًا في الإنتاج (`appsettings.json`)؛ اختبارات
-        // التوليد تحتاج تفعيله صراحةً في المصنع الاختباري.
+        // توليد المستندات مفعَّل في `appsettings.json` بقرار المالك (2026-12-25)؛
+        // يبقى التفعيل صريحًا هنا حتى لا يعتمد مضيف الاختبار على ملف الإعداد.
         builder.UseSetting("DocumentGeneration:Enabled", "true");
         // مشغّل صندوق الصادر معطَّل في اختبارات التكامل: يعمل على القاعدة نفسها
         // فيتنافس مع معاملات الاختبار على الصفوف، ومشغّله مغطّى باختبارات وحدة مستقلة.

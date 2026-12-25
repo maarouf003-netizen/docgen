@@ -918,11 +918,8 @@ describe('DocumentView', () => {
     expect(screen.queryByRole('button', { name: 'توليد مستندات' })).not.toBeInTheDocument();
   });
 
-  // ميزة التوليد معطلة مؤقتًا لحين توحيد النماذج المولدة؛ تُعاد هذه الاختبارات عند تفعيلها.
-  // M-11 غيّر العقد إلى POST: عند تفعيل M-12 تُنقل توكيدات هذه الكتلة من `api.get`
-  // إلى `api.post` (body = null) مع تحديث تسلسل mockResolvedValueOnce.
-  const generationEnabled: boolean = false;
-  if (generationEnabled) {
+  // اختبارات التوليد من الواجهة (المفتاح `DOCUMENT_GENERATION_ENABLED = true` منذ 2026-12-25).
+  // العقد M-11: كل توليد عبر `api.post(url, null, { params, responseType: 'blob' })` لا `api.get`.
   function findBasicRow(label: string) {
     return screen.getByText(label).closest('div') as HTMLElement;
   }
@@ -968,8 +965,7 @@ describe('DocumentView', () => {
     expect(screen.queryByRole('dialog', { name: 'توليد المستندات التنفيذية' })).not.toBeInTheDocument();
   });
 
-  // اختبارات غياب زر «توليد مستندات» نُقلت إلى ما قبل كتلة الميزة المعطلة (generationEnabled)
-  // لأنها لا تعتمد على تفعيل التوليد، وبقاؤها داخل الكتلة كان يجعلها أجوف غير منفَّذة.
+  // اختبارات غياب زر «توليد مستندات» تسبق اختبارات التوليد لأنها لا تعتمد على المفتاح.
 
   it('ينزّل استدعاء تنفيذي عند النقر على «توليد» في المستندات الأساسية', async () => {
     const createObjectURL = vi.fn(() => 'blob:mock');
@@ -981,12 +977,11 @@ describe('DocumentView', () => {
       .mockResolvedValueOnce({ data: mockDoc })
       .mockResolvedValueOnce({ data: [] })
       .mockResolvedValueOnce({ data: [] })
-      .mockResolvedValueOnce({ data: [] })
-      // بطاقة المراسلات حُذفت من الصفحة: لا طلب مراسلات بعد التحميل.
-      .mockResolvedValueOnce({
-        data: new Blob(['docx']),
-        headers: { 'content-disposition': 'attachment; filename="أحمد_001.docx"' },
-      });
+      .mockResolvedValueOnce({ data: [] });
+    (api.post as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: new Blob(['docx']),
+      headers: { 'content-disposition': 'attachment; filename="أحمد_001.docx"' },
+    });
 
     const user = userEvent.setup();
     renderView();
@@ -996,7 +991,7 @@ describe('DocumentView', () => {
     await user.click(within(row).getByRole('button', { name: 'توليد' }));
 
     await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
-    expect(api.get).toHaveBeenCalledWith('/documents/1/generate',
+    expect(api.post).toHaveBeenCalledWith('/documents/1/generate', null,
       expect.objectContaining({ params: { template: '001', recipient: 0 }, responseType: 'blob' }));
     expect(clickSpy).toHaveBeenCalled();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock');
@@ -1067,8 +1062,9 @@ describe('DocumentView', () => {
     await user.click(screen.getByRole('button', { name: 'توليد إخطار تنفيذي' }));
 
     expect(await screen.findByText('اختر شخصاً واحداً على الأقل من قائمة المنفَّذ عليهم')).toBeInTheDocument();
-    expect(api.get).not.toHaveBeenCalledWith(
+    expect(api.post).not.toHaveBeenCalledWith(
       '/documents/1/generate',
+      null,
       expect.objectContaining({ params: expect.objectContaining({ template: '003' }) }),
     );
   });
@@ -1084,16 +1080,12 @@ describe('DocumentView', () => {
       .mockResolvedValueOnce({ data: mockDoc })
       .mockResolvedValueOnce({ data: [] })
       .mockResolvedValueOnce({ data: [] })
-      .mockResolvedValueOnce({ data: [] })
-      // بطاقة المراسلات حُذفت من الصفحة: لا طلب مراسلات بعد التحميل.
-      .mockResolvedValueOnce({
-        data: new Blob(['docx']),
-        headers: { 'content-disposition': 'attachment; filename="أحمد_003.docx"' },
-      })
-      .mockResolvedValueOnce({
-        data: new Blob(['docx']),
-        headers: { 'content-disposition': 'attachment; filename="أحمد_003.docx"' },
-      });
+      .mockResolvedValueOnce({ data: [] });
+    const apiPost = api.post as unknown as ReturnType<typeof vi.fn>;
+    apiPost.mockResolvedValue({
+      data: new Blob(['docx']),
+      headers: { 'content-disposition': 'attachment; filename="أحمد_003.docx"' },
+    });
 
     const user = userEvent.setup();
     renderView();
@@ -1105,10 +1097,10 @@ describe('DocumentView', () => {
 
     await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('تم إنشاء 2 إخطار بنجاح')).toBeInTheDocument();
-    expect(apiGet).toHaveBeenNthCalledWith(5, '/documents/1/generate',
-      expect.objectContaining({ params: { template: '003', recipient: 0 } }));
-    expect(apiGet).toHaveBeenNthCalledWith(6, '/documents/1/generate',
-      expect.objectContaining({ params: { template: '003', recipient: 1 } }));
+    expect(apiPost).toHaveBeenNthCalledWith(1, '/documents/1/generate', null,
+      expect.objectContaining({ params: { template: '003', recipient: 0 }, responseType: 'blob' }));
+    expect(apiPost).toHaveBeenNthCalledWith(2, '/documents/1/generate', null,
+      expect.objectContaining({ params: { template: '003', recipient: 1 }, responseType: 'blob' }));
 
     vi.unstubAllGlobals();
   });
@@ -1124,12 +1116,12 @@ describe('DocumentView', () => {
       .mockResolvedValueOnce({ data: mockDoc })
       .mockResolvedValueOnce({ data: [] })
       .mockResolvedValueOnce({ data: [] })
-      .mockResolvedValueOnce({ data: [] })
-      // بطاقة المراسلات حُذفت من الصفحة: لا طلب مراسلات بعد التحميل.
-      .mockResolvedValueOnce({
-        data: new Blob(['docx']),
-        headers: { 'content-disposition': 'attachment; filename="أحمد_007.docx"' },
-      });
+      .mockResolvedValueOnce({ data: [] });
+    const apiPost = api.post as unknown as ReturnType<typeof vi.fn>;
+    apiPost.mockResolvedValue({
+      data: new Blob(['docx']),
+      headers: { 'content-disposition': 'attachment; filename="أحمد_007.docx"' },
+    });
 
     const user = userEvent.setup();
     renderView();
@@ -1140,8 +1132,8 @@ describe('DocumentView', () => {
 
     await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
     expect(await screen.findByText('تم إنشاء 1 إخطار تنفيذي بالصحف بنجاح')).toBeInTheDocument();
-    expect(apiGet).toHaveBeenNthCalledWith(5, '/documents/1/generate',
-      expect.objectContaining({ params: { template: '007', recipient: 2 } }));
+    expect(apiPost).toHaveBeenCalledWith('/documents/1/generate', null,
+      expect.objectContaining({ params: { template: '007', recipient: 2 }, responseType: 'blob' }));
 
     vi.unstubAllGlobals();
   });
@@ -1167,12 +1159,12 @@ describe('DocumentView', () => {
       .mockResolvedValueOnce({ data: mockDoc })
       .mockResolvedValueOnce({ data: [] })
       .mockResolvedValueOnce({ data: [] })
-      .mockResolvedValueOnce({ data: [] })
-      // بطاقة المراسلات حُذفت من الصفحة: لا طلب مراسلات بعد التحميل.
-      .mockResolvedValueOnce({
-        data: new Blob(['docx']),
-        headers: { 'content-disposition': 'attachment; filename="أحمد_005.docx"' },
-      });
+      .mockResolvedValueOnce({ data: [] });
+    const apiPost = api.post as unknown as ReturnType<typeof vi.fn>;
+    apiPost.mockResolvedValue({
+      data: new Blob(['docx']),
+      headers: { 'content-disposition': 'attachment; filename="أحمد_005.docx"' },
+    });
 
     const user = userEvent.setup();
     renderView();
@@ -1183,8 +1175,8 @@ describe('DocumentView', () => {
 
     await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
     expect(await screen.findByText('تم إنشاء إخطار بيع أموال غير منقولة بنجاح')).toBeInTheDocument();
-    expect(apiGet).toHaveBeenNthCalledWith(5, '/documents/1/generate',
-      expect.objectContaining({ params: { template: '005', recipient: 0, estateIds: [1] } }));
+    expect(apiPost).toHaveBeenCalledWith('/documents/1/generate', null,
+      expect.objectContaining({ params: { template: '005', recipient: 0, estateIds: [1] }, responseType: 'blob' }));
 
     vi.unstubAllGlobals();
   });
@@ -1228,8 +1220,9 @@ describe('DocumentView', () => {
     await user.click(screen.getByRole('button', { name: 'توليد إخطار بيع غير منقولة' }));
 
     expect(await screen.findByText('يجب أن تكون العقارات لنفس المالك')).toBeInTheDocument();
-    expect(api.get).not.toHaveBeenCalledWith(
+    expect(api.post).not.toHaveBeenCalledWith(
       '/documents/1/generate',
+      null,
       expect.objectContaining({ params: expect.objectContaining({ template: '005' }) }),
     );
   });
@@ -1245,12 +1238,12 @@ describe('DocumentView', () => {
       .mockResolvedValueOnce({ data: mockDoc })
       .mockResolvedValueOnce({ data: [] })
       .mockResolvedValueOnce({ data: [] })
-      .mockResolvedValueOnce({ data: [] })
-      // بطاقة المراسلات حُذفت من الصفحة: لا طلب مراسلات بعد التحميل.
-      .mockResolvedValueOnce({
-        data: new Blob(['docx']),
-        headers: { 'content-disposition': 'attachment; filename="أحمد_PS.docx"' },
-      });
+      .mockResolvedValueOnce({ data: [] });
+    const apiPost = api.post as unknown as ReturnType<typeof vi.fn>;
+    apiPost.mockResolvedValue({
+      data: new Blob(['docx']),
+      headers: { 'content-disposition': 'attachment; filename="أحمد_PS.docx"' },
+    });
 
     const user = userEvent.setup();
     renderView();
@@ -1262,8 +1255,11 @@ describe('DocumentView', () => {
 
     await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
     expect(await screen.findByText('تم إنشاء 1 مستند حجز عقاري')).toBeInTheDocument();
-    expect(apiGet).toHaveBeenNthCalledWith(5, '/documents/1/generate',
-      expect.objectContaining({ params: { template: 'PS', recipient: 0, estateIds: [1] } }));
+    expect(apiPost).toHaveBeenCalledWith('/documents/1/generate', null,
+      expect.objectContaining({
+        params: { template: 'PS', recipient: 0, estateIds: [1] },
+        responseType: 'blob',
+      }));
 
     vi.unstubAllGlobals();
   });
@@ -1301,8 +1297,9 @@ describe('DocumentView', () => {
     await user.click(within(row).getByRole('button', { name: 'توليد' }));
 
     expect(await screen.findByText('حجز عقاري: اختر عقاراً واحداً على الأقل')).toBeInTheDocument();
-    expect(api.get).not.toHaveBeenCalledWith(
+    expect(api.post).not.toHaveBeenCalledWith(
       '/documents/1/generate',
+      null,
       expect.objectContaining({ params: expect.objectContaining({ template: 'PS' }) }),
     );
   });
@@ -1311,7 +1308,9 @@ describe('DocumentView', () => {
     (api.get as unknown as ReturnType<typeof vi.fn>)
       .mockResolvedValueOnce({ data: mockDoc })
       .mockResolvedValueOnce({ data: [] })
-      .mockRejectedValueOnce(new Error('network'));
+      .mockResolvedValueOnce({ data: [] })
+      .mockResolvedValueOnce({ data: [] });
+    (api.post as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('network'));
 
     const user = userEvent.setup();
     renderView();
@@ -1341,7 +1340,7 @@ describe('DocumentView', () => {
     await user.click(screen.getByRole('button', { name: 'الإجراءات والملاحظات' }));
 
     expect((await screen.findAllByText('الإجراءات والملاحظات')).length).toBeGreaterThan(0);
-    expect(api.get).toHaveBeenCalledWith('/documents/1/actions');
+    expect(api.get).toHaveBeenCalledWith('/documents/1/actions', expect.anything());
   });
 
   it('يعرض زر «نقل الملف» لرئيس القسم فقط ولا يعرضه للمحامي', async () => {
@@ -1480,16 +1479,12 @@ describe('DocumentView', () => {
       })
       .mockResolvedValueOnce({ data: [] })
       .mockResolvedValueOnce({ data: [] })
-      .mockResolvedValueOnce({ data: [] })
-      // بطاقة المراسلات حُذفت من الصفحة: لا طلب مراسلات بعد التحميل.
-      .mockResolvedValueOnce({
-        data: new Blob(['docx']),
-        headers: { 'content-disposition': 'attachment; filename="مستند_003.docx"' },
-      })
-      .mockResolvedValueOnce({
-        data: new Blob(['docx']),
-        headers: { 'content-disposition': 'attachment; filename="مستند_003.docx"' },
-      });
+      .mockResolvedValueOnce({ data: [] });
+    const apiPost = api.post as unknown as ReturnType<typeof vi.fn>;
+    apiPost.mockResolvedValue({
+      data: new Blob(['docx']),
+      headers: { 'content-disposition': 'attachment; filename="مستند_003.docx"' },
+    });
 
     const user = userEvent.setup();
     renderView();
@@ -1501,10 +1496,16 @@ describe('DocumentView', () => {
 
     await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('تم إنشاء 2 إخطار بنجاح')).toBeInTheDocument();
-    expect(apiGet).toHaveBeenNthCalledWith(5, '/documents/1/generate',
-      expect.objectContaining({ params: expect.objectContaining({ template: '003', heirId: 10 }) }));
-    expect(apiGet).toHaveBeenNthCalledWith(6, '/documents/1/generate',
-      expect.objectContaining({ params: expect.objectContaining({ template: '003', heirId: 11 }) }));
+    expect(apiPost).toHaveBeenNthCalledWith(1, '/documents/1/generate', null,
+      expect.objectContaining({
+        params: expect.objectContaining({ template: '003', heirId: 10 }),
+        responseType: 'blob',
+      }));
+    expect(apiPost).toHaveBeenNthCalledWith(2, '/documents/1/generate', null,
+      expect.objectContaining({
+        params: expect.objectContaining({ template: '003', heirId: 11 }),
+        responseType: 'blob',
+      }));
 
     vi.unstubAllGlobals();
   });
@@ -1525,12 +1526,12 @@ describe('DocumentView', () => {
       })
       .mockResolvedValueOnce({ data: [] })
       .mockResolvedValueOnce({ data: [] })
-      .mockResolvedValueOnce({ data: [] })
-      // بطاقة المراسلات حُذفت من الصفحة: لا طلب مراسلات بعد التحميل.
-      .mockResolvedValueOnce({
-        data: new Blob(['docx']),
-        headers: { 'content-disposition': 'attachment; filename="مستند_005.docx"' },
-      });
+      .mockResolvedValueOnce({ data: [] });
+    const apiPost = api.post as unknown as ReturnType<typeof vi.fn>;
+    apiPost.mockResolvedValue({
+      data: new Blob(['docx']),
+      headers: { 'content-disposition': 'attachment; filename="مستند_005.docx"' },
+    });
 
     const user = userEvent.setup();
     renderView();
@@ -1541,27 +1542,13 @@ describe('DocumentView', () => {
 
     await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
     expect(await screen.findByText('تم إنشاء 1 إخطار بيع أموال غير منقولة بنجاح')).toBeInTheDocument();
-    expect(apiGet).toHaveBeenNthCalledWith(5, '/documents/1/generate',
-      expect.objectContaining({ params: expect.objectContaining({ template: '005', heirId: 10 }) }));
+    expect(apiPost).toHaveBeenCalledWith('/documents/1/generate', null,
+      expect.objectContaining({
+        params: expect.objectContaining({ template: '005', heirId: 10 }),
+        responseType: 'blob',
+      }));
 
     vi.unstubAllGlobals();
-  });
-  }
-
-  it('يعطل توليد المستندات ويعرض رسالة التعطيل', async () => {
-    const user = userEvent.setup();
-    renderView();
-
-    await user.click(await screen.findByRole('button', { name: 'توليد مستندات' }));
-
-    const dialog = await screen.findByRole('dialog', { name: 'توليد المستندات التنفيذية' });
-    expect(
-      within(dialog).getByText('الميزة معطلة حاليًا لحين توحيد النماذج المولدة'),
-    ).toBeInTheDocument();
-    expect(within(dialog).queryByText('المستندات الأساسية')).not.toBeInTheDocument();
-    expect(
-      within(dialog).queryByRole('button', { name: 'توليد إخطار تنفيذي' }),
-    ).not.toBeInTheDocument();
   });
 
   it('يعرض بيانات وضع «منفذ عليه» بالتسميات الجديدة والمبالغ ورقم وتاريخ ورود الإخطار والورثة الثلاثي', async () => {
