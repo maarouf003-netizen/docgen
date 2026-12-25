@@ -27,6 +27,13 @@ public interface IDocumentRepository : IRepository<Document>
     Task<int?> GetSourceDelegationIdAsync(int id, CancellationToken ct = default);
 
     /// <summary>
+    /// قراءة مخصصة لتوليد المستندات (متتبَّعة لأن المولّد يزيد PrintCount ويحدّث UpdatedAt):
+    /// تحمّل بدقة علاقات السياق اللازمة فقط، بما فيها Registry على الجهات الطالبة لقراءة
+    /// صيغة المناداة (CitationFormula) بلا توسيع شجرة Include العامة.
+    /// </summary>
+    Task<Document?> GetForGenerationAsync(int id, CancellationToken ct = default);
+
+    /// <summary>
     /// قراءة المستند داخل معاملة مع قفل صف في PostgreSQL (`FOR UPDATE`) لمنع سباق
     /// العدّ/الإضافة (مثل حد المتدخلين). SQLite يعتمد قفل الكتابة في المعاملة.
     /// </summary>

@@ -203,7 +203,10 @@ public sealed partial class DocumentDelegationService
     /// يُستثنى العنوان/نوعه من المقارنة لأن عنوان الممثل هو المعتبر (والحفظ يصفّر عنوان الوريث).
     /// ممثل الوريث يُقارن منفردًا بقاعدة «تعبئة أول مرة فقط».</summary>
     private static bool HeirValueEquals(Heir a, Heir b, bool exemptAddress) =>
-        string.Equals(DocumentText.Trimmed(a.HeirCapacity), DocumentText.Trimmed(b.HeirCapacity), StringComparison.Ordinal)
+        string.Equals(
+            DocumentText.NormalizeHeirCapacity(a.HeirCapacity),
+            DocumentText.NormalizeHeirCapacity(b.HeirCapacity),
+            StringComparison.Ordinal)
         && (exemptAddress
             || HasHeirRepresentative(a)
             || HasHeirRepresentative(b)

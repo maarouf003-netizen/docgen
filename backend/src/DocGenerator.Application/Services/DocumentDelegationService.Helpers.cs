@@ -237,7 +237,7 @@ public sealed partial class DocumentDelegationService : IDocumentDelegationServi
         HeirName = h.HeirName,
         HeirFather = h.HeirFather,
         HeirFamily = h.HeirFamily,
-        HeirCapacity = h.HeirCapacity,
+        HeirCapacity = DocumentText.NormalizeHeirCapacity(h.HeirCapacity),
         AddressType = h.AddressType,
         HeirAddress = h.HeirAddress,
         RepresentativeName = h.RepresentativeName,

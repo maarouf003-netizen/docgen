@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Xml.Linq;
 using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
 using DocGenerator.Infrastructure.Persistence;
@@ -139,6 +140,19 @@ public class WordGenerationIntegrationTests
         Assert.NotNull(entry);
         using var reader = new StreamReader(entry!.Open(), Encoding.UTF8);
         return await reader.ReadToEndAsync();
+    }
+
+    /// <summary>
+    /// النص المرئي من `word/document.xml`: دمج كل مقاطع `<w:t>` داخل الفقرة الواحدة؛ الكلمات قد
+    /// تتوزع على عدة runs (واجهة Word تقسمها)، فلا يصح البحث عن عبارة في XML الخام.
+    /// </summary>
+    private static string ExtractDocumentText(string xml)
+    {
+        var document = XDocument.Parse(xml);
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        return string.Join(
+            "\n",
+            document.Descendants(w + "p").Select(p => string.Concat(p.Descendants(w + "t").Select(t => t.Value))));
     }
 
     [PostgresFact]
@@ -442,6 +456,80 @@ public class WordGenerationIntegrationTests
             Assert.Contains("طالبة ترميم", problem.RootElement.GetProperty("message").GetString());
             Assert.Contains("قيد الإعداد", problem.RootElement.GetProperty("message").GetString());
         }
+    }
+
+    [PostgresFact]
+    public async Task Generate_Summon_Banking_UsesStructuredKeysAndRegularBranch()
+    {
+        var token = await LoginLawyerAsync();
+        var (id, _) = await CreateFullDocumentAsync(_factory, token);
+
+        var client = _factory.CreateClient();
+        client.SetAuthCookie(token);
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=001", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var xml = await ReadDocumentXmlAsync(response);
+        Assert.DoesNotContain("{{", xml);
+        Assert.DoesNotContain("}}", xml);
+        Assert.DoesNotContain("{%", xml);
+        var text = ExtractDocumentText(xml);
+        Assert.DoesNotContain("مثال المدير العام", text);
+
+        Assert.Contains("المدير العام إضافة لوظيفته، تمثله إدارة قضايا الدولة", text);
+        Assert.Contains("تعهد رقم 12/2024", text);
+        Assert.Contains("المادة 275", text);
+        Assert.Contains("بإلقاء الحجز التنفيذي", text);
+        Assert.DoesNotContain("للمادة 320", text);
+        Assert.DoesNotContain("بإلقاء الحجز الاحتياطي", text);
+    }
+
+    [PostgresFact]
+    public async Task Generate_Summon_Precautionary_RendersArticle320Branch()
+    {
+        var token = await LoginLawyerAsync();
+        var client = _factory.CreateClient();
+        client.SetAuthCookie(token);
+        var number = $"530{System.Threading.Interlocked.Increment(ref s_numberSeq):D4}";
+        var create = await client.PostAsJsonAsync("/api/documents", new
+        {
+            borrowerName = "زيد",
+            borrowerFather = "عمر",
+            borrowerFamily = "الحموي",
+            borrowerAddress = "المزة",
+            borrowerAddressType = "عنوان",
+            court = "دمشق",
+            documentType = "قرار حجز احتياطي",
+            contractTypeSelector = "احتياطي",
+            precautionaryType = "عادي",
+            contractType = "محكمة البداية المدنية المصرفية",
+            contractNumber = "55",
+            contractDate = "2/2/2026",
+            inclusionText = "تثبيت ملكية عقار",
+            applicant = "المدير العام",
+            lawyer = "المحامي",
+            fileNumber = number,
+            fileType = "أساس",
+            fileYear = "2026",
+            fileRegistrationDate = "01/01/2026",
+        });
+        create.EnsureSuccessStatusCode();
+        using var created = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
+        var id = created.RootElement.GetProperty("id").GetInt32();
+
+        var response = await client.PostAsync($"/api/documents/{id}/generate?template=001", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var xml = await ReadDocumentXmlAsync(response);
+        Assert.DoesNotContain("{{", xml);
+        Assert.DoesNotContain("{%", xml);
+        var text = ExtractDocumentText(xml);
+        Assert.Contains("320 أصول محاكمات", text);
+        Assert.Contains("بإلقاء الحجز الاحتياطي", text);
+        Assert.DoesNotContain("المادة 275", text);
+        Assert.DoesNotContain("بإلقاء الحجز التنفيذي", text);
+        Assert.Contains("قرار محكمة البداية المدنية المصرفية رقم 55 تاريخ 2/2/2026", text);
+        Assert.Contains("تثبيت ملكية عقار", text);
     }
 
     /// <summary>

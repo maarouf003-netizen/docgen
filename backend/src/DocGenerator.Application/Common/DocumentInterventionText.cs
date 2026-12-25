@@ -321,7 +321,7 @@ public static class DocumentInterventionText
         h.HeirName,
         h.HeirFather,
         h.HeirFamily,
-        h.Capacity,
+        DocumentText.NormalizeHeirCapacity(h.Capacity),
         h.AddressType,
         h.HeirAddress,
         h.RepresentativeName,

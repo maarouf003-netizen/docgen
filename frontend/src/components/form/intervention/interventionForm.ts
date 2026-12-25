@@ -70,7 +70,7 @@ export function withHeirAdded(prev: InterventionForm): InterventionForm {
     ...prev,
     heirs: [
       ...(prev.heirs ?? []),
-      { name: '', father: '', family: '', capacity: 'أصالة', addressType: 'عنوان', address: '' },
+      { name: '', father: '', family: '', capacity: 'إضافة لتركة', addressType: 'عنوان', address: '' },
     ],
   };
 }

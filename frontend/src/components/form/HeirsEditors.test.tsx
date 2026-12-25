@@ -114,6 +114,17 @@ describe('HeirsEditor · الممثل الشرعي لكل وريث', () => {
     expect(container.querySelector('#test-heir-type-id2')).toBeNull();
   });
 
+  it('قائمة صفة الوريث حالتان فقط، الجديد يبدأ بـ«إضافة لتركة»، والقديم «أصالة» يُعرض «إضافة لتركة»', () => {
+    const { rerender } = render(<HeirsHarness initial={[emptyHeir()]} />);
+    const select = screen.getByLabelText('صفة الوريث') as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.value)).toEqual(['إضافة لتركة', 'أصالة وإضافة']);
+    expect(select.value).toBe('إضافة لتركة');
+
+    rerender(<HeirsHarness initial={[{ ...emptyHeir(), capacity: 'أصالة' }]} />);
+    const legacySelect = screen.getByLabelText('صفة الوريث') as HTMLSelectElement;
+    expect(legacySelect.value).toBe('إضافة لتركة');
+  });
+
   it('يعطي الصف الجديد (بلا هوية) معرّفات موضعية كالسابق', () => {
     // بلا `id` لا توجد هوية مستقرة بعد؛ يبقى الموضع هو المفتاح حتى يُحفظ الوريث.
     const { container } = render(<HeirsHarness initial={[{ ...emptyHeir(), name: 'سامر' }]} />);

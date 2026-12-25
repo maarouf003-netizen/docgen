@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   MAX_GUARANTORS,
   MAX_TOTAL_DEBTORS,
+  emptyHeir,
   guarantorAddState,
   hasStoredRepresentative,
   nextGuarantorNumber,
@@ -60,6 +61,16 @@ describe('documentFormConstants · حمولة الوريث والممثل', () =
     expect(payload.address).toBe('');
     expect(payload.representativeName).toBe('سمير');
     expect(payload.representativeAddress).toBe('حلب');
+  });
+
+  it('الصف الجديد يبدأ بصفة «إضافة لتركة» (لا «أصالة»)', () => {
+    expect(emptyHeir().capacity).toBe('إضافة لتركة');
+  });
+
+  it('toHeirPayload يطبّع الصفة القديمة «أصالة» إلى «إضافة لتركة»', () => {
+    expect(toHeirPayload({ name: 'محمود', capacity: 'أصالة' }).capacity).toBe('إضافة لتركة');
+    expect(toHeirPayload({ name: 'محمود', capacity: 'أصالة وإضافة' }).capacity).toBe('أصالة وإضافة');
+    expect(toHeirPayload({ name: 'محمود' })).not.toHaveProperty('capacity');
   });
 
   it('يكشف تعارض ممثل المقترض مع ورثته', () => {

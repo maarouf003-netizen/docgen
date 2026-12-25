@@ -57,14 +57,21 @@
 | الصيغة | السلوك |
 |--------|--------|
 | `{{key}}` / `{{ key }}` | يُدرج القيمة **نصًا مُهرَّبًا**؛ الأسطر الجديدة `\n` تتحوّل إلى `<w:br/>`. لا يمكن حقن OOXML. |
-| `{{r key}}` | يُدرج القيمة **خامًا** (RichText) **فقط** إذا كانت القيمة تبدأ بـ `<w:`. أي قيمة أخرى تُهرَّب نصًا. محصورة بالمفاتيح الغنية التي تبنيها الخلفية (مثل `execution_debtors_and_its_adresses`). |
+| `{{r key}}` | يُدرج القيمة **خامًا** (RichText) **فقط** إذا كان `key` ضمن قائمة بيضاء خادمية صريحة (`execution_debtors_rich`، `execution_debtors_and_its_adresses`) **و** كانت القيمة XML صالحًا يبدأ بـ `<w:`. مفتاح غير مسموح ⇒ `TemplateSyntaxException`؛ قيمة غير XML/بسيطة ⇒ تُهرَّب نصًا؛ XML غير صالح ⇒ `TemplateSyntaxException`. |
 | `{{ key extra1 extra2 }}` | يستبدل `key` بالقيمة ثم يلحق `extra1 extra2` نصوصًا (مثال: `{{contain 1}}` → القيمة + `" 1"`). |
-| مفتاح غير موجود في السياق | يُستبدل بـ **فراغ صامت**. خطأ إملائي في اسم المفتاح لا يُكتشف إلا بصريًا في المخرجات. |
+| مفتاح غير موجود في السياق | **خطأ صريح** (`TemplateSyntaxException`) يُلغي التوليد ويذكر اسم المفتاح والجزء — لا فراغ صامت. القيمة **الموجودة** بفراغ `""` تُعرض فراغًا مشروعًا. |
+| `{% if key %}` … `{% else %}` … `{% endif %}` | شروط على **مستوى الفقرات**: كل أمر في فقرة مستقلة نصها الكامل هو الأمر. تُحذف فقرة الأمر دائمًا، وتُبقى/تُحذف الفقرات بينهما كفقرات كاملة. الشرط `bool` في السياق (مفقود/غير بولي ⇒ استثناء). يقبل التداخل و`else` اختياري، ولا يُسمح بعنصر غير فقرة داخل الكتلة. |
+
+**فحص سلامة الصياغة قبل التصيير:** أي `{{` أو `}}` أو `{%` أو `%}` في فقرات القالب الأصلي أو الـ runs المباشرة
+لا ينتمي إلى صيغة صالحة ⇒ `TemplateSyntaxException` (يمنع تسرّب تعليمات أو أخطاء إملائية إلى المستند).
+تُفحص كل أجزاء `word/*.xml` القابلة للتصيير حتى لو احتوت `}` وحدها بلا `{`. الفحص على **القالب** لا على
+المخرج، فلا يتأثر ببيانات المستخدم التي قد تحوي أقواسًا.
 
 **قيود صارمة:**
 - أسماء المفاتيح **ASCII فقط** (`[A-Za-z0-9_]`)، لا عربية كاسم مفتاح (النمط `TokenRegex`).
-- سياق المستند (المفاتيح المتاحة) يُبنى في `backend\src\DocGenerator.Application\Services\DocumentContextBuilder.cs`.
-  عند إضافة مفتاح جديد للقالب يُضاف هنا.
+- أي رمز قالب داخل run غير مباشرة (`w:hyperlink`/`w:sdt`/`w:ins`…) يُرفض صراحةً؛ ضع الـ placeholder في run مباشر داخل الفقرة.
+- سياق المستند (المفاتيح المتاحة) يُبنى في `backend\src\DocGenerator.Application\Services\DocumentContextBuilder.Context.cs`
+  (والملفات الجزئية المجاورة `DocumentContextBuilder.*.cs`). عند إضافة مفتاح جديد للقالب يُضاف هنا.
 
 ### الأجزاء التي يعالجها المحرّك من ملف `docx` (zip)
 
@@ -72,20 +79,23 @@
 
 ### فقرات الرسوم / مربعات النصوص
 
-- فقرة تحوي `drawing`/`pict` (مربع نص، صورة، VML) **لا يُعاد بناؤها**؛ تُستبدل الـ placeholders نصًا داخل الـ runs النصية فقط.
-- **`{{r key}}` داخل مربع نص/شكل يُصبح فارغًا** (معطّل عمدًا لئلا يكسر بنية الشكل). لا تضع `{{r …}}` داخل مربع نص — استخدم `{{key}}` نصًا عاديًا.
+- فقرة تحوي `drawing`/`pict` (مربع نص، صورة، VML) **لا يُعاد بناؤها**؛ تُستبدل الـ placeholders نصًا داخل الـ runs النصية المجاورة فقط.
+- فقرات مربع النص **الداخلية** فقرات عادية تُعالج كاملةً (بما فيها `{{key}}` و`{{r key}}` وفق القائمة البيضاء).
+- **`{{r key}}` داخل run نصي مجاور لرسم في الفقرة نفسها يُرفض صراحةً** (`TemplateSyntaxException`) بدل فراغ صامت.
 
 ### أمان إلزامي عند التعديل
 
 - قيم `Templates` يجب أن تبقى **أسماء ملفات مسطّحة** فقط — ممنوع `..` أو مسار مطلق (وإلا اجتياز دليل عبر `Path.Combine`).
-- **ممنوع** ربط `{{r key}}` بحقل مستخدم خام (نص يدخله المستخدم). `{{r}}` مخصّصة للمفاتيح الغنية التي تُهرب خادميًا (عبر `XmlEscape`) ثم تُحقن — وإلا فتح باب حقن OOXML.
+- **ممنوع** ربط `{{r key}}` بحقل مستخدم خام (نص يدخله المستخدم). المحرك يفرض **قائمة بيضاء**
+  (`AllowedRichTextKeys` في `WordTemplateRenderer.cs`) للمفاتيح الغنية التي تُهرب خادميًا (عبر `XmlEscape`/`XElement`)
+  ثم تُحقن عبر `{{r}}`؛ أي مفتاح آخر يُرفض بـ `TemplateSyntaxException` — وإلا فتح باب حقن OOXML.
 
 ---
 
 ## 3) تعديل قالب موجود
 
 1. افتح `backend\src\DocGenerator.Api\WordTemplates\<file>.docx` في Word/OnlyOffice/LibreOffice.
-2. عدّل النص/التخطيط، وأدرج/عدّل الـ placeholders وفق §2 مع مراجعة المفاتيح المتاحة في `DocumentContextBuilder.cs`.
+2. عدّل النص/التخطيط، وأدرج/عدّل الـ placeholders وفق §2 مع مراجعة المفاتيح المتاحة في `DocumentContextBuilder.Context.cs` (وملفاته الجزئية).
    - لا تقلق إن قسّم Word الـ placeholder إلى عدة `runs` — المحرّك يجمّع النصوص داخل الفقرة قبل المطابقة.
 3. **التحقق**:
    - `dotnet build` (من `backend\`) ثم `dotnet test`.
@@ -101,7 +111,7 @@
    - `appsettings.json` → `WordTemplates:Templates`: أضف `"XXX": "xxxx.docx"`.
    - `WordTemplatesOptions.cs` → أضف السطر نفسه للقاموس الافتراضي.
    - اختر رمزًا فريدًا وحساسًا للحالة (لا تكرر `001..007`/`PS`). **الكود حساس للحالة** (`TryGetValue` بحساسية).
-3. **إن لزم سياق خاص**: أضف فرعًا في `DocumentContextBuilder.cs` لقيمة `templateCode` الجديدة يُولّد المفاتيح الخاصة،
+3. **إن لزم سياق خاص**: أضف فرعًا في `DocumentContextBuilder.Context.cs` لقيمة `templateCode` الجديدة يُولّد المفاتيح الخاصة،
    مع إعادة استخدام الدوال الغنية القائمة (`BuildPropertySaleContext`، `BuildNoticePaperContext`، إلخ) ولا تعيد تنفيذها.
 4. **أضف زر الواجهة** في `frontend\src\components\view\DocumentGenerationSection.tsx`:
    - قالب بسيط بلا معاملات → أضف سطرًا إلى `BASIC_DOCS`.
@@ -125,6 +135,7 @@
 - واجهة: `npx oxlint src`، `npx tsc -b`، `npx vitest run`، `npm run build` (من `frontend\`).
 - مطابقة كل بند في الخطة المعتمدة مع ما نُفذ فعلًا؛ راجع العقود عبر frontend/backend حقلًا بحقل.
 - فحص بقايا المصطلحات/الأسماء القديمة بـ `rg`/`Select-String` للمعرّفات المستبدلة.
+- سلامة OOXML: `SummonTemplate_AllBranches_OutputPassesOpenXmlValidation` يجب أن يبقى أخضر (الفروع الثلاثة).
 
 ### النشر
 
@@ -139,7 +150,7 @@
 
 ---
 
-## 6) مرجع المفاتيح المتاحة في السياق (مولَّدة في `DocumentContextBuilder.cs`)
+## 6) مرجع المفاتيح المتاحة في السياق (مولَّدة في `DocumentContextBuilder.Context.cs` وملفاته الجزئية)
 
 **عامة (أي قالب):** `court`, `court_with_prefix`, `lawyer`, `borrower_name/father/family/mother/birth/register/national_id`,
 `borrower_nature/registration_number/represented_by`, `contract_type/number/date`, `annex_type/number/date`,
@@ -147,17 +158,36 @@
 `file_number/type/year/full`, `immediate_actions`, `immediate_actions_prefix`, `execution_debtor_and_its_adress`,
 `borrower_address`, `borrower_address_type`, `applicant`, `raw_applicant`, `contain`, `contain_notice`, `contain1`,
 `amount_words_record`, `amount_words_record_execution`, `amount_words_notice`,
-`guarantor_{1..5}_name/father/family/mother/birth/register/national_id/address/address_type/nature/registration_number/represented_by`,
+`guarantor_{1..49}_name/father/family/mother/birth/register/national_id/address/address_type/nature/registration_number/represented_by`,
 `real_estates`, `property`, `property_owner`, `execution_debtors_and_its_adresses` (RichText — عبر `{{r …}}`),
 `execution_debtors`, `branch`.
 
+**مفاتيح قالب `001` (الاستدعاء التنفيذي) الجديدة — بعد إعادة الهيكلة:**
+
+- `applicant_parties`: الجهة/الجهات الطالبة من `ApplicantPublicEntities` (الاسم من السجل + صيغة المناداة
+  `إضافة لوظيفته`/`إضافة لمنصبه` من `Registry.CitationFormula` + `تمثله إدارة قضايا الدولة`)، بلا فرع/محافظة،
+  سطر لكل جهة.
+- `execution_debtors_rich`: RichText (`{{r execution_debtors_rich}}`) — المقترض ثم الكفلاء بأرقامهم والورثة في
+  موضع مورثهم بالصيغة الفردية، مع الممثل الشرعي وأنواع العناوين، واسم كل منفذ عليه عريض.
+  عبارة صفة الوريث تأتي من `HeirCapacity` بحالتين فقط: `إضافة لتركة` ⇒ «إضافة لتركة مورثه {المورث}»،
+  و`أصالة وإضافة` ⇒ «أصالة عن نفسه وإضافة لتركة مورثه {المورث}»؛ أي قيمة قديمة/أخرى تُطبَّع إلى `إضافة لتركة`.
+  وفي الإخطارات (`003` والمفاتيح القديمة) تكون الصياغة «إضافة لتركة المتوفى» أو «أصالة عن نفسه وإضافة لتركة المتوفى»
+  من الحقل المخزَّن نفسه بالتطبيع ذاته.
+- `sanad_statement`: نص السند كاملًا (نوع العقد/رقمه/تاريخه للمصرفي، أو قرار المحكمة/رقمه/تاريخه للعادي
+  والاحتياطي)، بلا رقم أساس الدعوى. **أقرّ المالك هذه الصياغة في 2026-12-24** (انظر `docs/audit/488`).
+- `is_precautionary`: قيمة منطقية (`bool`) تختار فرع الطلب (المادة 320 للحجز الاحتياطي، أو المواد
+  275/276/289 للتنفيذ العادي).
+
+> المفاتيح القديمة `applicant` و`execution_debtors_and_its_adresses` تبقى مُعبّأة للقوالب غير المنقولة بعد،
+> وتُحذف في مرحلة التنظيف النهائية. **التاريخ في قالب `001` يبقى خطًا يدويًا** ولا يُستخدم له `current_date`.
+
 **خاصة بقالب محدد:**
 
-- `001`/`002`: `borrower_address` يُبنى كمحتوى RichText (ورثة المتوفَّى).
-- `004`: `seizure_date{n}` و`court_with_prefix{n}` لـ `n = 1..5` حسب عدد المدينين؛ `seizure_date`.
+- `001`/`002` (المفاتيح القديمة): `borrower_address` يُبنى كمحتوى RichText (ورثة المتوفَّى).
+- `004`: `seizure_date{n}` و`court_with_prefix{n}` لـ `n = 1..50` (حسب `PartyLimitsCatalog.MaxTotalDebtors`)؛ `seizure_date`.
 - `005`: `property`, `property_owner`, وتفكيك اسم المالك إلى `borrower_name/father/family`.
 - `006`: `property`, `property_owner`, `execution_debtor`.
 - `007`/`PS`: `recipient_name`, `recipient_role`, `execution_debtor`, `property_number`, `property_district`, `Land_Registry`.
 - `PS`: `estate_seizure_date` — تاريخ إلقاء الحجز الخاص بالعقار المحدد (`Asset.SeizureDate` بصيغة `yyyy-MM-dd`). عند غياب التاريخ يُقدَّم خط تعبئة يدوي «`…………………………………………`» ليُكتب التاريخ يدويًا، فلا تُترك خانة فارغة صامتة. الصيغة عامة لكل أنواع الأصول (مركبة/متجر/…) وتُستَخدم لاحقًا عند إضافة قوالبها.
 
-> عند الحاجة لمفتاح جديد: أضفه في `DocumentContextBuilder.cs` (عبر الدوال الغنية القائمة)، ثم استخدمه في القالب بالصيغة المناسبة (§2).
+> عند الحاجة لمفتاح جديد: أضفه في `DocumentContextBuilder.Context.cs` (عبر الدوال الغنية القائمة)، ثم استخدمه في القالب بالصيغة المناسبة (§2).

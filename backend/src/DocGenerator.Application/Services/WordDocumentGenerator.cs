@@ -8,7 +8,7 @@ public class WordDocumentGenerator : IWordDocumentGenerator
 {
     private readonly IDocumentContextBuilder _contextBuilder;
     private readonly IDocumentRenderer _renderer;
-    private readonly IRepository<Document> _documents;
+    private readonly IDocumentRepository _documents;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ITransactionRunner _tx;
     private readonly IAuditLogger _audit;
@@ -16,7 +16,7 @@ public class WordDocumentGenerator : IWordDocumentGenerator
     public WordDocumentGenerator(
         IDocumentContextBuilder contextBuilder,
         IDocumentRenderer renderer,
-        IRepository<Document> documents,
+        IDocumentRepository documents,
         IUnitOfWork unitOfWork,
         ITransactionRunner tx,
         IAuditLogger audit)
@@ -38,11 +38,11 @@ public class WordDocumentGenerator : IWordDocumentGenerator
         CancellationToken ct = default,
         string? actorName = null)
     {
-        var document = await _documents.GetByIdAsync(documentId, ct)
+        var document = await _documents.GetForGenerationAsync(documentId, ct)
             ?? throw new KeyNotFoundException($"المستند غير موجود: {documentId}");
 
-        var context = await _contextBuilder.BuildContextAsync(
-            documentId, templateCode, recipient, estateIds, heirId, ct);
+        var context = _contextBuilder.BuildContext(
+            document, templateCode, recipient, estateIds, heirId);
         var bytes = await _renderer.RenderAsync(context, templateCode, ct);
 
         // RF-017 (SEC-001): العرض خارج المعاملة عمدًا (بناء + تصيير بلا كتابة)؛ الكتابة
