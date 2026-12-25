@@ -7,6 +7,8 @@ using DocGenerator.Application.Rendering;
 using DocGenerator.Application.Services;
 using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using Microsoft.Extensions.Options;
 
 namespace DocGenerator.Application.Tests;
@@ -250,6 +252,23 @@ public class SummonTemplateContractTests
         Assert.Contains("محمد علي مصطفى أصالة عن نفسه وإضافة لتركة مورثه أحمد خالد الخطيب", text);
         Assert.Contains("علي محمد أحمد إضافة لتركة مورثه أحمد خالد الخطيب، عنوانه المزة", text);
         Assert.DoesNotContain("أصالة وإضافة لتركة", text);
+    }
+
+    [Theory]
+    [InlineData(ContractTypeCatalog.Banking)]
+    [InlineData(ContractTypeCatalog.Ordinary)]
+    [InlineData(ContractTypeCatalog.Precautionary)]
+    public async Task SummonTemplate_AllBranches_OutputPassesOpenXmlValidation(string contractTypeSelector)
+    {
+        var bytes = await CreateRenderer().RenderAsync(BuildContext(contractTypeSelector), "001");
+        using var ms = new MemoryStream(bytes);
+        using var doc = WordprocessingDocument.Open(ms, false);
+        var errors = new OpenXmlValidator().Validate(doc).ToList();
+        Assert.True(
+            errors.Count == 0,
+            string.Join(
+                Environment.NewLine,
+                errors.Select(e => $"{e.ErrorType}: {e.Part?.Uri} {e.Path?.XPath} — {e.Description}")));
     }
 
     [Fact]
