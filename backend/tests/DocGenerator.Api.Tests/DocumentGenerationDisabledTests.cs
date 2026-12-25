@@ -44,4 +44,37 @@ public class DocumentGenerationDisabledTests
             "الميزة معطلة حاليًا لحين توحيد النماذج المولدة",
             body.RootElement.GetProperty("message").GetString());
     }
+
+    /// <summary>
+    /// قرار المالك (2026-12-25): التوليد مفعَّل افتراضيًا في `appsettings.json` لاختبار
+    /// القوالب من الواجهة؛ حارس ضد إعادة التعطيل غير المقصود (والتعطيل الصريح يبقى
+    /// ممكنًا عبر `DocumentGeneration__Enabled=false`).
+    /// </summary>
+    [Fact]
+    public void AppSettings_EnableDocumentGenerationByDefault()
+    {
+        var path = FindApiAppSettings();
+        using var document = JsonDocument.Parse(
+            File.ReadAllText(path),
+            new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+
+        Assert.True(
+            document.RootElement.TryGetProperty(DocumentGenerationOptions.SectionName, out var section),
+            "قسم DocumentGeneration مفقود من appsettings.json.");
+        Assert.True(section.TryGetProperty(nameof(DocumentGenerationOptions.Enabled), out var enabled));
+        Assert.True(enabled.GetBoolean(), "DocumentGeneration:Enabled يجب أن يكون true افتراضيًا.");
+    }
+
+    private static string FindApiAppSettings()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            var candidate = Path.Combine(dir.FullName, "backend", "src", "DocGenerator.Api", "appsettings.json");
+            if (File.Exists(candidate))
+                return candidate;
+        }
+
+        throw new InvalidOperationException(
+            "appsettings.json غير موجود فوق مجلد مخرجات الاختبار — تعذّر التحقق من مفتاح التوليد.");
+    }
 }

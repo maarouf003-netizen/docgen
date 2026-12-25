@@ -1,8 +1,9 @@
 namespace DocGenerator.Application.Common.Options;
 
 /// <summary>
-/// مفتاح تعطيل/تفعيل توليد مستندات Word مؤقتًا. القيمة الافتراضية معطّلة لحين
-/// توحيد النماذج المولدة؛ تُفعَّل صراحةً عند اكتمال التوحيد.
+/// مفتاح تعطيل/تفعيل توليد مستندات Word. مُفعَّل افتراضيًا في `appsettings.json`
+/// (قرار المالك 2026-12-25 لاختبار التوليد من الواجهة على بيئة Render التجريبية)،
+/// ويمكن تعطيله صراحةً بالإعداد (`DocumentGeneration__Enabled=false`).
 /// </summary>
 public class DocumentGenerationOptions
 {
