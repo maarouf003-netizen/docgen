@@ -422,7 +422,7 @@
       "docgenerator.application": {
         "type": "Project",
         "dependencies": {
-          "AngleSharp": "[1.11.1, )",
+          "AngleSharp": "[1.11.2, )",
           "DocGenerator.Domain": "[1.0.0, )",
           "DocumentFormat.OpenXml": "[3.5.1, )",
           "HtmlSanitizer": "[9.2.1039, )",
@@ -437,9 +437,9 @@
       },
       "AngleSharp": {
         "type": "CentralTransitive",
-        "requested": "[1.11.1, )",
-        "resolved": "1.11.1",
-        "contentHash": "BskcFc5NYE33WUoUQyL3xOimeaWRlkV7pSdEfgVal20l9qoS/L1dwDBxug9nGVzWk7FF68HPtHWD6XgjrK1x3w=="
+        "requested": "[1.11.2, )",
+        "resolved": "1.11.2",
+        "contentHash": "Ny7ABb9kPRu93VQj53mjrQ1fhymWaFtYRg2ZqaV3CKEOYrqe5NLKhJSp0MluU3Hj0edPkqbG8XwHezYpnGvVIQ=="
       },
       "DocumentFormat.OpenXml": {
         "type": "CentralTransitive",
