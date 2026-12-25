@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Xml.Linq;
 using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
 using DocGenerator.Infrastructure.Persistence;
@@ -139,6 +140,19 @@ public class WordGenerationIntegrationTests
         Assert.NotNull(entry);
         using var reader = new StreamReader(entry!.Open(), Encoding.UTF8);
         return await reader.ReadToEndAsync();
+    }
+
+    /// <summary>
+    /// النص المرئي من `word/document.xml`: دمج كل مقاطع `<w:t>` داخل الفقرة الواحدة؛ الكلمات قد
+    /// تتوزع على عدة runs (واجهة Word تقسمها)، فلا يصح البحث عن عبارة في XML الخام.
+    /// </summary>
+    private static string ExtractDocumentText(string xml)
+    {
+        var document = XDocument.Parse(xml);
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        return string.Join(
+            "\n",
+            document.Descendants(w + "p").Select(p => string.Concat(p.Descendants(w + "t").Select(t => t.Value))));
     }
 
     [PostgresFact]
@@ -459,14 +473,15 @@ public class WordGenerationIntegrationTests
         Assert.DoesNotContain("{{", xml);
         Assert.DoesNotContain("}}", xml);
         Assert.DoesNotContain("{%", xml);
-        Assert.DoesNotContain("مثال المدير العام", xml);
+        var text = ExtractDocumentText(xml);
+        Assert.DoesNotContain("مثال المدير العام", text);
 
-        Assert.Contains("المدير العام إضافة لوظيفته، تمثله إدارة قضايا الدولة", xml);
-        Assert.Contains("تعهد رقم 12/2024", xml);
-        Assert.Contains("المادة 275", xml);
-        Assert.Contains("بإلقاء الحجز التنفيذي", xml);
-        Assert.DoesNotContain("للمادة 320", xml);
-        Assert.DoesNotContain("بإلقاء الحجز الاحتياطي", xml);
+        Assert.Contains("المدير العام إضافة لوظيفته، تمثله إدارة قضايا الدولة", text);
+        Assert.Contains("تعهد رقم 12/2024", text);
+        Assert.Contains("المادة 275", text);
+        Assert.Contains("بإلقاء الحجز التنفيذي", text);
+        Assert.DoesNotContain("للمادة 320", text);
+        Assert.DoesNotContain("بإلقاء الحجز الاحتياطي", text);
     }
 
     [PostgresFact]
@@ -508,12 +523,13 @@ public class WordGenerationIntegrationTests
         var xml = await ReadDocumentXmlAsync(response);
         Assert.DoesNotContain("{{", xml);
         Assert.DoesNotContain("{%", xml);
-        Assert.Contains("320 أصول محاكمات", xml);
-        Assert.Contains("بإلقاء الحجز الاحتياطي", xml);
-        Assert.DoesNotContain("المادة 275", xml);
-        Assert.DoesNotContain("بإلقاء الحجز التنفيذي", xml);
-        Assert.Contains("قرار محكمة البداية المدنية المصرفية رقم 55 تاريخ 2/2/2026", xml);
-        Assert.Contains("تثبيت ملكية عقار", xml);
+        var text = ExtractDocumentText(xml);
+        Assert.Contains("320 أصول محاكمات", text);
+        Assert.Contains("بإلقاء الحجز الاحتياطي", text);
+        Assert.DoesNotContain("المادة 275", text);
+        Assert.DoesNotContain("بإلقاء الحجز التنفيذي", text);
+        Assert.Contains("قرار محكمة البداية المدنية المصرفية رقم 55 تاريخ 2/2/2026", text);
+        Assert.Contains("تثبيت ملكية عقار", text);
     }
 
     /// <summary>
