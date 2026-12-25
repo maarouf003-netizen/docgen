@@ -1328,6 +1328,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             BorrowerFather = "عمر",
             BorrowerFamily = "الحموي",
             ContractTypeSelector = "احتياطي",
+            PrecautionaryType = "مصرفي",
             ContractType = "محكمة البداية المدنية المصرفية",
             ContractNumber = "55",
             ContractDate = "2/2/2026",
