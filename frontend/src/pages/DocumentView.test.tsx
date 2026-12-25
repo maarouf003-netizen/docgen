@@ -1340,7 +1340,10 @@ describe('DocumentView', () => {
     await user.click(screen.getByRole('button', { name: 'الإجراءات والملاحظات' }));
 
     expect((await screen.findAllByText('الإجراءات والملاحظات')).length).toBeGreaterThan(0);
-    expect(api.get).toHaveBeenCalledWith('/documents/1/actions', expect.anything());
+    expect(api.get).toHaveBeenCalledWith(
+      '/documents/1/actions',
+      expect.objectContaining({ signal: expect.anything() }),
+    );
   });
 
   it('يعرض زر «نقل الملف» لرئيس القسم فقط ولا يعرضه للمحامي', async () => {
