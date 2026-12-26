@@ -431,6 +431,197 @@ public class DocumentPartyFormatterTests
         Assert.Equal("زيد عمر", line.Name);
     }
 
+    // ── السند الاحتياطي: استبعاد العنوان/الموطن/الوكيل القانوني ────────────
+
+    [Theory]
+    [InlineData(ContractTypeCatalog.Precautionary)]
+    [InlineData(" احتياطي\u00A0")]
+    public void Debtor_Precautionary_NaturalPerson_OmitsAddressButKeepsName(string selector)
+    {
+        var doc = new Document
+        {
+            ContractTypeSelector = selector,
+            BorrowerName = "أحمد",
+            BorrowerFather = "خالد",
+            BorrowerFamily = "الخطيب",
+            BorrowerAddressType = "موطن مختار",
+            BorrowerAddress = "المزة",
+        };
+
+        var line = Assert.Single(DocumentPartyFormatter.BuildDebtorLines(doc, null, null));
+
+        Assert.Equal("أحمد خالد الخطيب", line.Name);
+        Assert.Equal(string.Empty, line.Details);
+    }
+
+    [Theory]
+    [InlineData("ولي", "موطن مختار", "المزة", "يمثله وليه الشرعي سامر علي")]
+    [InlineData("وصي", "عنوان", "المزة", "يمثله وصيه الشرعي سامر علي")]
+    [InlineData("قيم", "وكيل قانوني", "المحامي سامر", "يمثله القيم عليه سامر علي")]
+    public void Debtor_Precautionary_Representative_KeepsPhraseOmitsAddress(
+        string capacity,
+        string repAddressType,
+        string repAddress,
+        string expected)
+    {
+        var doc = new Document
+        {
+            ContractTypeSelector = ContractTypeCatalog.Precautionary,
+            BorrowerName = "ياسر",
+            BorrowerFather = "محمد",
+            BorrowerFamily = "مصطفى",
+            BorrowerAddressType = "عنوان",
+            BorrowerAddress = "عنوان الطرف نفسه",
+            BorrowerRepresentativeName = "سامر",
+            BorrowerRepresentativeFather = "علي",
+            BorrowerRepresentativeFamily = string.Empty,
+            BorrowerRepresentativeCapacity = capacity,
+            BorrowerRepresentativeAddressType = repAddressType,
+            BorrowerRepresentativeAddress = repAddress,
+        };
+
+        var line = Assert.Single(DocumentPartyFormatter.BuildDebtorLines(doc, null, null));
+
+        Assert.Equal("ياسر محمد مصطفى", line.Name);
+        Assert.Equal(expected, line.Details);
+        Assert.DoesNotContain("المزة", line.Details);
+        Assert.DoesNotContain("المحامي سامر", line.Details);
+        Assert.DoesNotContain("عنوان الطرف نفسه", line.Details);
+    }
+
+    [Fact]
+    public void Debtor_Precautionary_LegalEntity_KeepsRepresentedByOmitsAddress()
+    {
+        var doc = new Document
+        {
+            ContractTypeSelector = ContractTypeCatalog.Precautionary,
+            BorrowerName = "شركة الفرات",
+            BorrowerNature = PartyNatureCatalog.Legal,
+            BorrowerRepresentedBy = "المدير العام",
+            BorrowerAddressType = "موطن مختار",
+            BorrowerAddress = "دمشق",
+        };
+
+        var line = Assert.Single(DocumentPartyFormatter.BuildDebtorLines(doc, null, null));
+
+        Assert.Equal("شركة الفرات", line.Name);
+        Assert.Equal("يمثله المدير العام", line.Details);
+        Assert.DoesNotContain("دمشق", line.Details);
+    }
+
+    [Fact]
+    public void Debtor_Precautionary_GuarantorAndHeirs_OmitAddressesButKeepNamesAndPhrases()
+    {
+        var doc = new Document
+        {
+            ContractTypeSelector = ContractTypeCatalog.Precautionary,
+            BorrowerName = "أحمد",
+            BorrowerFather = "خالد",
+            BorrowerFamily = "الخطيب",
+            BorrowerAddressType = "عنوان",
+            BorrowerAddress = "المزة",
+        };
+        var guarantors = new[]
+        {
+            new Guarantor
+            {
+                GuarantorNumber = 1,
+                GuarantorName = "سمير",
+                GuarantorFather = "حسن",
+                GuarantorFamily = "علي",
+                AddressType = "موطن مختار",
+                GuarantorAddress = "حلب",
+                RepresentativeName = "سامر",
+                RepresentativeCapacity = "وصي",
+                RepresentativeAddressType = "وكيل قانوني",
+                RepresentativeAddress = "المحامي سامر",
+            },
+        };
+        var heirs = new[]
+        {
+            new Heir
+            {
+                Id = 1,
+                GuarantorNumber = null,
+                HeirName = "محمد",
+                HeirFather = "علي",
+                HeirFamily = "مصطفى",
+                HeirCapacity = "أصالة وإضافة",
+                AddressType = "عنوان",
+                HeirAddress = "حمص",
+                RepresentativeName = "سمير",
+                RepresentativeFather = "يحيى",
+                RepresentativeFamily = "الخالد",
+                RepresentativeCapacity = "قيم",
+                RepresentativeAddressType = "وكيل قانوني",
+                RepresentativeAddress = "المحامي نزار",
+            },
+            new Heir
+            {
+                Id = 2,
+                GuarantorNumber = 1,
+                HeirName = "فارس",
+                HeirFather = "سمير",
+                HeirFamily = "علي",
+                HeirCapacity = "إضافة لتركة",
+                AddressType = "موطن مختار",
+                HeirAddress = "حماة",
+            },
+        };
+
+        var lines = DocumentPartyFormatter.BuildDebtorLines(doc, guarantors, heirs);
+
+        Assert.Equal(2, lines.Count);
+
+        Assert.Equal("محمد علي مصطفى", lines[0].Name);
+        Assert.Equal(
+            "أصالة عن نفسه وإضافة لتركة مورثه أحمد خالد الخطيب، يمثله القيم عليه سمير يحيى الخالد",
+            lines[0].Details);
+
+        Assert.Equal("فارس سمير علي", lines[1].Name);
+        Assert.Equal("إضافة لتركة مورثه سمير حسن علي", lines[1].Details);
+
+        // الكفيل نفسه مستبدل بوارثه، ومع ذلك يبقى الدليل اختبار الكفيل في حالة عدم وجود ورثة:
+        var guarantorOnly = DocumentPartyFormatter.BuildDebtorLines(
+            doc,
+            new[] { guarantors[0] },
+            Array.Empty<Heir>());
+        Assert.Equal(2, guarantorOnly.Count);
+        Assert.Equal(
+            "يمثله وصيه الشرعي سامر",
+            guarantorOnly[1].Details);
+
+        var allDetails = string.Join("\n", lines.Select(l => l.Details));
+        Assert.DoesNotContain("المزة", allDetails);
+        Assert.DoesNotContain("حلب", allDetails);
+        Assert.DoesNotContain("حمص", allDetails);
+        Assert.DoesNotContain("حماة", allDetails);
+        Assert.DoesNotContain("وكيله القانوني", allDetails);
+        Assert.DoesNotContain("موطنه المختار", allDetails);
+        Assert.DoesNotContain("عنوانه", allDetails);
+    }
+
+    [Theory]
+    [InlineData(ContractTypeCatalog.Banking)]
+    [InlineData(ContractTypeCatalog.Ordinary)]
+    public void Debtor_NonPrecautionary_KeepsAddressPhrase(string selector)
+    {
+        var doc = new Document
+        {
+            ContractTypeSelector = selector,
+            BorrowerName = "أحمد",
+            BorrowerFather = "خالد",
+            BorrowerFamily = "الخطيب",
+            BorrowerAddressType = "موطن مختار",
+            BorrowerAddress = "المزة",
+        };
+
+        var line = Assert.Single(DocumentPartyFormatter.BuildDebtorLines(doc, null, null));
+
+        Assert.Equal("أحمد خالد الخطيب", line.Name);
+        Assert.Equal("متخذا موطنا مختاراً المزة", line.Details);
+    }
+
     // ── RichText ───────────────────────────────────────────────────────────
 
     [Fact]
