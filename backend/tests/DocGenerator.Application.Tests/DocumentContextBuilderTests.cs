@@ -1395,6 +1395,7 @@ public class DocumentContextBuilderTests : PostgresDbTest
             BorrowerRepresentativeAddressType = "وكيل قانوني",
             BorrowerRepresentativeAddress = "المحامي سامر",
             ContractTypeSelector = ContractTypeCatalog.Precautionary,
+            PrecautionaryType = "مصرفي",
             ContractType = "محكمة البداية المدنية المصرفية",
             ContractNumber = "55",
             ContractDate = "2/2/2026",
