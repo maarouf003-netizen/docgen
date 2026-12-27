@@ -168,6 +168,20 @@ public static class DocumentPartyFormatter
     }
 
     /// <summary>
+    /// الأسماء الثلاثية للمنفذ عليهم فقط (بلا عناوين/عبارات تفصيلية): المقترض ثم الكفلاء
+    /// بترتيب أرقامهم والورثة في موضع مورثهم، مفصولة بـ «، » (قالب قرار حجز المنظومة 004).
+    /// </summary>
+    public static string FormatDebtorNames(
+        Document doc,
+        IEnumerable<Guarantor>? guarantors,
+        IEnumerable<Heir>? heirs) =>
+        string.Join(
+            "، ",
+            BuildDebtorLines(doc, guarantors, heirs)
+                .Select(line => (line.Name ?? string.Empty).Trim())
+                .Where(name => name.Length > 0));
+
+    /// <summary>
     /// عبارة صفة الوريث من الحقل المخزَّن، بحالتين فقط:
     /// «إضافة لتركة مورثه {المورث}» أو «أصالة عن نفسه وإضافة لتركة مورثه {المورث}».
     /// أي قيمة أخرى/قديمة (بما فيها «أصالة» وحدها) تُطبَّع إلى الحالة الأولى.

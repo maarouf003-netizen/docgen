@@ -85,9 +85,9 @@ public partial class DocumentContextBuilder : IDocumentContextBuilder
         var currentYear = ServerClock.CurrentYear(_clock, _timeZone);
         var effectiveFileNumber = EffectiveFileIdentity.Number(doc, currentYear) ?? string.Empty;
         var effectiveFileYear = EffectiveFileIdentity.Year(doc, currentYear) ?? string.Empty;
-        context["file_number"] = effectiveFileNumber;
-        context["file_type"] = doc.FileType ?? string.Empty;
-        context["file_year"] = effectiveFileYear;
+        context[DocumentTemplateKeys.FileNumber] = effectiveFileNumber;
+        context[DocumentTemplateKeys.FileType] = doc.FileType ?? string.Empty;
+        context[DocumentTemplateKeys.FileYear] = effectiveFileYear;
         context["file_number_full"] = string.IsNullOrWhiteSpace(effectiveFileYear)
             ? effectiveFileNumber
             : $"{effectiveFileNumber}/{effectiveFileYear}";
@@ -171,7 +171,7 @@ public partial class DocumentContextBuilder : IDocumentContextBuilder
         }
 
         // الكفلاء (حتى سقف PartyLimitsCatalog — تُولَّد خانات مرقمة لكل رقم محتمل،
-        // والفارغ يُصفَّر ليبقى القالب الصامت متوافقًا؛ قالب 004 يحوي مقاطع حتى السقف).
+        // والفارغ يُصفَّر ليبقى القالب الصامت متوافقًا).
         var guarantors = doc.Guarantors.OrderBy(g => g.GuarantorNumber).ToList();
         var heirs = doc.Heirs.ToList();
         for (var i = 1; i <= PartyLimitsCatalog.MaxGuarantors; i++)
@@ -302,59 +302,24 @@ public partial class DocumentContextBuilder : IDocumentContextBuilder
         }
         else if (templateCode == "004")
         {
-            var seizureDate = (doc.SeizureDate ?? string.Empty).Trim();
-            var totalGuarantors = guarantors.Count(g => !string.IsNullOrWhiteSpace(g.GuarantorName));
-            var hasGuarantors = totalGuarantors > 0;
+            // قرار حجز المنظومة (رسالة إلى منظومة الحجز الاحتياطي): التاريخ مجرد تاريخ إلقاء
+            // حجز المنظومة، والمبلغ كتابة حسب الفرع (المصرفي AmountWords، العادي/الاحتياطي
+            // InclusionAmountWords)، والمنفذ عليهم أسماؤهم الثلاثية مفصولة بفاصلة عربية.
+            context[DocumentTemplateKeys.SeizureDate] = (doc.SeizureDate ?? string.Empty).Trim();
+            context[DocumentTemplateKeys.SeizureAmountWords] =
+                ((isOrdinary ? doc.InclusionAmountWords : doc.AmountWords) ?? string.Empty).Trim();
+            context[DocumentTemplateKeys.ExecutionDebtorsNames] =
+                DocumentPartyFormatter.FormatDebtorNames(doc, guarantors, heirs);
+        }
 
-            if (!string.IsNullOrEmpty(seizureDate) && hasGuarantors)
-            {
-                var filePrefix = string.Join(' ', new[]
-                {
-                    effectiveFileNumber,
-                    (doc.FileType ?? string.Empty).Trim()
-                }.Where(p => p.Length > 0));
-                context["seizure_date"] = $"{filePrefix}\nتاريخ القرار: {seizureDate}";
-            }
-
-            var totalDebtors = 1 + totalGuarantors;
-            var szPrefix = string.Join(' ', new[]
-            {
-                effectiveFileNumber,
-                (doc.FileType ?? string.Empty).Trim()
-            }.Where(p => p.Length > 0));
-            var szValue = string.IsNullOrEmpty(seizureDate)
-                ? string.Empty
-                : $"{szPrefix}\nتاريخ القرار: {seizureDate}";
-            var courtPrefix = (string)context["court_with_prefix"];
-
-            // مقطع قرار/دائرة لكل مدين (المقترض + الكفلاء حتى سقف PartyLimitsCatalog).
-            // رقم الكفيل هوية مستقرة فقد يحمل فراغات (حذف أوسط مصرفي لا يُرقِّم من جديد):
-            // المقطع n يُملأ برقم الكفيل n-1 نفسه لا بالموضع التسلسلي، وإلا ظهر سطر
-            // قرار/دائرة يتيم تحت كتلة الاسم الفارغة في قالب 004.
-            var namedNumbers = guarantors
-                .Where(g => !string.IsNullOrWhiteSpace(g.GuarantorName))
-                .Select(g => g.GuarantorNumber)
-                .ToHashSet();
-            for (var n = 1; n <= PartyLimitsCatalog.MaxTotalDebtors; n++)
-            {
-                var filled = n == 1 ? n <= totalDebtors : namedNumbers.Contains(n - 1);
-                if (filled)
-                {
-                    context[$"seizure_date{n}"] = szValue;
-                    context[$"court_with_prefix{n}"] = courtPrefix;
-                }
-                else
-                {
-                    context[$"seizure_date{n}"] = string.Empty;
-                    context[$"court_with_prefix{n}"] = string.Empty;
-                }
-            }
+        if (templateCode is "001" or "002" or "004")
+        {
+            context[DocumentTemplateKeys.ApplicantParties] =
+                DocumentPartyFormatter.FormatApplicantParties(doc.ApplicantPublicEntities, doc.Applicant);
         }
 
         if (templateCode is "001" or "002")
         {
-            context[DocumentTemplateKeys.ApplicantParties] =
-                DocumentPartyFormatter.FormatApplicantParties(doc.ApplicantPublicEntities, doc.Applicant);
             context[DocumentTemplateKeys.ExecutionDebtorsRich] =
                 RichTextDocumentBuilder.BuildLines(DocumentPartyFormatter.BuildDebtorLines(doc, guarantors, heirs));
             context[DocumentTemplateKeys.SanadStatement] = DocumentStatementFormatter.BuildSanadStatement(doc);
