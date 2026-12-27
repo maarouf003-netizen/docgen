@@ -2,7 +2,7 @@
 
 - **التاريخ:** 2026-12-24
 - **الفرع:** `feature/word-templates-restructure`
-- **الحالة:** المرحلة 3 (`summon` / `001`) منفّذة على `feature/word-templates-restructure` (التزام `8ce055f1` ثم إصلاحات المتابعة) — بانتظار مراجع بقية القوالب في `word templeats/` لبدء المرحلة 4
+- **الحالة:** المرحلة 3 (`summon` / `001`) منفّذة على `feature/word-templates-restructure` (التزام `8ce055f1` ثم إصلاحات المتابعة). أُنجز بعده قالب `002` (`record` / المحضر التنفيذي) على الفرع `feature/word-template-record` بتاريخ 2026-12-26 — بانتظار المراجعة المستقلة والدمج (انظر `docs/audit/491-record-template-and-precautionary-address-rule-20261226.md`)؛ التالي `003 notice`.
 - **المراجع:** `AGENTS.md`، `docs/WORD_TEMPLATES_GUIDE.md`، `word templeats/summon.docx`
 - **سياق حاكم (حتى 2026-12-24):** كان توليد المستندات **معطّلًا** في الطرفين أثناء إعادة الهيكلة:
   - الخلفية: `DocumentGeneration:Enabled = false` في `backend/src/DocGenerator.Api/appsettings.json`
@@ -365,7 +365,7 @@ backend/src/DocGenerator.Application/
 | **1. المحرك** | ADR-1 + ADR-2 + اختباراتهما وطفراتهما | كل اختبارات المحرك خضراء بما فيها الجديدة |
 | **2. النموذج** | ADR-3/4/5: النموذج، الوحدات، القراءة، الاختبارات | اختبارات الوحدة وPostgreSQL خضراء |
 | **3. `summon`** | تنقية القالب + عقد المفاتيح + اختبار العقد والتكامل + فحص بصري + تحديث الدليل | التوليد للحالات الثلاث مطابق ومقروء بصريًا |
-| **4. بقية القوالب** | `002 record`، `003 notice`، `004 Seizure`، `005 property`، `006 property notice via paper`، `007 notice via paper`، `PS property seizure`، ثم أي قالب جديد يُضاف إلى `word templeats/` (مثل قالب الترميم لاحقًا) — واحدًا واحدًا بنفس المنهجية | لكل قالب عقد + اختبارات + فحص بصري |
+| **4. بقية القوالب** | ~~`002 record`~~ (منجز على `feature/word-template-record` بتاريخ 2026-12-26؛ انظر `docs/audit/491`)، `003 notice`، `004 Seizure`، `005 property`، `006 property notice via paper`، `007 notice via paper`، `PS property seizure`، ثم أي قالب جديد يُضاف إلى `word templeats/` (مثل قالب الترميم لاحقًا) — واحدًا واحدًا بنفس المنهجية | لكل قالب عقد + اختبارات + فحص بصري |
 | **5. التنظيف والتفعيل** | حذف المفاتيح/المساعدات القديمة بعد هجرة كل قوالبها، تفعيل المفتاحين خلفي/أمامي | بوابات CI الست خضراء + مراجعة مستقلة + تفعيل بعد الموافقة |
 
 > **ملاحظة:** يبقى ملف `vehicle seizure.docx` غير المربوط في `appsettings.json` خارج

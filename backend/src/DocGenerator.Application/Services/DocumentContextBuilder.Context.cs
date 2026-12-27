@@ -351,7 +351,7 @@ public partial class DocumentContextBuilder : IDocumentContextBuilder
             }
         }
 
-        if (templateCode == "001")
+        if (templateCode is "001" or "002")
         {
             context[DocumentTemplateKeys.ApplicantParties] =
                 DocumentPartyFormatter.FormatApplicantParties(doc.ApplicantPublicEntities, doc.Applicant);

@@ -53,6 +53,9 @@ public static class DocumentPartyFormatter
         IEnumerable<Heir>? heirs)
     {
         var lines = new List<PartyLine>();
+        // في السند الاحتياطي تُستبعد كل عبارات العنوان/الموطن المختار/الوكيل القانوني
+        // (للمنفذ عليه ولممثله الشرعي)، وتبقى الأسماء الثلاثية وعبارات التمثيل/صفة الإرث.
+        var omitAddresses = ContractTypeCatalog.IsPrecautionary(doc.ContractTypeSelector);
         var guarantorList = (guarantors ?? Enumerable.Empty<Guarantor>())
             .OrderBy(g => g.GuarantorNumber)
             .ToList();
@@ -67,7 +70,7 @@ public static class DocumentPartyFormatter
             if (borrowerHeirs.Count > 0)
             {
                 foreach (var heir in borrowerHeirs)
-                    lines.Add(BuildHeirLine(heir, borrowerFull));
+                    lines.Add(BuildHeirLine(heir, borrowerFull, omitAddresses));
             }
             else
             {
@@ -82,7 +85,8 @@ public static class DocumentPartyFormatter
                     doc.BorrowerRepresentativeAddressType,
                     doc.BorrowerRepresentativeAddress,
                     doc.BorrowerAddressType,
-                    doc.BorrowerAddress));
+                    doc.BorrowerAddress,
+                    omitAddresses));
             }
         }
 
@@ -96,7 +100,7 @@ public static class DocumentPartyFormatter
             if (guarantorHeirs.Count > 0)
             {
                 foreach (var heir in guarantorHeirs)
-                    lines.Add(BuildHeirLine(heir, guarantorFull));
+                    lines.Add(BuildHeirLine(heir, guarantorFull, omitAddresses));
                 continue;
             }
 
@@ -111,7 +115,8 @@ public static class DocumentPartyFormatter
                 guarantor.RepresentativeAddressType,
                 guarantor.RepresentativeAddress,
                 guarantor.AddressType,
-                guarantor.GuarantorAddress));
+                guarantor.GuarantorAddress,
+                omitAddresses));
         }
 
         return lines;
@@ -131,7 +136,8 @@ public static class DocumentPartyFormatter
         string? repAddressType,
         string? repAddress,
         string? addressType,
-        string? address)
+        string? address,
+        bool omitAddresses)
     {
         if (PartyNatureCatalog.IsLegal(nature))
         {
@@ -139,17 +145,25 @@ public static class DocumentPartyFormatter
             var represented = (representedBy ?? string.Empty).Trim();
             if (represented.Length > 0)
                 clauses.Add($"يمثله {represented}");
-            var entityAddress = PartyAddressPhrase(addressType, address);
-            if (entityAddress.Length > 0)
-                clauses.Add(entityAddress);
+            if (!omitAddresses)
+            {
+                var entityAddress = PartyAddressPhrase(addressType, address);
+                if (entityAddress.Length > 0)
+                    clauses.Add(entityAddress);
+            }
             return new PartyLine(fullName, string.Join("، ", clauses));
         }
 
         var representative = RepresentativePhrase(
-            repName, repFather, repFamily, repCapacity, repAddressType, repAddress);
+            repName,
+            repFather,
+            repFamily,
+            repCapacity,
+            omitAddresses ? null : repAddressType,
+            omitAddresses ? null : repAddress);
         var details = representative.Length > 0
             ? representative
-            : PartyAddressPhrase(addressType, address);
+            : omitAddresses ? string.Empty : PartyAddressPhrase(addressType, address);
         return new PartyLine(fullName, details);
     }
 
@@ -163,7 +177,7 @@ public static class DocumentPartyFormatter
             ? $"أصالة عن نفسه وإضافة لتركة مورثه {deceasedFull}"
             : $"إضافة لتركة مورثه {deceasedFull}";
 
-    private static PartyLine BuildHeirLine(Heir heir, string deceasedFull)
+    private static PartyLine BuildHeirLine(Heir heir, string deceasedFull, bool omitAddresses)
     {
         var name = FullName(heir.HeirName, heir.HeirFather, heir.HeirFamily);
         var estatePhrase = FormatHeirCapacityPhrase(heir.HeirCapacity, deceasedFull);
@@ -173,9 +187,9 @@ public static class DocumentPartyFormatter
             heir.RepresentativeFather,
             heir.RepresentativeFamily,
             heir.RepresentativeCapacity,
-            heir.RepresentativeAddressType,
-            heir.RepresentativeAddress);
-        if (tail.Length == 0)
+            omitAddresses ? null : heir.RepresentativeAddressType,
+            omitAddresses ? null : heir.RepresentativeAddress);
+        if (tail.Length == 0 && !omitAddresses)
             tail = PartyAddressPhrase(heir.AddressType, heir.HeirAddress);
 
         var details = tail.Length == 0 ? estatePhrase : $"{estatePhrase}، {tail}";

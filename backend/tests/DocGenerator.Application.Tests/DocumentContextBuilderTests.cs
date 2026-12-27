@@ -1,3 +1,4 @@
+using DocGenerator.Application.Rendering;
 using DocGenerator.Application.Services;
 using DocGenerator.Domain.Entities;
 using DocGenerator.Domain.Enums;
@@ -1376,6 +1377,134 @@ public class DocumentContextBuilderTests : PostgresDbTest
         Assert.Contains("إضافة لتركة مورثه أحمد خالد الخطيب", rich);
         Assert.Contains("عنوانه المزة", rich);
         Assert.DoesNotContain("ورثة المتوفى", rich);
+    }
+
+    [PostgresFact]
+    public async Task BuildContext_002_Precautionary_Record_SetsStructuredKeysAndOmitsAddresses()
+    {
+        var id = await AddAsync(new Document
+        {
+            Court = "دمشق",
+            BorrowerName = "أحمد",
+            BorrowerFather = "خالد",
+            BorrowerFamily = "الخطيب",
+            BorrowerAddressType = "عنوان",
+            BorrowerAddress = "المزة",
+            BorrowerRepresentativeName = "سامر",
+            BorrowerRepresentativeCapacity = "ولي",
+            BorrowerRepresentativeAddressType = "وكيل قانوني",
+            BorrowerRepresentativeAddress = "المحامي سامر",
+            ContractTypeSelector = ContractTypeCatalog.Precautionary,
+            PrecautionaryType = "مصرفي",
+            ContractType = "محكمة البداية المدنية المصرفية",
+            ContractNumber = "55",
+            ContractDate = "2/2/2026",
+            LawsuitBaseNumber = "777",
+            InclusionText = "تنفيذ تعهد",
+            InclusionAmountWords = "مئة ألف ليرة",
+            Applicant = "نص قديم لا يُعتمد",
+            Guarantors = new List<Guarantor>
+            {
+                new()
+                {
+                    GuarantorNumber = 1,
+                    GuarantorName = "سمير",
+                    GuarantorFather = "حسن",
+                    GuarantorFamily = "علي",
+                    AddressType = "عنوان",
+                    GuarantorAddress = "حلب",
+                },
+                new()
+                {
+                    GuarantorNumber = 2,
+                    GuarantorName = "زيد",
+                    GuarantorFather = "عمر",
+                    GuarantorFamily = "الحموي",
+                    AddressType = "موطن مختار",
+                    GuarantorAddress = "حماة",
+                },
+            },
+            Heirs = new List<Heir>
+            {
+                new()
+                {
+                    GuarantorNumber = 1,
+                    HeirName = "فارس",
+                    HeirFather = "سمير",
+                    HeirFamily = "علي",
+                    HeirCapacity = "إضافة لتركة",
+                    AddressType = "عنوان",
+                    HeirAddress = "حمص",
+                    RepresentativeName = "نزار",
+                    RepresentativeCapacity = "وصي",
+                    RepresentativeAddressType = "وكيل قانوني",
+                    RepresentativeAddress = "المحامي نزار",
+                },
+            },
+        });
+
+        var group = new PublicEntityGroup
+        {
+            CanonicalName = "المدير العام للمصرف التجاري السوري",
+            EntityType = PublicEntityTypeCatalog.Foundation,
+        };
+        _db.PublicEntityGroups.Add(group);
+        await _db.SaveChangesAsync();
+
+        var entry = new PublicEntity
+        {
+            GroupId = group.Id,
+            Governorate = "دمشق",
+            BranchName = "فرع المزة",
+            CitationFormula = CitationFormulaCatalog.AddToPosition,
+            CreatedById = 1,
+        };
+        _db.PublicEntities.Add(entry);
+        await _db.SaveChangesAsync();
+
+        var doc = await _db.Documents.FindAsync(id);
+        doc!.ApplicantPublicEntities.Add(new ApplicantPublicEntity
+        {
+            Name = "المدير العام للمصرف التجاري السوري",
+            Branch = "فرع المزة",
+            Governorate = "دمشق",
+            RegistryId = entry.Id,
+        });
+        await _db.SaveChangesAsync();
+
+        var ctx = await BuildContextAsync(id, "002");
+
+        Assert.Equal("دمشق", ctx[DocumentTemplateKeys.Court]);
+        Assert.Equal(
+            "المدير العام للمصرف التجاري السوري إضافة لمنصبه، تمثله إدارة قضايا الدولة",
+            ctx[DocumentTemplateKeys.ApplicantParties]);
+        Assert.DoesNotContain("فرع المزة", (string)ctx[DocumentTemplateKeys.ApplicantParties]);
+        Assert.Equal(
+            "قرار محكمة البداية المدنية المصرفية رقم 55 تاريخ 2/2/2026",
+            ctx[DocumentTemplateKeys.SanadStatement]);
+        Assert.DoesNotContain("777", (string)ctx[DocumentTemplateKeys.SanadStatement]);
+        Assert.Equal(
+            "تنفيذ تعهد و دفع مبلغ مئة ألف ليرة مع فوائده القانونية",
+            ctx[DocumentTemplateKeys.Contain]);
+        Assert.True((bool)ctx[DocumentTemplateKeys.IsPrecautionary]);
+
+        var rich = (string)ctx[DocumentTemplateKeys.ExecutionDebtorsRich];
+        Assert.Contains("<w:b", rich);
+        Assert.Contains("أحمد خالد الخطيب", rich);
+        Assert.Contains("يمثله وليه الشرعي سامر", rich);
+        Assert.Contains("فارس سمير علي", rich);
+        Assert.Contains("إضافة لتركة مورثه سمير حسن علي", rich);
+        Assert.Contains("يمثله وصيه الشرعي نزار", rich);
+        Assert.Contains("زيد عمر الحموي", rich);
+        Assert.DoesNotContain("المزة", rich);
+        Assert.DoesNotContain("المحامي سامر", rich);
+        Assert.DoesNotContain("حلب", rich);
+        Assert.DoesNotContain("حماة", rich);
+        Assert.DoesNotContain("حمص", rich);
+        Assert.DoesNotContain("المحامي نزار", rich);
+        Assert.DoesNotContain("عنوانه", rich);
+        Assert.DoesNotContain("متخذا موطنا مختاراً", rich);
+        Assert.DoesNotContain("وكيله القانوني", rich);
     }
 
     [PostgresFact]
