@@ -55,7 +55,8 @@
   - حُدّثت تعليقات قديمة كانت تشير إلى بنية `004` السابقة/سقفها:
     `DocumentContextBuilder.Context.cs` (تعليق الكفلاء)، `PartyLimitsCatalog.cs`،
     `frontend/src/components/form/documentFormConstants.ts` (تعليق فقط)، وتعليق اختبار
-    `ManyGuarantors` في `DocumentContextBuilderTests.cs`.
+    `ManyGuarantors` في `DocumentContextBuilderTests.cs`. رافق تعديل الواجهة ملف أثر تصميم
+    `docs/design/impacts/20261227-seizure-template-comment-cleanup.md` (تعليق فقط، بلا أثر بصري).
 - الاختبارات:
   - `backend/tests/DocGenerator.Application.Tests/SeizureTemplateContractTests.cs` (جديد، 12 دالة
     / 14 حالة): مطابقة مجموعة المفاتيح بالضبط، حفظ البنية (صورة/ترويسة/فوتر/جدول/`sectPr`)، التصيير
@@ -93,7 +94,7 @@
 | Typecheck | `npx tsc -b` | رمز خروج `0` | **مثبت** |
 | اختبارات الواجهة | `npx vitest run` | `227` ملفًا / `2528` اختبارًا ناجحًا | **مثبت** |
 | بناء الواجهة | `npm run build` | نجح (`built in 1.69s`) | **مثبت** |
-| الحراس | `migration-watchlist-guard` · `migration-safety-guard` · `determinism-guard` · `dead-code-guard` · `subhead-guards` · `secrets-guard` | كلها رمز خروج `0`؛ سجل الهجرات `18` مطبّقة | **مثبت** |
+| الحراس | `migration-watchlist-guard` · `migration-safety-guard` · `determinism-guard` · `dead-code-guard` · `subhead-guards` · `secrets-guard` · `design-impact-guard` · `design-guard` · `a11y-guard` · `module-size-guard` | كلها رمز خروج `0`؛ سجل الهجرات `18` مطبّقة | **مثبت** |
 
 **ملاحظات:** لا هجرات EF جديدة ولا تغيير في `DTO`/الصلاحيات/نقاط النهاية. تعديل `frontend/` تعليق
 فقط. اختبارات `PostgresFact` (منها اختبارات `004` في `DocumentContextBuilderTests` واختبار التكامل)
