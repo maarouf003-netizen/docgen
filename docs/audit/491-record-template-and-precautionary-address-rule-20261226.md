@@ -110,3 +110,25 @@ Microsoft Word محليًا (غير متوفر)؛ التحقق بنيوي/OOXML 
   2. تشغيل اختبارات `PostgresFact` فعليًا في بوابة `backend-postgres` على CI: نجاحها **غير مثبت محليًا**
      (متخطّاة لغياب PostgreSQL) ويُثبَت في الـ`PR` قبل الدمج/الإصدار وفق قاعدة الفرع.
 - بعد خضرة `backend-postgres` وتوثيقها يُرفع الحكم إلى `APPROVE`.
+
+## 6) ملحق CI — 2026-12-27
+
+- **أول تشغيل لـ`backend-postgres` على الـ`PR #525`: `FAILURE`** — اختبار واحد:
+  `DocumentContextBuilderTests.BuildContext_002_Precautionary_Record_SetsStructuredKeysAndOmitsAddresses`
+  (شغّله `PostgresFact`، بينما كان متخطّى محليًا). الخطأ الحرفي من السجل:
+  `23514: new row for relation "Documents" violates check constraint "CK_Documents_PrecautionarySelector_RequiresType"`.
+  السبب: صف الاختبار يضع `ContractTypeSelector = "احتياطي"` بلا `PrecautionaryType`، والقيد
+  `CK_Documents_PrecautionarySelector_RequiresType` (هجرة `AddPrecautionarySeizureFields`) يفرض
+  إرسال `PrecautionaryType` مع الاختيار الاحتياطي؛ والاختبار المماثل لـ`001` يضع `PrecautionaryType = "مصرفي"`.
+- **الإصلاح:** `ccddaab0` — إضافة `PrecautionaryType = "مصرفي"` إلى صف الاختبار في
+  `backend/tests/DocGenerator.Application.Tests/DocumentContextBuilderTests.cs` فقط (لا تغيير إنتاجي،
+  ولا هجرة، ولا تغيير في عقد `DTO`). القيمة داخل القيد `CK_Documents_PrecautionaryType_Valid`
+  (`"مصرفي"`/`"عادي"`). تحقق محلي: البناء `0 Warning(s), 0 Error(s)`، `dotnet format` رمز `0`،
+  الاختبارات المتأثرة متخطّاة محليًا لغياب PostgreSQL.
+- **إعادة تشغيل CI على `ccddaab0`:** التشغيل `51940495903` (و`51940495904` لـSecurity/CodeQL)
+  **كل البوابات خضراء**: `backend` · `backend-postgres` (19m35s — يشمل الاختبار المذكور والاختبارين
+  التكامليين `template=002`) · `frontend` · `guards` · `audit` · `migration-guard` · `e2e` ·
+  `CodeQL` · `Dependency review`. التصنيف: **مثبت** (سجل `gh pr checks 525` وحالة التشغيل).
+- **بند المتابعة 2 أُغلق:** اختبارات `PostgresFact` الجديدة نُفِّذت فعليًا ونجحت على PostgreSQL في
+  `backend-postgres` (CI). التصنيف: **مثبت**.
+- **إعادة تقييم المراجعة المستقلة:** `APPROVE` (بعد التحقق من الإصلاح وسجل CI والتحديثات).
