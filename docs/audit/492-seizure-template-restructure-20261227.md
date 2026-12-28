@@ -151,3 +151,30 @@ Microsoft Word محليًا (غير متوفر)؛ التحقق بنيوي/OOXML 
   وهو ما أُنجز هنا. يبقى خارج القدرة المحلية: تشغيل اختبارات `PostgresFact` (ومنها اختبار تكامل
   `004` واختبارات باني السياق) على بوابة `backend-postgres` في CI، والفحص البصري في Word — وكلاهما
   **غير مثبت** محليًا ولا يغيّر الحكم.
+
+## 6) ملحق CI — 2026-12-27/28
+
+- **المحاولة الأولى** (الالتزام `c6341cfc`): التشغيل `52067748545` (CI) و`52067748582` (Security).
+  فشل `guards` خلال `13s` في الخطوة «Frontend design impact guard» (job `160995222305`) لأن تعديل
+  التعليق في `frontend/src/components/form/documentFormConstants.ts` يُعدّ تغيير واجهة عند الحارس
+  (`design-impact-guard` يتطلب ملف أثر تصميم في التغيير نفسه). أُصلح في الالتزام `486b0175` بإضافة
+  `docs/design/impacts/20261227-seizure-template-comment-cleanup.md`، وتحققت الحراس المعنية محليًا
+  (`design-impact-guard` · `design-guard` · `a11y-guard` · `module-size-guard` رمز خروج `0`).
+  (**مثبت**)
+- **المحاولة الثانية** (الالتزام `486b0175`): التشغيل `52067890793` (CI) — `audit` `57s`،
+  `backend` `2m18s`، `backend-postgres` `21m9s`، `e2e` `4m17s`، `frontend` `1m46s`، `guards` `21s`،
+  `migration-guard` `57s` — كلها `pass`؛ والتشغيل `52067890796` (Security) — `CodeQL (csharp)` `4m31s`،
+  `CodeQL (javascript-typescript)` `1m25s`، `Dependency review (PR)` `7s` — كلها `pass`؛ وفحص `CodeQL`
+  الإضافي `pass`. حالة الدمج على `486b0175`: `mergeStateStatus = CLEAN` وكل الفحوص `SUCCESS`
+  (`gh pr view 526`). (**مثبت**)
+- **دليل `backend-postgres` (`52067890793`، job `160995767979`):** نجحت اختبارات `PostgresFact` فعليًا:
+  - `DocGenerator.Api.Tests.WordGenerationIntegrationTests.Generate_SeizureTemplate_ReturnsValidDocxWithFilledPlaceholders`
+    (`[188 ms]`).
+  - `DocumentContextBuilderTests.BuildContext_Seizure_SetsReferenceKeys`،
+    `BuildContext_Seizure_GappedGuarantorNumbers_OmittedFromNames`،
+    `BuildContext_Seizure_Ordinary_UsesInclusionAmountWords`،
+    `BuildContext_ManyGuarantors_FillsDynamicSlotsBeyondFive`.
+  - المجموعات: `DocGenerator.Application.Tests` `3150/3150` ناجح (`11.8 min`)، و`DocGenerator.Api.Tests`
+    `1667/1667` ناجح (`7.15 min`) + `5/5` لمجموعة `Sequential`. (**مثبت** من سجل المهمة)
+- **رفع الحكم:** استُوفي شرط المراجعة المستقلة المتبقي (توثيق نتائج CI)، والحكم النهائي `APPROVE`.
+  لا هجرات EF في هذا التغيير، ولا يلزم `dotnet ef database update`.
