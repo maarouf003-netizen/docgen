@@ -101,7 +101,7 @@ export const REPRESENTATIVE_CAPACITIES = ['ولي', 'وصي', 'قيم'] as const
 
 /** سقف عدد الكفلاء/المنفذ عليهم الآخرين (قرار المالك: إجمالي 50 شاملًا المقترض).
  * يطابق `PartyLimitsCatalog.MaxGuarantors` في الخلفية — أي تغيير يستلزم تغييرًا
- * مقابلًا هناك (وقد يستلزم تحديث قالب `Seizure.docx` إن تجاوز 50). */
+ * مقابلًا هناك. */
 /** الحد الأقصى لملاحق السند التنفيذي (مطابق AnnexLimitsCatalog.MaxAnnexes خادميًا). */
 export const MAX_ANNEXES = 5;
 

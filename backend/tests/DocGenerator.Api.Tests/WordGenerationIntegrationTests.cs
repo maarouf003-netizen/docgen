@@ -181,12 +181,31 @@ public class WordGenerationIntegrationTests
 
         using var reader = new StreamReader(document!.Open(), Encoding.UTF8);
         var xml = await reader.ReadToEndAsync();
-        Assert.DoesNotContain("{{", xml);
-        Assert.DoesNotContain("}}", xml);
-        Assert.Contains("دائرة تنفيذ دمشق", xml);
-        Assert.Contains("أحمد", xml);
-        Assert.Contains("سمير", xml);
-        Assert.Contains($"{number} أساس", xml.Replace("&#10;", "\n"));
+        var text = ExtractDocumentText(xml);
+        Assert.DoesNotContain("{{", text);
+        Assert.DoesNotContain("}}", text);
+        Assert.DoesNotContain("{%", text);
+        Assert.DoesNotContain("%}", text);
+        Assert.Contains("إلى منظومة الحجز الاحتياطي لدى وزارة العدل", text);
+        Assert.Contains("ع/ط السيد المحامي العام في دمشق", text);
+        Assert.Contains($"بالملف التنفيذي رقم {number} ونوعه أساس لعام 2024", text);
+        Assert.Contains(
+            "والمتكون بين الجهة طالبة التنفيذ: المدير العام إضافة لوظيفته، تمثله إدارة قضايا الدولة",
+            text);
+        Assert.Contains(
+            "في مواجهة الجهة المنفذ ضدها: أحمد خالد الخطيب، سمير حسن علي",
+            text);
+        Assert.Contains("قررت رئاسة التنفيذ المدني في 15/03/2025", text);
+        Assert.Contains("رئيس التنفيذ المدني في دمشق", text);
+        Assert.Contains("رئيس النيابة العامة في دمشق", text);
+
+        var header = zip.GetEntry("word/header1.xml");
+        Assert.NotNull(header);
+        using var headerReader = new StreamReader(header!.Open(), Encoding.UTF8);
+        var headerXml = await headerReader.ReadToEndAsync();
+        Assert.DoesNotContain("{{", headerXml);
+        Assert.Contains("دمشق", headerXml);
+        Assert.NotNull(zip.GetEntry("word/media/image1.png"));
     }
 
     [PostgresFact]

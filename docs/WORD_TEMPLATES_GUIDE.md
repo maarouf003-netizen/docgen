@@ -135,7 +135,7 @@
 - واجهة: `npx oxlint src`، `npx tsc -b`، `npx vitest run`، `npm run build` (من `frontend\`).
 - مطابقة كل بند في الخطة المعتمدة مع ما نُفذ فعلًا؛ راجع العقود عبر frontend/backend حقلًا بحقل.
 - فحص بقايا المصطلحات/الأسماء القديمة بـ `rg`/`Select-String` للمعرّفات المستبدلة.
-- سلامة OOXML: اختبارا `SummonTemplate_AllBranches_OutputPassesOpenXmlValidation` و`RecordTemplate_AllBranches_OutputPassesOpenXmlValidation` يجب أن يبقيا أخضر (الفروع الثلاثة).
+- سلامة OOXML: اختبارات `SummonTemplate_AllBranches_OutputPassesOpenXmlValidation` و`RecordTemplate_AllBranches_OutputPassesOpenXmlValidation` و`SeizureTemplate_AllBranches_OutputPassesOpenXmlValidation` يجب أن تبقى خضراء (الفروع الثلاثة).
 
 ### النشر
 
@@ -191,6 +191,14 @@
   (`positionV relativeFrom="paragraph"`) فينتقلان معًا للأسفل عند زيادة أسطر المنفذ عليه؛
 - «المتضمن» يستخدم `{{contain}}` المشترك: `المتضمن {{contain}}`.
 
+**خاص بقالب `004` (قرار حجز المنظومة — رسالة إلى منظومة الحجز الاحتياطي):**
+- يستخدم `court` (في المتن والترويسة) و`applicant_parties` في «والمتكون بين الجهة طالبة التنفيذ: {{applicant_parties}}».
+- يستخدم `file_number` و`file_type` و`file_year` في سطر «بالملف التنفيذي رقم … ونوعه … لعام …».
+- `seizure_date`: تاريخ إلقاء حجز المنظومة من `doc.SeizureDate` (مشذّبًا؛ فراغ عند غيابه).
+- `seizure_amount_words`: كتابة المبلغ حسب الفرع — المصرفي من `AmountWords`، والعادي/الاحتياطي من `InclusionAmountWords` (فراغ عند الغياب).
+- `execution_debtors_names`: الأسماء الثلاثية فقط للمقترض ثم الكفلاء بترتيب أرقامهم والورثة في موضع مورثهم، مفصولة بـ «، » (أسماء فقط بلا عناوين أو عبارات تمثيل — من `DocumentPartyFormatter.FormatDebtorNames`).
+- يحافظ على بنية المرجع: الترويسة بصورتها وعلاقتها (`{{court}}`)، الفوتر، جدول التوقيع (**صفّان**)، و`SECTPR`؛ ولا مفاتيح قديمة `seizure_date{n}`/`court_with_prefix{n}`.
+
 > المفاتيح القديمة `applicant` و`execution_debtors_and_its_adresses` تبقى مُعبّأة في السياق للقوالب غير المنقولة بعد
 > (لم يعد قالبا `001`/`002` يستخدمانها)، وتُحذف في مرحلة التنظيف النهائية. **التاريخ في القالبين يبقى خطًا يدويًا**
 > ولا يُستخدم له `current_date`.
@@ -198,7 +206,6 @@
 **خاصة بقالب محدد:**
 
 - `001`/`002` (المفاتيح القديمة): `borrower_address` يُبنى كمحتوى RichText (ورثة المتوفَّى).
-- `004`: `seizure_date{n}` و`court_with_prefix{n}` لـ `n = 1..50` (حسب `PartyLimitsCatalog.MaxTotalDebtors`)؛ `seizure_date`.
 - `005`: `property`, `property_owner`, وتفكيك اسم المالك إلى `borrower_name/father/family`.
 - `006`: `property`, `property_owner`, `execution_debtor`.
 - `007`/`PS`: `recipient_name`, `recipient_role`, `execution_debtor`, `property_number`, `property_district`, `Land_Registry`.

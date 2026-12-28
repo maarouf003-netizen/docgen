@@ -726,4 +726,143 @@ public class DocumentPartyFormatterTests
     {
         Assert.Equal(expected, CitationFormulaCatalog.DisplayLabel(value));
     }
+
+    // ── الأسماء الثلاثية لقرار حجز المنظومة 004 ─────────────────────────────
+
+    [Fact]
+    public void DebtorNames_BorrowerThenGuarantorsByNumber_NoAddressesOrPhrases()
+    {
+        var doc = new Document
+        {
+            BorrowerName = "أحمد",
+            BorrowerFather = "خالد",
+            BorrowerFamily = "الخطيب",
+            BorrowerAddressType = "موطن مختار",
+            BorrowerAddress = "المزة",
+        };
+        var guarantors = new[]
+        {
+            new Guarantor
+            {
+                GuarantorNumber = 3,
+                GuarantorName = "كريم",
+                GuarantorFather = "ناصر",
+                GuarantorFamily = "سالم",
+                AddressType = "عنوان",
+                GuarantorAddress = "حمص",
+            },
+            new Guarantor
+            {
+                GuarantorNumber = 1,
+                GuarantorName = "سمير",
+                GuarantorFather = "حسن",
+                GuarantorFamily = "علي",
+                AddressType = "موطن مختار",
+                GuarantorAddress = "حلب",
+            },
+        };
+
+        var names = DocumentPartyFormatter.FormatDebtorNames(doc, guarantors, null);
+
+        Assert.Equal("أحمد خالد الخطيب، سمير حسن علي، كريم ناصر سالم", names);
+        Assert.DoesNotContain("المزة", names);
+        Assert.DoesNotContain("حلب", names);
+        Assert.DoesNotContain("حمص", names);
+    }
+
+    [Fact]
+    public void DebtorNames_ValidHeirsReplaceDeceasedAndBlankHeirIgnored()
+    {
+        var doc = new Document
+        {
+            BorrowerName = "أحمد",
+            BorrowerFather = "خالد",
+            BorrowerFamily = "الخطيب",
+        };
+        var heirs = new[]
+        {
+            new Heir
+            {
+                Id = 2,
+                GuarantorNumber = null,
+                HeirName = "  ",
+            },
+            new Heir
+            {
+                Id = 1,
+                GuarantorNumber = null,
+                HeirName = "فارس",
+                HeirFather = "سمير",
+                HeirFamily = "علي",
+                HeirCapacity = "أصالة وإضافة",
+                AddressType = "عنوان",
+                HeirAddress = "حمص",
+            },
+        };
+
+        var names = DocumentPartyFormatter.FormatDebtorNames(doc, null, heirs);
+
+        Assert.Equal("فارس سمير علي", names);
+        Assert.DoesNotContain("أحمد", names);
+        Assert.DoesNotContain("حمص", names);
+    }
+
+    [Fact]
+    public void DebtorNames_Empty_ReturnsEmpty()
+    {
+        var doc = new Document { BorrowerName = " ", BorrowerFather = " " };
+        Assert.Equal(string.Empty, DocumentPartyFormatter.FormatDebtorNames(doc, null, null));
+    }
+
+    [Fact]
+    public void DebtorNames_GuarantorHeirReplacesGuarantorAtSamePosition()
+    {
+        var doc = new Document
+        {
+            BorrowerName = "أحمد",
+            BorrowerFather = "خالد",
+            BorrowerFamily = "الخطيب",
+        };
+        var guarantors = new[]
+        {
+            new Guarantor
+            {
+                GuarantorNumber = 1,
+                GuarantorName = "سمير",
+                GuarantorFather = "حسن",
+                GuarantorFamily = "علي",
+                AddressType = "موطن مختار",
+                GuarantorAddress = "حلب",
+            },
+            new Guarantor
+            {
+                GuarantorNumber = 2,
+                GuarantorName = "كريم",
+                GuarantorFather = "ناصر",
+                GuarantorFamily = "سالم",
+                AddressType = "موطن مختار",
+                GuarantorAddress = "حمص",
+            },
+        };
+        var heirs = new[]
+        {
+            new Heir
+            {
+                Id = 1,
+                GuarantorNumber = 1,
+                HeirName = "فارس",
+                HeirFather = "سمير",
+                HeirFamily = "علي",
+                HeirCapacity = "أصالة وإضافة",
+                AddressType = "عنوان",
+                HeirAddress = "دمشق",
+            },
+        };
+
+        var names = DocumentPartyFormatter.FormatDebtorNames(doc, guarantors, heirs);
+
+        Assert.Equal("أحمد خالد الخطيب، فارس سمير علي، كريم ناصر سالم", names);
+        Assert.DoesNotContain("حلب", names);
+        Assert.DoesNotContain("دمشق", names);
+    }
 }
