@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using DocGenerator.Application.Common;
 using DocGenerator.Application.Common.Interfaces;
@@ -83,6 +84,9 @@ public partial class DocumentContextBuilder : IDocumentContextBuilder
         // سنة الرقم المرافقة له من السجل نفسه — لا سنة القيد الأصلية: القوالب تعرض
         // (file_number + file_year) معًا فيجب أن ينتميا للسجل نفسه (المبدأ 3).
         var currentYear = ServerClock.CurrentYear(_clock, _timeZone);
+        // سنة التوليد الفعلية (وفق ساعة الخادم ومنطقته) — مستقلة عن سنة قيد الملف
+        // وسنة الرقم الفعّال؛ يستخدمها قالب 004 في «لعام {{current_year}}».
+        context[DocumentTemplateKeys.CurrentYear] = currentYear.ToString(CultureInfo.InvariantCulture);
         var effectiveFileNumber = EffectiveFileIdentity.Number(doc, currentYear) ?? string.Empty;
         var effectiveFileYear = EffectiveFileIdentity.Year(doc, currentYear) ?? string.Empty;
         context[DocumentTemplateKeys.FileNumber] = effectiveFileNumber;

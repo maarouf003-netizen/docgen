@@ -188,7 +188,9 @@ public class WordGenerationIntegrationTests
         Assert.DoesNotContain("%}", text);
         Assert.Contains("إلى منظومة الحجز الاحتياطي لدى وزارة العدل", text);
         Assert.Contains("ع/ط السيد المحامي العام في دمشق", text);
-        Assert.Contains($"بالملف التنفيذي رقم {number} ونوعه أساس لعام 2024", text);
+        Assert.Contains(
+            $"بالملف التنفيذي رقم {number} ونوعه أساس لعام {ApiTestClock.CurrentYear}", text);
+        Assert.DoesNotContain("لعام 2024", text);
         Assert.Contains(
             "والمتكون بين الجهة طالبة التنفيذ: المدير العام إضافة لوظيفته، تمثله إدارة قضايا الدولة",
             text);
