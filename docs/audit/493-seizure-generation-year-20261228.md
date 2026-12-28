@@ -71,3 +71,20 @@
 - **الحكم:** `APPROVE` — التنفيذ مطابق للمطلوب، مع ملاحظتين غير مانعتين: تشغيل اختبار `PostgresFact`
   الجديد في `backend-postgres` على CI (متخطّى محليًا)، وحسم إضافة ملف التدقيق هذا إلى الالتزام
   (سيُضاف مع التغيير) مع إبقاء ملفَي `word templeats/` المرجعيين خارج الالتزام.
+
+## 5) ملحق CI — 2026-12-28
+
+- **التشغيل على الالتزام `0c05cce9`:** التشغيل `52238366799` (CI) — `audit` `1m3s`، `backend` `2m48s`،
+  `backend-postgres` `13m2s`، `e2e` `3m15s`، `frontend` `2m17s`، `guards` `22s`، `migration-guard` `1m4s`
+  — كلها `pass`؛ والتشغيل `52238366831` (Security) — `CodeQL (csharp)` `4m22s`،
+  `CodeQL (javascript-typescript)` `1m44s`، `Dependency review (PR)` `8s`، وفحص `CodeQL` الإضافي `3s`
+  — كلها `pass`. (**مثبت**)
+- **دليل `backend-postgres` (`52238366799`، job `161541898525`):**
+  - `DocumentContextBuilderTests.BuildContext_Seizure_CurrentYear_IsGenerationYearNotFileYear` ناجح
+    (`[74 ms]`).
+  - `WordGenerationIntegrationTests.Generate_SeizureTemplate_ReturnsValidDocxWithFilledPlaceholders`
+    ناجح (`[99 ms]`).
+  - المجموعات: `DocGenerator.Application.Tests` `3152/3152` ناجح، و`DocGenerator.Api.Tests`
+    `1667/1667` ناجح + `5/5` لمجموعة `Sequential`. (**مثبت** من سجل المهمة)
+- **رفع الحكم:** استُوفي بند المتابعة الوحيد (تشغيل اختبار `PostgresFact` الجديد على CI)، والحكم
+  النهائي `APPROVE`. لا هجرات `EF`، ولا يلزم `dotnet ef database update`.
