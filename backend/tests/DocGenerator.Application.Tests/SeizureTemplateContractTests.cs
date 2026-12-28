@@ -11,6 +11,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 
 namespace DocGenerator.Application.Tests;
 
@@ -42,7 +43,8 @@ public class SeizureTemplateContractTests
     private static Dictionary<string, object> BuildContext(
         string contractTypeSelector,
         Action<Document>? configure = null,
-        bool addStructuredApplicant = true)
+        bool addStructuredApplicant = true,
+        TimeProvider? clock = null)
     {
         var document = new Document
         {
@@ -94,7 +96,7 @@ public class SeizureTemplateContractTests
                 Registry = new PublicEntity { CitationFormula = CitationFormulaCatalog.AddToJob },
             });
         }
-        var builder = new DocumentContextBuilder(TestClock.Provider, TestClock.TimeZone);
+        var builder = new DocumentContextBuilder(clock ?? TestClock.Provider, TestClock.TimeZone);
         return builder.BuildContext(document, "004");
     }
 
@@ -107,10 +109,11 @@ public class SeizureTemplateContractTests
     private static async Task<RenderResult> RenderAsync(
         string contractTypeSelector,
         Action<Document>? configure = null,
-        bool addStructuredApplicant = true)
+        bool addStructuredApplicant = true,
+        TimeProvider? clock = null)
     {
         var bytes = await CreateRenderer().RenderAsync(
-            BuildContext(contractTypeSelector, configure, addStructuredApplicant), "004");
+            BuildContext(contractTypeSelector, configure, addStructuredApplicant, clock), "004");
         using var ms = new MemoryStream(bytes);
         using var zip = new ZipArchive(ms, ZipArchiveMode.Read);
         var parts = new StringBuilder();
@@ -201,10 +204,10 @@ public class SeizureTemplateContractTests
             {
                 DocumentTemplateKeys.ApplicantParties,
                 DocumentTemplateKeys.Court,
+                DocumentTemplateKeys.CurrentYear,
                 DocumentTemplateKeys.ExecutionDebtorsNames,
                 DocumentTemplateKeys.FileNumber,
                 DocumentTemplateKeys.FileType,
-                DocumentTemplateKeys.FileYear,
                 DocumentTemplateKeys.SeizureAmountWords,
                 DocumentTemplateKeys.SeizureDate,
             },
@@ -305,6 +308,23 @@ public class SeizureTemplateContractTests
             "وزير الزراعة والإصلاح الزراعي إضافة لمنصبه، تمثله إدارة قضايا الدولة",
             applicantParagraph);
         Assert.Contains("word/media/image1.png", result.Entries);
+    }
+
+    [Fact]
+    public async Task SeizureTemplate_Year_UsesGenerationYearNotFileYear()
+    {
+        // سنة «لعام …» هي سنة توليد المستند من ساعة الخادم ومنطقته (2026-12-31 22:30 UTC
+        // = 2027-01-01 01:30 في دمشق)، وليست سنة قيد الملف (2026).
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 31, 22, 30, 0, TimeSpan.Zero));
+
+        var result = await RenderAsync(
+            ContractTypeCatalog.Banking,
+            doc => doc.FileYear = "2026",
+            clock: clock);
+
+        AssertNoTemplateMarkers(result.Text);
+        Assert.Contains("بالملف التنفيذي رقم 520 ونوعه أساس لعام 2027", result.Text);
+        Assert.DoesNotContain("لعام 2026", result.Text);
     }
 
     [Fact]

@@ -210,9 +210,35 @@ public class DocumentContextBuilderTests : PostgresDbTest
         Assert.Equal(
             "المدير العام إضافة لوظيفته، تمثله إدارة قضايا الدولة",
             ctx[DocumentTemplateKeys.ApplicantParties]);
+        Assert.Equal(
+            TestClock.CurrentYear.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ctx[DocumentTemplateKeys.CurrentYear]);
         // مفاتيح القالب القديم (الجدول 1..50) لم تعد تُولَّد.
         Assert.False(ctx.ContainsKey("seizure_date1"));
         Assert.False(ctx.ContainsKey("court_with_prefix1"));
+    }
+
+    [PostgresFact]
+    public async Task BuildContext_Seizure_CurrentYear_IsGenerationYearNotFileYear()
+    {
+        var id = await AddAsync(new Document
+        {
+            Court = "دمشق",
+            BorrowerName = "أحمد",
+            FileNumber = "520",
+            FileType = "أساس",
+            FileYear = "2020",
+            ContractTypeSelector = "مصرفي",
+            AmountWords = "مئة ألف ليرة",
+        });
+
+        var ctx = await BuildContextAsync(id, "004");
+
+        Assert.Equal(
+            TestClock.CurrentYear.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ctx[DocumentTemplateKeys.CurrentYear]);
+        // سنة الملف تبقى كما هي للمفاتيح العامة؛ قالب 004 يعرض سنة التوليد فقط.
+        Assert.Equal("2020", ctx[DocumentTemplateKeys.FileYear]);
     }
 
     [PostgresFact]

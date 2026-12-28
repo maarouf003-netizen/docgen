@@ -154,7 +154,7 @@
 
 **عامة (أي قالب):** `court`, `court_with_prefix`, `lawyer`, `borrower_name/father/family/mother/birth/register/national_id`,
 `borrower_nature/registration_number/represented_by`, `contract_type/number/date`, `annex_type/number/date`,
-`amount_numeric`, `amount_words`, `current_date`, `current_date_arabic`, `currency`, `contract_type_selector`,
+`amount_numeric`, `amount_words`, `current_date`, `current_date_arabic`, `current_year`, `currency`, `contract_type_selector`,
 `file_number/type/year/full`, `immediate_actions`, `immediate_actions_prefix`, `execution_debtor_and_its_adress`,
 `borrower_address`, `borrower_address_type`, `applicant`, `raw_applicant`, `contain`, `contain_notice`, `contain1`,
 `amount_words_record`, `amount_words_record_execution`, `amount_words_notice`,
@@ -193,7 +193,10 @@
 
 **خاص بقالب `004` (قرار حجز المنظومة — رسالة إلى منظومة الحجز الاحتياطي):**
 - يستخدم `court` (في المتن والترويسة) و`applicant_parties` في «والمتكون بين الجهة طالبة التنفيذ: {{applicant_parties}}».
-- يستخدم `file_number` و`file_type` و`file_year` في سطر «بالملف التنفيذي رقم … ونوعه … لعام …».
+- يستخدم `file_number` و`file_type` و`current_year` في سطر «بالملف التنفيذي رقم … ونوعه … لعام …».
+  `current_year` هي سنة **توليد المستند** من `ServerClock.CurrentYear` (بمنطقة زمن الخادم)، وليست
+  `doc.FileYear` أو سنة الرقم الفعّال؛ فمستند يولَّد في 2027 يعرض «لعام 2027» ولو كانت سنة الملف 2026.
+  (المفتاح العام `file_year` يبقى لسنة هوية الملف في القوالب الأخرى.)
 - `seizure_date`: تاريخ إلقاء حجز المنظومة من `doc.SeizureDate` (مشذّبًا؛ فراغ عند غيابه).
 - `seizure_amount_words`: كتابة المبلغ حسب الفرع — المصرفي من `AmountWords`، والعادي/الاحتياطي من `InclusionAmountWords` (فراغ عند الغياب).
 - `execution_debtors_names`: الأسماء الثلاثية فقط للمقترض ثم الكفلاء بترتيب أرقامهم والورثة في موضع مورثهم، مفصولة بـ «، » (أسماء فقط بلا عناوين أو عبارات تمثيل — من `DocumentPartyFormatter.FormatDebtorNames`).
